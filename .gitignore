@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# uv
+uv.lock  # keep? remove this line to commit the lockfile once the repo stabilizes
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# ML artifacts & data — big/binary, must NOT bloat git (see CLAUDE.md boundary)
+artifacts/
+models/
+data/
+*.pkl
+*.joblib
+*.onnx
+*.parquet
+*.feather
+
+# Local env
+.env

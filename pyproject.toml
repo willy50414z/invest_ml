@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "invest-ml"
+version = "0.1.0"
+description = "Data-driven ML research path: models generate entry/exit signals, invest_lab adjudicates."
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+# invest-lab[adjudication] is the pure verdict surface (numpy/pandas/pyarrow/
+# pydantic — NO langgraph).  ML runtime deps stay here, isolated from invest_lab.
+dependencies = [
+    "invest-lab[adjudication]",
+    "numpy>=2.1",
+    "pandas>=2.2",
+    "pyarrow>=16.1",
+]
+
+[project.optional-dependencies]
+# The model zoo — add/trim as the research needs.  Kept optional so a bare
+# adjudication-only checkout stays light.
+models = [
+    "scikit-learn>=1.5",
+    "lightgbm>=4.5",
+    "xgboost>=2.1",
+    "optuna>=4.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["invest_ml*"]
+
+[tool.uv.sources]
+# Editable path dependency on the sibling repo.  Adjust if the checkout layout
+# differs; the two repos are expected side by side under the same parent dir.
+invest-lab = { path = "../invest_lab", editable = true }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
