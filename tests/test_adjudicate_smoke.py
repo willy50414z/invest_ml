@@ -62,12 +62,14 @@ def test_run_returns_verdict() -> None:
         adjudicate_range=ADJ_RANGE,
         seed=7,
         direction="long",
+        mode="dry",  # functional smoke; verdict-grade is covered in provenance tests
     )
     assert result["evaluated"] is True
     assert 0.0 <= result["p_value"] <= 1.0
     assert result["n"] >= 1
     assert result["signal_id"] == "EveryNthModel"  # provenance from class name
     assert "profit_factor" in result["metrics"]
+    assert result["fdr_eligible"] is False  # dry run never enters the FDR ledger
 
 
 def test_adjudicate_masks_matches_run() -> None:
@@ -78,10 +80,11 @@ def test_adjudicate_masks_matches_run() -> None:
     via_masks = adjudicate_masks(
         df, entry, horizon=HORIZON, adjudicate_range=ADJ_RANGE, seed=7,
         direction="long", signal_id="EveryNthModel", exit_mask=exit_mask,
+        mode="dry",
     )
     via_run = run(
         model, df, horizon=HORIZON, adjudicate_range=ADJ_RANGE, seed=7,
-        direction="long",
+        direction="long", mode="dry",
     )
     assert via_masks["p_value"] == via_run["p_value"]
     assert via_masks["observed_mean"] == via_run["observed_mean"]

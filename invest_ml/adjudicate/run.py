@@ -1,20 +1,31 @@
-"""Model -> masks -> invest_lab verdict.
+"""Model -> masks -> invest_lab verdict, with a reproducibility gate.
 
 This module is the ONLY place model execution meets the verdict path, and it
 lives on the ML side of the repo boundary on purpose: invest_lab never imports
 a model, so a trained artifact's opaque runtime (lightgbm/torch/...) never
 leaks into the adjudication library.  Only the resolved boolean masks + a
 provenance label cross the line.
+
+Every crossing passes a reproducibility gate (see ``provenance``): a
+verdict-grade run refuses dirty git trees / an unfrozen model and stamps a
+manifest that pins invest_ml + invest_lab SHAs, the model artifact hash, and
+the hold-out data hash.  ``mode="dry"`` relaxes the gate for exploration but
+marks the result non-reproducible and NOT eligible for the FDR ledger.
 """
 
 from __future__ import annotations
 
+from dataclasses import asdict
+from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 import pandas as pd
 
 # The pure verdict entry from invest_lab (invest-lab[adjudication] — no langgraph).
 from research_workflow_v3.engine import adjudicate_external_signal
+
+from . import provenance
+from .provenance import ReproducibilityError
 
 
 @runtime_checkable
@@ -32,6 +43,22 @@ class SignalModel(Protocol):
     ) -> tuple[pd.Series, pd.Series | None]: ...
 
 
+def assert_fdr_eligible(result: dict[str, Any]) -> None:
+    """Guard the FDR ledger: only reproducible verdicts may spend alpha.
+
+    Call this before recording a verdict into the (future) online-FDR ledger.
+    A provisional (dry / dirty / unfrozen) result raises, so a non-reproducible
+    signal can never silently consume the family's error budget.
+    """
+    if not result.get("fdr_eligible"):
+        m = result.get("manifest", {})
+        raise ReproducibilityError(
+            f"signal_id={result.get('signal_id')!r} is not FDR-eligible "
+            f"(mode={m.get('mode')}, reproducible={m.get('reproducible')}); "
+            f"a non-reproducible verdict must not enter the FDR ledger"
+        )
+
+
 def adjudicate_masks(
     df: pd.DataFrame,
     entry_mask: pd.Series,
@@ -44,16 +71,24 @@ def adjudicate_masks(
     exit_mask: pd.Series | None = None,
     take_profit: float | None = None,
     stop_loss: float | None = None,
-    **kwargs: Any,
+    mode: str = "verdict",
+    model_artifact_path: str | Path | None = None,
+    model_class: str | None = None,
+    upload: bool = False,
+    b: int = 10_000,
+    fee_rate: float = 0.0005,
 ) -> dict[str, Any]:
-    """Pass pre-computed masks straight to invest_lab's verdict entry.
+    """Adjudicate pre-computed masks through invest_lab, with provenance.
 
-    Use this when the signal is already a mask (e.g. a rule-based baseline, or
-    a model whose masks you serialized).  Thin by design — it exists so callers
-    never import ``research_workflow_v3`` directly and the boundary stays in one
-    file.
+    The verdict boundary in one place: (1) reproducibility gate, (2) invest_lab
+    verdict, (3) manifest pinning both repo SHAs + model + data, (4) optional
+    upload.  The returned invest_lab result is augmented with ``manifest``,
+    ``reproducible``, and ``fdr_eligible``.
     """
-    return adjudicate_external_signal(
+    states = provenance.gather_repo_states()
+    provenance.enforce_gate(states, mode)
+
+    result = adjudicate_external_signal(
         df,
         entry_mask,
         horizon=horizon,
@@ -64,8 +99,40 @@ def adjudicate_masks(
         exit_mask=exit_mask,
         take_profit=take_profit,
         stop_loss=stop_loss,
-        **kwargs,
+        b=b,
+        fee_rate=fee_rate,
     )
+
+    manifest = provenance.build_manifest(
+        signal_id=signal_id,
+        mode=mode,
+        states=states,
+        model_class=model_class,
+        model_artifact_path=model_artifact_path,
+        df=df,
+        adjudicate_range=adjudicate_range,
+        params={
+            "horizon": horizon,
+            "direction": direction,
+            "seed": seed,
+            "b": b,
+            "fee_rate": fee_rate,
+            "take_profit": take_profit,
+            "stop_loss": stop_loss,
+            "exit_managed": result.get("exit_managed"),
+        },
+    )
+
+    storage = provenance.upload_manifest(manifest, model_artifact_path) if upload else None
+    if storage is not None:
+        manifest = provenance.AdjudicationManifest(
+            **{**asdict(manifest), "storage": storage}
+        )
+
+    result["manifest"] = asdict(manifest)
+    result["reproducible"] = manifest.reproducible
+    result["fdr_eligible"] = manifest.fdr_eligible
+    return result
 
 
 def run(
@@ -77,14 +144,18 @@ def run(
     seed: int,
     direction: str = "long",
     signal_id: str = "",
+    model_artifact_path: str | Path | None = None,
+    mode: str = "verdict",
+    upload: bool = False,
     **kwargs: Any,
 ) -> dict[str, Any]:
     """Resolve a model to masks on the hold-out, then adjudicate.
 
     ``adjudicate_range`` MUST be the hold-out the model never saw during
-    training/selection (the 生死線 in CLAUDE.md) — the caller is responsible for
-    passing a frozen, held-out model + range.  ``signal_id`` defaults to the
-    model's class name for provenance if not given.
+    training/selection (the 生死線 in CLAUDE.md).  For a verdict-grade run
+    (default ``mode="verdict"``) both repos must be committed clean and
+    ``model_artifact_path`` must point at the frozen finalist so it can be
+    hashed; otherwise use ``mode="dry"`` for a provisional result.
     """
     entry_mask, exit_mask = model.signals(holdout_df)
     return adjudicate_masks(
@@ -96,5 +167,9 @@ def run(
         direction=direction,
         signal_id=signal_id or type(model).__name__,
         exit_mask=exit_mask,
+        mode=mode,
+        model_artifact_path=model_artifact_path,
+        model_class=type(model).__name__,
+        upload=upload,
         **kwargs,
     )
