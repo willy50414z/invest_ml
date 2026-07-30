@@ -1,0 +1,284 @@
+"""Trial ledger (T6) — count every model tried, account every verdict.
+
+CLAUDE.md's fourth 生死線 clause: *every* model/feature-set tried privately in
+the inner loop must be recorded, and any that cross to adjudication must be
+booked into invest_lab's online-FDR family — otherwise reporting only the winners
+is silent multiple testing.
+
+Division of labour (the repo boundary):
+
+- **Counting trials is invest_ml's job.**  The inner loop tries dozens of
+  model × feature combinations that never reach a verdict; invest_lab never sees
+  them, so their multiple-comparison pressure is invisible unless *this* ledger
+  records it.  That is what :class:`TrialLedger` is — a local, append-only JSONL
+  record of every trial.
+- **Online-FDR is invest_lab's job.**  A verdict that spends alpha is booked with
+  ``research_workflow_v3.external_signal_ledger.book_external_signal`` (DB-backed,
+  fail-closed, requires ``fdr_eligible``).  :meth:`TrialLedger.book` is a thin
+  lazy wrapper over it — invest_ml never reimplements the FDR maths.
+
+The file is an append-only event log: each mutation appends a full snapshot of
+the trial, and current state is last-write-wins per ``trial_id`` (the full
+history stays on disk for audit).  Reads fail loud on a corrupt line — the ledger
+IS the record.
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from dataclasses import asdict, dataclass, field, replace
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+from .artifact import _spec_description
+
+# Keys copied out of an adjudicate.run() result — exactly what
+# book_external_signal needs, plus the eligibility flags, kept small so the
+# JSONL file does not swell with per-trade outcome arrays.
+_VERDICT_KEYS = (
+    "signal_id",
+    "p_value",
+    "horizon",
+    "direction",
+    "n",
+    "observed_mean",
+    "null_mean",
+    "null_std",
+    "metrics",
+    "exit_managed",
+)
+
+
+class LedgerError(RuntimeError):
+    """The ledger is inconsistent or misused.  Fail-closed."""
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def feature_spec_id(spec: Any) -> str:
+    """Short content hash identifying a FeatureSpec (or pass a str through)."""
+    if isinstance(spec, str):
+        return spec
+    import hashlib
+
+    blob = json.dumps(_spec_description(spec), sort_keys=True).encode("utf-8")
+    return hashlib.sha256(blob).hexdigest()[:12]
+
+
+@dataclass(frozen=True)
+class Trial:
+    trial_id: str
+    created_at: str
+    model_class: str
+    feature_spec_id: str
+    params: dict[str, Any] = field(default_factory=dict)
+    train_range: list[str] | None = None
+    select_range: list[str] | None = None
+    inner_metric: dict[str, Any] = field(default_factory=dict)
+    status: str = "tried"  # tried → promoted → adjudicated
+    signal_id: str = ""
+    verdict: dict[str, Any] | None = None
+    booked: bool = False
+    fdr_result: dict[str, Any] | None = None
+    notes: str = ""
+
+
+class TrialLedger:
+    """Append-only JSONL ledger of inner-loop trials + FDR accounting."""
+
+    def __init__(self, path: str | Path) -> None:
+        self.path = Path(path)
+
+    # ── persistence ───────────────────────────────────────────────────────
+
+    def _append(self, trial: Trial) -> Trial:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(asdict(trial), ensure_ascii=False) + "\n")
+        return trial
+
+    def _state(self) -> dict[str, Trial]:
+        """Reduce the event log to current state (last snapshot per trial_id)."""
+        state: dict[str, Trial] = {}
+        if not self.path.exists():
+            return state
+        for i, line in enumerate(self.path.read_text("utf-8").splitlines(), 1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                record = json.loads(line)
+                state[record["trial_id"]] = Trial(**record)
+            except (json.JSONDecodeError, TypeError, KeyError) as exc:
+                raise LedgerError(
+                    f"corrupt ledger line {i} in {self.path}: {exc}"
+                ) from exc
+        return state
+
+    def _require(self, trial_id: str) -> Trial:
+        trial = self._state().get(trial_id)
+        if trial is None:
+            raise LedgerError(f"unknown trial_id {trial_id!r}")
+        return trial
+
+    # ── record / mutate ───────────────────────────────────────────────────
+
+    def record(
+        self,
+        *,
+        model_class: str,
+        feature_spec: Any,
+        params: dict[str, Any] | None = None,
+        train_range: tuple[str, str] | None = None,
+        select_range: tuple[str, str] | None = None,
+        inner_metric: dict[str, Any] | None = None,
+        notes: str = "",
+        trial_id: str | None = None,
+    ) -> Trial:
+        """Record one inner-loop trial (status ``tried``).  Call for EVERY model
+        tried, not only the promising ones — that count is the whole point."""
+        trial = Trial(
+            trial_id=trial_id or uuid.uuid4().hex[:12],
+            created_at=_now(),
+            model_class=model_class,
+            feature_spec_id=feature_spec_id(feature_spec),
+            params=params or {},
+            train_range=list(train_range) if train_range else None,
+            select_range=list(select_range) if select_range else None,
+            inner_metric=inner_metric or {},
+            notes=notes,
+        )
+        return self._append(trial)
+
+    def promote(self, trial_id: str, *, signal_id: str) -> Trial:
+        """Mark a trial as chosen for adjudication (finalist)."""
+        if not signal_id:
+            raise LedgerError("promote requires a non-empty signal_id")
+        trial = replace(
+            self._require(trial_id), status="promoted", signal_id=signal_id
+        )
+        return self._append(trial)
+
+    def attach_verdict(self, trial_id: str, result: dict[str, Any]) -> Trial:
+        """Attach an ``adjudicate.run`` result (status ``adjudicated``).
+
+        A curated subset is stored (p-value, direction, moments, metrics + the
+        eligibility flags) — enough to book into online-FDR and to audit, without
+        copying per-trade outcome arrays into the log.
+        """
+        verdict = {k: result.get(k) for k in _VERDICT_KEYS}
+        verdict["fdr_eligible"] = bool(result.get("fdr_eligible"))
+        verdict["reproducible"] = bool(result.get("reproducible"))
+        manifest = result.get("manifest") or {}
+        verdict["model_sha256"] = (manifest.get("model") or {}).get("sha256")
+        trial = replace(
+            self._require(trial_id),
+            status="adjudicated",
+            signal_id=self._require(trial_id).signal_id or verdict.get("signal_id") or "",
+            verdict=verdict,
+        )
+        return self._append(trial)
+
+    # ── online-FDR booking (thin wrapper over invest_lab) ─────────────────
+
+    def book(
+        self,
+        trial_id: str,
+        *,
+        target: str,
+        holdout: str,
+        timeframe: str,
+        alpha: float = 0.05,
+        seed: int | None = None,
+        b: int | None = None,
+    ) -> dict[str, Any]:
+        """Book an adjudicated, eligible verdict into invest_lab's online-FDR
+        family (``ext::<target>::<holdout>``).
+
+        Lazy-imports the invest_lab ledger, so a purely-local TrialLedger never
+        needs the registry DB.  Refuses to book a non-eligible (dry / dirty /
+        unfrozen) verdict — those are counted here but must not spend alpha.
+        """
+        trial = self._require(trial_id)
+        if trial.verdict is None:
+            raise LedgerError(f"trial {trial_id!r} has no verdict to book")
+        if not trial.verdict.get("fdr_eligible"):
+            raise LedgerError(
+                f"trial {trial_id!r} verdict is not fdr_eligible (dry / dirty / "
+                "unfrozen) — it is counted here but must not spend alpha"
+            )
+
+        from research_workflow_v3.external_signal_ledger import (
+            book_external_signal,
+            external_research_line,
+        )
+
+        research_line = external_research_line(target, holdout)
+        fdr_result = book_external_signal(
+            trial.verdict,
+            research_line=research_line,
+            target=target,
+            timeframe=timeframe,
+            alpha=alpha,
+            fdr_eligible=True,
+            provenance={"model_sha256": trial.verdict.get("model_sha256")},
+            b=b,
+            seed=seed,
+            spec_id=trial.feature_spec_id,
+            run_id=trial.trial_id,
+        )
+        self._append(replace(trial, booked=True, fdr_result=fdr_result))
+        return fdr_result
+
+    # ── queries / guards ──────────────────────────────────────────────────
+
+    def all(self) -> list[Trial]:
+        return list(self._state().values())
+
+    def get(self, trial_id: str) -> Trial:
+        return self._require(trial_id)
+
+    def to_frame(self) -> pd.DataFrame:
+        rows = [asdict(t) for t in self.all()]
+        return pd.DataFrame(rows).set_index("trial_id") if rows else pd.DataFrame()
+
+    def summary(self) -> dict[str, int]:
+        trials = self.all()
+        adjudicated = [t for t in trials if t.status == "adjudicated"]
+        eligible = [t for t in adjudicated if (t.verdict or {}).get("fdr_eligible")]
+        return {
+            "tried": len(trials),
+            "promoted": sum(t.status in ("promoted", "adjudicated") for t in trials),
+            "adjudicated": len(adjudicated),
+            "fdr_eligible": len(eligible),
+            "booked": sum(t.booked for t in trials),
+            "eligible_unbooked": sum(not t.booked for t in eligible),
+        }
+
+    def assert_fdr_accounted(self) -> None:
+        """Fail-closed if any FDR-eligible verdict was left unbooked.
+
+        A reproducible verdict spends alpha; leaving it out of the online-FDR
+        family while booking only its rivals' winner is the exact silent
+        multiple-testing CLAUDE.md forbids.
+        """
+        unbooked = [
+            t.trial_id
+            for t in self.all()
+            if (t.verdict or {}).get("fdr_eligible") and not t.booked
+        ]
+        if unbooked:
+            raise LedgerError(
+                f"{len(unbooked)} FDR-eligible verdict(s) not booked into "
+                f"online-FDR: {unbooked}. Book them (TrialLedger.book) or the "
+                "reported verdicts understate the family's multiple testing."
+            )
+
+
+__all__ = ["LedgerError", "Trial", "TrialLedger", "feature_spec_id"]
