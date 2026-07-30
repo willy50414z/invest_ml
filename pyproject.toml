@@ -32,6 +32,12 @@ models = [
 rl = [
     "gymnasium>=1.0",
 ]
+# Booking a verdict into invest_lab's online-FDR registry needs the Postgres
+# driver.  Kept optional so the core adjudication install stays psycopg-free
+# (the CLAUDE.md boundary) — only pulled in when actually spending alpha.
+booking = [
+    "psycopg[binary]>=3.1",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]
