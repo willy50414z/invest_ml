@@ -22,10 +22,15 @@ from invest_ml.adjudicate.provenance import (
     build_manifest,
     enforce_gate,
     hash_holdout,
+    hash_holdout_pooled,
     repo_state,
     sha256_file,
 )
-from invest_ml.adjudicate.run import adjudicate_masks, assert_fdr_eligible
+from invest_ml.adjudicate.run import (
+    adjudicate_masks,
+    adjudicate_masks_pooled,
+    assert_fdr_eligible,
+)
 
 HORIZON = "4h"
 ADJ_RANGE = ("2024-01-05", "2024-01-25")
@@ -210,3 +215,54 @@ class TestVerdictRun:
         )
         with pytest.raises(ReproducibilityError, match="not FDR-eligible"):
             assert_fdr_eligible(result)
+
+
+# ---- pooled (basket) adjudication --------------------------------------
+
+class TestPooledProvenance:
+    def _frames(self) -> dict:
+        return {"AAA": _ohlcv(seed=1), "BBB": _ohlcv(seed=2)}
+
+    def test_pooled_hash_deterministic_and_order_independent(self) -> None:
+        f = self._frames()
+        h1 = hash_holdout_pooled(f, ADJ_RANGE)
+        h2 = hash_holdout_pooled({"BBB": f["BBB"], "AAA": f["AAA"]}, ADJ_RANGE)
+        assert h1["sha256"] == h2["sha256"]  # symbol-sorted → order-independent
+        assert h1["n_symbols"] == 2 and h1["symbols"] == ["AAA", "BBB"]
+
+    def test_pooled_hash_changes_with_data(self) -> None:
+        a = hash_holdout_pooled(self._frames(), ADJ_RANGE)
+        b = hash_holdout_pooled({"AAA": _ohlcv(seed=9), "BBB": _ohlcv(seed=2)}, ADJ_RANGE)
+        assert a["sha256"] != b["sha256"]
+
+    def test_build_manifest_needs_exactly_one_data_source(self) -> None:
+        params = {"horizon": HORIZON, "direction": "long", "seed": 7, "b": 2000,
+                  "fee_rate": 0.0005, "take_profit": None, "stop_loss": None,
+                  "exit_managed": False}
+        with pytest.raises(ValueError, match="exactly one of df / data_override"):
+            build_manifest(signal_id="m", mode="dry",
+                           states=[_clean("invest_ml")], model_class="M",
+                           model_artifact_path=None, adjudicate_range=ADJ_RANGE,
+                           params=params)  # neither df nor data_override
+
+    def test_pooled_run_is_one_verdict_with_summed_n(self, tmp_path, monkeypatch) -> None:
+        monkeypatch.setattr(
+            provenance, "gather_repo_states",
+            lambda: [_clean("invest_ml"), _clean("invest_lab")],
+        )
+        art = tmp_path / "model.pkl"
+        art.write_bytes(b"frozen-finalist")
+        frames = self._frames()
+        entry_masks = {s: _entry(df, 17) for s, df in frames.items()}
+        result = adjudicate_masks_pooled(
+            frames, entry_masks, horizon=HORIZON, adjudicate_range=ADJ_RANGE,
+            seed=7, direction="long", signal_id="lgbm_basket",
+            mode="verdict", model_artifact_path=art, model_class="LGBMModel",
+            b=2000,
+        )
+        assert result["fdr_eligible"] is True and result["reproducible"] is True
+        assert result["n_symbols"] == 2
+        assert sum(result["per_symbol_n"].values()) == result["n"]
+        assert result["manifest"]["data"]["n_symbols"] == 2
+        assert 0.0 <= result["p_value"] <= 1.0
+        assert_fdr_eligible(result)

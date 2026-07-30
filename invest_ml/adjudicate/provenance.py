@@ -122,6 +122,37 @@ def hash_holdout(
     }
 
 
+def hash_holdout_pooled(
+    frames: dict[str, pd.DataFrame], adjudicate_range: tuple[str, str]
+) -> dict[str, Any]:
+    """Fingerprint the exact bars of a whole basket (pooled adjudication).
+
+    Hashes each symbol's holdout timestamps + close, symbol-sorted so the digest
+    is order-independent — a changed name, source, or range is detectable from
+    the manifest alone, same as :func:`hash_holdout` for a single symbol.
+    """
+    from research_workflow_v3.engine.segments import slice_segment
+
+    h = hashlib.sha256()
+    per_symbol: dict[str, int] = {}
+    total = 0
+    for sym in sorted(frames):
+        seg = slice_segment(frames[sym], adjudicate_range[0], adjudicate_range[1])
+        h.update(sym.encode("utf-8"))
+        h.update(np.asarray(seg.index.astype("int64")).tobytes())
+        h.update(seg["close"].to_numpy(dtype="float64").tobytes())
+        per_symbol[sym] = int(len(seg))
+        total += int(len(seg))
+    return {
+        "sha256": h.hexdigest(),
+        "n_bars": total,
+        "n_symbols": len(frames),
+        "symbols": sorted(frames),
+        "per_symbol_bars": per_symbol,
+        "range": list(adjudicate_range),
+    }
+
+
 @dataclass(frozen=True)
 class AdjudicationManifest:
     signal_id: str
@@ -169,15 +200,22 @@ def build_manifest(
     states: list[RepoState],
     model_class: str | None,
     model_artifact_path: str | Path | None,
-    df: pd.DataFrame,
     adjudicate_range: tuple[str, str],
     params: dict[str, Any],
+    df: pd.DataFrame | None = None,
+    data_override: dict[str, Any] | None = None,
 ) -> AdjudicationManifest:
     """Assemble the provenance manifest and decide FDR eligibility.
 
     In ``verdict`` mode a model artifact path is required (a verdict must pin a
     frozen model to hash); ``dry`` mode may omit it.
+
+    Supply ``df`` for a single-symbol verdict (hashed via :func:`hash_holdout`)
+    or ``data_override`` for a pooled basket verdict (precomputed by
+    :func:`hash_holdout_pooled`); exactly one must be given.
     """
+    if (df is None) == (data_override is None):
+        raise ValueError("build_manifest needs exactly one of df / data_override")
     model_sha = None
     if model_artifact_path is not None:
         model_sha = sha256_file(model_artifact_path)
@@ -205,7 +243,7 @@ def build_manifest(
             ),
             "sha256": model_sha,
         },
-        data=hash_holdout(df, adjudicate_range),
+        data=data_override if data_override is not None else hash_holdout(df, adjudicate_range),
         params=params,
         storage=None,
         created_at=datetime.now(timezone.utc).isoformat(),
