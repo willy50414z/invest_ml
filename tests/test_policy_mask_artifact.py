@@ -110,6 +110,23 @@ def test_short_direction_requires_allow_short() -> None:
         PolicyToMask(lambda obs: 0, _spec(), direction="short")
 
 
+def test_default_fill_is_close_aligned_with_verdict() -> None:
+    # Fix 1: the env reward must be close-to-close (invest_lab compute_outcomes
+    # convention), so the default fill resolves to `close`, NOT `next_open_ref`.
+    df = _df(list(np.linspace(100, 120, 10)))
+    df["next_open_ref"] = df["close"] * 2  # diverge, so a wrong pick is visible
+    ptm = PolicyToMask(lambda obs: 1, _spec())
+    assert ptm.fill_col == "close"
+    pd.testing.assert_series_equal(
+        ptm._resolve_fill(df), df["close"].astype(float), check_names=False
+    )
+    # Opt-in realism variant still honoured when explicitly requested.
+    ptm_open = PolicyToMask(lambda obs: 1, _spec(), fill_col="next_open_ref")
+    pd.testing.assert_series_equal(
+        ptm_open._resolve_fill(df), df["next_open_ref"].astype(float), check_names=False
+    )
+
+
 # ── T5 freeze_artifact ──────────────────────────────────────────────────────
 
 

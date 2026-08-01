@@ -64,7 +64,7 @@ class PolicyToMask:
         cost_model: TwCostModel | None = None,
         allow_short: bool = False,
         direction: str = "long",
-        fill_col: str = "next_open_ref",
+        fill_col: str = "close",
         min_value: float | None = None,
     ) -> None:
         if direction not in ("long", "short"):
@@ -125,9 +125,12 @@ class PolicyToMask:
         return panel
 
     def _resolve_fill(self, df: pd.DataFrame) -> pd.Series:
+        # Default fill_col="close" → close-to-close reward, aligned with
+        # invest_lab's compute_outcomes (entry at close[t]).  Pass
+        # fill_col="next_open_ref" for the open-to-open realism variant.
         if self.fill_col in df.columns:
             return df[self.fill_col].astype(float)
-        if "open" in df.columns:
+        if self.fill_col == "next_open_ref" and "open" in df.columns:
             # Decision at t fills at t+1's open; last bar falls back to its close.
             return df["open"].shift(-1).fillna(df["close"]).astype(float)
         return df["close"].astype(float)

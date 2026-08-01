@@ -114,6 +114,63 @@ def test_episode_builds_a_working_env() -> None:
     assert np.isfinite(total)
 
 
+def test_max_bar_return_cuts_run_at_price_hole() -> None:
+    # Fix 2: an absent-day splice shows up as an impossible single-bar jump in
+    # the fill price.  The run must break there (not span the fake return),
+    # keeping the post-hole bar as the start of a fresh run.
+    x, fill, trad = _panel({"A": 40})
+    fill = fill.copy()
+    a = fill.xs("A", level="symbol")
+    # Bar 15 jumps +36% vs bar 14 (the documented 2013-style hole).  Pre-hole
+    # side is 15 bars, post-hole side is 25 → the post-hole run wins.
+    hole_pos = 15
+    fill.loc[(a.index[hole_pos], "A")] = a.iloc[hole_pos - 1] * 1.36
+    # Rebuild the monotone ramp after the hole so only bar 15 is the jump.
+    for j in range(hole_pos + 1, len(a)):
+        fill.loc[(a.index[j], "A")] = fill.loc[(a.index[j - 1], "A")] + 1.0
+
+    s = PanelEpisodeSampler(x, fill, trad, episode_length=5, max_bar_return=0.25, seed=0)
+    d = s._by_symbol["A"]
+    # Longest clean run is post-hole [15..39] = 25 bars.
+    assert d.features.index[0] == x.xs("A", level="symbol").index[hole_pos]
+    assert len(d.features) == 25
+    # No sampled episode straddles the hole boundary.
+    for ep in s.episodes(100):
+        rets = ep.fill_price.to_numpy()[1:] / ep.fill_price.to_numpy()[:-1] - 1.0
+        assert np.abs(rets).max() <= 0.25
+
+    # Disabling the guard lets the run span the fake jump (old behaviour).
+    s2 = PanelEpisodeSampler(x, fill, trad, episode_length=5, max_bar_return=None, seed=0)
+    assert len(s2._by_symbol["A"].features) == 40
+
+
+def test_valid_range_restricts_episodes_to_segment() -> None:
+    # Fix 3: 生死線 backstop — bars outside valid_range are ineligible even if
+    # the panel carries them, so an episode can never come from the hold-out.
+    idx = pd.date_range("2015-01-01", periods=200, freq="D", tz="UTC")
+    mi = pd.MultiIndex.from_arrays([idx, ["A"] * 200], names=["date", "symbol"])
+    x = pd.DataFrame({"f": np.arange(200.0)}, index=mi)
+    fill = pd.Series(100.0 + np.arange(200), index=mi)
+    trad = pd.Series(True, index=mi)
+
+    lo, hi = "2015-02-01", "2015-04-30"
+    s = PanelEpisodeSampler(
+        x, fill, trad, episode_length=5, valid_range=(lo, hi), max_bar_return=None, seed=0
+    )
+    lo_ts, hi_ts = pd.Timestamp(lo, tz="UTC"), pd.Timestamp(hi, tz="UTC")
+    for ep in s.episodes(200):
+        assert ep.start >= lo_ts
+        assert ep.end <= hi_ts  # inclusive end-of-day → never past hi
+
+
+def test_valid_range_excluding_all_bars_raises() -> None:
+    x, fill, trad = _panel({"A": 50})  # dates in 2015-01
+    with pytest.raises(SamplerError, match="valid_range"):
+        PanelEpisodeSampler(
+            x, fill, trad, episode_length=5, valid_range=("2020-01-01", "2020-12-31")
+        )
+
+
 def test_stats_and_alignment() -> None:
     x, fill, trad = _panel({"A": 30, "B": 50})
     s = PanelEpisodeSampler(x, fill, trad, episode_length=10, seed=0)

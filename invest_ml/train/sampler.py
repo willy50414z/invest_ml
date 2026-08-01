@@ -12,14 +12,20 @@ Usable bars
 A bar is usable when every feature is finite AND the fill price is finite/positive
 (a NaN observation is rejected by the env).  Because feature warm-up produces a
 leading NaN block, each symbol's usable bars are taken as its **longest
-contiguous valid run** — so an episode never silently splices a return across a
-data hole.
+contiguous valid run** — and that run is additionally cut at any impossible
+single-bar price jump (``max_bar_return``), so an episode never silently splices
+a return across a data hole, whether the hole is a NaN block or an absent-day gap
+(``build_panel`` uses ``on_gap="log"``, which simply drops gap days — e.g. the
+2013 price hole — leaving the neighbouring bars positionally adjacent).
 
 生死線
 ------
-The sampler samples whatever panel it is given; it does NOT know about splits.
-Pass the **train (or select) segment only** — never the hold-out.  Cut the panel
-with ``feature.split.split_train_select_holdout`` first.
+The sampler samples whatever panel it is given.  Pass the **train (or select)
+segment only** — never the hold-out — by cutting the panel with
+``feature.split.split_train_select_holdout`` first.  As a structural backstop,
+also pass ``valid_range=(train_lo, train_hi)``: bars outside it become ineligible,
+so an episode can never be drawn from the hold-out even if it leaks into the panel
+(this sampler is the one place the split is otherwise the caller's responsibility).
 
 Survivorship (§6.5): panel RL amplifies survivorship bias — a policy learns "how
 to trade names that survived".  Include delisted symbols in the panel if you have
@@ -70,13 +76,20 @@ class Episode:
         )
 
 
-def _longest_true_run(mask: np.ndarray) -> tuple[int, int]:
-    """``(start, end_exclusive)`` of the longest contiguous True run (empty → (0, 0))."""
+def _longest_true_run(
+    mask: np.ndarray, cut: np.ndarray | None = None
+) -> tuple[int, int]:
+    """``(start, end_exclusive)`` of the longest contiguous True run (empty → (0, 0)).
+
+    ``cut[i] = True`` forces a new run to *start* at ``i`` even when ``i`` and
+    ``i-1`` are both usable — used to break a run across a data hole (a price
+    jump / spliced calendar gap) without discarding the post-hole bar itself.
+    """
     best_len = best_start = 0
     run_start = None
     for i, ok in enumerate(mask):
         if ok:
-            if run_start is None:
+            if run_start is None or (cut is not None and cut[i]):
                 run_start = i
             run_len = i - run_start + 1
             if run_len > best_len:
@@ -101,8 +114,10 @@ class PanelEpisodeSampler:
     x:
         ``(date, symbol)`` feature panel (already built; scaled if desired).
     fill_price, tradable:
-        ``(date, symbol)`` Series aligned to *x* — execution price
-        (``next_open_ref``) and the M9 tradability gate.
+        ``(date, symbol)`` Series aligned to *x* — execution price (``close`` for
+        the verdict-aligned close-to-close reward; see
+        :class:`~invest_ml.train.policy_mask.PolicyToMask`) and the M9
+        tradability gate.
     episode_length:
         Bars per episode: an ``int`` (fixed) or an ``(lo, hi)`` inclusive range
         sampled per episode.  Minimum 2 (an env needs one forward return).
@@ -115,6 +130,21 @@ class PanelEpisodeSampler:
         ``"by_windows"`` (default) draws a symbol ∝ its number of valid start
         positions (uniform over all possible episodes); ``"uniform"`` gives every
         eligible symbol equal weight; ``"by_bars"`` weights by usable-bar count.
+    valid_range:
+        ``(lo, hi)`` inclusive date bounds (生死線 guard).  When set, only bars
+        within ``[lo, hi]`` are eligible, so an episode can NEVER be drawn from
+        outside the segment — pass the **train (or select) range** here as a
+        structural fail-closed backstop even if the panel accidentally carries
+        hold-out bars.  ``None`` (default) trusts the caller to have pre-cut the
+        panel with ``feature.split.split_train_select_holdout``.
+    max_bar_return:
+        Break a symbol's usable run at any single-bar ``fill_price`` return whose
+        magnitude exceeds this (default ``0.25``).  A real TW session cannot move
+        more than the daily price limit (≤10%), so a larger jump is a data hole —
+        an absent-day splice (``build_panel`` uses ``on_gap="log"``, dropping gap
+        days) or an ETL artifact — and booking its fabricated return would poison
+        training.  ``None`` disables the guard.  This complements the NaN-hole
+        handling so an episode never silently splices a return across ANY hole.
     seed:
         Seeds the internal RNG for reproducible sampling.
     """
@@ -129,6 +159,8 @@ class PanelEpisodeSampler:
         min_length: int | None = None,
         feature_columns: list[str] | None = None,
         weighting: str = "by_windows",
+        valid_range: tuple[str, str] | None = None,
+        max_bar_return: float | None = 0.25,
         seed: int = 0,
     ) -> None:
         if list(x.index.names) != list(PANEL_INDEX_NAMES):
@@ -158,6 +190,10 @@ class PanelEpisodeSampler:
             )
         self._cols = list(feature_columns or x.columns)
         self._weighting = weighting
+        if max_bar_return is not None and max_bar_return <= 0:
+            raise SamplerError(f"max_bar_return must be > 0 or None, got {max_bar_return}")
+        self._max_bar_return = max_bar_return
+        self._range = self._range_bounds(x.index.get_level_values("date"), valid_range)
         self._rng = np.random.default_rng(seed)
 
         missing = [c for c in self._cols if c not in x.columns]
@@ -166,14 +202,35 @@ class PanelEpisodeSampler:
 
         self._by_symbol = self._prepare(x, fill_price, tradable)
         if not self._by_symbol:
+            hint = "" if self._range is None else " within valid_range"
             raise SamplerError(
-                f"no symbol has >= {self._min_length} contiguous usable bars — "
-                "check warm-up pruning and the fill/tradable alignment"
+                f"no symbol has >= {self._min_length} contiguous usable bars"
+                f"{hint} — check warm-up pruning, the fill/tradable alignment, "
+                "and any valid_range / max_bar_return that further restricts bars"
             )
         self._symbols = list(self._by_symbol)
         self._weights = self._symbol_weights()
 
     # ── build ─────────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _range_bounds(
+        index: pd.Index, valid_range: tuple[str, str] | None
+    ) -> tuple[pd.Timestamp, pd.Timestamp] | None:
+        """Normalise ``valid_range`` to ``(lo, hi_exclusive)`` matching *index* tz.
+
+        ``hi`` is treated as an inclusive end-of-day, so the returned upper bound
+        is exclusive at ``hi + 1 day`` (same convention as the split ranges).
+        """
+        if valid_range is None:
+            return None
+        tz = getattr(index, "tz", None)
+        lo = pd.Timestamp(valid_range[0])
+        hi = pd.Timestamp(valid_range[1])
+        if tz is not None:
+            lo = lo.tz_localize(tz) if lo.tz is None else lo.tz_convert(tz)
+            hi = hi.tz_localize(tz) if hi.tz is None else hi.tz_convert(tz)
+        return lo, hi + pd.Timedelta("1D")
 
     def _prepare(
         self, x: pd.DataFrame, fill_price: pd.Series, tradable: pd.Series
@@ -190,7 +247,19 @@ class PanelEpisodeSampler:
                 & np.isfinite(finite_fill)
                 & (finite_fill > 0)
             )
-            start, end = _longest_true_run(usable)
+            # 生死線 guard: keep only bars inside the allowed segment.
+            if self._range is not None:
+                lo, hi = self._range
+                usable &= np.asarray(feats.index >= lo) & np.asarray(feats.index < hi)
+            # Data-hole guard: cut the run at an impossible single-bar jump so an
+            # episode never books a fabricated return across a spliced gap.
+            cut = None
+            if self._max_bar_return is not None:
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    ratio = finite_fill[1:] / finite_fill[:-1]
+                cut = np.zeros(len(usable), dtype=bool)
+                cut[1:] = np.isfinite(ratio) & (np.abs(ratio - 1.0) > self._max_bar_return)
+            start, end = _longest_true_run(usable, cut)
             if end - start < self._min_length:
                 continue
             idx = feats.index[start:end]
@@ -243,12 +312,19 @@ class PanelEpisodeSampler:
         length = self._lo if self._fixed else int(rng.integers(self._lo, min(self._hi, n) + 1))
         start = int(rng.integers(0, n - length + 1))
         sl = slice(start, start + length)
-        return Episode(
+        ep = Episode(
             symbol=sym,
             features=data.features.iloc[sl],
             fill_price=data.fill_price.iloc[sl],
             tradable=data.tradable.iloc[sl],
         )
+        if self._range is not None:  # 生死線 defense-in-depth: never leave the segment
+            lo, hi = self._range
+            if not (ep.start >= lo and ep.end < hi):
+                raise SamplerError(
+                    f"episode {ep.symbol} [{ep.start}..{ep.end}] escaped valid_range"
+                )
+        return ep
 
     def sample_env(
         self, cost_model: TwCostModel, *, rng: np.random.Generator | None = None, **env_kwargs

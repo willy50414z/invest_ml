@@ -14,10 +14,20 @@ signatures so tests and offline rollouts run headless.
 Execution timing — the leak-free contract
 ------------------------------------------
 Features in ``features`` are already ``.shift(1)`` (info through bar *t-1*).  The
-agent decides at the close of bar *i* and the order fills at ``fill_price[i]`` —
-the reference open of the NEXT session (pass ``next_open_ref``).  A position held
-from step *i* to *i+1* earns ``fill_price[i+1]/fill_price[i] - 1``.  Nothing in
-the reward reads bar *i*'s own close, so there is no same-bar look-ahead.
+agent decides at bar *i* from those features and the order fills at
+``fill_price[i]``.  A position held from step *i* to *i+1* earns
+``fill_price[i+1]/fill_price[i] - 1``.  The decision reads only information
+through *t-1*, so filling at *i* is the execution point, not same-bar look-ahead.
+
+**Pass ``close`` as ``fill_price``** (the default in
+:class:`~invest_ml.train.policy_mask.PolicyToMask`) so the reward is a
+close-to-close forward return, matching invest_lab's ``compute_outcomes`` (entry
+at ``close[t]``, measured close-to-close).  Aligning the training objective with
+the adjudication convention is what makes an env-trained policy's reward
+comparable to the verdict it will later face.  ``next_open_ref`` (open-to-open)
+is an opt-in realism variant for a future live-execution adapter — it optimises a
+*different* objective than the verdict, so it is deliberately no longer the
+default.
 
 Reward (§6.3): cost-inclusive single-period return, ``position · r - turnover
 cost`` — NOT Sharpe (not Markov).  Risk shaping is left to the caller.
@@ -58,8 +68,9 @@ class TradingEnv(_Base):
         warm-up and drop NaN before constructing the env — a NaN observation is
         rejected fail-closed).
     fill_price:
-        Execution price per bar aligned to ``features.index`` — pass
-        ``next_open_ref`` so a decision at *i* fills at the next session's open.
+        Execution price per bar aligned to ``features.index`` — pass ``close``
+        for the verdict-aligned close-to-close reward (default), or
+        ``next_open_ref`` for the open-to-open realism variant.
     tradable:
         Boolean per bar; when False the position cannot change at that bar (limit
         lock / disposition / illiquid, from ``feature.tradability.tradability_mask``).
