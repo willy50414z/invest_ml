@@ -32,6 +32,7 @@ from invest_lab.indicators.chip import (
     margin_balance_chg,
 )
 from invest_lab.indicators.sector import (
+    peer_percentile,
     primary_sector_map,
     sector_momentum_rank,
     sector_relative_strength,
@@ -70,6 +71,96 @@ def sector_rs(panel: pd.DataFrame, window: int = 20) -> pd.Series:
 def sector_mom_rank(panel: pd.DataFrame, window: int = 20) -> pd.Series:
     """Panel feature: cross-sector momentum rank (0-1) broadcast to each name."""
     return sector_momentum_rank(_panel_log_returns(panel), _sector_map(), window=window)
+
+
+# ── Sector redo (B2 / M3(b)) cross-sectional features ────────────────────────
+# The controlled A/B (裁決報告 §7a) found ``sector_rs_20`` / ``sector_mom_rank_20``
+# near-redundant on top of chip — a *design* problem: ``sector_rs`` is collinear
+# with a name's own ``ret_20``/``bias`` (both measure "how much this name moved").
+# These three replacements are honest cross-sectional dimensions that a
+# per-symbol feature cannot carry:
+#   1. ``peer_pct_ret_20``  — 20d return's percentile WITHIN date × sector
+#      (strips sector-beta, keeps only same-industry relative strength).
+#   2. ``peer_pct_chip_20`` — 20d-smoothed foreign net-flow ratio's peer
+#      percentile (strips market-wide flow tide, keeps relative accumulation).
+#   3. ``sector_rot_accel`` — 5-bar change of the cross-sector momentum rank
+#      (rotation *timing*: freshly rotating in vs already topped).
+# All are panel-kind, unshifted primitives; ``build_features`` owns the shift(1).
+# Small peer groups (< min_peers/min_members) yield NaN — routed natively by the
+# tree, never fillna(0) (which would masquerade as a median percentile).
+
+
+def _panel_cum_log_return(panel: pd.DataFrame, window: int) -> pd.Series:
+    """Per-symbol ``window``-bar cumulative log return of close (unshifted)."""
+    log_close = np.log(panel["close"])
+    return log_close.groupby(level="symbol", sort=False).diff(window)
+
+
+def _panel_foreign_net_ratio(panel: pd.DataFrame) -> pd.Series:
+    """Per-symbol daily foreign net-buy ratio across the whole panel (unshifted).
+
+    Reuses the same per-symbol chip primitive as ``_foreign_net_ratio`` (so the
+    provenance/coercion path is identical), reassembled onto the panel index.
+    """
+    parts: list[pd.Series] = []
+    for sym, group in panel.groupby(level="symbol", sort=False):
+        gd = group.droplevel("symbol").sort_index()
+        s = _foreign_net_ratio(gd)
+        s = pd.concat({sym: s}, names=["symbol"]).swaplevel(0, 1)
+        parts.append(s)
+    out = pd.concat(parts).sort_index()
+    out.index.names = ["date", "symbol"]
+    return out.rename("foreign_net_ratio")
+
+
+def _rolling_mean_by_symbol(values: pd.Series, window: int) -> pd.Series:
+    """Per-symbol trailing mean over *window* bars (NaN warm-up)."""
+    return values.groupby(level="symbol", group_keys=False).apply(
+        lambda s: s.rolling(window=window, min_periods=window).mean()
+    )
+
+
+def peer_pct_ret_20(
+    panel: pd.DataFrame, window: int = 20, min_peers: int = 5
+) -> pd.Series:
+    """Panel feature: percentile of ``window``-bar return within date × sector."""
+    cum = _panel_cum_log_return(panel, window)
+    return peer_percentile(cum, _sector_map(), min_peers=min_peers).rename(
+        "peer_pct_ret_20"
+    )
+
+
+def peer_pct_chip_20(
+    panel: pd.DataFrame, window: int = 20, min_peers: int = 5
+) -> pd.Series:
+    """Panel feature: peer percentile of the ``window``-smoothed foreign net-flow.
+
+    The daily foreign net-buy ratio is noisy, so it is trailing-averaged over
+    *window* bars before ranking within date × sector — a relative-accumulation
+    dimension orthogonal to the per-symbol ``foreign_net_ratio`` level.
+    """
+    ratio = _panel_foreign_net_ratio(panel)
+    smooth = _rolling_mean_by_symbol(ratio, window)
+    return peer_percentile(smooth, _sector_map(), min_peers=min_peers).rename(
+        "peer_pct_chip_20"
+    )
+
+
+def sector_rot_accel(
+    panel: pd.DataFrame, window: int = 20, accel: int = 5, min_members: int = 3
+) -> pd.Series:
+    """Panel feature: ``accel``-bar change of the cross-sector momentum rank.
+
+    Captures rotation *timing* (the derivative of the rank level), which the
+    static ``sector_mom_rank_20`` cannot. Per-symbol diff along the time axis;
+    the rank is constant within a sector so this is the sector's own Δrank.
+    """
+    rank = sector_momentum_rank(
+        _panel_log_returns(panel), _sector_map(), window=window, min_members=min_members
+    )
+    return (
+        rank.groupby(level="symbol", sort=False).diff(accel).rename("sector_rot_accel")
+    )
 
 
 def _coerce(df: pd.DataFrame, cols: tuple[str, ...]) -> pd.DataFrame:
@@ -154,9 +245,49 @@ def price_chip_feature_spec() -> FeatureSpec:
     return FeatureSpec(features=per_symbol, shift=1)
 
 
+def sector_redo_feature_spec() -> FeatureSpec:
+    """Price + chip 18 + the three redone cross-sectional sector features (M3(b)).
+
+    The per-symbol price+chip block is the finalist's warm-up gate (a
+    ``SupervisedSignalModel`` should set ``required_columns`` to those 18 so the
+    new sector columns are allowed to be NaN for small peer groups — routed by
+    the tree, never fillna). Column order: price+chip first, then the three new
+    panel features, which is the order a downstream scaler would freeze against.
+    """
+    per_symbol = tuple(f for f in enriched_feature_spec().features if f.kind != "panel")
+    sector_new = (
+        Feature(
+            "peer_pct_ret_20",
+            peer_pct_ret_20,
+            ("close",),
+            {"window": 20, "min_peers": 5},
+            kind="panel",
+        ),
+        Feature(
+            "peer_pct_chip_20",
+            peer_pct_chip_20,
+            ("foreign_net_chg", "outstanding_shares_mn"),
+            {"window": 20, "min_peers": 5},
+            kind="panel",
+        ),
+        Feature(
+            "sector_rot_accel",
+            sector_rot_accel,
+            ("close",),
+            {"window": 20, "accel": 5, "min_members": 3},
+            kind="panel",
+        ),
+    )
+    return FeatureSpec(features=per_symbol + sector_new, shift=1)
+
+
 __all__ = [
     "enriched_feature_spec",
+    "peer_pct_chip_20",
+    "peer_pct_ret_20",
     "price_chip_feature_spec",
     "sector_mom_rank",
+    "sector_redo_feature_spec",
+    "sector_rot_accel",
     "sector_rs",
 ]

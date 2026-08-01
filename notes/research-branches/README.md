@@ -17,8 +17,8 @@
 | ID | 主題 | 規劃者 | plan | results | 狀態 |
 |----|------|--------|------|---------|------|
 | **B1** | RL 訊號路徑（MaskablePPO，data-driven） | Claude（已執行） | — | [b1-rl-signal/results.md](b1-rl-signal/results.md) | 進行中；最佳=v0，net@0.5% +0.12%(holdout)，比監督式薄 |
-| **B2** | 監督式擴充（short-side 鏡像＋sector 特徵重做＋更多模型族） | subagent(Claude) | [b2-supervised-breadth/plan.md](b2-supervised-breadth/plan.md) | [b2-supervised-breadth/results.md](b2-supervised-breadth/results.md) | 計畫完成，待 v0（建議先 (c) XGBoost drop-in） |
-| **B3** | 營收動能事件訊號（monthly revenue surprise＋industry） | deepseek(via trly) | [b3-revenue-surprise/plan.md](b3-revenue-surprise/plan.md) | [b3-revenue-surprise/results.md](b3-revenue-surprise/results.md) | 計畫完成，待 v0（rev_yoy top-K，select sweep K） |
+| **B2** | 監督式擴充（short-side 鏡像＋sector 特徵重做＋更多模型族） | subagent(Claude) | [b2-supervised-breadth/plan.md](b2-supervised-breadth/plan.md) | [b2-supervised-breadth/results.md](b2-supervised-breadth/results.md) | **M1(c) XGBoost + M3(b) sector 皆 NEGATIVE**（+0.63%/+0.61% 皆略遜 LGBM +0.68%、與 finalist 高度相關）→ 兩條廣度線無正交 alpha、未 book；僅剩 (a) short-side 潛在正交性最高、最貴 |
+| **B3** | 營收動能事件訊號（monthly revenue surprise＋industry） | deepseek(via trly) | [b3-revenue-surprise/plan.md](b3-revenue-surprise/plan.md) | [b3-revenue-surprise/results.md](b3-revenue-surprise/results.md) | **v0 NEGATIVE**（rev_yoy top-K 打不贏 matched-N null，最佳 select p=0.267）→ NO-GO，未 book；下一步試 M3 去-beta 變體 |
 
 > **待確認的設計決策（B2）**：short-side 訊號預測的是**不同 target（下行）**，B2 規劃者建議它應歸入
 > **新 FDR family `ext::tw_short_tb::2022-2023`**（不與 long 同池做 BH），而非原任務指定的 long family。
