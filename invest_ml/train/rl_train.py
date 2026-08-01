@@ -1,0 +1,197 @@
+"""Full-universe RL finalist trainer (T6) — MaskablePPO over the panel.
+
+The repeatable driver the research report flagged as missing: it trains one
+MaskablePPO policy on episodes drawn from the whole live-stock panel, freezes it
+into an artifact, and dry-adjudicates it on the untouched hold-out through the
+same pooled matched-N verdict the supervised finalist used.
+
+生死線 discipline baked in
+--------------------------
+* Features are built once, then the ``TrainFitScaler`` is fit on the **train
+  segment only** and applied frozen everywhere (no full-sample leakage).
+* The :class:`PanelEpisodeSampler` is constructed with ``valid_range=TRAIN`` so
+  an episode can never touch the hold-out, and ``max_bar_return`` guards the 2013
+  gap.
+* Reward is close-to-close (``fill_price = close``), matching invest_lab's
+  ``compute_outcomes`` — the same convention :class:`PolicyToMask` uses to resolve
+  masks at adjudication, so the trained objective and the verdict agree.
+
+Run: ``python -m invest_ml.train.rl_train`` (needs the ``models`` + ``rl`` extras
+and the invest_lab data root).  Survivorship is acknowledged, not solved — the
+price∩chip universe is survivor-only (see B6); the verdict overstates live edge
+until delisted names are ingested.
+"""
+
+from __future__ import annotations
+
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from ..feature.build import build_features
+from ..feature.enriched import price_chip_feature_spec
+from ..feature.normalize import TrainFitScaler
+from ..feature.panel import available_symbols, build_panel, is_etf
+from ..feature.tradability import tradability_mask
+from .artifact import freeze_artifact
+from .cost import TwCostModel
+from .gym_env import SampledTradingEnv
+from .policy_mask import PolicyToMask
+from .sampler import PanelEpisodeSampler
+
+UNIVERSE_N = 300
+TRAIN = ("2015-01-01", "2020-12-31")
+SELECT = ("2021-02-01", "2021-12-31")
+HOLDOUT = ("2022-02-01", "2023-12-31")
+TP, SL = 0.06, 0.03
+SEED = 7
+EPISODE_LEN = (40, 120)  # ~2–6 trading months per episode
+DEFAULT_TIMESTEPS = 300_000
+
+
+def build_universe(n: int = UNIVERSE_N) -> list[str]:
+    price = set(available_symbols(source="price"))
+    chip = set(available_symbols(source="chip"))
+    return sorted(s for s in (price & chip) if not is_etf(s))[:n]
+
+
+def _train_frozen_features(panel: pd.DataFrame):
+    """Build features, fit the scaler on TRAIN only, return scaled X + scaler."""
+    spec = price_chip_feature_spec()
+    x = build_features(panel, spec)
+    dates = x.index.get_level_values("date")
+    lo = pd.Timestamp(TRAIN[0], tz="UTC")
+    hi = pd.Timestamp(TRAIN[1], tz="UTC") + pd.Timedelta("1D")
+    train_rows = x[(dates >= lo) & (dates < hi)].dropna()
+    scaler = TrainFitScaler().fit(train_rows)
+    x_scaled = scaler.transform(x[scaler.columns_])
+    return spec, x_scaled, scaler
+
+
+def train(
+    *,
+    total_timesteps: int = DEFAULT_TIMESTEPS,
+    out_dir: str | Path = "runs/rl_maskppo_v0",
+    universe_n: int = UNIVERSE_N,
+    mode: str = "dry",
+):
+    """Train → freeze → pooled dry-adjudicate one MaskablePPO finalist."""
+    from sb3_contrib import MaskablePPO  # rl extra; imported late to keep core light
+
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+
+    uni = build_universe(universe_n)
+    panel = build_panel(uni, start="2014-06-01", end="2023-12-31", require_chip=True)
+    spec, x_scaled, scaler = _train_frozen_features(panel)
+
+    fill = panel["close"].astype(float)  # close-to-close reward, verdict-aligned
+    tradable = tradability_mask(panel)["tradable"]
+
+    sampler = PanelEpisodeSampler(
+        x_scaled, fill, tradable,
+        episode_length=EPISODE_LEN,
+        valid_range=TRAIN,            # 生死線: episodes are train-only
+        max_bar_return=0.25,          # 2013-gap guard
+        assume_survivorship_ok=True,  # B6: survivor-only universe, acknowledged
+        weighting="by_windows",
+        seed=SEED,
+    )
+    print(f"universe={len(uni)}  sampler eligible={sampler.n_eligible}  "
+          f"stats={sampler.stats()}")
+
+    env = SampledTradingEnv(sampler, TwCostModel(), allow_short=False, seed=SEED)
+    model = MaskablePPO(
+        "MlpPolicy", env, seed=SEED, verbose=1,
+        n_steps=2048, batch_size=256, gamma=0.99, gae_lambda=0.95,
+        ent_coef=0.01, learning_rate=3e-4,
+    )
+    model.learn(total_timesteps=total_timesteps, progress_bar=False)
+
+    policy_path = out / "policy"
+    model.save(policy_path)  # → policy.zip
+    art = freeze_artifact(
+        out, policy_path=out / "policy.zip", spec=spec,
+        train_range=TRAIN, select_range=SELECT, holdout_range=HOLDOUT,
+        scaler=scaler, cost_model=TwCostModel(), direction="long",
+        signal_id="rl_maskppo_v0",
+        extra={"algo": "MaskablePPO", "total_timesteps": total_timesteps,
+               "episode_length": list(EPISODE_LEN), "target": "close_to_close_reward",
+               "features": scaler.columns_},
+    )
+    print(f"frozen artifact.json sha256 = {art.artifact_sha256()[:16]}…")
+
+    verdict = adjudicate_holdout(model, scaler, uni, art.manifest_path, mode=mode)
+    return model, art, verdict
+
+
+def adjudicate_holdout(model, scaler, universe, artifact_path, *, mode="dry"):
+    """Resolve the trained policy to masks on the hold-out and pool-adjudicate."""
+    from invest_lab.market_data.tw_stock import load_joined
+    from .. import adjudicate as adj
+
+    frames: dict[str, pd.DataFrame] = {}
+    for sym in universe:
+        try:
+            df = load_joined(sym, require_chip=True)
+        except Exception:
+            continue
+        df = df[(df.index >= pd.Timestamp("2021-06-01", tz="UTC"))
+                & (df.index < pd.Timestamp("2024-03-01", tz="UTC"))]
+        if len(df) > 50:
+            frames[sym] = df
+    print(f"holdout frames: {len(frames)} / {len(universe)}")
+
+    policy = PolicyToMask(
+        model, price_chip_feature_spec(), scaler=scaler,
+        cost_model=TwCostModel(), direction="long", fill_col="close",
+    )
+    # Sanity: how many entries did the policy actually fire on the hold-out?  A
+    # policy that collapsed to always-flat (the classic RL-in-trading trap) fires
+    # zero events, which the matched-N protocol rejects fail-loud — report it as a
+    # finding rather than crashing the run (the artifact is already frozen).
+    n_entries = sum(int(policy.signals(df)[0].sum()) for df in frames.values())
+    print(f"policy hold-out entries across basket: {n_entries}")
+    if n_entries == 0:
+        print("\n" + "=" * 60)
+        print("RL policy fired ZERO hold-out entries (collapsed to flat) — no "
+              "verdict.\nThe artifact is frozen; reshape reward / raise ent_coef "
+              "and retrain.")
+        print("=" * 60)
+        return {"n": 0, "signal_id": "rl_maskppo_v0", "collapsed_to_flat": True}
+
+    result = adj.run_pooled(
+        policy, frames, horizon="21D", adjudicate_range=HOLDOUT, seed=SEED,
+        direction="long", signal_id="rl_maskppo_v0", take_profit=TP, stop_loss=SL,
+        mode=mode, model_artifact_path=artifact_path, fee_rate=0.0005,
+    )
+    m = result.get("metrics", {})
+    print("\n" + "=" * 60)
+    print(f"RL POOLED {result.get('signal_id')}  (mode={mode})")
+    print("=" * 60)
+    print(f"  n={result['n']}  across {result.get('n_symbols')} names")
+    print(f"  observed_mean {result['observed_mean']:+.4f}  "
+          f"net@0.5% {result['observed_mean'] - 0.005:+.4f}")
+    print(f"  null {result['null_mean']:+.4f}/{result['null_std']:.4f}  "
+          f"p={result['p_value']:.5f}")
+    print(f"  PF/win {m.get('profit_factor')}/{m.get('win_rate')}  "
+          f"reproducible={result['reproducible']} fdr_eligible={result['fdr_eligible']}")
+    return result
+
+
+def main() -> None:
+    import os
+
+    warnings.filterwarnings("ignore")
+    train(
+        total_timesteps=int(os.environ.get("RL_TIMESTEPS", DEFAULT_TIMESTEPS)),
+        out_dir=os.environ.get("RL_OUT", "runs/rl_maskppo_v0"),
+        universe_n=int(os.environ.get("RL_UNIVERSE", UNIVERSE_N)),
+        mode=os.environ.get("RL_MODE", "dry"),
+    )
+
+
+if __name__ == "__main__":
+    main()

@@ -53,13 +53,26 @@ def _with_symbol(s: pd.Series, sym: str) -> pd.Series:
     return pd.Series(s.to_numpy(), index=mi)
 
 
-def _act(policy: Any, obs: np.ndarray) -> int:
-    """Greedy action from a bare callable or an SB3-style ``.predict`` policy."""
+def _act(policy: Any, obs: np.ndarray, action_mask: np.ndarray | None = None) -> int:
+    """Greedy action from a bare callable or an SB3-style ``.predict`` policy.
+
+    When the policy is action-mask-aware (sb3-contrib ``MaskablePPO``) and a mask
+    is available, it is forwarded so the adjudication rollout picks actions under
+    the same legality constraint the policy was trained with.  Non-maskable
+    ``.predict`` policies and bare callables fall back cleanly.
+    """
     if hasattr(policy, "predict"):
-        try:
-            action = policy.predict(obs, deterministic=True)
-        except TypeError:
-            action = policy.predict(obs)
+        action = None
+        if action_mask is not None:
+            try:
+                action = policy.predict(obs, action_masks=action_mask, deterministic=True)
+            except TypeError:
+                action = None
+        if action is None:
+            try:
+                action = policy.predict(obs, deterministic=True)
+            except TypeError:
+                action = policy.predict(obs)
         if isinstance(action, tuple):
             action = action[0]
     else:
@@ -209,7 +222,7 @@ class PolicyToMask:
         obs, _ = env.reset()
         pos: dict[pd.Timestamp, float] = {}
         for step in range(env.n_steps):
-            action = _act(self.policy, obs)
+            action = _act(self.policy, obs, env.action_mask())
             obs, _r, terminated, truncated, _info = env.step(action)
             pos[index[step]] = env.position
             if terminated or truncated:

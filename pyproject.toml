@@ -31,6 +31,9 @@ models = [
 # it the env still runs headless for tests and offline rollouts.
 rl = [
     "gymnasium>=1.0",
+    # MaskablePPO + the SB3/torch stack it rides on.  Kept in the rl extra so a
+    # bare adjudication checkout never pulls torch.
+    "sb3-contrib>=2.3",
 ]
 # Booking a verdict into invest_lab's online-FDR registry needs the Postgres
 # driver.  Kept optional so the core adjudication install stays psycopg-free
