@@ -37,6 +37,7 @@ from invest_lab.indicators.revenue import align_revenue
 SELECT = ("2021-02-01", "2021-12-31")
 HOLDOUT = ("2022-07-01", "2023-12-31")
 SELECT_LOAD = ("2020-06-01", "2022-03-01")  # warm-up + 5bar-horizon buffer
+HOLDOUT_LOAD = ("2021-06-01", "2024-03-01")  # warm-up + 5bar-horizon buffer
 HORIZON = "5bar"
 SEED = 7
 K_GRID = (5, 10, 20, 30, 50, 100)
@@ -177,6 +178,49 @@ def sweep_select(
     table.to_csv(out / "select_sweep_m3.csv", index=False)
     print(f"\nwrote {out / 'select_sweep_m3.csv'}")
     return table
+
+
+def run_holdout(
+    variant: str = "accel",
+    k: int = 100,
+    *,
+    mode: str = "dry",
+    universe_n: int = UNIVERSE_N,
+    signal_id: str | None = None,
+    model_artifact_path=None,
+    upload: bool = False,
+) -> dict:
+    """Single hold-out look for one frozen (variant, K) finalist.
+
+    生死線: this is the *one* look at the hold-out.  ``mode="dry"`` answers the
+    OOS question without spending FDR alpha; ``mode="verdict"`` (requires a
+    frozen ``model_artifact_path`` + clean git trees) is the booking step, run
+    only on an explicit go.  Universe is held at the same 300 names the finalist
+    K was calibrated on — so top-K keeps its meaning across select→holdout.
+    """
+    uni = build_universe(universe_n)
+    frames, surprises, tradable_wide = build_signal_panel(uni, HOLDOUT_LOAD)
+    entry_wide = cross_sectional_topk(surprises[variant], tradable_wide, k)
+    entry_masks = _per_symbol_masks(entry_wide, frames)
+    res = adjudicate_masks_pooled(
+        frames,
+        entry_masks,
+        horizon=HORIZON,
+        adjudicate_range=HOLDOUT,
+        seed=SEED,
+        direction="long",
+        signal_id=signal_id or f"rev_{variant}_K{k}",
+        mode=mode,
+        model_artifact_path=model_artifact_path,
+        upload=upload,
+    )
+    obs = res.get("observed_mean")
+    met = res.get("metrics") or {}
+    print(f"[holdout {mode}] {variant} K={k}  n={res.get('n')}  observed={obs}  "
+          f"net@0.5%={None if obs is None else obs - 0.005}  "
+          f"PF={met.get('profit_factor') or met.get('PF')}  p={res.get('p_value')}  "
+          f"null_mean={res.get('null_mean')}  fdr_eligible={res.get('fdr_eligible')}")
+    return res
 
 
 if __name__ == "__main__":

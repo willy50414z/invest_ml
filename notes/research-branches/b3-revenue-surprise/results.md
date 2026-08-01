@@ -79,3 +79,77 @@ adjudicate_range=("2022-07-01","2023-12-31")、兩 repo git clean 過 reproducib
 
 **執行**：`invest_ml/feature/revenue.py`（新增 `monthly_yoy_accel`、`sector_demean`）、
 `invest_ml/train/revenue_signal.py`（sweep 支援 3 變體）；raw 表 `runs/rev_surprise_v0/select_sweep_m3.csv`。
+
+---
+
+## M3 holdout 確認（2026-08-01）：訊號真實但 net edge 極薄
+
+**單次 holdout look**（finalist `rev_accel_K100` 於 select 凍結後才看 holdout；`run_holdout('accel',100,mode='dry')`）。
+
+| 段 | n | observed | null_mean | net@0.5% | PF | p(dry) | 結論 |
+|----|---|----------|-----------|----------|----|--------|------|
+| select 2021 | 21,900 | +0.89% | — | +0.39% | 1.55 | 0.0001 | PASS |
+| **holdout 2022-07~2023-12** | **36,300** | **+0.533%** | +0.410% | **+0.033%** | **1.47** | **0.0001** | **OOS 顯著、但 net 邊際** |
+
+**判讀（誠實）**：
+- **統計上 OOS 成立**：observed +0.533% 顯著高於 matched-N null +0.410%（p=0.0001）——accel 訊號的 edge
+  **survived out-of-sample**，不是 select 過擬合。這是 B 系列**第一個存活的基本面（營收）訊號**，且與
+  price/chip、RL 路徑正交（不同資料源）。
+- **經濟上邊際**：net@0.5% 從 select +0.39% 掉到 holdout **+0.033%**（3.3 bps）。毛 edge（observed−null ≈ 12 bps）
+  真實，但扣 0.5% 來回成本後貼著損益兩平。p 值之所以仍 0.0001，是靠 **n=36,300 的巨大樣本**（每日 top-100、
+  5bar 高換手）撐起——**edge 廣而極薄**。
+- **成本 caveat**：每日重排 top-100 於 300 檔宇宙＝**高換手**，flat 0.5% 對這種策略可能**低估真實成本**（滑價、
+  衝擊、借券無關但流動性有關）→ net +0.033% 是**樂觀上界**，實盤可能為負。
+- **紀律**：只看一次 holdout；**不得**因 net 薄回頭在 holdout 上掃更小的 K（那是 p-hacking）。若要找 net 更厚的
+  變體（更小 K、exit-managed、降換手），須以**新變體**重跑 select，再花另一次 holdout look。
+
+**Booking 決策（等使用者確認——消耗 FDR alpha 的 outward-facing 動作，未執行）**：
+- **統計 gate（FDR）**：通過（p=0.0001，verdict-grade eligible）。
+- **經濟 gate（net@0.5%>0）**：勉強通過（+0.033%），但無安全邊際、對成本假設敏感。
+- **若 book**：凍結 finalist artifact（signal recipe: variant=accel, K=100, universe=300, horizon=5bar）→
+  兩 repo git clean 過 reproducibility gate → `mode="verdict"` + `model_artifact_path=<artifact>` + `upload=True`
+  → 進 family `ext::tw_long_tb::2022-2023`（與既有 price+chip finalist 共花 alpha、merged-BH 一起控制）。
+  book 前應先量它與既有 finalist 的訊號/報酬相關性，確認 diversification 值那筆 alpha。
+- **建議**：訊號**科學上值得記錄**（真實、正交、OOS 存活）；但 net 太薄、高換手，**不宜 standalone 交易**。
+  傾向**不急著 standalone book**，而是走 **M4 hybrid**（用 accel 縮 universe、再用 price+chip finalist 擇時降換手）
+  或 exit-managed 降換手版——但兩者都需新 select + 新 holdout look。最終 book/不 book 由使用者定。
+
+**執行**：`invest_ml/train/revenue_signal.py` 新增 `run_holdout()`；log `runs/rev_surprise_v0/holdout_accel_k100.log`。
+
+---
+
+## M4：accel × price-chip hybrid（2026-08-01，select dry）——厚了 net，但是 finalist 的巢狀精修
+
+**動機**：accel-alone 的 net 太薄（holdout +0.033%）源於高換手。M4 測兩階段 filter：
+stage1 accel top-K 縮 revenue-strong universe、stage2 既有 price+chip finalist 也 fire，取**交集**降換手。
+
+| 訊號 | n（換手代理） | net@0.5% | PF | p(dry) |
+|------|--------------|----------|----|--------|
+| price+chip finalist（baseline） | 2,490 | +0.683% | 1.76 | 0.0001 |
+| accel-alone K=50（5bar） | 10,950 | +0.360% | — | 0.010 |
+| accel-alone K=100（5bar） | 21,900 | +0.391% | — | 0.0001 |
+| **hybrid K=30** | 332 | +0.737% | 1.79 | 0.034 |
+| **hybrid K=50** | 538 | **+0.745%** | 1.80 | 0.0088 |
+| hybrid K=100 | 1,136 | +0.529% | 1.63 | 0.053 |
+| hybrid K=150 | 1,495 | +0.607% | 1.69 | 0.004 |
+| hybrid K=200 | 1,889 | +0.734% | 1.79 | 0.0001 |
+
+**判讀（誠實）**：
+- **意圖達成**：hybrid 把 accel 的 net 從 +0.36%（alone）拉到 +0.745%（K=50），換手 n 從 ~11k 砍到 538。
+- **但 hybrid ⊂ finalist**：`hybrid = finalist 進場點 ∩ accel top-K`，本質是「拿 finalist 的 2,490 筆、用 accel
+  篩到 538 筆」。net 只比 finalist 高 **+0.06pp**——accel 對 finalist 有**輕微**加分（篩掉的那批 per-trade 稍差），
+  但 essentially 是**低換手版的 finalist**，**不是新的正交訊號**。
+- **FDR 影響**：與已 book 的 `lgbm_pc_modreg_v3` **高度巢狀相關**（hybrid 是其子集），不是獨立 alpha；
+  +0.06pp 的 select 改善很可能在雜訊內。book 它＝花 alpha 買 finalist 的換皮精修，價值可疑。
+- **唯一真實賣點**：**同等 per-trade edge、1/5 換手**——對成本/容量受限的部位是更好的 operating point，
+  但這是 finalist 的**精修**，非新發現。
+
+**go/no-go**：以「找新正交 alpha」為準 → **NO-GO**（hybrid 巢狀於 finalist、select 僅 +0.06pp）。
+以「finalist 的低換手 operating point」為準 → 邊際 GO（K=50 net +0.745%、n 538、PF 1.80），但需一次 holdout look
+驗證低換手 net 是否 OOS 存活，且 book 時應視為 finalist 的**替換 operating point**（非新 family 成員）。
+
+**結論**：B3 accel 是**真實、OOS 存活、正交的基本面訊號**，但 (i) standalone net 太薄、(ii) hybrid 只把它變成
+finalist 的低換手精修。**未 book**。accel 的科學價值已確立並記錄；tradable 化需要 finalist 級的獨立 edge，
+目前不具備。**建議轉 B2 (a) short-side**（最後一條未測、潛在正交性最高的方向）。
+
+**執行**：`invest_ml/train/b3_m4_hybrid.py`（可重跑，select dry）；log `runs/rev_surprise_v0/m4_hybrid_select.log`。

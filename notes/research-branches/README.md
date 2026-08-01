@@ -18,7 +18,7 @@
 |----|------|--------|------|---------|------|
 | **B1** | RL 訊號路徑（MaskablePPO，data-driven） | Claude（已執行） | — | [b1-rl-signal/results.md](b1-rl-signal/results.md) | 進行中；最佳=v0，net@0.5% +0.12%(holdout)，比監督式薄 |
 | **B2** | 監督式擴充（short-side 鏡像＋sector 特徵重做＋更多模型族） | subagent(Claude) | [b2-supervised-breadth/plan.md](b2-supervised-breadth/plan.md) | [b2-supervised-breadth/results.md](b2-supervised-breadth/results.md) | **M1(c) XGBoost + M3(b) sector 皆 NEGATIVE**（+0.63%/+0.61% 皆略遜 LGBM +0.68%、與 finalist 高度相關）→ 兩條廣度線無正交 alpha、未 book；僅剩 (a) short-side 潛在正交性最高、最貴 |
-| **B3** | 營收動能事件訊號（monthly revenue surprise＋industry） | deepseek(via trly) | [b3-revenue-surprise/plan.md](b3-revenue-surprise/plan.md) | [b3-revenue-surprise/results.md](b3-revenue-surprise/results.md) | **v0 NEGATIVE**（rev_yoy top-K 打不贏 matched-N null，最佳 select p=0.267）→ NO-GO，未 book；下一步試 M3 去-beta 變體 |
+| **B3** | 營收動能事件訊號（monthly revenue surprise＋industry） | deepseek(via trly) | [b3-revenue-surprise/plan.md](b3-revenue-surprise/plan.md) | [b3-revenue-surprise/results.md](b3-revenue-surprise/results.md) | **M3 accel OOS 顯著**（rev_yoy 去自身成長基準；holdout n=36,300 observed +0.53% vs null +0.41% **p=0.0001**）**但 net@0.5% +0.033% 極薄、高換手**；M4 hybrid(accel∩finalist)把 net 拉到 +0.745%(select,n538)但**巢狀於已 book finalist、非新 alpha**；未 book。accel 科學價值確立但不具 tradable 獨立 edge → 建議轉 B2 (a) short-side |
 
 > **待確認的設計決策（B2）**：short-side 訊號預測的是**不同 target（下行）**，B2 規劃者建議它應歸入
 > **新 FDR family `ext::tw_short_tb::2022-2023`**（不與 long 同池做 BH），而非原任務指定的 long family。
