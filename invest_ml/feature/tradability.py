@@ -111,4 +111,67 @@ def tradability_mask(
     return out.astype(bool)
 
 
-__all__ = ["tradability_mask"]
+def short_tradability_mask(
+    panel: pd.DataFrame,
+    *,
+    min_value: float | None = None,
+    block_full_delivery: bool = True,
+) -> pd.DataFrame:
+    """Short-side tradability sidecar (B2 (a)).
+
+    Shorting a TW name is NOT the mirror of going long — extra frictions gate it.
+    This starts from the long :func:`tradability_mask` floor (limit-lock,
+    disposition, full-delivery, liquidity all block a short too) and adds the one
+    short-specific constraint the daily data *can* speak to:
+
+    - ``no_short_credit``: the name carries no 融券 (margin-short) balance/quota
+      (``short_balance``/``short_balance_amt`` NaN) → it is effectively outside
+      the borrow system, so it cannot be shorted via the retail margin route.
+      A positive/zero-but-present balance means the name IS in the 融券 system.
+
+    What the daily data CANNOT gate — surfaced as caveats, never silently assumed
+    tradable (see ``notes/.../short-tradability-notes.md``):
+
+    - **平盤下不得放空 (uptick rule)**: a per-security intraday regulatory state,
+      not derivable from daily bars.  Historically blocked most names below the
+      prior close — a real, unmodelled short constraint.
+    - **停券期** (rights/dividend, AGM book-closure): 融券 forced-cover windows,
+      not flagged in the daily feed.
+    - **借券成本 / 券源稀缺**: borrow fees and hard-to-borrow scarcity are not in
+      the data and are NOT in the flat 0.5% cost → any short ``net@0.5%`` is an
+      OPTIMISTIC lower bound.
+
+    Timing is causal exactly as the long mask: every flag is end-of-bar-*t*
+    status; gate a t→t+1 order with ``mask.loc[t]`` — do NOT shift forward.
+
+    Returns the long flags plus ``no_short_credit`` and ``short_tradable`` (the
+    long ``tradable`` AND has short credit).
+    """
+    base = tradability_mask(panel, min_value=min_value, block_full_delivery=block_full_delivery)
+
+    idx = panel.index
+    # Eligibility proxy: the name is in the 融券 system if it carries a
+    # short-balance row at all (a *present* balance, even zero — zero means
+    # "eligible, no current short interest", still shortable).  NaN means outside
+    # the margin/short system → not shortable via the retail route.  ``short_usage_ratio``
+    # (balance / quota) is a fallback signal that a quota exists.
+    credit_col = next(
+        (c for c in ("short_balance", "short_balance_amt", "short_usage_ratio")
+         if c in panel.columns),
+        None,
+    )
+    if credit_col is not None:
+        bal = pd.to_numeric(panel[credit_col], errors="coerce")
+        no_short_credit = bal.isna()
+    else:
+        # No 融券 columns at all → cannot assert credit; do not block on this axis
+        # (fail-open here, but the caveat stands that credit is unverified).
+        no_short_credit = pd.Series(False, index=idx)
+
+    out = base.copy()
+    out["no_short_credit"] = no_short_credit.astype(bool)
+    out["short_tradable"] = (base["tradable"] & ~no_short_credit.reindex(idx).fillna(True)).astype(bool)
+    return out
+
+
+__all__ = ["tradability_mask", "short_tradability_mask"]

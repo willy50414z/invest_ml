@@ -19,6 +19,17 @@ barriers fall inside the same bar's high-low range the touch order is unknown,
 so we resolve it to the stop (``-1``) — the conservative choice that never
 over-states edge.  The last ``horizon`` bars of each symbol get NaN (no full
 future window).
+
+Direction (``side``): ``"long"`` bets price rises — take-profit is the *upper*
+barrier ``entry*(1+tp)`` (hit by ``high``), stop-loss the *lower* one
+``entry*(1-sl)`` (hit by ``low``).  ``"short"`` is the mirror — take-profit is
+the *lower* barrier ``entry*(1-tp)`` (a favourable fall, hit by ``low``) and
+stop-loss the *upper* one ``entry*(1+sl)`` (an adverse rise, hit by ``high``).
+The conservative same-bar resolution stays "resolve to the stop", so for a short
+that means resolving UP — never over-stating short edge.  ``label_return`` is
+always signed in the trade's favour (``+tp`` on a hit take-profit, ``-sl`` on a
+hit stop, direction-adjusted terminal return on timeout), so ``y = label > 0``
+means "favourable outcome" for either side.
 """
 
 from __future__ import annotations
@@ -39,12 +50,14 @@ def _label_one(
     tp: float | None,
     sl: float | None,
     label_by_terminal: bool,
+    side: str = "long",
 ) -> pd.DataFrame:
     """First-passage labels for a single symbol (DatetimeIndex, sorted)."""
     close = df["close"].to_numpy(dtype=float)
     high = df["high"].to_numpy(dtype=float)
     low = df["low"].to_numpy(dtype=float)
     n = len(close)
+    long_side = side == "long"
 
     label = np.full(n, np.nan)
     ret = np.full(n, np.nan)
@@ -55,15 +68,25 @@ def _label_one(
         entry = close[i]
         if not np.isfinite(entry) or entry <= 0:
             continue
-        up = entry * (1.0 + tp) if tp is not None else np.inf
-        dn = entry * (1.0 - sl) if sl is not None else -np.inf
+        if long_side:
+            tp_price = entry * (1.0 + tp) if tp is not None else np.inf   # favourable up
+            sl_price = entry * (1.0 - sl) if sl is not None else -np.inf  # adverse down
+        else:
+            tp_price = entry * (1.0 - tp) if tp is not None else -np.inf  # favourable down
+            sl_price = entry * (1.0 + sl) if sl is not None else np.inf   # adverse up
         hit = False
         for j in range(i + 1, i + horizon + 1):
             hi, lo = high[j], low[j]
-            touched_sl = sl is not None and lo <= dn
-            touched_tp = tp is not None and hi >= up
+            if long_side:
+                touched_tp = tp is not None and hi >= tp_price
+                touched_sl = sl is not None and lo <= sl_price
+            else:
+                touched_tp = tp is not None and lo <= tp_price
+                touched_sl = sl is not None and hi >= sl_price
             if touched_sl or touched_tp:
-                # Ambiguous same-bar touch → resolve to the stop (conservative).
+                # Ambiguous same-bar touch → resolve to the stop (conservative);
+                # for a short the stop is the UPPER barrier, so this never
+                # over-states short edge either.
                 if touched_sl:
                     label[i], reason[i] = -1.0, "sl"
                     ret[i] = -sl
@@ -74,7 +97,8 @@ def _label_one(
                 hit = True
                 break
         if not hit:
-            exit_ret = close[i + horizon] / entry - 1.0
+            raw = close[i + horizon] / entry - 1.0
+            exit_ret = raw if long_side else -raw
             ret[i] = exit_ret
             offset[i] = horizon
             reason[i] = "timeout"
@@ -98,6 +122,7 @@ def make_labels(
     tp: float | None = None,
     sl: float | None = None,
     label_by_terminal: bool = False,
+    side: str = "long",
 ) -> pd.DataFrame:
     """First-passage labels for every ``(date, symbol)`` row (inner-loop target).
 
@@ -113,6 +138,10 @@ def make_labels(
     label_by_terminal:
         When the horizon expires untouched, label by ``sign(terminal return)``
         instead of ``0``.
+    side:
+        ``"long"`` (default) or ``"short"``.  Mirrors the barriers and signs the
+        return in the trade's favour; see the module docstring.  ``y = label > 0``
+        means "favourable outcome" for either side.
 
     Returns
     -------
@@ -130,11 +159,13 @@ def make_labels(
             raise LabelError(f"{name} must be a positive fraction or None, got {v}")
     if tp is None and sl is None:
         label_by_terminal = True
+    if side not in ("long", "short"):
+        raise LabelError(f"side must be 'long' or 'short', got {side!r}")
 
     parts: list[pd.DataFrame] = []
     for sym, group in panel.groupby(level="symbol", sort=False):
         gd = group.droplevel("symbol").sort_index()
-        one = _label_one(gd, horizon, tp, sl, label_by_terminal)
+        one = _label_one(gd, horizon, tp, sl, label_by_terminal, side)
         one = pd.concat({sym: one}, names=["symbol"]).swaplevel(0, 1)
         parts.append(one)
 

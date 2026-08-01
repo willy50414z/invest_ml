@@ -1,13 +1,14 @@
 # B2 — 監督式擴充：研究結果流水帳
 
 **主題**：擴充監督式訊號廣度（short-side 鏡像、sector 特徵重做、更多模型族），全進同一 FDR family。
-**規劃**：subagent(Claude)。計畫見 [plan.md](plan.md)。**狀態**：M1（XGBoost drop-in）、M3(b)（sector 特徵重做）已跑 select dry；皆未 book。
+**規劃**：subagent(Claude)。計畫見 [plan.md](plan.md)。**狀態**：M1(XGBoost)、M3(b)(sector)、M4(a)(short-side) 皆已跑 select dry；皆未 book。short-tradability caveat 見 [short-tradability-notes.md](short-tradability-notes.md)。
 
 | 日期 | 變體 | 段 | 進場 | n | observed | net@0.5% | PF | p | 結論 |
 |------|------|----|------|---|----------|----------|----|---|------|
 | 2026-08-01 | lgbm_pc_baseline（重建基準） | select 2021-02~12 | p95 top5% | 2490 | +1.18% | +0.68% | 1.76 | 1.0e-4(dry) | 基準（原 finalist driver 遺失，依裁決報告 §6 超參重建） |
 | 2026-08-01 | xgb_pc_v0 | select 2021-02~12 | p95 top5% | 2477 | +1.13% | +0.63% | 1.71 | 1.0e-4(dry) | **未過 M1 go**：net@0.5% 略遜 LGBM（−0.05pp）、PF 較低；且與 LGBM entry-mask **Jaccard=0.731 > 0.70**（訊號高度相關、非正交）。不單獨 book。 |
 | 2026-08-01 | sector_redo_v0 | select 2021-02~12 | p95 top5% | 2499 | +1.11% | +0.61% | 1.69 | 4.0e-4(dry) | **未過 M3(b) go**：加 sector 後 net@0.5% **輸**純 price+chip 基準（−0.07pp）、PF 較低；Jaccard=0.696（僅勉強 <0.70）。sector 沒榨出正交 alpha，反而稀釋。不 book。 |
+| 2026-08-01 | short_pc_v0 | select 2021-02~12 | p95 short top5% | 2266 | −0.25% | −0.75% | 0.88 | 1.0e-4(dry) | **技巧真實、經濟敗**：observed −0.25% 顯著優於 null −0.60%（p=0.0001，做空的名字跌得比隨機多）→ 有 short-selection 技巧、且機制正交；但 select 2021 大多頭下做空絕對虧損，net@0.5% −0.75%。net gate 慘敗。詳見下方 M4(a) 段。 |
 
 ## M1 結論（XGBoost drop-in, `xgb_pc_v0`）
 
@@ -65,3 +66,35 @@
 - **範圍聲明**：全程 `mode="dry"`、**未碰 holdout**（panel 止於 2021-12-31）、未 book、未寫任何 registry。
   driver：`invest_ml/train/b2_sector_redo_v0.py`（可重跑）；特徵：`invest_ml/feature/enriched.py` 的
   `sector_redo_feature_spec()` + `peer_pct_ret_20` / `peer_pct_chip_20` / `sector_rot_accel`。
+
+---
+
+## M4(a) 結論（short-side 鏡像, `short_pc_v0`）——技巧真實、經濟敗（regime）
+
+**設定**：與 long finalist recipe 完全對稱、唯一差異＝方向。同 300 宇宙、同 price+chip 18 特徵、同 train/select
+切分＋embargo 31d、同 LGBM 超參。**short triple-barrier 標籤**（`make_labels(..., side="short")`：favorable=跌到下方
+TP `entry*(1-0.06)`；adverse=升到上方 SL `entry*(1+0.03)`；**同-bar 保守解翻向上**，永不高估 short edge）。
+門檻 select p95=**0.7128**（short 分數自己的分佈，**獨立於** long 的 0.7181）。裁決 `run_pooled(direction="short",
+horizon="21D", tp/sl=0.06/0.03, mode="dry")`。train short-favorable base rate=14.5%。
+
+**數字（select 2021）**：n=2,266、observed **−0.251%**、null_mean **−0.600%**、**p=0.0001**、PF 0.88、net@0.5% **−0.751%**。
+
+**判讀（誠實）**：
+- **short-selection 技巧真實**：observed −0.251% **顯著優於** matched-N null −0.600%（p=0.0001）——模型做空的名字
+  平均跌得比隨機做空多 ~0.35pp。matched-N 把大盤 beta 放進 null，故 p 值測的是**淨技巧**，不是搭空頭順風車。
+- **且機制上真正正交**：這不是 long 的線性反面（不像 XGB/sector 那樣與 finalist 巢狀）——是第一條**有技巧且正交**的廣度線。
+- **但經濟 gate 慘敗**：select 2021 為大多頭，做空**任何**東西絕對虧損（null 也 −0.6%）；observed 仍負（−0.25%），
+  扣 flat 0.5% 成本後 net@0.5% **−0.75%**。PF<1。
+- **張力**：p 值 gate 過（技巧）、net gate 敗（多頭年做空不賺錢）。這是 regime 效應——holdout 2022 是**空頭年**，
+  理論上正是做空能賺的環境，但**不得為合理化而偷看 holdout**。
+- **short-tradability caveat**：本 select dry 只套 long-side tradability 下限（漲跌停/處置/全額交割/流動性），
+  **未**套 short 專屬 gate（券源/平盤下）與借券成本 → net@0.5% 是**樂觀下界**，實盤 short 更差。詳見
+  [short-tradability-notes.md](short-tradability-notes.md)。
+
+**go/no-go**：以 net@0.5%>0 的經濟 gate → **select FAIL**（−0.75%）。以 p 值/FDR gate → PASS（p=0.0001，技巧真實）。
+**未 book、holdout 未看**。這是**唯一有技巧且正交的廣度線**，但其可交易性 regime-dependent。是否花一次 holdout look
+（＝新 family `ext::tw_short_tb::2022-2023` 首筆，且 holdout 2022 為空頭年可同時測技巧持續＋空頭是否轉盈）——
+屬消耗性 outward-facing 決策，**待使用者裁示**。
+
+**範圍聲明**：`mode="dry"`、未碰 holdout、未 book、未寫 registry。driver：`invest_ml/train/b2_short_side_v0.py`
+（可重跑）；標籤：`invest_ml/feature/labels.py` 的 `make_labels(side="short")`；log `runs/short_pc_v0_select.log`。
