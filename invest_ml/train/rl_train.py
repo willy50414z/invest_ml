@@ -76,12 +76,24 @@ def train(
     out_dir: str | Path = "runs/rl_maskppo_v0",
     universe_n: int = UNIVERSE_N,
     mode: str = "dry",
+    signal_id: str = "rl_maskppo_v0",
+    ent_coef: float = 0.01,
+    learning_rate: float = 3e-4,
+    slippage: float = 0.0,
 ):
-    """Train → freeze → pooled dry-adjudicate one MaskablePPO finalist."""
+    """Train → freeze → pooled dry-adjudicate one MaskablePPO finalist.
+
+    ``slippage`` (per side, on top of commission+tax) raises the cost the policy
+    faces during training — a principled selectivity lever: a higher trading cost
+    makes the agent enter only when the expected stint clears it, pruning marginal
+    trades and thickening the net edge per trade (the same lesson the supervised
+    finalist learned via top-quantile operation).
+    """
     from sb3_contrib import MaskablePPO  # rl extra; imported late to keep core light
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    cost_model = TwCostModel(slippage_rate=slippage)
 
     uni = build_universe(universe_n)
     panel = build_panel(uni, start="2014-06-01", end="2023-12-31", require_chip=True)
@@ -100,13 +112,14 @@ def train(
         seed=SEED,
     )
     print(f"universe={len(uni)}  sampler eligible={sampler.n_eligible}  "
+          f"round_trip_cost={cost_model.round_trip_rate():.4f}  "
           f"stats={sampler.stats()}")
 
-    env = SampledTradingEnv(sampler, TwCostModel(), allow_short=False, seed=SEED)
+    env = SampledTradingEnv(sampler, cost_model, allow_short=False, seed=SEED)
     model = MaskablePPO(
         "MlpPolicy", env, seed=SEED, verbose=1,
         n_steps=2048, batch_size=256, gamma=0.99, gae_lambda=0.95,
-        ent_coef=0.01, learning_rate=3e-4,
+        ent_coef=ent_coef, learning_rate=learning_rate,
     )
     model.learn(total_timesteps=total_timesteps, progress_bar=False)
 
@@ -115,19 +128,24 @@ def train(
     art = freeze_artifact(
         out, policy_path=out / "policy.zip", spec=spec,
         train_range=TRAIN, select_range=SELECT, holdout_range=HOLDOUT,
-        scaler=scaler, cost_model=TwCostModel(), direction="long",
-        signal_id="rl_maskppo_v0",
+        scaler=scaler, cost_model=cost_model, direction="long",
+        signal_id=signal_id,
         extra={"algo": "MaskablePPO", "total_timesteps": total_timesteps,
                "episode_length": list(EPISODE_LEN), "target": "close_to_close_reward",
-               "features": scaler.columns_},
+               "ent_coef": ent_coef, "learning_rate": learning_rate,
+               "train_slippage": slippage, "features": scaler.columns_},
     )
     print(f"frozen artifact.json sha256 = {art.artifact_sha256()[:16]}…")
 
-    verdict = adjudicate_holdout(model, scaler, uni, art.manifest_path, mode=mode)
+    verdict = adjudicate_holdout(
+        model, scaler, uni, art.manifest_path, mode=mode, signal_id=signal_id
+    )
     return model, art, verdict
 
 
-def adjudicate_holdout(model, scaler, universe, artifact_path, *, mode="dry"):
+def adjudicate_holdout(
+    model, scaler, universe, artifact_path, *, mode="dry", signal_id="rl_maskppo_v0"
+):
     """Resolve the trained policy to masks on the hold-out and pool-adjudicate."""
     from invest_lab.market_data.tw_stock import load_joined
     from .. import adjudicate as adj
@@ -160,11 +178,11 @@ def adjudicate_holdout(model, scaler, universe, artifact_path, *, mode="dry"):
               "verdict.\nThe artifact is frozen; reshape reward / raise ent_coef "
               "and retrain.")
         print("=" * 60)
-        return {"n": 0, "signal_id": "rl_maskppo_v0", "collapsed_to_flat": True}
+        return {"n": 0, "signal_id": signal_id, "collapsed_to_flat": True}
 
     result = adj.run_pooled(
         policy, frames, horizon="21D", adjudicate_range=HOLDOUT, seed=SEED,
-        direction="long", signal_id="rl_maskppo_v0", take_profit=TP, stop_loss=SL,
+        direction="long", signal_id=signal_id, take_profit=TP, stop_loss=SL,
         mode=mode, model_artifact_path=artifact_path, fee_rate=0.0005,
     )
     m = result.get("metrics", {})
@@ -190,6 +208,10 @@ def main() -> None:
         out_dir=os.environ.get("RL_OUT", "runs/rl_maskppo_v0"),
         universe_n=int(os.environ.get("RL_UNIVERSE", UNIVERSE_N)),
         mode=os.environ.get("RL_MODE", "dry"),
+        signal_id=os.environ.get("RL_SIGNAL_ID", "rl_maskppo_v0"),
+        ent_coef=float(os.environ.get("RL_ENT_COEF", 0.01)),
+        learning_rate=float(os.environ.get("RL_LR", 3e-4)),
+        slippage=float(os.environ.get("RL_SLIPPAGE", 0.0)),
     )
 
 
