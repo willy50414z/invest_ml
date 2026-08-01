@@ -2,8 +2,17 @@
 
 The repeatable driver the research report flagged as missing: it trains one
 MaskablePPO policy on episodes drawn from the whole live-stock panel, freezes it
-into an artifact, and dry-adjudicates it on the untouched hold-out through the
-same pooled matched-N verdict the supervised finalist used.
+into an artifact, and scores it through the same pooled matched-N machinery the
+supervised finalist used.
+
+Model selection vs the hold-out
+-------------------------------
+Hyperparameter tuning is scored on the **select** segment (2021), the default
+``eval_on``.  The **hold-out** (2022–2023) is reserved for a single final look at
+the chosen finalist — scoring every tuning variant on it would be silent multiple
+testing (p-hacking the hold-out), exactly what the 生死線 + online-FDR exist to
+prevent.  ``evaluate_run(dir, segment=...)`` scores an already-frozen run without
+retraining, so variants are comparable on select cheaply.
 
 生死線 discipline baked in
 --------------------------
@@ -50,6 +59,14 @@ SEED = 7
 EPISODE_LEN = (40, 120)  # ~2–6 trading months per episode
 DEFAULT_TIMESTEPS = 300_000
 
+# Model SELECTION happens on the select segment; the hold-out is reserved for a
+# single final look (生死線 + no p-hacking).  Each entry: (adjudicate_range,
+# data-load window with warm-up + 21D-horizon buffer).
+SEGMENTS = {
+    "select": (SELECT, ("2020-06-01", "2022-03-01")),
+    "holdout": (HOLDOUT, ("2021-06-01", "2024-03-01")),
+}
+
 
 def build_universe(n: int = UNIVERSE_N) -> list[str]:
     price = set(available_symbols(source="price"))
@@ -80,6 +97,7 @@ def train(
     ent_coef: float = 0.01,
     learning_rate: float = 3e-4,
     slippage: float = 0.0,
+    eval_on: str = "select",
 ):
     """Train → freeze → pooled dry-adjudicate one MaskablePPO finalist.
 
@@ -137,57 +155,68 @@ def train(
     )
     print(f"frozen artifact.json sha256 = {art.artifact_sha256()[:16]}…")
 
-    verdict = adjudicate_holdout(
-        model, scaler, uni, art.manifest_path, mode=mode, signal_id=signal_id
+    result = evaluate_segment(
+        model, scaler, uni, art.manifest_path,
+        segment=eval_on, mode=mode, signal_id=signal_id,
     )
-    return model, art, verdict
+    return model, art, result
 
 
-def adjudicate_holdout(
-    model, scaler, universe, artifact_path, *, mode="dry", signal_id="rl_maskppo_v0"
-):
-    """Resolve the trained policy to masks on the hold-out and pool-adjudicate."""
+def _load_frames(universe, load_window) -> dict[str, pd.DataFrame]:
     from invest_lab.market_data.tw_stock import load_joined
-    from .. import adjudicate as adj
 
+    lo = pd.Timestamp(load_window[0], tz="UTC")
+    hi = pd.Timestamp(load_window[1], tz="UTC")
     frames: dict[str, pd.DataFrame] = {}
     for sym in universe:
         try:
             df = load_joined(sym, require_chip=True)
         except Exception:
             continue
-        df = df[(df.index >= pd.Timestamp("2021-06-01", tz="UTC"))
-                & (df.index < pd.Timestamp("2024-03-01", tz="UTC"))]
+        df = df[(df.index >= lo) & (df.index < hi)]
         if len(df) > 50:
             frames[sym] = df
-    print(f"holdout frames: {len(frames)} / {len(universe)}")
+    return frames
+
+
+def evaluate_segment(
+    model, scaler, universe, artifact_path,
+    *, segment="select", mode="dry", signal_id="rl_maskppo_v0",
+):
+    """Resolve the policy to masks on *segment* and pooled-adjudicate.
+
+    ``segment="select"`` is the model-SELECTION metric (tune here).
+    ``segment="holdout"`` is the reserved final look — call it once, for the
+    chosen finalist only, or the hold-out stops being a hold-out.
+    """
+    adj_range, load_window = SEGMENTS[segment]
+    frames = _load_frames(universe, load_window)
+    print(f"[{segment}] frames: {len(frames)} / {len(universe)}  range={adj_range}")
 
     policy = PolicyToMask(
         model, price_chip_feature_spec(), scaler=scaler,
         cost_model=TwCostModel(), direction="long", fill_col="close",
     )
-    # Sanity: how many entries did the policy actually fire on the hold-out?  A
-    # policy that collapsed to always-flat (the classic RL-in-trading trap) fires
-    # zero events, which the matched-N protocol rejects fail-loud — report it as a
-    # finding rather than crashing the run (the artifact is already frozen).
+    # A policy that collapsed to always-flat (the classic RL-in-trading trap)
+    # fires zero events, which matched-N rejects fail-loud — report, don't crash.
     n_entries = sum(int(policy.signals(df)[0].sum()) for df in frames.values())
-    print(f"policy hold-out entries across basket: {n_entries}")
+    print(f"[{segment}] policy entries across basket: {n_entries}")
     if n_entries == 0:
-        print("\n" + "=" * 60)
-        print("RL policy fired ZERO hold-out entries (collapsed to flat) — no "
-              "verdict.\nThe artifact is frozen; reshape reward / raise ent_coef "
-              "and retrain.")
-        print("=" * 60)
-        return {"n": 0, "signal_id": signal_id, "collapsed_to_flat": True}
+        print(f"[{segment}] ZERO entries (collapsed to flat) — no verdict.")
+        return {"n": 0, "segment": segment, "signal_id": signal_id,
+                "collapsed_to_flat": True}
+
+    from .. import adjudicate as adj
 
     result = adj.run_pooled(
-        policy, frames, horizon="21D", adjudicate_range=HOLDOUT, seed=SEED,
+        policy, frames, horizon="21D", adjudicate_range=adj_range, seed=SEED,
         direction="long", signal_id=signal_id, take_profit=TP, stop_loss=SL,
         mode=mode, model_artifact_path=artifact_path, fee_rate=0.0005,
     )
+    result["segment"] = segment
     m = result.get("metrics", {})
     print("\n" + "=" * 60)
-    print(f"RL POOLED {result.get('signal_id')}  (mode={mode})")
+    print(f"RL POOLED {result.get('signal_id')}  [{segment}]  (mode={mode})")
     print("=" * 60)
     print(f"  n={result['n']}  across {result.get('n_symbols')} names")
     print(f"  observed_mean {result['observed_mean']:+.4f}  "
@@ -199,19 +228,51 @@ def adjudicate_holdout(
     return result
 
 
+def load_frozen(out_dir: str | Path):
+    """Load a frozen (policy, scaler) pair from a runs/ artifact dir."""
+    from sb3_contrib import MaskablePPO
+
+    from ..feature.normalize import TrainFitScaler
+
+    out = Path(out_dir)
+    model = MaskablePPO.load(out / "policy.zip")
+    scaler = TrainFitScaler.load(out / "scaler.json")
+    return model, scaler
+
+
+def evaluate_run(out_dir, *, segment="select", universe_n=UNIVERSE_N, signal_id=None):
+    """Score an already-frozen run on a segment WITHOUT retraining (tuning proxy)."""
+    out = Path(out_dir)
+    model, scaler = load_frozen(out)
+    uni = build_universe(universe_n)
+    return evaluate_segment(
+        model, scaler, uni, out / "artifact.json",
+        segment=segment, mode="dry", signal_id=signal_id or out.name,
+    )
+
+
 def main() -> None:
     import os
 
     warnings.filterwarnings("ignore")
+    universe_n = int(os.environ.get("RL_UNIVERSE", UNIVERSE_N))
+    segment = os.environ.get("RL_EVAL", "select")  # tune on select by default
+
+    eval_only = os.environ.get("RL_EVAL_ONLY")  # a runs/ dir → score, don't retrain
+    if eval_only:
+        evaluate_run(eval_only, segment=segment, universe_n=universe_n)
+        return
+
     train(
         total_timesteps=int(os.environ.get("RL_TIMESTEPS", DEFAULT_TIMESTEPS)),
         out_dir=os.environ.get("RL_OUT", "runs/rl_maskppo_v0"),
-        universe_n=int(os.environ.get("RL_UNIVERSE", UNIVERSE_N)),
+        universe_n=universe_n,
         mode=os.environ.get("RL_MODE", "dry"),
         signal_id=os.environ.get("RL_SIGNAL_ID", "rl_maskppo_v0"),
         ent_coef=float(os.environ.get("RL_ENT_COEF", 0.01)),
         learning_rate=float(os.environ.get("RL_LR", 3e-4)),
         slippage=float(os.environ.get("RL_SLIPPAGE", 0.0)),
+        eval_on=segment,
     )
 
 
