@@ -10,6 +10,11 @@ from invest_ml.train.cost import TwCostModel
 from invest_ml.train.env import TradingEnv
 from invest_ml.train.sampler import Episode, PanelEpisodeSampler, SamplerError
 
+# These synthetic panels are not about survivorship; acknowledge it once here so
+# the §6.5 UserWarning does not spam every construction (a dedicated test below
+# asserts the warning itself).
+pytestmark = pytest.mark.filterwarnings("ignore::UserWarning")
+
 
 def _panel(lengths: dict[str, int], *, warmup: int = 0, hole_at: dict | None = None):
     """{symbol: n_bars} → (x, fill, tradable) panel.  ``warmup`` leading NaN
@@ -168,6 +173,24 @@ def test_valid_range_excluding_all_bars_raises() -> None:
     with pytest.raises(SamplerError, match="valid_range"):
         PanelEpisodeSampler(
             x, fill, trad, episode_length=5, valid_range=("2020-01-01", "2020-12-31")
+        )
+
+
+def test_survivorship_warning_fires_by_default() -> None:
+    # Fix 6: panel RL amplifies survivorship bias — the assumption must be loud.
+    x, fill, trad = _panel({"A": 40, "B": 50})
+    with pytest.warns(UserWarning, match="survivorship"):
+        PanelEpisodeSampler(x, fill, trad, episode_length=10)
+
+
+def test_survivorship_ack_silences_warning() -> None:
+    import warnings
+
+    x, fill, trad = _panel({"A": 40, "B": 50})
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # any warning would fail the test
+        PanelEpisodeSampler(
+            x, fill, trad, episode_length=10, assume_survivorship_ok=True
         )
 
 

@@ -18,6 +18,15 @@ to produce a per-bar position.  For the adjudicated ``direction``:
 Every decision at env-step *t* uses ``shift(1)`` features (information ≤ *t-1*)
 and is marked at bar *t* — causal, no look-ahead.  ``exit_mask`` is ``None`` when
 the policy never exits (invest_lab then runs pure horizon outcomes).
+
+Cross-sectional policies
+------------------------
+``signals(df)`` reconstructs features from a single symbol, so a policy that
+depends on cross-sectional features (sector RS, peer rank) would see them go NaN
+and be adjudicated as a different (near-flat) policy than it was trained as.  Use
+:meth:`PolicyToMask.panel_signals` on the multi-symbol panel to roll the policy
+with panel-computed features, then freeze the per-symbol masks and adjudicate
+them via :class:`~invest_ml.train.supervised.PrecomputedSignalModel`.
 """
 
 from __future__ import annotations
@@ -36,6 +45,12 @@ from .env import TradingEnv
 
 Policy = Callable[[np.ndarray], int]
 _SYMBOL = "_"  # placeholder single-symbol label for the panel wrappers
+
+
+def _with_symbol(s: pd.Series, sym: str) -> pd.Series:
+    """Tag a ``date``-indexed Series with a ``symbol`` level → ``(date, symbol)``."""
+    mi = pd.MultiIndex.from_product([s.index, [sym]], names=["date", "symbol"])
+    return pd.Series(s.to_numpy(), index=mi)
 
 
 def _act(policy: Any, obs: np.ndarray) -> int:
@@ -87,9 +102,8 @@ class PolicyToMask:
     ) -> tuple[pd.Series, pd.Series | None]:
         panel = self._as_panel(df)
         x = build_features(panel, self.spec).dropna()
-        empty = pd.Series(False, index=df.index)
         if x.empty:
-            return empty, None
+            return pd.Series(False, index=df.index), None
         if self.scaler is not None:
             x = self.scaler.transform(x[self.scaler.columns_])
         feats = x.droplevel("symbol")
@@ -104,7 +118,66 @@ class PolicyToMask:
             .fillna(False)
             .astype(bool)
         )
+        positions = self._positions(feats, fill, tradable)
+        return self._to_masks(positions, df.index)
 
+    def panel_signals(
+        self, panel: pd.DataFrame
+    ) -> tuple[pd.Series, pd.Series | None]:
+        """Roll the policy through EACH symbol using PANEL-computed features.
+
+        The honest boundary for a **cross-sectional** RL policy.  ``signals(df)``
+        builds features from one symbol, so a cross-sectional feature (sector
+        relative strength, peer rank) cannot be reconstructed and drops out — the
+        adjudicated policy would differ from the trained one.  ``panel_signals``
+        instead builds features once on the whole ``(date, symbol)`` panel (where
+        those features are valid) and rolls the policy through each symbol's env
+        slice.
+
+        Returns ``(entry_mask, exit_mask)`` as ``(date, symbol)`` panel Series
+        (``exit_mask`` is ``None`` when no symbol ever exits).  Freeze these into
+        the artifact and adjudicate the frozen slices — per symbol via
+        :class:`PrecomputedSignalModel`, or as a basket via
+        ``adjudicate.adjudicate_masks_pooled`` — so invest_lab still sees only
+        masks and nothing is recomputed on the ML runtime at verdict time.
+        """
+        x_panel = build_features(panel, self.spec)
+        trad_panel = tradability_mask(panel, min_value=self.min_value)["tradable"]
+        entry_parts: list[pd.Series] = []
+        exit_parts: list[pd.Series] = []
+        any_exit = False
+        for sym in panel.index.get_level_values("symbol").unique():
+            sym_df = panel.xs(sym, level="symbol")
+            full_index = sym_df.index
+            x = x_panel.xs(sym, level="symbol").dropna()
+            entry = pd.Series(False, index=full_index)
+            exit_ = pd.Series(False, index=full_index)
+            if not x.empty:
+                feats = self.scaler.transform(x[self.scaler.columns_]) if self.scaler else x
+                fill = self._resolve_fill(sym_df).reindex(feats.index)
+                if fill.isna().any():
+                    fill = fill.ffill().bfill()
+                tradable = (
+                    trad_panel.xs(sym, level="symbol")
+                    .reindex(feats.index)
+                    .fillna(False)
+                    .astype(bool)
+                )
+                positions = self._positions(feats, fill, tradable)
+                entry, ex = self._to_masks(positions, full_index)
+                if ex is not None:
+                    exit_, any_exit = ex, True
+            entry_parts.append(_with_symbol(entry, str(sym)))
+            exit_parts.append(_with_symbol(exit_, str(sym)))
+        entry_panel = pd.concat(entry_parts).sort_index()
+        exit_panel = pd.concat(exit_parts).sort_index() if any_exit else None
+        return entry_panel, exit_panel
+
+    # ── internals ─────────────────────────────────────────────────────────
+
+    def _positions(
+        self, feats: pd.DataFrame, fill: pd.Series, tradable: pd.Series
+    ) -> pd.Series:
         env = TradingEnv(
             feats,
             fill.astype(float),
@@ -112,10 +185,7 @@ class PolicyToMask:
             self.cost_model,
             allow_short=self.allow_short,
         )
-        positions = self._rollout(env, feats.index)
-        return self._to_masks(positions, df.index)
-
-    # ── internals ─────────────────────────────────────────────────────────
+        return self._rollout(env, feats.index)
 
     def _as_panel(self, df: pd.DataFrame) -> pd.DataFrame:
         d = df.copy()

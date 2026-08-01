@@ -34,6 +34,7 @@ them; the sampler weights by available windows and will draw from them.
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Iterator
 from dataclasses import dataclass
 
@@ -145,6 +146,14 @@ class PanelEpisodeSampler:
         days) or an ETL artifact — and booking its fabricated return would poison
         training.  ``None`` disables the guard.  This complements the NaN-hole
         handling so an episode never silently splices a return across ANY hole.
+    assume_survivorship_ok:
+        Panel RL amplifies survivorship bias — a shared policy learns "how to
+        trade names that survived" (§6.5).  Unless the panel includes delisted
+        symbols, the learned behaviour (and any later verdict) overstates live
+        performance.  This is a data-quality caveat, not a leak: the matched-N
+        null draws from the SAME universe, so FDR integrity is preserved.  Left
+        ``False`` (default) the sampler emits a ``UserWarning`` so the assumption
+        is never silent; pass ``True`` to acknowledge it and suppress the warning.
     seed:
         Seeds the internal RNG for reproducible sampling.
     """
@@ -161,6 +170,7 @@ class PanelEpisodeSampler:
         weighting: str = "by_windows",
         valid_range: tuple[str, str] | None = None,
         max_bar_return: float | None = 0.25,
+        assume_survivorship_ok: bool = False,
         seed: int = 0,
     ) -> None:
         if list(x.index.names) != list(PANEL_INDEX_NAMES):
@@ -210,6 +220,15 @@ class PanelEpisodeSampler:
             )
         self._symbols = list(self._by_symbol)
         self._weights = self._symbol_weights()
+        if not assume_survivorship_ok:
+            warnings.warn(
+                f"PanelEpisodeSampler drew {len(self._symbols)} symbols: panel RL "
+                "amplifies survivorship bias unless delisted names are included "
+                "(§6.5). Include delisted symbols, or pass "
+                "assume_survivorship_ok=True to acknowledge and silence this.",
+                UserWarning,
+                stacklevel=2,
+            )
 
     # ── build ─────────────────────────────────────────────────────────────
 

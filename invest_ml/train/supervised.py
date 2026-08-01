@@ -181,28 +181,42 @@ class PrecomputedSignalModel:
         Boolean Series.  Either a single-symbol series (``date`` index) or a
         ``(date, symbol)`` panel series carrying many names; in the panel case,
         pass ``symbol`` to select the one being adjudicated.
+    exit_mask:
+        Optional frozen exit series with the same shape/convention as
+        ``entry_mask`` — for an exit-managed policy (e.g. an RL policy that leaves
+        the position).  ``None`` (default) → pure horizon outcomes.
     symbol:
-        Which name to slice from a panel ``entry_mask``.  Ignored for a plain
-        single-symbol series.
+        Which name to slice from a panel mask.  Ignored for a plain single-symbol
+        series.
     """
 
     def __init__(
         self,
         entry_mask: pd.Series,
         *,
+        exit_mask: pd.Series | None = None,
         symbol: str | None = None,
     ) -> None:
-        mask = entry_mask
+        self._mask = self._slice(entry_mask, symbol)
+        self._exit = self._slice(exit_mask, symbol) if exit_mask is not None else None
+        self.symbol = symbol
+
+    @staticmethod
+    def _slice(mask: pd.Series, symbol: str | None) -> pd.Series:
         if isinstance(mask.index, pd.MultiIndex):
             if symbol is None:
-                raise ValueError("panel entry_mask requires a symbol to slice")
+                raise ValueError("panel mask requires a symbol to slice")
             mask = mask.xs(symbol, level="symbol")
-        self._mask = mask.astype(bool)
-        self.symbol = symbol
+        return mask.astype(bool)
 
     def signals(self, df: pd.DataFrame) -> tuple[pd.Series, pd.Series | None]:
         entry = self._mask.reindex(df.index).fillna(False).astype(bool)
-        return entry, None
+        exit_ = (
+            None
+            if self._exit is None
+            else self._exit.reindex(df.index).fillna(False).astype(bool)
+        )
+        return entry, exit_
 
 
 __all__ = [
