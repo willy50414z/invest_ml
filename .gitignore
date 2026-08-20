@@ -42,3 +42,4 @@ runs/
 /.task_relay/worktrees/
 /.task_relay/trace.jsonl
 /.task_relay/????????/
+/.task_relay/
