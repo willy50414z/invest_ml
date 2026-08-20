@@ -10,8 +10,9 @@
 - ✅ 六個新來源 loader：財報/除權息（public）＋借券/集保/禁空/分點（finmind）。
 - ✅ 特徵層：`align_pit`/`align_by_date`（invest_lab.indicators）＋ `enrich_panel`＋`full_feature_spec()`
   （10 個新 stationary 特徵）。測試 invest_ml 192 綠。
-- ⏳ **分點全量 materialize 進行中**（server-side 聚合，~966/宇宙 檔）——是 T1 的前置閘門。
-- ❌ 新特徵**尚未進 finalist**、未裁決；booked verdict 仍是舊 chip universe 的 `lgbm_pc_modreg_v3`。
+- ✅ **U1 凍結研究宇宙**：`universe/tw_long_tb_v1.json`（300 檔、雜湊已釘）；量到 31/300 為下市股（~10% 漂移）。
+- ⏳ **分點全量 materialize 進行中**（server-side 聚合，~1050/宇宙 檔）——是 T2 全宇宙版的前置閘門。
+- ❌ 新特徵**尚未進 finalist**、未裁決；booked verdict 仍是舊 chip universe 的 `lgbm_pc_modreg_v3`（待 U2 重驗）。
 
 ---
 
@@ -52,15 +53,26 @@
 
 ## Phase 2 · 研究宇宙 rebaseline（與 T2 並行前置）
 
-### U1 — 凍結含下市股 chip 的新研究宇宙清單
+### U1 — 凍結含下市股 chip 的新研究宇宙清單 ✅（2026-08-20）
 - **依賴**：無。
-- **步驟**：以 chip 3304＋price 3403 定一份**固定** universe 清單（存檔、雜湊），別讓宇宙隨回補漂移。
-- **DoD**：universe 清單檔＋`combined_sha256`；`docs/07 §二`、`notes/資料稽核報表.md` 標舊/新 baseline。
+- **產出**：`invest_ml/feature/universe.py`（`freeze_universe`/`load_universe`，content-addressed）
+  ＋凍結清單 `universe/tw_long_tb_v1.json`（committed，300 檔、`combined_sha256=a7c2cda6…`、
+  `members_sha256=4827d34d…`）＋`tests/test_universe.py`（7 綠）。
+- **發現**：凍結 300 檔中 **31 檔為下市股**（末根價 < 2026-06），舊純存活 chip=2303 宇宙不含 →
+  約 **10% 成員變動** → 舊 booked verdict 必須 U2 重驗。docs/07 §二、notes/資料稽核報表.md 已標舊/新 baseline。
+- **殘留（併入 U2）**：各 train script 的區域 `build_universe()`（`b2_*`/`b3_*`/`rl_train`/`revenue_signal`）
+  仍動態算 `both[:300]`；U2/T-phase 實際重訓時改成 `load_universe('universe/tw_long_tb_v1.json')`，
+  凍結才真正生效於執行路徑。
 
-### U2 — 舊 booked verdict 在新 baseline 重驗
+### U2 — 舊 booked verdict 在新 baseline 重驗 ✅（2026-08-20）
 - **依賴**：U1。
-- **步驟**：`lgbm_pc_modreg_v3` 在新 chip universe 重跑 pooled matched-N，確認 p 值/net 仍成立。
-- **DoD**：重驗數字寫回 `docs/06` 與裁決報告；若翻盤，於 online-FDR 帳本註記。
+- **產出**：`invest_ml/train/reverify_pc_modreg.py`（載入凍結 `lgbm.joblib` sha `12da0c6a…`（不重訓）
+  + `load_universe` → pooled matched-N，`mode="dry"`）＋`invest_ml/train/finalist_pc_modreg.py`
+  （§13 訓練 recipe 收進 repo：決定性、可從零重建 artifact；訓在凍結宇宙故 hash 異於歷史 `12da0c6a`，設計如此）。
+- **結果**：verdict **穩健、非存活者偏差假象**。凍結宇宙（含 31 檔下市股）上 n=2001/131 檔、observed +0.75%、
+  null +0.42%、gross lift **+0.33%**（≥ 舊 +0.32%）、**p=0.00020**（舊 0.00010）、net@0.5% +0.25%（舊 +0.26%）。
+  p 略升純因 n 變小（下市股在 holdout 貢獻少），edge 未衰減。**未翻盤 → 帳本不動作**。
+- **DoD 完成**：數字已寫回 [`docs/06`](./docs/06-測試與裁決摘要.md) §二 + 裁決報告 §14。
 
 ---
 
@@ -101,4 +113,5 @@
 
 ## 建議執行順序
 
-`G0（背景等）` → `U1` →（G0 完成後）`T1`→`T2`→`U2`→`T3`→（若採用）`A1`；`Q6`/`P3`/`S1` 任何時候可並行。
+~~`U1`~~（✅ done）→ `G0（背景等）` →（G0 完成後）`T1`→`T2`→`U2`→`T3`→（若採用）`A1`；
+`Q6`/`P3`/`S1` 任何時候可並行。

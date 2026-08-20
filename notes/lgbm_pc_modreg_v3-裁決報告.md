@@ -152,9 +152,39 @@ finalist 由本報告的完整超參 + 凍結 artifact 唯一決定（`random_st
 
 > 訓練與裁決 driver 目前在 session scratchpad（ephemeral）。若要長期複現，建議把 driver 收斂成 repo 內的 `invest_ml/train` 腳本或 notebook（見 §13）。
 
+## 14. U2 重驗（2026-08-20）：存活者偏差修正後仍成立
+
+原裁決（§9）的宇宙是**純存活 chip=2303**（下市股當時無籌碼 feather）。chip 補齊下市股（→3304）後，
+U1 凍結修正後的研究宇宙 [`universe/tw_long_tb_v1.json`](../universe/tw_long_tb_v1.json)（300 檔，其中
+**31 檔為下市股**，舊宇宙不含 → 約 10% 成員變動）。U2 用**同一凍結模型**（byte-identical，artifact
+sha `12da0c6a…`，**不重訓**）在凍結宇宙的 holdout 重跑 pooled matched-N（`mode="dry"`，只重驗不重記帳）：
+
+| 指標 | Booked（舊 chip=2303） | U2（`tw_long_tb_v1`，含下市股） |
+|------|------|------|
+| n / 觸發檔數 | 2209 / 148 | **2001 / 131** |
+| observed_mean | +0.76% | **+0.75%** |
+| null_mean / std | +0.44% / 0.08% | +0.42% / 0.08% |
+| gross lift | +0.32% | **+0.33%** |
+| p_value | 0.00010 | **0.00020** |
+| PF / win | 1.45 / 0.428 | 1.44 / 0.427 |
+| net@0.5%（obs−50bp） | +0.26% | **+0.25%** |
+
+**結論**：booked verdict **非存活者偏差假象**——把下市股納入宇宙後 edge 未退化（lift +0.33% ≥ 舊 +0.32%）。
+p 由 0.0001 略升至 0.0002 純因 n 變小（下市股多在 2022-2023 holdout 前已下市、貢獻事件少），非訊號衰減。
+**未翻盤，online-FDR 帳本不需動作**（§10 的 booking 維持有效）。
+
+> 重跑 driver 已收進 repo：[`invest_ml/train/reverify_pc_modreg.py`](../invest_ml/train/reverify_pc_modreg.py)
+> —— 載入凍結 `lgbm.joblib` + `load_universe`，同時完成 §13「持久化 driver」follow-up 的裁決端。
+
 ## 13. 後續
 
-- **持久化 driver**：把訓練＋pooled 裁決 driver 從 scratchpad 收進 repo，成為可重跑的 finalist recipe。
+- ~~**持久化 driver**~~ ✅（2026-08-20）：訓練＋裁決兩端都已收進 repo：
+  - 訓練 recipe [`finalist_pc_modreg.py`](../invest_ml/train/finalist_pc_modreg.py)（§6 超參、`random_state=7`、
+    `n_jobs=1` → 決定性、可從零重建、雙跑同 hash）。
+  - 裁決 driver [`reverify_pc_modreg.py`](../invest_ml/train/reverify_pc_modreg.py)（載入凍結 artifact + 凍結宇宙）。
+  - ⚠️ **注意**：recipe 今日重跑會訓在**修正後宇宙**（`tw_long_tb_v1`，含下市股），故 artifact hash
+    **與歷史 `12da0c6a…` 不同**——歷史 artifact 的存活者宇宙訓練資料已被 chip 回補覆蓋、無法重現。
+    這是設計上的誠實結果，U2 已證修正後 edge 仍在。歷史 artifact 由其自身 hash 在帳本/本報告釘死不變。
 - **成本模型**：把 `TwCostModel` 的滑價／衝擊接進裁決，看 net edge。
 - **更多模型進同 family**：任何新模型在 `ext::tw_long_tb::2022-2023` 上裁決都會與本判決一起被 online-FDR 控制——這正是共同帳本的目的（防止兩條路徑靜默多重測試）。
 - **特徵擴充**：sector 目前冗餘可能是特徵設計問題（`peer_percentile`、產業輪動時序），值得重做而非放棄該資料源。
