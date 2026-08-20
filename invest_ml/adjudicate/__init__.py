@@ -13,16 +13,25 @@ from .provenance import (
     gather_repo_states,
     repo_state,
 )
-from .run import SignalModel, adjudicate_masks, assert_fdr_eligible, run
+from .run import (
+    SignalModel,
+    adjudicate_masks,
+    adjudicate_masks_pooled,
+    assert_fdr_eligible,
+    run,
+    run_pooled,
+)
 
 __all__ = [
     "AdjudicationManifest",
     "ReproducibilityError",
     "SignalModel",
     "adjudicate_masks",
+    "adjudicate_masks_pooled",
     "assert_fdr_eligible",
     "build_manifest",
     "gather_repo_states",
     "repo_state",
     "run",
+    "run_pooled",
 ]

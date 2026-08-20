@@ -26,6 +26,21 @@ models = [
     "xgboost>=2.1",
     "optuna>=4.0",
 ]
+# RL stack.  TradingEnv follows the Gymnasium API and upgrades to a real
+# ``gymnasium.Env`` (with typed spaces) when this extra is installed; without
+# it the env still runs headless for tests and offline rollouts.
+rl = [
+    "gymnasium>=1.0",
+    # MaskablePPO + the SB3/torch stack it rides on.  Kept in the rl extra so a
+    # bare adjudication checkout never pulls torch.
+    "sb3-contrib>=2.3",
+]
+# Booking a verdict into invest_lab's online-FDR registry needs the Postgres
+# driver.  Kept optional so the core adjudication install stays psycopg-free
+# (the CLAUDE.md boundary) — only pulled in when actually spending alpha.
+booking = [
+    "psycopg[binary]>=3.1",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]

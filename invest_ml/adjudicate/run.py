@@ -22,7 +22,10 @@ from typing import Any, Protocol, runtime_checkable
 import pandas as pd
 
 # The pure verdict entry from invest_lab (invest-lab[adjudication] — no langgraph).
-from research_workflow_v3.engine import adjudicate_external_signal
+from research_workflow_v3.engine import (
+    adjudicate_external_signal,
+    adjudicate_external_signal_pooled,
+)
 
 from . import provenance
 from .provenance import ReproducibilityError
@@ -167,6 +170,128 @@ def run(
         direction=direction,
         signal_id=signal_id or type(model).__name__,
         exit_mask=exit_mask,
+        mode=mode,
+        model_artifact_path=model_artifact_path,
+        model_class=type(model).__name__,
+        upload=upload,
+        **kwargs,
+    )
+
+
+def adjudicate_masks_pooled(
+    frames: dict[str, pd.DataFrame],
+    entry_masks: dict[str, pd.Series],
+    *,
+    horizon: str,
+    adjudicate_range: tuple[str, str],
+    seed: int,
+    direction: str = "long",
+    signal_id: str = "",
+    exit_masks: dict[str, pd.Series] | None = None,
+    take_profit: float | None = None,
+    stop_loss: float | None = None,
+    mode: str = "verdict",
+    model_artifact_path: str | Path | None = None,
+    model_class: str | None = None,
+    upload: bool = False,
+    b: int = 10_000,
+    fee_rate: float = 0.0005,
+) -> dict[str, Any]:
+    """Pooled matched-N adjudication of a basket — one model, one p-value.
+
+    The basket analogue of :func:`adjudicate_masks`: the same reproducibility
+    gate + provenance manifest, but the verdict is invest_lab's
+    ``adjudicate_external_signal_pooled`` (events pooled across symbols, one
+    universe-wide matched-N null).  The manifest's data hash fingerprints every
+    symbol's hold-out (:func:`provenance.hash_holdout_pooled`).
+    """
+    states = provenance.gather_repo_states()
+    provenance.enforce_gate(states, mode)
+
+    result = adjudicate_external_signal_pooled(
+        frames,
+        entry_masks,
+        horizon=horizon,
+        adjudicate_range=adjudicate_range,
+        seed=seed,
+        direction=direction,
+        signal_id=signal_id,
+        exit_masks=exit_masks,
+        take_profit=take_profit,
+        stop_loss=stop_loss,
+        b=b,
+        fee_rate=fee_rate,
+    )
+
+    manifest = provenance.build_manifest(
+        signal_id=signal_id,
+        mode=mode,
+        states=states,
+        model_class=model_class,
+        model_artifact_path=model_artifact_path,
+        adjudicate_range=adjudicate_range,
+        data_override=provenance.hash_holdout_pooled(frames, adjudicate_range),
+        params={
+            "horizon": horizon,
+            "direction": direction,
+            "seed": seed,
+            "b": b,
+            "fee_rate": fee_rate,
+            "take_profit": take_profit,
+            "stop_loss": stop_loss,
+            "exit_managed": result.get("exit_managed"),
+            "n_symbols": result.get("n_symbols"),
+        },
+    )
+
+    storage = provenance.upload_manifest(manifest, model_artifact_path) if upload else None
+    if storage is not None:
+        manifest = provenance.AdjudicationManifest(
+            **{**asdict(manifest), "storage": storage}
+        )
+
+    result["manifest"] = asdict(manifest)
+    result["reproducible"] = manifest.reproducible
+    result["fdr_eligible"] = manifest.fdr_eligible
+    return result
+
+
+def run_pooled(
+    model: SignalModel,
+    holdout_frames: dict[str, pd.DataFrame],
+    *,
+    horizon: str,
+    adjudicate_range: tuple[str, str],
+    seed: int,
+    direction: str = "long",
+    signal_id: str = "",
+    model_artifact_path: str | Path | None = None,
+    mode: str = "verdict",
+    upload: bool = False,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Resolve one model to per-symbol masks across a basket, then pool-adjudicate.
+
+    Each frame in ``holdout_frames`` is the hold-out OHLCV for one symbol; the
+    model produces that symbol's masks via the same ``signals`` contract.  The
+    pooled verdict is the honest single hypothesis for a cross-sectional model —
+    see :func:`adjudicate_masks_pooled`.
+    """
+    entry_masks: dict[str, pd.Series] = {}
+    exit_masks: dict[str, pd.Series] = {}
+    for sym, df in holdout_frames.items():
+        entry_masks[sym], exit_mask = model.signals(df)
+        if exit_mask is not None:
+            exit_masks[sym] = exit_mask
+    return adjudicate_masks_pooled(
+        holdout_frames,
+        entry_masks,
+        horizon=horizon,
+        adjudicate_range=adjudicate_range,
+        seed=seed,
+        direction=direction,
+        signal_id=signal_id or type(model).__name__,
+        exit_masks=exit_masks or None,
         mode=mode,
         model_artifact_path=model_artifact_path,
         model_class=type(model).__name__,
