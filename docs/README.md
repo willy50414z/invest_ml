@@ -54,10 +54,12 @@
 | 1 | **凍結含下市股 chip 的新研究宇宙**，重跑唯一 booked verdict 確認仍成立 | chip universe 2303→3304 使 `combined_sha256` 變，舊數字需在新 baseline 重驗 | [07 §二](./07-缺料與阻塞問題.md) |
 | 2 | **Q-6**：查下市股退場那根的報酬標記（清算歸零 vs 併購溢價） | 直接決定 label/reward 尾端正確性 | [07 Q-6](./07-缺料與阻塞問題.md) |
 | 3 | **P-3 殘留**：確認董監持股/質押、持股比率、主力的揭露時點→補 `data_lag` | 錯的 lag = 靜默洩漏 | [07 P-3](./07-缺料與阻塞問題.md) |
-| 4 | 把六個新 source（財報/除權息/借券/集保/禁空/分點）納入特徵並評估增益 | 剛接上 loader、尚未進模型；注意各自 `.shift`/PIT 與聚合 caveat | [04](./04-特徵.md)、[07 §三](./07-缺料與阻塞問題.md) |
-| 5 | 分點全量 materialize 收尾（server-side 聚合，背景批次 ~數小時） | `load_broker` 已可用於已生成檔；全宇宙 feather 生成中 | [02](./02-資料源與資料現況.md) |
-| 6 | exit-managed / 更長 horizon accel（唯一被推薦的模型下一步） | B 系列真訊號卡經濟關，先做免費成本校準 | [`../notes/research-branches/next-steps-2026-08.md`](../notes/research-branches/next-steps-2026-08.md) |
-| 7 | 盤中/分鐘資料、停牌明確時間軸 | 高難度、低優先 | [07 §一](./07-缺料與阻塞問題.md) |
+| 4 | **用 `full_feature_spec()` 重訓監督式 finalist**、評估新來源增益 | 特徵層已建（`enrich.py`，10 個新特徵、PIT 對齊、測試綠），但**尚未進模型/裁決** | [04](./04-特徵.md) |
+| 5 | 單標的裁決路徑接上 `enrich_panel`（finalist 目前走 `price_chip_feature_spec` 未涉及新特徵） | 若新特徵入選 finalist，`signals(df)` 需能重建這些欄 | [04](./04-特徵.md) |
+| 6 | 禁空納入 tradability sidecar（`short_suspension_mask`），非 X 特徵 | 空方可交易性 gate，不是模型輸入 | [04](./04-特徵.md) |
+| 7 | 分點全量 materialize 收尾（server-side 聚合，背景批次 ~數小時） | `load_broker` 已可用於已生成檔；全宇宙 feather 生成中 | [02](./02-資料源與資料現況.md) |
+| 8 | exit-managed / 更長 horizon accel（唯一被推薦的模型下一步） | B 系列真訊號卡經濟關，先做免費成本校準 | [`../notes/research-branches/next-steps-2026-08.md`](../notes/research-branches/next-steps-2026-08.md) |
+| 9 | 盤中/分鐘資料、停牌明確時間軸 | 高難度、低優先 | [07 §一](./07-缺料與阻塞問題.md) |
 
 ## 慣例
 

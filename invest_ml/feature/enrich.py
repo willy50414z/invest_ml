@@ -1,0 +1,295 @@
+"""Enrich the ``(date, symbol)`` panel with the out-of-band sources (M13).
+
+``build_panel`` only carries price + chip (the sources ``load_joined`` merges).
+The other six feathers — financials, dividends, securities-lending, TDCC
+holding, broker-branch flow — arrive on their own cadence and are joined here,
+**point-in-time**, onto each symbol's daily axis so ``build_features`` can then
+transform them like any other per-symbol column.
+
+Leakage discipline (生死線):
+
+- Financials / dividends become knowable only on their ``announce_date`` — joined
+  with :func:`invest_lab.indicators.align_pit` (backward as-of on ``pit_date``).
+- Lending / broker are daily post-close series — joined ``"exact"`` on the trade
+  date (an absent day is genuinely no activity, not a stale carry-forward).
+- TDCC holding is a weekly snapshot — joined ``"backward"`` (step-held) with a
+  14-day tolerance so a value is never held across a multi-week hole.
+
+Every column added here is **unshifted**; the single causal ``.shift`` that
+guards after-close / next-day disclosure is applied once by ``build_features``.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from invest_lab.indicators import align_by_date, align_pit
+from invest_lab.market_data.tw_stock import (
+    DataGapError,
+    load_broker,
+    load_dividends,
+    load_financials,
+    load_holding,
+    load_lending,
+)
+
+from .build import Feature, FeatureSpec
+from .enriched import enriched_feature_spec
+
+# Raw source columns joined onto the panel (feature transforms read these).
+_FIN_COLS = ("roe", "net_margin", "revenue_growth", "debt_to_equity")
+_DIV_COLS = ("cash_dividend_earnings_per_share",)
+_LEND_COLS = ("lending_txn_volume", "lending_txn_fee_w")
+_HOLD_COLS = ("big_holder_pct",)
+_BROKER_COLS = ("broker_top15_net",)
+
+_HOLD_TOLERANCE = pd.Timedelta("14D")
+
+
+def _safe_load(loader, symbol: str, data_root):
+    """Load one source for one symbol, or ``None`` if that feather is absent.
+
+    A symbol missing a fundamental/chip feather is normal (coverage differs by
+    source); it must yield all-NaN columns, never abort the panel build.
+    """
+    try:
+        return loader(symbol, data_root=data_root)
+    except DataGapError:
+        return None
+
+
+def _symbol_extra(
+    idx: pd.DatetimeIndex,
+    symbol: str,
+    *,
+    financials: bool,
+    dividends: bool,
+    lending: bool,
+    holding: bool,
+    broker: bool,
+    data_root,
+) -> pd.DataFrame:
+    """All requested source columns for one symbol, aligned onto its ``idx``."""
+    cols: list[pd.DataFrame] = []
+    if financials:
+        fin = _safe_load(load_financials, symbol, data_root)
+        cols.append(
+            align_pit(idx, fin, list(_FIN_COLS))
+            if fin is not None
+            else pd.DataFrame(np.nan, index=idx, columns=list(_FIN_COLS))
+        )
+    if dividends:
+        div = _safe_load(load_dividends, symbol, data_root)
+        cols.append(
+            align_pit(idx, div, list(_DIV_COLS))
+            if div is not None
+            else pd.DataFrame(np.nan, index=idx, columns=list(_DIV_COLS))
+        )
+    if lending:
+        lend = _safe_load(load_lending, symbol, data_root)
+        cols.append(
+            align_by_date(idx, lend, list(_LEND_COLS), direction="exact")
+            if lend is not None
+            else pd.DataFrame(np.nan, index=idx, columns=list(_LEND_COLS))
+        )
+    if holding:
+        hold = _safe_load(load_holding, symbol, data_root)
+        cols.append(
+            align_by_date(idx, hold, list(_HOLD_COLS),
+                          direction="backward", tolerance=_HOLD_TOLERANCE)
+            if hold is not None
+            else pd.DataFrame(np.nan, index=idx, columns=list(_HOLD_COLS))
+        )
+    if broker:
+        brk = _safe_load(load_broker, symbol, data_root)
+        cols.append(
+            align_by_date(idx, brk, list(_BROKER_COLS), direction="exact")
+            if brk is not None
+            else pd.DataFrame(np.nan, index=idx, columns=list(_BROKER_COLS))
+        )
+    return pd.concat(cols, axis=1) if cols else pd.DataFrame(index=idx)
+
+
+def enrich_panel(
+    panel: pd.DataFrame,
+    *,
+    financials: bool = True,
+    dividends: bool = True,
+    lending: bool = True,
+    holding: bool = True,
+    broker: bool = True,
+    data_root: str | Path | None = None,
+) -> pd.DataFrame:
+    """Return *panel* with the requested source columns point-in-time joined on.
+
+    The new columns are raw (unshifted) aligned values; feature transforms in
+    this module turn them into stationary features and ``build_features`` owns
+    the shift.  A symbol lacking a given source contributes NaN for its columns.
+    """
+    if panel.empty:
+        return panel
+    parts: list[pd.DataFrame] = []
+    for sym, group in panel.groupby(level="symbol", sort=False):
+        idx = group.index.get_level_values("date")
+        extra = _symbol_extra(
+            pd.DatetimeIndex(idx), sym,
+            financials=financials, dividends=dividends, lending=lending,
+            holding=holding, broker=broker, data_root=data_root,
+        )
+        extra = pd.concat({sym: extra}, names=["symbol"]).swaplevel(0, 1)
+        parts.append(extra)
+    extra_panel = pd.concat(parts).sort_index()
+    extra_panel.index.names = ["date", "symbol"]
+    return panel.join(extra_panel)
+
+
+# ── stationary feature transforms (unshifted; build_features shifts) ─────
+
+
+def _num(s: pd.Series) -> pd.Series:
+    return pd.to_numeric(s, errors="coerce")
+
+
+def fund_roe(df: pd.DataFrame) -> pd.Series:
+    """Return on equity (%), the pass-through quarterly profitability level."""
+    return _num(df["roe"]).rename("fund_roe")
+
+
+def fund_net_margin(df: pd.DataFrame) -> pd.Series:
+    return _num(df["net_margin"]).rename("fund_net_margin")
+
+
+def fund_revenue_growth(df: pd.DataFrame) -> pd.Series:
+    return _num(df["revenue_growth"]).rename("fund_revenue_growth")
+
+
+def fund_debt_to_equity(df: pd.DataFrame) -> pd.Series:
+    return _num(df["debt_to_equity"]).rename("fund_debt_to_equity")
+
+
+def div_cash_yield(df: pd.DataFrame) -> pd.Series:
+    """Last announced cash dividend per share / close — a trailing yield proxy.
+
+    ``cash_dividend_earnings_per_share`` is step-held from its ``announce_date``;
+    dividing by the current close makes it scale-free and moves inversely with
+    price (a falling price lifts the yield on the same payout).
+    """
+    yld = _num(df["cash_dividend_earnings_per_share"]) / _num(df["close"])
+    return yld.replace([np.inf, -np.inf], np.nan).rename("div_cash_yield")
+
+
+def lending_fee(df: pd.DataFrame) -> pd.Series:
+    """Volume-weighted securities-lending fee rate (already stationary)."""
+    return _num(df["lending_txn_fee_w"]).rename("lending_fee")
+
+
+def lending_intensity(df: pd.DataFrame, window: int = 60) -> pd.Series:
+    """Lending turnover relative to its own trailing mean (log ratio).
+
+    ``log1p(volume) − mean(log1p(volume))`` over *window* bars: a scale-free
+    burst detector that ignores the name's baseline lending level.
+    """
+    lv = np.log1p(_num(df["lending_txn_volume"]).clip(lower=0))
+    base = lv.rolling(window, min_periods=window // 2).mean()
+    return (lv - base).rename("lending_intensity")
+
+
+def big_holder_pct(df: pd.DataFrame) -> pd.Series:
+    """TDCC >400-張 big-holder share of float (%, bounded, stationary)."""
+    return _num(df["big_holder_pct"]).rename("big_holder_pct")
+
+
+def big_holder_chg_20(df: pd.DataFrame, periods: int = 20) -> pd.Series:
+    """Change in big-holder % over ``periods`` bars (~4 weekly snapshots).
+
+    Rising = concentration / accumulation by large holders.  A daily diff on the
+    step-held weekly series is 0 within a week and jumps on each new snapshot.
+    """
+    return _num(df["big_holder_pct"]).diff(periods).rename("big_holder_chg_20")
+
+
+def broker_net_norm(df: pd.DataFrame, window: int = 60) -> pd.Series:
+    """Main-force top-15 net / trailing average volume — scale-free flow.
+
+    Normalising the concentrated-branch net by the name's own ~quarterly average
+    volume makes it comparable across names of very different turnover.
+    """
+    vol = _num(df["volume"]).rolling(window, min_periods=window // 2).mean()
+    net = _num(df["broker_top15_net"])
+    return (net / vol.where(vol > 0)).replace([np.inf, -np.inf], np.nan).rename(
+        "broker_net_norm"
+    )
+
+
+# ── feature spec builders ────────────────────────────────────────────
+
+
+def _fundamental_features() -> tuple[Feature, ...]:
+    return (
+        Feature("fund_roe", fund_roe, ("roe",)),
+        Feature("fund_net_margin", fund_net_margin, ("net_margin",)),
+        Feature("fund_revenue_growth", fund_revenue_growth, ("revenue_growth",)),
+        Feature("fund_debt_to_equity", fund_debt_to_equity, ("debt_to_equity",)),
+    )
+
+
+def _dividend_features() -> tuple[Feature, ...]:
+    return (Feature("div_cash_yield", div_cash_yield,
+                    ("cash_dividend_earnings_per_share", "close")),)
+
+
+def _chip_ext_features() -> tuple[Feature, ...]:
+    return (
+        Feature("lending_fee", lending_fee, ("lending_txn_fee_w",)),
+        Feature("lending_intensity", lending_intensity, ("lending_txn_volume",)),
+        Feature("big_holder_pct", big_holder_pct, ("big_holder_pct",)),
+        Feature("big_holder_chg_20", big_holder_chg_20, ("big_holder_pct",)),
+        Feature("broker_net_norm", broker_net_norm, ("broker_top15_net", "volume")),
+    )
+
+
+# Which enrich_panel sources each block needs joined on.
+FUNDAMENTAL_SOURCES = dict(
+    financials=True, dividends=False, lending=False, holding=False, broker=False
+)
+CHIP_EXT_SOURCES = dict(
+    financials=False, dividends=False, lending=True, holding=True, broker=True
+)
+ALL_ENRICH_SOURCES = dict(
+    financials=True, dividends=True, lending=True, holding=True, broker=True
+)
+
+
+def full_feature_spec() -> FeatureSpec:
+    """Price + chip + sector (enriched) plus the six new-source features.
+
+    Requires a panel enriched via :func:`enrich_panel` with **all** sources.
+    Column order: the existing enriched block first, then fundamentals,
+    dividends, and the extended-chip (lending / holding / broker) block — the
+    order a downstream scaler freezes against.
+    """
+    base = enriched_feature_spec().features
+    extra = _fundamental_features() + _dividend_features() + _chip_ext_features()
+    return FeatureSpec(features=base + extra, shift=1)
+
+
+__all__ = [
+    "ALL_ENRICH_SOURCES",
+    "CHIP_EXT_SOURCES",
+    "FUNDAMENTAL_SOURCES",
+    "big_holder_chg_20",
+    "big_holder_pct",
+    "broker_net_norm",
+    "div_cash_yield",
+    "enrich_panel",
+    "full_feature_spec",
+    "fund_debt_to_equity",
+    "fund_net_margin",
+    "fund_revenue_growth",
+    "fund_roe",
+    "lending_fee",
+    "lending_intensity",
+]
