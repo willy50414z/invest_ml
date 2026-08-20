@@ -22,12 +22,19 @@ from invest_lab.market_data.tw_stock import (
     MissingSymbolError,
     PriceGapError,
     SchemaMismatchError,
+    load_broker,
     load_chip,
+    load_dividends,
+    load_financials,
+    load_holding,
     load_industry,
     load_joined,
+    load_lending,
     load_panel,
     load_price,
     load_revenue,
+    load_short_suspension,
+    short_suspension_mask,
 )
 
 UTC = "UTC"
@@ -74,6 +81,13 @@ def data_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (tmp_path / "price").mkdir()
     (tmp_path / "chip").mkdir()
     (tmp_path / "revenue").mkdir()
+    (tmp_path / "financial_statements").mkdir()
+    (tmp_path / "financial_ratios").mkdir()
+    (tmp_path / "dividends").mkdir()
+    (tmp_path / "lending").mkdir()
+    (tmp_path / "holding").mkdir()
+    (tmp_path / "broker").mkdir()
+    (tmp_path / "short_suspension").mkdir()
     monkeypatch.setenv("INVEST_LAB_TW_STOCK_ROOT", str(tmp_path))
     return tmp_path
 
@@ -251,6 +265,155 @@ def test_load_revenue_impute_off_keeps_nat(data_root: Path) -> None:
     assert rev["release_date_imputed"].iloc[0]
 
 
+# ── load_financials (quarterly, announce_date = point-in-time key) ───
+
+
+def _fin_frame(
+    periods: list[str], announces: list[str], cols: dict[str, list],
+    *, symbol: str = "TST", timeframe: str = "1q",
+) -> pd.DataFrame:
+    idx = pd.to_datetime(periods, utc=True)
+    n = len(idx)
+    base = {
+        "date": idx,  # period_end_date (fiscal quarter marker)
+        "symbol": [symbol] * n,
+        "timeframe": [timeframe] * n,
+        "announce_date": pd.to_datetime(announces, utc=True),
+        "quarter": list(range(1, n + 1)),
+    }
+    base.update(cols)
+    return pd.DataFrame(base)
+
+
+def test_load_financials_indexes_period_end_pit_is_announce(data_root: Path) -> None:
+    _write(data_root, "financial_statements", "TST",
+           _fin_frame(["2020-03-31", "2020-06-30"], ["2020-05-14", "2020-08-13"],
+                      {"eps": [1.0, 1.2], "net_income_to_parent": [10, 12]}))
+    _write(data_root, "financial_ratios", "TST",
+           _fin_frame(["2020-03-31", "2020-06-30"], ["2020-05-14", "2020-08-13"],
+                      {"roe": [5.0, 6.0]}))
+    fin = load_financials("TST")
+    assert str(fin.index.tz) == UTC
+    assert fin.index.name == "date"
+    assert fin.index.is_monotonic_increasing
+    # statements + ratio-specific columns both present after the join
+    assert "eps" in fin.columns and "roe" in fin.columns
+    # PIT key = announce_date, always strictly after the fiscal period end
+    assert (fin["pit_date"] > fin.index).all()
+    assert fin["pit_date"].iloc[0] == pd.Timestamp("2020-05-14", tz="UTC")
+
+
+def test_load_financials_without_ratios_omits_ratio_cols(data_root: Path) -> None:
+    _write(data_root, "financial_statements", "TST",
+           _fin_frame(["2020-03-31"], ["2020-05-14"], {"eps": [1.0]}))
+    fin = load_financials("TST", include_ratios=False)
+    assert "eps" in fin.columns and "roe" not in fin.columns
+
+
+# ── load_dividends (corporate actions, announce_date = PIT key) ──────
+
+
+def _dividend_frame(
+    ex_dates: list[str], announces: list[str], *,
+    cash: list | None = None, symbol: str = "TST",
+) -> pd.DataFrame:
+    idx = pd.to_datetime(ex_dates, utc=True)
+    n = len(idx)
+    return pd.DataFrame(
+        {
+            "date": idx,  # coalesced ex-date (ingest side)
+            "symbol": [symbol] * n,
+            "timeframe": ["event"] * n,
+            "announce_date": pd.to_datetime(announces, utc=True),
+            "ex_dividend_date": idx,
+            "cash_dividend_earnings_per_share": cash or list(range(1, n + 1)),
+        }
+    )
+
+
+def test_load_dividends_indexes_ex_date_pit_is_announce(data_root: Path) -> None:
+    _write(data_root, "dividends", "TST",
+           _dividend_frame(["2020-07-15", "2021-07-14"],
+                           ["2020-06-10", "2021-06-11"]))
+    div = load_dividends("TST")
+    assert str(div.index.tz) == UTC
+    assert div.index.name == "date"
+    assert div.index.is_monotonic_increasing
+    assert "cash_dividend_earnings_per_share" in div.columns
+    # terms are announced on/before the ex-date, never after
+    assert (div["pit_date"] <= div.index).all()
+    assert div["pit_date"].iloc[0] == pd.Timestamp("2020-06-10", tz="UTC")
+
+
+# ── finmind-schema loaders (lending / holding / broker / suspension) ──
+
+
+def _finmind_daily(kind: str, dates: list[str], cols: dict[str, list],
+                   *, symbol: str = "TST", timeframe: str = "1d") -> pd.DataFrame:
+    idx = pd.to_datetime(dates, utc=True)
+    n = len(idx)
+    base = {"date": idx, "timestamp": idx.astype("int64") // 10**9,
+            "symbol": [symbol] * n, "timeframe": [timeframe] * n}
+    base.update(cols)
+    return pd.DataFrame(base)
+
+
+def test_load_lending_daily(data_root: Path) -> None:
+    _write(data_root, "lending", "TST",
+           _finmind_daily("lending", ["2021-01-04", "2021-01-05"],
+                          {"lending_txn_volume": [100, 200],
+                           "lending_txn_fee_w": [1.0, 0.5],
+                           "lending_txn_count": [3, 4]}))
+    lend = load_lending("TST")
+    assert str(lend.index.tz) == UTC and lend.index.name == "date"
+    assert lend["lending_txn_volume"].tolist() == [100, 200]
+
+
+def test_load_holding_weekly(data_root: Path) -> None:
+    _write(data_root, "holding", "TST",
+           _finmind_daily("holding", ["2021-01-08", "2021-01-15"],
+                          {"big_holder_pct": [80.0, 81.0],
+                           "retail_holder_pct": [5.0, 4.5],
+                           "total_holders": [1000, 1010]},
+                          timeframe="1w"))
+    hold = load_holding("TST")
+    assert hold.index.is_monotonic_increasing
+    assert "big_holder_pct" in hold.columns
+
+
+def test_load_broker_daily(data_root: Path) -> None:
+    _write(data_root, "broker", "TST",
+           _finmind_daily("broker", ["2021-06-30", "2021-07-01"],
+                          {"broker_top15_net": [500, -300],
+                           "broker_top15_buy": [800, 200],
+                           "broker_top15_sell": [300, 500],
+                           "broker_active_count": [40, 42]}))
+    brk = load_broker("TST")
+    assert brk["broker_top15_net"].tolist() == [500, -300]
+
+
+def test_short_suspension_mask_expands_intervals(data_root: Path) -> None:
+    periods = pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2021-03-11", "2021-06-05"], utc=True),
+            "timestamp": [0, 0],
+            "symbol": ["TST", "TST"],
+            "timeframe": ["event", "event"],
+            "end_date": pd.to_datetime(["2021-03-16", "2021-06-10"], utc=True),
+            "reason": ["除息", "除息"],
+        }
+    )
+    _write(data_root, "short_suspension", "TST", periods)
+    sus = load_short_suspension("TST")
+    assert "end_date" in sus.columns and "reason" in sus.columns
+    price_idx = pd.to_datetime(
+        ["2021-03-10", "2021-03-11", "2021-03-16", "2021-03-17"], utc=True
+    )
+    mask = short_suspension_mask(sus, price_idx)
+    # inclusive on both ends of [2021-03-11, 2021-03-16]
+    assert mask.tolist() == [False, True, True, False]
+
+
 # ── load_industry (static sector lookup) ─────────────────────────────
 
 
@@ -344,6 +507,71 @@ def test_real_2330_revenue_pit_key_is_leak_safe() -> None:
     # 2006-2012 rows are imputed; 2013+ carry real release dates.
     assert rev.loc[:"2012-12-31", "release_date_imputed"].all()
     assert not rev.loc["2014-01-01":, "release_date_imputed"].any()
+
+
+_has_financials = (_REAL / "financial_statements" / "2330.feather").exists()
+financials_only = pytest.mark.skipif(
+    not _has_financials, reason="ingested financials absent"
+)
+
+
+@financials_only
+def test_real_2330_financials_pit_key_is_leak_safe() -> None:
+    fin = load_financials("2330", data_root=_REAL)
+    # announce_date must never precede the fiscal period end (index)
+    assert (fin["pit_date"] > fin.index).all()
+    assert fin["pit_date"].notna().all()
+    # statements + ratios joined onto one quarterly axis
+    assert "eps" in fin.columns and "roe" in fin.columns
+
+
+_has_dividends = (_REAL / "dividends" / "2330.feather").exists()
+dividends_only = pytest.mark.skipif(
+    not _has_dividends, reason="ingested dividends absent"
+)
+
+
+@dividends_only
+def test_real_2330_dividends_ex_date_after_announce() -> None:
+    div = load_dividends("2330", data_root=_REAL)
+    assert div.index.is_monotonic_increasing
+    # every distribution's terms are public (announce_date) by its ex-date
+    assert (div["pit_date"] <= div.index).all()
+    assert div["pit_date"].notna().all()
+
+
+_has_lending = (_REAL / "lending" / "2330.feather").exists()
+
+
+@pytest.mark.skipif(not _has_lending, reason="ingested lending absent")
+def test_real_2330_lending_daily() -> None:
+    lend = load_lending("2330", data_root=_REAL)
+    assert lend.index.is_monotonic_increasing
+    assert (lend["lending_txn_volume"] >= 0).all()
+
+
+_has_holding = (_REAL / "holding" / "2330.feather").exists()
+
+
+@pytest.mark.skipif(not _has_holding, reason="ingested holding absent")
+def test_real_2330_holding_big_holder_pct() -> None:
+    hold = load_holding("2330", data_root=_REAL)
+    # 2330 is heavily institutionally held → big-holder % is high and bounded
+    assert hold["big_holder_pct"].between(0, 100).all()
+    assert hold["big_holder_pct"].iloc[-1] > 50
+
+
+_has_broker = (_REAL / "broker" / "2330.feather").exists()
+
+
+@pytest.mark.skipif(not _has_broker, reason="ingested broker absent")
+def test_real_2330_broker_main_force() -> None:
+    brk = load_broker("2330", data_root=_REAL)
+    assert brk.index.is_monotonic_increasing
+    assert brk.index.min() >= pd.Timestamp("2021-06-01", tz="UTC")  # coverage start
+    # net = concentrated buy minus concentrated sell, by construction
+    recomputed = brk["broker_top15_buy"] - brk["broker_top15_sell"]
+    assert (brk["broker_top15_net"] - recomputed).abs().max() < 1e-6
 
 
 _has_industry = (_REAL / "industry" / "membership.feather").exists()

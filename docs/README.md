@@ -4,7 +4,7 @@
 > 索引全部。權威流水帳仍在 [`../notes/`](../notes/)，本文件集負責**橫向彙整 + 對照程式碼實況**。
 >
 > 快速上手另見 [`../README.md`](../README.md)；架構與硬約束見 [`../CLAUDE.md`](../CLAUDE.md)。
-> 最後整理：2026-08-19。
+> 最後整理：2026-08-20。
 
 ## 一句話
 
@@ -21,7 +21,7 @@
 | 04 | [特徵](./04-特徵.md) | **features**：`feature/` 11 模組地圖、三條洩漏紀律、tradability sidecar |
 | 05 | [模型](./05-模型.md) | **ml models**：`train/` 模組地圖、B1/B2/B3 戰績表、核心教訓 |
 | 06 | [測試與裁決摘要](./06-測試與裁決摘要.md) | **test summaries**：16 個 pytest 分類、唯一 booked verdict、支線 verdict |
-| 07 | [缺料與阻塞問題](./07-缺料與阻塞問題.md) | **缺少的資料 + blocking issues**（導覽摘要，權威在 notes/待解問題與待補資料.md） |
+| 07 | [缺料與阻塞問題](./07-缺料與阻塞問題.md) | **缺少的資料 + blocking issues**（未解問題的**唯一權威來源**；舊 notes 檔已整併轉址） |
 
 ## 補充項目（能說明本專案，但不在用戶明列的 7 項內）
 
@@ -35,12 +35,29 @@
 | **交易語彙 / 事件型態** | [`../notes/events.md`](../notes/events.md)、[空頭確認](../notes/空頭確認.md)、[高檔爆大量](../notes/高檔爆大量.md) | 進出場結構型態（多為空方確認/停損） |
 | **FinMind/FinLab 資料源參考** | [`../notes/data-sources/finmind-finlab-reference.md`](../notes/data-sources/finmind-finlab-reference.md) | 補資料時免再翻官網 |
 
-## 目前狀態速覽（2026-08-19）
+## 目前狀態速覽（2026-08-20）
 
 - **唯一 booked verdict**：`lgbm_pc_modreg_v3`（price+chip 監督式），holdout p=0.00010、net@0.5%≈+0.26%。
 - **B1/B2/B3 全未 book**：挖出真訊號（accel、short 淨技巧 p=0.0001 且正交），但都卡 flat 0.5% 經濟關。
-- **資料工程**：FinMind 分點回補中（1806/2830，流動性優先，~08-25 完成）；借券/集保/禁空已完成。
-- **可否續做 ML**：可，不必等分點長尾——見 [07 §能不能開始 ML](./07-缺料與阻塞問題.md)。
+- **資料工程（2026-08-20）**：chip 補齊下市股（feather 2303→3304，修 chip 端存活者偏差）；一次接上
+  **六個新 feature source** loader —— 財報（`load_financials`）、除權息（`load_dividends`）、借券
+  （`load_lending`）、集保（`load_holding`）、禁空（`load_short_suspension`）、分點（`load_broker`，
+  server-side 聚合）。細節與聚合 caveat 見 [02](./02-資料源與資料現況.md)、[07](./07-缺料與阻塞問題.md)。
+- **可否續做 ML**：可——見 [07 §能不能開始 ML](./07-缺料與阻塞問題.md)。
+
+## 待辦 TODO（依重要性排序）
+
+> 未解問題的權威在 [07](./07-缺料與阻塞問題.md)；本表是跨檔的行動排序。已完成即移除。
+
+| # | 待辦 | 為什麼重要 | 出處 |
+|---|------|-----------|------|
+| 1 | **凍結含下市股 chip 的新研究宇宙**，重跑唯一 booked verdict 確認仍成立 | chip universe 2303→3304 使 `combined_sha256` 變，舊數字需在新 baseline 重驗 | [07 §二](./07-缺料與阻塞問題.md) |
+| 2 | **Q-6**：查下市股退場那根的報酬標記（清算歸零 vs 併購溢價） | 直接決定 label/reward 尾端正確性 | [07 Q-6](./07-缺料與阻塞問題.md) |
+| 3 | **P-3 殘留**：確認董監持股/質押、持股比率、主力的揭露時點→補 `data_lag` | 錯的 lag = 靜默洩漏 | [07 P-3](./07-缺料與阻塞問題.md) |
+| 4 | 把六個新 source（財報/除權息/借券/集保/禁空/分點）納入特徵並評估增益 | 剛接上 loader、尚未進模型；注意各自 `.shift`/PIT 與聚合 caveat | [04](./04-特徵.md)、[07 §三](./07-缺料與阻塞問題.md) |
+| 5 | 分點全量 materialize 收尾（server-side 聚合，背景批次 ~數小時） | `load_broker` 已可用於已生成檔；全宇宙 feather 生成中 | [02](./02-資料源與資料現況.md) |
+| 6 | exit-managed / 更長 horizon accel（唯一被推薦的模型下一步） | B 系列真訊號卡經濟關，先做免費成本校準 | [`../notes/research-branches/next-steps-2026-08.md`](../notes/research-branches/next-steps-2026-08.md) |
+| 7 | 盤中/分鐘資料、停牌明確時間軸 | 高難度、低優先 | [07 §一](./07-缺料與阻塞問題.md) |
 
 ## 慣例
 
