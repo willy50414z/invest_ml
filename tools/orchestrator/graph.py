@@ -83,6 +83,13 @@ N_FAILED = "failed"
 
 SENTINEL = re.compile(r"CAO_OUTCOME:\s*([A-Z_]+)")
 
+#: Where a human may send a parked run with ``--resume``.  Anything else is
+#: refused (and lands in FAILED) rather than guessed at — a typo must not
+#: silently restart a phase that writes code.
+RESUME_TARGETS = frozenset(
+    {N_TRIAGE, N_PLANNING, N_IMPLEMENTATION, N_CODE_REVIEW, N_DONE, N_FAILED}
+)
+
 #: What the WORKFLOW books when an agent burns its whole question budget
 #: without finishing the turn.  The agent claimed nothing — it is still
 #: mid-question — so this is the orchestrator choosing a route, and it is
@@ -327,8 +334,34 @@ class Workflow:
 
     # -- nodes --------------------------------------------------------
 
+    async def _ensure_session_exists(self) -> None:
+        """Create the tmux session if this run has none yet.
+
+        ``reconcile`` only ever calls ``spawn``, which needs the session to
+        already exist — so the very first terminal has to come from
+        ``open_first``.  It lives here rather than at startup so that BUILDING
+        the graph has no side effects: LangGraph Studio constructs a graph just
+        to render it, and a construction that silently spawns six agent
+        terminals would be a nasty surprise.
+        """
+        try:
+            roster = await self.session.roster()
+        except Exception:
+            roster = []
+        if roster:
+            return
+        role = Role.SUPERVISOR
+        agent = await self.session.open_first(
+            role.value,
+            self.cfg.provider_for[role.value],
+            str(REPO_ROOT),
+            list(ALLOWED_TOOLS[role]),
+        )
+        await agent.wait_ready()
+
     async def reconcile_node(self, state: DevState) -> Dict[str, Any]:
         """Facts only.  Policy — what to do about them — belongs to the router."""
+        await self._ensure_session_exists()
         report = await reconcile(
             self.session,
             roles=[r.value for r in self.cfg.roles],
@@ -498,7 +531,12 @@ class Workflow:
         # route: the router below decides what the facts mean.  Run on EVERY
         # exit, not just IMPLEMENTATION_COMPLETE — a blocked developer that
         # rewrote the frozen universe still needs a human.
-        report = gates.evaluate(
+        # to_thread, not a bare call: this shells out to git and (on a
+        # completed implementation) to the whole pytest suite.  Minutes of
+        # blocking on the event loop would stall every other branch — and under
+        # LangGraph Studio it is a hard error, not merely slow.
+        report = await asyncio.to_thread(
+            gates.evaluate,
             state["base_ref"],
             invest_lab_baseline=state.get("invest_lab_baseline"),
             run_suite=outcome == "IMPLEMENTATION_COMPLETE",
@@ -570,13 +608,14 @@ class Workflow:
         return {"human_decision": decision if isinstance(decision, dict) else {"next": str(decision)}}
 
     async def done_node(self, state: DevState) -> Dict[str, Any]:
-        return self._finish(state, "DONE")
+        return await self._finish(state, "DONE")
 
     async def failed_node(self, state: DevState) -> Dict[str, Any]:
-        return self._finish(state, "FAILED")
+        return await self._finish(state, "FAILED")
 
-    def _finish(self, state: DevState, final: str) -> Dict[str, Any]:
-        path = write_digest(
+    async def _finish(self, state: DevState, final: str) -> Dict[str, Any]:
+        path = await asyncio.to_thread(
+            write_digest,
             run_id=state.get("run_id", "unknown"),
             run_dir=self.run_dir,
             task=state.get("task", ""),
@@ -721,15 +760,7 @@ class Workflow:
     def route_after_escalate(self, state: DevState) -> str:
         decision = state.get("human_decision") or {}
         nxt = str(decision.get("next", "")).strip().lower()
-        allowed = {
-            N_PLANNING: N_PLANNING,
-            N_IMPLEMENTATION: N_IMPLEMENTATION,
-            N_CODE_REVIEW: N_CODE_REVIEW,
-            N_TRIAGE: N_TRIAGE,
-            N_DONE: N_DONE,
-            N_FAILED: N_FAILED,
-        }
-        return allowed.get(nxt, N_FAILED)
+        return nxt if nxt in RESUME_TARGETS else N_FAILED
 
 
 # ``interrupt`` is imported lazily so this module can be imported (and its
@@ -739,6 +770,30 @@ try:  # pragma: no cover - trivial
 except ImportError:  # pragma: no cover
     def interrupt(payload):  # type: ignore[misc]
         raise RuntimeError("langgraph is not installed: pip install '.[orchestration]'")
+
+
+def _targets(state: State, *extra: str) -> List[str]:
+    """Every node a router for *state* may return, derived from TRANSITIONS.
+
+    Passed to ``add_conditional_edges`` as its path map, which buys two things:
+    LangGraph raises if a router ever returns a node outside the declared set,
+    and Studio can actually DRAW the pipeline — without a path map it cannot
+    know where a conditional edge leads, so the diagram degenerates to a single
+    node pointing at __end__.
+
+    Derived rather than hand-listed so the map cannot drift away from the
+    transition table it is supposed to mirror.  ``extra`` covers the targets
+    that are policy rather than table: the escalation node (guards), and the
+    two places the orchestrator collapses a table answer (CODE_REVIEW -> DONE
+    when review is not wanted).
+    """
+    nodes = {
+        target.value.lower()
+        for (source, _), targets in TRANSITIONS.items()
+        if source is state
+        for target in targets
+    }
+    return sorted(nodes | {N_ESCALATE} | set(extra))
 
 
 def build_graph(wf: Workflow):
@@ -762,21 +817,41 @@ def build_graph(wf: Workflow):
 
     g.set_entry_point(N_RECONCILE)
 
-    g.add_conditional_edges(N_RECONCILE, wf.route_after_reconcile)
-    g.add_conditional_edges(N_TRIAGE, wf.route_after_triage)
+    # A resume decision can re-enter anywhere on the allowlist, and reconcile is
+    # the entry point on a resume too — so both share RESUME_TARGETS.
     g.add_conditional_edges(
-        N_PLANNING, wf.route_after_planning, [N_REVIEW_ENG, N_REVIEW_CEO, N_ADJUDICATION, N_ESCALATE]
+        N_RECONCILE, wf.route_after_reconcile, sorted({N_TRIAGE, *RESUME_TARGETS, N_ESCALATE})
+    )
+    g.add_conditional_edges(N_TRIAGE, wf.route_after_triage, _targets(State.TRIAGE))
+    # PLANNING's table answer is PLAN_REVIEW, which is TWO nodes here (the
+    # fan-out), so its map is written out rather than derived.
+    g.add_conditional_edges(
+        N_PLANNING,
+        wf.route_after_planning,
+        [N_REVIEW_ENG, N_REVIEW_CEO, N_ADJUDICATION, N_ESCALATE],
     )
     # The join: both branches land here and `operator.add` has already merged
     # their appends.  No executor, no lock.
     g.add_edge(N_REVIEW_ENG, N_PLAN_REVIEW)
     g.add_edge(N_REVIEW_CEO, N_PLAN_REVIEW)
-    g.add_conditional_edges(N_PLAN_REVIEW, wf.route_after_plan_review)
-    g.add_conditional_edges(N_ARBITRATION, wf.route_after_arbitration)
-    g.add_conditional_edges(N_ADJUDICATION, wf.route_after_adjudication)
-    g.add_conditional_edges(N_IMPLEMENTATION, wf.route_after_implementation)
-    g.add_conditional_edges(N_CODE_REVIEW, wf.route_after_code_review)
-    g.add_conditional_edges(N_ESCALATE, wf.route_after_escalate)
+    g.add_conditional_edges(
+        N_PLAN_REVIEW, wf.route_after_plan_review, _targets(State.PLAN_REVIEW)
+    )
+    g.add_conditional_edges(
+        N_ARBITRATION, wf.route_after_arbitration, _targets(State.ARBITRATION)
+    )
+    g.add_conditional_edges(
+        N_ADJUDICATION, wf.route_after_adjudication, _targets(State.ADJUDICATION)
+    )
+    g.add_conditional_edges(
+        N_IMPLEMENTATION,
+        wf.route_after_implementation,
+        _targets(State.IMPLEMENTATION, N_DONE, N_FAILED),
+    )
+    g.add_conditional_edges(
+        N_CODE_REVIEW, wf.route_after_code_review, _targets(State.CODE_REVIEW)
+    )
+    g.add_conditional_edges(N_ESCALATE, wf.route_after_escalate, sorted(RESUME_TARGETS))
     g.add_edge(N_DONE, END)
     g.add_edge(N_FAILED, END)
     return g
@@ -785,41 +860,32 @@ def build_graph(wf: Workflow):
 # ── entry point ──────────────────────────────────────────────────────
 
 
-async def _bootstrap_session(cfg: WorkflowConfig, facts: FactLog) -> CaoSession:
-    """Connect, and create the tmux session if this is a brand-new run.
+async def new_workflow(cfg: WorkflowConfig) -> Workflow:
+    """A Workflow bound to a CAO session, with layer 0 of the gate asserted.
 
-    ``reconcile`` only ever calls ``spawn``, which needs the session to exist —
-    so the very first terminal has to come from ``open_first``.
+    Opens no terminals — see :meth:`Workflow._ensure_session_exists`.  The
+    filesystem work goes through ``to_thread`` because this is also the factory
+    LangGraph Studio calls, and there it runs on the server's event loop.
     """
+
+    def _prepare() -> FactLog:
+        gates.assert_booking_unreachable()
+        cfg.run_dir.mkdir(parents=True, exist_ok=True)
+        return FactLog(cfg.run_dir)
+
+    facts = await asyncio.to_thread(_prepare)
     session = await CaoSession.connect(
         cfg.session_name, base_url=CAO_BASE_URL, run_dir=cfg.run_dir
     )
-    try:
-        roster = await session.roster()
-    except Exception:
-        roster = []
-    if not roster:
-        role = Role.SUPERVISOR
-        agent = await session.open_first(
-            role.value,
-            cfg.provider_for[role.value],
-            str(REPO_ROOT),
-            list(ALLOWED_TOOLS[role]),
-        )
-        await agent.wait_ready()
-    return session
+    return Workflow(session, cfg, facts)
 
 
 async def run(cfg: WorkflowConfig, *, resume: Optional[Dict[str, Any]] = None) -> None:
     from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
     from langgraph.types import Command
 
-    gates.assert_booking_unreachable()
-
-    cfg.run_dir.mkdir(parents=True, exist_ok=True)
-    facts = FactLog(cfg.run_dir)
-    session = await _bootstrap_session(cfg, facts)
-    wf = Workflow(session, cfg, facts)
+    wf = await new_workflow(cfg)
+    session, facts = wf.session, wf.facts
 
     checkpoint_db = cfg.run_dir / "checkpoint.sqlite"
     async with AsyncSqliteSaver.from_conn_string(str(checkpoint_db)) as saver:

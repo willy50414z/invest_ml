@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import ast
 import os
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -140,12 +141,41 @@ def assert_booking_unreachable(
             "human action: unset it and run the booking yourself, in your own "
             "shell, after reading the verdict."
         )
-    dotenv = Path(repo_root) / ".env"
-    if dotenv.exists() and "REGISTRY_DB_URL" in dotenv.read_text(encoding="utf-8"):
-        raise BookingReachable(
-            f"{dotenv} defines REGISTRY_DB_URL. An agent with a shell can source "
-            "it, which puts the registry back within reach of the run."
-        )
+    # Every dotenv at the repo root, not just ".env": `langgraph dev` loads the
+    # file named by langgraph.json (.env.langgraph here), and an agent with a
+    # shell can source any of them.
+    for dotenv in sorted(Path(repo_root).glob(".env*")):
+        if not dotenv.is_file():
+            continue
+        line = _assigns_registry_url(dotenv.read_text(encoding="utf-8", errors="replace"))
+        if line:
+            raise BookingReachable(
+                f"{dotenv}:{line} defines REGISTRY_DB_URL. An agent with a shell "
+                "can source it, which puts the registry back within reach of the run."
+            )
+
+
+_REGISTRY_ASSIGNMENT = re.compile(
+    r"^\s*(?:export\s+)?REGISTRY_DB_URL\s*=\s*(?P<value>\S.*)$"
+)
+
+
+def _assigns_registry_url(text: str) -> int:
+    """1-based line number of a real assignment, or 0.
+
+    A substring search is not good enough, and the false positive is not
+    hypothetical: ``.env.langgraph`` documents in a COMMENT that the variable is
+    deliberately absent, and a naive check fired on its own documentation. A
+    gate that cries wolf gets switched off, and then it protects nothing — so
+    this insists on an actual assignment with a non-empty value.
+    """
+    for n, raw in enumerate(text.splitlines(), start=1):
+        if raw.lstrip().startswith("#"):
+            continue
+        match = _REGISTRY_ASSIGNMENT.match(raw)
+        if match and match.group("value").strip().strip("\"'"):
+            return n
+    return 0
 
 
 # ── layer 1 ──────────────────────────────────────────────────────────

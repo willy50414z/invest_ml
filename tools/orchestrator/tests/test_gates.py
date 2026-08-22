@@ -65,6 +65,39 @@ def test_no_credential_anywhere_is_fine(tmp_path: Path) -> None:
     gates.assert_booking_unreachable({}, repo_root=tmp_path)
 
 
+def test_any_dotenv_is_checked_not_just_dot_env(tmp_path: Path) -> None:
+    # `langgraph dev` loads the file named by langgraph.json (.env.langgraph).
+    (tmp_path / ".env.langgraph").write_text("REGISTRY_DB_URL=postgres://x\n", encoding="utf-8")
+    with pytest.raises(gates.BookingReachable, match=r"\.env\.langgraph:1"):
+        gates.assert_booking_unreachable({}, repo_root=tmp_path)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "# REGISTRY_DB_URL is deliberately absent — it is the layer-0 gate\n",
+        "  #REGISTRY_DB_URL=postgres://x\n",
+        "REGISTRY_DB_URL=\n",
+        'REGISTRY_DB_URL=""\n',
+        "OTHER_REGISTRY_DB_URL_NOTE=see the readme\n",
+    ],
+)
+def test_documenting_the_variable_is_not_defining_it(tmp_path: Path, body: str) -> None:
+    # The false positive that actually happened: .env.langgraph explains in a
+    # COMMENT that the credential is deliberately absent, and a substring check
+    # fired on its own documentation. A gate that cries wolf gets switched off.
+    (tmp_path / ".env.langgraph").write_text(body, encoding="utf-8")
+    gates.assert_booking_unreachable({}, repo_root=tmp_path)
+
+
+def test_an_exported_assignment_still_counts(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text(
+        "# notes\nexport REGISTRY_DB_URL='postgres://x'\n", encoding="utf-8"
+    )
+    with pytest.raises(gates.BookingReachable, match=r"\.env:2"):
+        gates.assert_booking_unreachable({}, repo_root=tmp_path)
+
+
 # ── layer 1: what must fire ──────────────────────────────────────────
 
 

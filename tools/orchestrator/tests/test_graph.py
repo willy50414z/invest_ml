@@ -608,7 +608,7 @@ def test_asking_roles_are_told_the_budget_and_the_fallback() -> None:
         ("developer", "IMPLEMENTATION_BLOCKED"),
     ]:
         text = (graph.PROMPTS_DIR / f"{name}.md").read_text(encoding="utf-8")
-        assert "可以發問" in text and "最多 5 次" in text
+        assert "可以發問" in text and "最多 10 次" in text
         assert flood in text
 
 
@@ -616,3 +616,55 @@ def test_the_supervisor_is_still_told_not_to_ask() -> None:
     for name in ("code_supervisor", "adjudication"):
         text = (graph.PROMPTS_DIR / f"{name}.md").read_text(encoding="utf-8")
         assert "不要發問" in text
+
+
+# ── the declared graph matches what the routers actually return ──────
+
+
+def test_every_router_answer_is_inside_its_declared_path_map() -> None:
+    """The path map is what Studio draws AND what LangGraph enforces.
+
+    Derived from TRANSITIONS, so this test is the pin that keeps the three in
+    step: table -> map -> router. A router returning a node outside its map is
+    a runtime error at the worst possible moment.
+    """
+    from contract import TRANSITIONS
+
+    wf = _wf()
+    routers = {
+        State.TRIAGE: (wf.route_after_triage, graph._targets(State.TRIAGE)),
+        State.PLAN_REVIEW: (wf.route_after_plan_review, graph._targets(State.PLAN_REVIEW)),
+        State.ARBITRATION: (wf.route_after_arbitration, graph._targets(State.ARBITRATION)),
+        State.ADJUDICATION: (wf.route_after_adjudication, graph._targets(State.ADJUDICATION)),
+        State.IMPLEMENTATION: (
+            wf.route_after_implementation,
+            graph._targets(State.IMPLEMENTATION, graph.N_DONE, graph.N_FAILED),
+        ),
+        State.CODE_REVIEW: (wf.route_after_code_review, graph._targets(State.CODE_REVIEW)),
+    }
+    for (state, outcome) in TRANSITIONS:
+        if state not in routers:
+            continue
+        router, allowed = routers[state]
+        for extra in ({}, {"needs_code_review": True}, {"plan_iter": 99, "code_review_iter": 99}):
+            target = router({"last_outcome": outcome, "nature": "TECHNICAL", **extra})
+            assert target in allowed, (state, outcome, extra, target, allowed)
+
+
+def test_planning_fan_out_targets_are_declared() -> None:
+    wf = _wf()
+    declared = {graph.N_REVIEW_ENG, graph.N_REVIEW_CEO, graph.N_ADJUDICATION, graph.N_ESCALATE}
+    for outcome in ("PLAN_READY", "NEEDS_INFORMATION", "BLOCKED", "NOT_APPLICABLE"):
+        for nature in ("TECHNICAL", "BUSINESS", "BOTH"):
+            got = wf.route_after_planning({"last_outcome": outcome, "nature": nature})
+            targets = got if isinstance(got, list) else [got]
+            assert set(targets) <= declared, (outcome, nature, targets)
+
+
+def test_resume_targets_are_the_only_way_back_in() -> None:
+    # A typo must not silently restart a phase that writes code.
+    assert graph.RESUME_TARGETS == frozenset(
+        {"triage", "planning", "implementation", "code_review", "done", "failed"}
+    )
+    wf = _wf()
+    assert wf.route_after_escalate({"human_decision": {"next": "arbitration"}}) == graph.N_FAILED

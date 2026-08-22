@@ -1,0 +1,7 @@
+{
+  "dependencies": ["."],
+  "graphs": {
+    "invest_ml_dev_workflow": "./tools/orchestrator/studio.py:make_graph"
+  },
+  "env": ".env.langgraph"
+}

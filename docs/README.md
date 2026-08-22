@@ -49,7 +49,7 @@
 - **工具修正（2026-08-21，A0/C1 八條）**：leakage audit 的 all-NaN scaler 誤判、reverify artifact 路徑必填、
   loader fail-closed（新 `train/frames.py`）、成本顯示三分家、all-source manifest＋universe 資料雜湊驗證、
   每日來源缺值語義（零活動 vs 無覆蓋）、broker/lending integration test、scaler 嚴格 JSON。
-- **開發工作流（2026-08-22）**：新增 [`tools/orchestrator/`](../tools/orchestrator/README.md)（LangGraph × CAO，11 個 state、平行 plan review、`interrupt()` escalation）＋三層生死線 gate（環境無 `REGISTRY_DB_URL`／差異掃描／`pytest` 綠）。研究套件 `pytest` **258 綠**（新增 `test_dependency_boundary.py`），工具自己的套件 104 綠。**worker 發問由 supervisor 自動回答為預設**（提問上限 5 次，超過改記保守 outcome 走 ADJUDICATION）。
+- **開發工作流（2026-08-22）**：新增 [`tools/orchestrator/`](../tools/orchestrator/README.md)（LangGraph × CAO，11 個 state、平行 plan review、`interrupt()` escalation）＋三層生死線 gate（環境無 `REGISTRY_DB_URL`／差異掃描／`pytest` 綠）。研究套件 `pytest` **258 綠**（新增 `test_dependency_boundary.py`），工具自己的套件 114 綠。**worker 發問由 supervisor 自動回答為預設**（提問上限 10 次，超過改記保守 outcome 走 ADJUDICATION）；另附 LangGraph Studio 設定（`langgraph.json`，`langgraph dev --allow-blocking`）可在瀏覽器看流程與 run。
 - **⚠ 新發現**：booked finalist 的**凍結 artifact 已隨 scratchpad 消失**（全機 `lgbm.joblib` = 0 筆），
   U2 無法 replay → [07 §一 A-1](./07-缺料與阻塞問題.md) 待裁示。
 - **可否續做 ML**：可——見 [07 §能不能開始 ML](./07-缺料與阻塞問題.md)。

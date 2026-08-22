@@ -39,6 +39,38 @@ cd /home/willy/code/invest_ml
 其他旗標：`--no-interactive`（把 worker 的提問變成硬失敗；**預設是開啟互動**，
 見〈互動模式〉）、`--code-review`（強制開啟 code review）。
 
+## LangGraph Studio（web 介面）
+
+```bash
+cd /home/willy/code/invest_ml
+.venv/bin/langgraph dev --allow-blocking          # http://127.0.0.1:2024，Studio 會自動開
+```
+
+設定在 repo 根目錄的 [`langgraph.json`](../../langgraph.json)，graph 工廠是
+[`studio.py:make_graph`](./studio.py)。輸入用 `{"task": "..."}`；要完整的初始 state
+可以用 `studio.initial_state("你的任務")` 產。
+
+三件跟 CLI 不一樣、而且是刻意的：
+
+- **回傳的是「未 compile」的 `StateGraph`。** Studio server 自己管持久化，
+  再塞一個 checkpointer 進去會變成同一個 thread 有兩個互相不知道的 store。
+- **建 graph 沒有任何副作用。** Studio 光是要畫節點圖就會建一次 graph，
+  所以開 terminal 的動作全部移到 `reconcile` node（本來也該在那裡）。
+  只是打開網頁不會生出六個 agent terminal。
+- **`--allow-blocking` 是需要的。** `langgraph dev` 內建 blockbuster，
+  任何同步檔案 I/O 都會直接讓 run 失敗，而讀控制檔（`<phase>.<role>.json`）
+  本來就是同步的小讀取。真正**值得**搬離 event loop 的兩個地方已經用
+  `asyncio.to_thread` 包好了：**跑 pytest 的 gate** 和**寫 digest** ——
+  那兩個各要好幾十秒到幾分鐘，卡在 loop 上會讓平行的 review 分支一起停住。
+
+每個 Studio thread 對應一個 run 目錄（`studio-<thread_id>`），所以在 UI 裡
+resume 一條 thread 會落回同一份 `claims.jsonl` / `facts.jsonl`。
+
+> 每一條 conditional edge 都有明確的 **path map**（從 `contract.TRANSITIONS` 推導）。
+> 沒有 path map 的話 LangGraph 不知道分支會去哪，Studio 就只畫得出
+> `reconcile → __end__` 一條線；有了之後是 15 個節點 44 條邊。附帶好處是
+> router 回傳了沒宣告的節點會直接報錯，而且有測試把「表 → map → router」三者釘在一起。
+
 ## 流程
 
 ```
@@ -104,7 +136,7 @@ TRIAGE ──────────────────┤                
 - **回答是序列化的**：`nature=BOTH` 時兩個 review 平行跑，兩邊都可能同時發問，
   而 supervisor 只有一個 terminal。沒有 lock 的話兩串按鍵會交錯進同一個 tmux pane，
   而且各自讀到對方的答案。lock 只擋「回答」，不擋 review 本身。
-- **每回合最多 `max_questions=5` 次**。超過不是當機，是 agent 在告訴你這個任務沒講清楚：
+- **每回合最多 `max_questions=10` 次**。超過不是當機，是 agent 在告訴你這個任務沒講清楚：
   workflow 會替它記一個保守 outcome 往下走 ——
 
   | role | 超過上限時 | 走到 |
@@ -146,7 +178,7 @@ claims 與 facts **一定分開兩個檔**；合在一起，事後就回答不�
 
 ```bash
 .venv/bin/python -m pytest -q                          # 研究套件（testpaths=["tests"]）
-.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（104 passed, 1 skipped）
+.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（114 passed, 1 skipped）
 .venv/bin/python tools/orchestrator/smoke_live.py      # 真 CAO 七步診斷
 ```
 

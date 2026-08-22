@@ -88,8 +88,11 @@ class WorkflowConfig:
     max_code_review_iterations: int = 2
     #: Retries of a crashed IMPLEMENTATION before escalating.
     max_retry: int = 1
-    #: Bound on one agent interrogating another within a single turn.
-    max_questions: int = 5
+    #: Bound on one agent interrogating another within a single turn.  Ten is
+    #: generous on purpose: hitting it is meant to mean "this task was never
+    #: specified well enough", not "you asked one question too many".  Every
+    #: round still costs a real supervisor turn.
+    max_questions: int = 10
 
     #: Seconds for one agent turn before it is treated as hung.
     turn_timeout: float = 1800.0
