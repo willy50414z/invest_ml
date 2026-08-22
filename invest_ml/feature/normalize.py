@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -29,6 +30,24 @@ import pandas as pd
 
 class ScalerError(ValueError):
     """Misuse that would silently corrupt scaling.  Fail-closed."""
+
+
+def _json_float(column: str, value: Any, kind: str) -> float | None:
+    """NaN → ``null``; ±inf is a corrupt parameter and fails closed."""
+    f = float(value)
+    if np.isnan(f):
+        return None
+    if np.isinf(f):
+        raise ScalerError(f"non-finite {kind} for column {column!r}: {f}")
+    return f
+
+
+def _from_json(mapping: dict[str, Any], columns: list[str]) -> pd.Series:
+    """Rebuild a parameter Series, mapping JSON ``null`` back to NaN."""
+    return pd.Series(
+        {k: (np.nan if v is None else float(v)) for k, v in mapping.items()},
+        dtype=float,
+    ).reindex(columns)
 
 
 # ── M3  train-fit, frozen-apply scaler ───────────────────────────────────
@@ -99,27 +118,37 @@ class TrainFitScaler:
         return self.fit(x_train).transform(x_train)
 
     def save(self, path: str | Path) -> None:
-        """Persist the frozen parameters as UTF-8 JSON (part of the artifact)."""
+        """Persist the frozen parameters as **strict** UTF-8 JSON (C1-8).
+
+        A column that is all-NaN over the train segment (a source whose coverage
+        starts later) has ``center=NaN``.  Python's ``json`` would happily write
+        the bare token ``NaN``, which is not JSON — any strict parser reading the
+        artifact (another language, a validator) rejects the file.  NaN is
+        written as ``null`` and read back as NaN; ``allow_nan=False`` then makes
+        any remaining non-finite value fail loudly here rather than downstream.
+        """
         if not self.fitted:
             raise ScalerError("cannot save an unfitted scaler")
         payload = {
             "method": self.method,
             "clip": self.clip,
             "columns": self.columns_,
-            "center": {k: float(v) for k, v in self.center_.items()},
-            "scale": {k: float(v) for k, v in self.scale_.items()},
+            "center": {k: _json_float(k, v, "center") for k, v in self.center_.items()},
+            "scale": {k: _json_float(k, v, "scale") for k, v in self.scale_.items()},
         }
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(payload, indent=2, ensure_ascii=False), "utf-8")
+        p.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False), "utf-8"
+        )
 
     @classmethod
     def load(cls, path: str | Path) -> "TrainFitScaler":
         payload = json.loads(Path(path).read_text("utf-8"))
         obj = cls(method=payload["method"], clip=payload["clip"])
         obj.columns_ = list(payload["columns"])
-        obj.center_ = pd.Series(payload["center"]).reindex(obj.columns_)
-        obj.scale_ = pd.Series(payload["scale"]).reindex(obj.columns_)
+        obj.center_ = _from_json(payload["center"], obj.columns_)
+        obj.scale_ = _from_json(payload["scale"], obj.columns_)
         return obj
 
 

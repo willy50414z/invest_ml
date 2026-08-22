@@ -29,11 +29,15 @@ from typing import Any
 
 from invest_lab.market_data.tw_stock import resolve_data_root
 
-from .audit import build_data_manifest
+from .audit import ALL_SOURCES, GLOBAL_FILES, SOURCES, build_data_manifest
 from .panel import available_symbols, is_etf
 
 SCHEMA = "invest_ml.universe/v1"
 DEFAULT_SOURCES = ("price", "chip")
+
+
+class UniverseDataMismatch(RuntimeError):
+    """The feathers behind a frozen universe no longer hash to its manifest."""
 
 
 def build_universe_members(
@@ -75,6 +79,8 @@ class UniverseArtifact:
     exclude_etf: bool
     data_root: str
     created_at: str
+    manifest_sources: list[str] = field(default_factory=list)
+    manifest_global_files: list[str] = field(default_factory=list)
     selection: str = "sorted(intersection(sources), no ETF)[:size]"
     schema: str = SCHEMA
     note: str = ""
@@ -100,19 +106,34 @@ def freeze_universe(
     data_root: str | Path | None = None,
     exclude_etf: bool = True,
     sources: tuple[str, ...] = DEFAULT_SOURCES,
+    manifest_sources: tuple[str, ...] = SOURCES,
+    manifest_global_files: tuple[str, ...] = (),
     note: str = "",
 ) -> UniverseArtifact:
     """Build the membership, fingerprint its feathers, and write the artifact.
 
     ``combined_sha256`` comes from :func:`audit.build_data_manifest` over the
-    members (price+chip feather bytes) — the same digest an experiment pins for
-    reproducibility.  Returns the :class:`UniverseArtifact`; also writes it as
-    UTF-8 JSON to *out_path*.
+    members — the same digest an experiment pins for reproducibility.  *sources*
+    decides *membership* (who is eligible); *manifest_sources* decides *what is
+    fingerprinted*, and the two need not agree: a price+chip membership whose
+    models read the enriched spec should be frozen with
+    ``manifest_sources=ALL_SOURCES`` (plus ``manifest_global_files=GLOBAL_FILES``)
+    so a rebuilt financials/broker feather is caught by
+    :func:`verify_universe_data`.  The default stays price+chip so artifacts
+    frozen before the extra sources existed still re-verify byte-identically.
+
+    Returns the :class:`UniverseArtifact`; also writes it as UTF-8 JSON to
+    *out_path*.
     """
     members = build_universe_members(
         size, data_root=data_root, exclude_etf=exclude_etf, sources=sources
     )
-    manifest = build_data_manifest(members, data_root=data_root)
+    manifest = build_data_manifest(
+        members,
+        data_root=data_root,
+        sources=tuple(manifest_sources),
+        global_files=tuple(manifest_global_files),
+    )
     artifact = UniverseArtifact(
         name=name,
         research_line=research_line,
@@ -123,6 +144,8 @@ def freeze_universe(
         exclude_etf=exclude_etf,
         data_root=str(resolve_data_root(data_root)),
         created_at=datetime.now(timezone.utc).isoformat(),
+        manifest_sources=list(manifest_sources),
+        manifest_global_files=list(manifest_global_files),
         note=note,
     )
     payload = asdict(artifact)
@@ -150,17 +173,118 @@ def load_universe_artifact(path: str | Path) -> dict[str, Any]:
     return payload
 
 
-def load_universe(path: str | Path) -> list[str]:
-    """Return the pinned member list from a frozen universe artifact."""
-    return list(load_universe_artifact(path)["members"])
+def _manifest_scope(payload: dict[str, Any]) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Which sources/files the artifact's ``combined_sha256`` was taken over.
+
+    Artifacts frozen before ``manifest_sources`` existed carry only ``sources``
+    (price+chip), which is exactly what was hashed back then — so falling back to
+    it keeps their digest reproducible.
+    """
+    sources = payload.get("manifest_sources") or payload.get("sources") or list(SOURCES)
+    return tuple(sources), tuple(payload.get("manifest_global_files") or ())
+
+
+def verify_universe_data(
+    path: str | Path,
+    *,
+    data_root: str | Path | None = None,
+    sources: tuple[str, ...] | None = None,
+    global_files: tuple[str, ...] | None = None,
+) -> dict[str, Any]:
+    """Re-hash the feathers behind a frozen universe; raise if they moved (C1-5).
+
+    The member list alone does not pin an experiment: the same 300 names read
+    from a rebuilt ``financials``/``broker`` feather give a *different* feature
+    matrix, and nothing failed.  This recomputes the manifest over the artifact's
+    own scope (or an explicit wider *sources*/*global_files*) and compares
+    ``combined_sha256``.
+
+    Returns the freshly built manifest on success; raises
+    :class:`UniverseDataMismatch` — naming the sources whose bytes changed — on
+    drift.  Fail-closed: call it before any run whose output is meant to be
+    reproducible.
+    """
+    payload = load_universe_artifact(path)
+    art_sources, art_globals = _manifest_scope(payload)
+    use_sources = tuple(sources) if sources is not None else art_sources
+    use_globals = tuple(global_files) if global_files is not None else art_globals
+    manifest = build_data_manifest(
+        payload["members"],
+        data_root=data_root,
+        sources=use_sources,
+        global_files=use_globals,
+    )
+    widened = use_sources != art_sources or use_globals != art_globals
+    if widened:
+        # Nothing to compare against — the frozen digest never covered this
+        # scope.  Hand the manifest back so the caller can pin it themselves.
+        manifest["expected_sha256"] = None
+        manifest["frozen_scope"] = {
+            "sources": list(art_sources),
+            "global_files": list(art_globals),
+        }
+        return manifest
+    if manifest["combined_sha256"] != payload["combined_sha256"]:
+        changed = _changed_sources(payload, manifest, use_sources)
+        raise UniverseDataMismatch(
+            f"data behind universe {payload.get('name')!r} changed since freeze "
+            f"({payload['combined_sha256'][:12]}… → "
+            f"{manifest['combined_sha256'][:12]}…); "
+            f"sources with differing bytes: {changed or 'unknown (root moved?)'}. "
+            "Re-freeze the universe (and re-verify any verdict pinned to it) "
+            "instead of silently training on different bars."
+        )
+    manifest["expected_sha256"] = payload["combined_sha256"]
+    return manifest
+
+
+def _changed_sources(
+    payload: dict[str, Any], manifest: dict[str, Any], sources: tuple[str, ...]
+) -> list[str]:
+    """Best-effort blame list — needs a stored per-file manifest to be exact.
+
+    The artifact keeps only the combined digest, so when the freeze happened
+    against a different data root we cannot attribute the change; the sources
+    whose files are missing *now* are still worth naming.
+    """
+    missing: list[str] = []
+    for source in sources:
+        absent = sum(
+            1 for sym in manifest["symbols"] if manifest["symbols"][sym][source] is None
+        )
+        if absent:
+            missing.append(f"{source}(missing {absent})")
+    return missing
+
+
+def load_universe(
+    path: str | Path,
+    *,
+    verify_data: bool = False,
+    data_root: str | Path | None = None,
+) -> list[str]:
+    """Return the pinned member list from a frozen universe artifact.
+
+    ``verify_data=True`` additionally re-hashes the feathers behind the members
+    (:func:`verify_universe_data`) and raises :class:`UniverseDataMismatch` if
+    they moved — what a formal train/adjudicate entry point should pass.
+    """
+    payload = load_universe_artifact(path)
+    if verify_data:
+        verify_universe_data(path, data_root=data_root)
+    return list(payload["members"])
 
 
 __all__ = [
+    "ALL_SOURCES",
+    "GLOBAL_FILES",
     "SCHEMA",
     "DEFAULT_SOURCES",
     "UniverseArtifact",
+    "UniverseDataMismatch",
     "build_universe_members",
     "freeze_universe",
     "load_universe",
     "load_universe_artifact",
+    "verify_universe_data",
 ]

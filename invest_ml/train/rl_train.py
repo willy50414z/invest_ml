@@ -46,6 +46,7 @@ from ..feature.panel import available_symbols, build_panel, is_etf
 from ..feature.tradability import tradability_mask
 from .artifact import freeze_artifact
 from .cost import TwCostModel
+from .frames import load_universe_frames
 from .gym_env import SampledTradingEnv
 from .policy_mask import PolicyToMask
 from .sampler import PanelEpisodeSampler
@@ -162,21 +163,6 @@ def train(
     return model, art, result
 
 
-def _load_frames(universe, load_window) -> dict[str, pd.DataFrame]:
-    from invest_lab.market_data.tw_stock import load_joined
-
-    lo = pd.Timestamp(load_window[0], tz="UTC")
-    hi = pd.Timestamp(load_window[1], tz="UTC")
-    frames: dict[str, pd.DataFrame] = {}
-    for sym in universe:
-        try:
-            df = load_joined(sym, require_chip=True)
-        except Exception:
-            continue
-        df = df[(df.index >= lo) & (df.index < hi)]
-        if len(df) > 50:
-            frames[sym] = df
-    return frames
 
 
 def evaluate_segment(
@@ -190,8 +176,13 @@ def evaluate_segment(
     chosen finalist only, or the hold-out stops being a hold-out.
     """
     adj_range, load_window = SEGMENTS[segment]
-    frames = _load_frames(universe, load_window)
-    print(f"[{segment}] frames: {len(frames)} / {len(universe)}  range={adj_range}")
+    # C1-3: fail closed — a policy evaluated on a silently shrunken universe is
+    # not the policy the artifact claims to be.
+    loaded = load_universe_frames(universe, load_window).require_complete(
+        context=f"rl evaluate_segment({segment})"
+    )
+    frames = loaded.frames
+    print(f"[{segment}] {loaded.summary()}  range={adj_range}")
 
     policy = PolicyToMask(
         model, price_chip_feature_spec(), scaler=scaler,

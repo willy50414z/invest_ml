@@ -11,9 +11,29 @@ Leakage discipline (生死線):
 - Financials / dividends become knowable only on their ``announce_date`` — joined
   with :func:`invest_lab.indicators.align_pit` (backward as-of on ``pit_date``).
 - Lending / broker are daily post-close series — joined ``"exact"`` on the trade
-  date (an absent day is genuinely no activity, not a stale carry-forward).
+  date (an absent day is genuinely no activity, not a stale carry-forward), and
+  the two reasons a day can be absent are kept apart (see below).
 - TDCC holding is a weekly snapshot — joined ``"backward"`` (step-held) with a
   14-day tolerance so a value is never held across a multi-week hole.
+
+Missing semantics for the daily sources (C1-6).  A NaN used to mean two very
+different things: *no activity that day* (the name simply had no lending
+transactions) and *no coverage* (broker data only starts 2021-06; a name may
+have no feather at all).  Conflating them lets the model read source coverage —
+effectively a calendar indicator — as if it were flow.  So, per symbol and
+source, ``[first row, last row]`` is treated as the coverage span:
+
+- **inside** the span, an absent day is real zero activity → the flow columns
+  (``lending_txn_volume``, ``broker_top15_net``) are filled with 0.0, while a
+  rate that is undefined without a transaction (``lending_txn_fee_w``) stays
+  NaN;
+- **outside** the span (or with no feather at all) every column stays NaN =
+  unknown.
+
+Each daily source also contributes a ``<source>_observed`` flag (1.0 observed /
+0.0 in-span but no rows / NaN out of coverage).  It is a **diagnostic sidecar**
+for coverage reports — deliberately *not* a feature, since it is close to a pure
+date indicator.
 
 Every column added here is **unshifted**; the single causal ``.shift`` that
 guards after-close / next-day disclosure is applied once by ``build_features``.
@@ -48,6 +68,17 @@ _BROKER_COLS = ("broker_top15_net",)
 
 _HOLD_TOLERANCE = pd.Timedelta("14D")
 
+# Daily sources: value to use inside the coverage span on a day with no row.
+# A flow of "no transactions" is 0; a volume-weighted rate is undefined (NaN).
+_DAILY_ZERO_FILL = {
+    "lending_txn_volume": 0.0,
+    "broker_top15_net": 0.0,
+}
+LENDING_OBSERVED = "lending_observed"
+BROKER_OBSERVED = "broker_observed"
+OBSERVED_COLS = (LENDING_OBSERVED, BROKER_OBSERVED)
+"""Coverage sidecar columns — diagnostics, never features (see module docstring)."""
+
 
 def _safe_load(loader, symbol: str, data_root):
     """Load one source for one symbol, or ``None`` if that feather is absent.
@@ -59,6 +90,36 @@ def _safe_load(loader, symbol: str, data_root):
         return loader(symbol, data_root=data_root)
     except DataGapError:
         return None
+
+
+def _align_daily(
+    idx: pd.DatetimeIndex,
+    frame: pd.DataFrame | None,
+    columns: tuple[str, ...],
+    flag: str,
+) -> pd.DataFrame:
+    """Exact-date align a daily source, separating "no activity" from "no data".
+
+    See the module docstring (C1-6).  Returns the requested columns plus the
+    ``flag`` coverage indicator.
+    """
+    cols = list(columns)
+    if frame is None or frame.empty:
+        out = pd.DataFrame(np.nan, index=idx, columns=cols)
+        out[flag] = np.nan
+        return out
+
+    out = align_by_date(idx, frame, cols, direction="exact")
+    src_dates = pd.to_datetime(frame.index, utc=True)
+    in_span = (idx >= src_dates.min()) & (idx <= src_dates.max())
+    observed = out[cols].notna().any(axis=1)
+
+    for col in cols:
+        fill = _DAILY_ZERO_FILL.get(col)
+        if fill is not None:
+            out[col] = out[col].mask(in_span & out[col].isna(), fill)
+    out[flag] = np.where(in_span, observed.astype(float), np.nan)
+    return out
 
 
 def _symbol_extra(
@@ -90,11 +151,7 @@ def _symbol_extra(
         )
     if lending:
         lend = _safe_load(load_lending, symbol, data_root)
-        cols.append(
-            align_by_date(idx, lend, list(_LEND_COLS), direction="exact")
-            if lend is not None
-            else pd.DataFrame(np.nan, index=idx, columns=list(_LEND_COLS))
-        )
+        cols.append(_align_daily(idx, lend, _LEND_COLS, LENDING_OBSERVED))
     if holding:
         hold = _safe_load(load_holding, symbol, data_root)
         cols.append(
@@ -105,11 +162,7 @@ def _symbol_extra(
         )
     if broker:
         brk = _safe_load(load_broker, symbol, data_root)
-        cols.append(
-            align_by_date(idx, brk, list(_BROKER_COLS), direction="exact")
-            if brk is not None
-            else pd.DataFrame(np.nan, index=idx, columns=list(_BROKER_COLS))
-        )
+        cols.append(_align_daily(idx, brk, _BROKER_COLS, BROKER_OBSERVED))
     return pd.concat(cols, axis=1) if cols else pd.DataFrame(index=idx)
 
 
@@ -128,6 +181,8 @@ def enrich_panel(
     The new columns are raw (unshifted) aligned values; feature transforms in
     this module turn them into stationary features and ``build_features`` owns
     the shift.  A symbol lacking a given source contributes NaN for its columns.
+    Lending/broker additionally carry their ``*_observed`` coverage sidecar —
+    see the module docstring for the missing-vs-zero contract (C1-6).
     """
     if panel.empty:
         return panel
@@ -278,6 +333,9 @@ def full_feature_spec() -> FeatureSpec:
 
 __all__ = [
     "ALL_ENRICH_SOURCES",
+    "BROKER_OBSERVED",
+    "LENDING_OBSERVED",
+    "OBSERVED_COLS",
     "CHIP_EXT_SOURCES",
     "FUNDAMENTAL_SOURCES",
     "big_holder_chg_20",

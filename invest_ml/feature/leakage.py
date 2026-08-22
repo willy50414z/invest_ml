@@ -168,6 +168,27 @@ def _check_shift(x: pd.DataFrame, expected_shift: int) -> Check:
     return Check("feature_shift", ok, "warning", detail)
 
 
+def _params_match(ref: pd.Series, got: pd.Series, tol: float) -> bool:
+    """Compare two scaler parameter vectors, treating NaN as a legitimate value.
+
+    A column that is entirely NaN over the train segment (a new source whose
+    coverage starts after the train window — broker only exists from 2021-06)
+    yields ``center=NaN`` from *both* the audited scaler and the audit's
+    re-fit.  ``np.allclose`` defaults to ``equal_nan=False``, so those identical
+    NaNs would compare unequal and the audit would report a critical leak on a
+    scaler that is in fact train-only.  Positions must be NaN in both to match.
+    """
+    return bool(
+        np.allclose(
+            ref.to_numpy(dtype=float),
+            got.to_numpy(dtype=float),
+            rtol=tol,
+            atol=tol,
+            equal_nan=True,
+        )
+    )
+
+
 def _check_scaler(
     x: pd.DataFrame,
     train_range: Range,
@@ -198,12 +219,8 @@ def _check_scaler(
     best = None
     for frame in candidates:
         ref = TrainFitScaler(method=scaler.method, clip=scaler.clip).fit(frame)
-        c_ok = np.allclose(
-            ref.center_.to_numpy(), scaler.center_.to_numpy(), rtol=tol, atol=tol
-        )
-        s_ok = np.allclose(
-            ref.scale_.to_numpy(), scaler.scale_.to_numpy(), rtol=tol, atol=tol
-        )
+        c_ok = _params_match(ref.center_, scaler.center_, tol)
+        s_ok = _params_match(ref.scale_, scaler.scale_, tol)
         if c_ok and s_ok:
             best = True
             break

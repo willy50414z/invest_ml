@@ -11,6 +11,9 @@ import pytest
 
 from invest_ml.feature.build import build_features
 from invest_ml.feature.enrich import (
+    BROKER_OBSERVED,
+    LENDING_OBSERVED,
+    _align_daily,
     big_holder_chg_20,
     broker_net_norm,
     div_cash_yield,
@@ -84,6 +87,56 @@ def test_broker_net_norm_scales_by_volume() -> None:
     assert out.dropna().iloc[-1] == pytest.approx(0.5)
 
 
+# ── C1-6 daily missing semantics: no activity vs no coverage ─────────
+
+
+def _daily_idx(start: str, n: int) -> pd.DatetimeIndex:
+    return pd.date_range(start, periods=n, freq="D", tz=UTC)
+
+
+def test_daily_gap_inside_coverage_is_zero_activity() -> None:
+    idx = _daily_idx("2022-01-03", 5)
+    # source has rows on day 0 and day 4 only → days 1–3 are inside the span
+    src = _sym_df(
+        {"broker_top15_net": [100.0, -50.0]},
+        ["2022-01-03", "2022-01-07"],
+    )
+    out = _align_daily(idx, src, ("broker_top15_net",), BROKER_OBSERVED)
+    assert out["broker_top15_net"].tolist() == [100.0, 0.0, 0.0, 0.0, -50.0]
+    assert out[BROKER_OBSERVED].tolist() == [1.0, 0.0, 0.0, 0.0, 1.0]
+
+
+def test_days_outside_coverage_stay_unknown() -> None:
+    idx = _daily_idx("2021-06-28", 6)  # 3 days before the source starts
+    src = _sym_df({"broker_top15_net": [7.0]}, ["2021-07-01"])
+    out = _align_daily(idx, src, ("broker_top15_net",), BROKER_OBSERVED)
+    assert out["broker_top15_net"].iloc[:3].isna().all()  # unknown, not 0
+    assert out[BROKER_OBSERVED].iloc[:3].isna().all()
+    assert out["broker_top15_net"].iloc[3] == 7.0
+    assert out[BROKER_OBSERVED].iloc[4:].isna().all()  # after the last row
+
+
+def test_undefined_rate_is_not_zero_filled() -> None:
+    idx = _daily_idx("2022-01-03", 3)
+    src = _sym_df(
+        {"lending_txn_volume": [1000.0, 500.0], "lending_txn_fee_w": [0.4, 0.5]},
+        ["2022-01-03", "2022-01-05"],
+    )
+    out = _align_daily(idx, src, ("lending_txn_volume", "lending_txn_fee_w"),
+                       LENDING_OBSERVED)
+    # no transactions that day: volume is genuinely 0, the weighted fee is undefined
+    assert out["lending_txn_volume"].iloc[1] == 0.0
+    assert np.isnan(out["lending_txn_fee_w"].iloc[1])
+    assert out[LENDING_OBSERVED].iloc[1] == 0.0
+
+
+def test_absent_source_is_all_nan_including_the_flag() -> None:
+    idx = _daily_idx("2022-01-03", 3)
+    out = _align_daily(idx, None, ("broker_top15_net",), BROKER_OBSERVED)
+    assert out["broker_top15_net"].isna().all()
+    assert out[BROKER_OBSERVED].isna().all()  # never "no activity" — just unknown
+
+
 # ── spec shape + provenance safety ───────────────────────────────────
 
 
@@ -114,6 +167,12 @@ _has_all = all(
     (_REAL / k / "2330.feather").exists()
     for k in ("price", "chip", "financial_statements", "dividends", "lending", "holding")
 )
+_BROKER_SYMS = ("2330", "1101", "2317")
+_has_broker = _has_all and all(
+    (_REAL / k / f"{s}.feather").exists()
+    for k in ("broker", "lending")
+    for s in _BROKER_SYMS
+)
 
 
 @pytest.mark.skipif(not _has_all, reason="ingested sources absent")
@@ -132,3 +191,43 @@ def test_real_enrich_then_build_features() -> None:
         assert x2330[f].notna().sum() > 200
     # TSMC 2022 net margin is a high, plausible level
     assert 30 < x2330["fund_net_margin"].dropna().iloc[-1] < 55
+
+
+@pytest.mark.skipif(not _has_broker, reason="broker/lending feathers absent")
+def test_real_enrich_covers_broker_and_lending() -> None:
+    """C1-7: the two sources the enrich integration test never actually exercised.
+
+    Loader-level tests pass while ``enrich_panel`` still mis-aligns or drops
+    them, so this walks the real path end to end and asserts coverage rather
+    than mere presence.  The window straddles the broker coverage start
+    (2021-06), which is also the C1-6 contract on real data: before it, broker
+    columns must be *unknown* (NaN), not "no activity" (0).
+    """
+    from invest_ml.feature.panel import build_panel
+
+    panel = build_panel(
+        list(_BROKER_SYMS), start="2021-01-01", end="2022-12-31", data_root=_REAL
+    )
+    enriched = enrich_panel(panel, data_root=_REAL)
+    for c in ("broker_top15_net", "lending_txn_volume", "lending_txn_fee_w",
+              BROKER_OBSERVED, LENDING_OBSERVED):
+        assert c in enriched.columns
+
+    x = build_features(enriched, full_feature_spec())
+    coverage = {
+        f: float(x[f].notna().mean())
+        for f in ("broker_net_norm", "lending_fee", "lending_intensity")
+    }
+    # broker starts 2021-06 → roughly the second three-quarters of the window,
+    # minus the 60-bar volume warm-up; well over half the rows must populate.
+    assert coverage["broker_net_norm"] > 0.5, coverage
+    assert coverage["lending_fee"] > 0.3, coverage
+    assert coverage["lending_intensity"] > 0.5, coverage
+
+    # C1-6 on real data: pre-coverage broker days are unknown, not zero.
+    one = enriched.xs("2330", level="symbol")
+    pre = one.loc[one.index < pd.Timestamp("2021-05-01", tz=UTC)]
+    assert pre[BROKER_OBSERVED].isna().all()
+    assert pre["broker_top15_net"].isna().all()
+    post = one.loc[one.index > pd.Timestamp("2021-08-01", tz=UTC)]
+    assert post[BROKER_OBSERVED].notna().all()  # in coverage: 1.0 or 0.0, never NaN

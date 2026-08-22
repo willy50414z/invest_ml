@@ -130,3 +130,43 @@ def test_report_to_frame_and_str() -> None:
     frame = rep.to_frame()
     assert {"passed", "severity", "detail"} <= set(frame.columns)
     assert "LeakageReport" in str(rep)
+
+
+def _panel_with_late_source(n_days: int = 300) -> pd.DataFrame:
+    """Panel whose ``f_late`` column only has data after the train segment.
+
+    Mimics a source such as broker flow (coverage starts 2021-06) entering a
+    2015–2020 train window: legitimate, all-NaN on train.
+    """
+    x = _panel(n_days)
+    dates = x.index.get_level_values("date")
+    late = pd.Series(np.nan, index=x.index)
+    late[dates > pd.Timestamp(HOLDOUT[0], tz="UTC")] = 1.5
+    x["f_late"] = late
+    return x
+
+
+def test_all_nan_train_column_is_not_a_leak() -> None:
+    # C1-1: both the audited scaler and the audit's re-fit get center=NaN for a
+    # column that is all-NaN on train; equal_nan=False used to call that a leak.
+    x = _panel_with_late_source()
+    train = x[x.index.get_level_values("date") <= TRAIN[1]]
+    scaler = TrainFitScaler(method="robust").fit(train)
+    assert np.isnan(scaler.center_["f_late"])  # the legitimate all-NaN case
+    rep = leakage_audit(
+        x, train_range=TRAIN, holdout_range=HOLDOUT, embargo="0D", scaler=scaler
+    )
+    sc = next(c for c in rep.checks if c.name == "scaler_train_only")
+    assert sc.passed and rep.ok
+
+
+def test_full_sample_fit_still_flagged_with_late_source() -> None:
+    # …and the fix must not blunt the check: a scaler that saw the hold-out gets
+    # a finite center for f_late where a train-only fit gets NaN.
+    x = _panel_with_late_source()
+    scaler = TrainFitScaler(method="robust").fit(x)
+    rep = leakage_audit(
+        x, train_range=TRAIN, holdout_range=HOLDOUT, embargo="0D", scaler=scaler
+    )
+    sc = next(c for c in rep.checks if c.name == "scaler_train_only")
+    assert not sc.passed and not rep.ok

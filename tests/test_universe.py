@@ -15,10 +15,12 @@ import pytest
 
 from invest_ml.feature.universe import (
     SCHEMA,
+    UniverseDataMismatch,
     build_universe_members,
     freeze_universe,
     load_universe,
     load_universe_artifact,
+    verify_universe_data,
 )
 
 
@@ -109,3 +111,74 @@ def test_load_rejects_tampered_members(data_root: Path, tmp_path: Path) -> None:
     out.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(ValueError):
         load_universe(out)
+
+
+# ── C1-5: the frozen list must also pin the DATA behind it ───────────
+
+
+def _lending(symbol: str, volume: int = 10) -> pd.DataFrame:
+    idx = pd.to_datetime(["2020-01-01", "2020-01-02"], utc=True)
+    return pd.DataFrame({"date": idx, "lending_txn_volume": [volume] * len(idx)})
+
+
+def test_verify_passes_on_unchanged_data(data_root: Path, tmp_path: Path) -> None:
+    out = tmp_path / "univ.json"
+    art = freeze_universe(out, size=0)
+    manifest = verify_universe_data(out)
+    assert manifest["combined_sha256"] == art.combined_sha256
+    assert manifest["expected_sha256"] == art.combined_sha256
+
+
+def test_verify_raises_when_a_feather_is_rebuilt(
+    data_root: Path, tmp_path: Path
+) -> None:
+    out = tmp_path / "univ.json"
+    freeze_universe(out, size=0)
+    df = _price("1111")
+    df.loc[len(df)] = [pd.Timestamp("2020-01-06", tz="UTC"), "1111", 10.5, 99]
+    df.to_feather(data_root / "price" / "1111.feather")
+    with pytest.raises(UniverseDataMismatch, match="changed since freeze"):
+        verify_universe_data(out)
+    with pytest.raises(UniverseDataMismatch):
+        load_universe(out, verify_data=True)
+
+
+def test_manifest_scope_can_cover_the_enriched_sources(
+    data_root: Path, tmp_path: Path
+) -> None:
+    # The failure C1-5 names: members unchanged, but a non-price/chip feather is
+    # rebuilt → a different feature matrix.  A price+chip manifest cannot see it.
+    (data_root / "lending").mkdir()
+    for sym in ("1111", "2222"):
+        _lending(sym).to_feather(data_root / "lending" / f"{sym}.feather")
+    narrow = tmp_path / "narrow.json"
+    wide = tmp_path / "wide.json"
+    freeze_universe(narrow, size=0)
+    freeze_universe(wide, size=0, manifest_sources=("price", "chip", "lending"))
+
+    _lending("1111", volume=999).to_feather(data_root / "lending" / "1111.feather")
+    verify_universe_data(narrow)  # blind to it, by construction
+    with pytest.raises(UniverseDataMismatch):
+        verify_universe_data(wide)
+
+
+def test_widened_scope_returns_manifest_without_comparing(
+    data_root: Path, tmp_path: Path
+) -> None:
+    out = tmp_path / "univ.json"
+    freeze_universe(out, size=0)
+    manifest = verify_universe_data(out, sources=("price", "chip", "lending"))
+    assert manifest["expected_sha256"] is None  # never covered by the frozen digest
+    assert manifest["frozen_scope"]["sources"] == ["price", "chip"]
+
+
+def test_legacy_artifact_without_manifest_sources_still_verifies(
+    data_root: Path, tmp_path: Path
+) -> None:
+    out = tmp_path / "univ.json"
+    art = freeze_universe(out, size=0)
+    payload = json.loads(out.read_text(encoding="utf-8"))
+    payload.pop("manifest_sources")  # as written before C1-5
+    payload.pop("manifest_global_files")
+    out.write_text(json.dumps(payload), encoding="utf-8")
+    assert verify_universe_data(out)["combined_sha256"] == art.combined_sha256

@@ -35,6 +35,38 @@ from invest_lab.market_data.tw_stock import (
 )
 
 SOURCES = ("price", "chip")
+"""Default manifest sources — what ``load_joined`` (price+chip) models read.
+
+Kept as the default so a manifest/universe hash frozen before the six new
+sources landed still recomputes byte-identically.
+"""
+
+ALL_SOURCES = (
+    "price",
+    "chip",
+    "revenue",
+    "financial_statements",
+    "financial_ratios",
+    "dividends",
+    "lending",
+    "holding",
+    "short_suspension",
+    "broker",
+)
+"""Every per-symbol feather source ``full_feature_spec()`` can read (C1-5).
+
+A model built on the enriched spec is only reproducible if the manifest covers
+*all* of these: the frozen member list is unchanged when a financials or broker
+feather is rebuilt, but the feature matrix is not.
+"""
+
+GLOBAL_FILES = ("industry/categories.feather", "industry/membership.feather")
+"""Non-per-symbol files the feature layer reads (sector features).
+
+Passed as ``global_files=`` to :func:`build_data_manifest`; folded into
+``combined_sha256`` only when supplied, so the default digest is unchanged.
+"""
+
 _CHIP_KEY_COL = "foreign_net_chg"
 """Representative chip column for the NaN-rate probe."""
 
@@ -127,48 +159,73 @@ def _sha256(path: Path, chunk: int = 1 << 20) -> str:
     return digest.hexdigest()
 
 
+def _file_entry(path: Path) -> dict[str, Any] | None:
+    """SHA256 + row count + date range for one feather, or ``None`` if absent."""
+    if not path.exists():
+        return None
+    try:
+        frame = pd.read_feather(path, columns=["date"])
+        dates = pd.to_datetime(frame["date"], utc=True)
+        first = dates.min().date().isoformat() if len(dates) else None
+        last = dates.max().date().isoformat() if len(dates) else None
+        rows = int(len(frame))
+    except (KeyError, ValueError):  # no ``date`` column (e.g. industry tables)
+        rows, first, last = None, None, None
+    return {"sha256": _sha256(path), "rows": rows, "first": first, "last": last}
+
+
 def build_data_manifest(
-    symbols: list[str], *, data_root: str | Path | None = None
+    symbols: list[str],
+    *,
+    data_root: str | Path | None = None,
+    sources: tuple[str, ...] = SOURCES,
+    global_files: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Content-addressed manifest of the feather files backing *symbols*.
 
     Per symbol per source: SHA256 of the file bytes, row count, and date range.
     ``combined_sha256`` folds the per-file digests into one id for the whole
     dataset slice, so an experiment can pin exactly the bars it ran on.
+
+    *sources* defaults to price+chip (:data:`SOURCES`); pass :data:`ALL_SOURCES`
+    (and :data:`GLOBAL_FILES`) for a run that reads the enriched spec, otherwise
+    a rebuilt financials/broker feather changes the feature matrix without
+    changing the digest.  *global_files* are data-root-relative paths that are
+    not per-symbol; supplying none leaves the digest byte-identical to the
+    price+chip manifest frozen before the extra sources existed.
     """
     root = resolve_data_root(data_root)
     entries: dict[str, dict[str, Any]] = {}
     for symbol in sorted(symbols):
-        per_source: dict[str, Any] = {}
-        for source in SOURCES:
-            path = root / source / f"{symbol}.feather"
-            if not path.exists():
-                per_source[source] = None
-                continue
-            frame = pd.read_feather(path, columns=["date"])
-            dates = pd.to_datetime(frame["date"], utc=True)
-            per_source[source] = {
-                "sha256": _sha256(path),
-                "rows": int(len(frame)),
-                "first": dates.min().date().isoformat() if len(dates) else None,
-                "last": dates.max().date().isoformat() if len(dates) else None,
-            }
-        entries[symbol] = per_source
+        entries[symbol] = {
+            source: _file_entry(root / source / f"{symbol}.feather")
+            for source in sources
+        }
+    globals_: dict[str, Any] = {
+        rel: _file_entry(root / rel) for rel in sorted(global_files)
+    }
 
     combined = hashlib.sha256()
     for symbol in sorted(entries):
-        for source in SOURCES:
+        for source in sources:
             info = entries[symbol][source]
             combined.update(f"{symbol}/{source}/".encode())
             combined.update((info["sha256"] if info else "missing").encode())
+    for rel in sorted(globals_):
+        info = globals_[rel]
+        combined.update(f"{rel}/".encode())
+        combined.update((info["sha256"] if info else "missing").encode())
 
-    return {
+    manifest = {
         "root": str(root),
-        "sources": list(SOURCES),
+        "sources": list(sources),
         "symbol_count": len(entries),
         "combined_sha256": combined.hexdigest(),
         "symbols": entries,
     }
+    if global_files:
+        manifest["global_files"] = globals_
+    return manifest
 
 
 def write_data_manifest(
@@ -176,9 +233,13 @@ def write_data_manifest(
     out_path: str | Path,
     *,
     data_root: str | Path | None = None,
+    sources: tuple[str, ...] = SOURCES,
+    global_files: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Build the manifest and write it as UTF-8 JSON.  Returns the manifest."""
-    manifest = build_data_manifest(symbols, data_root=data_root)
+    manifest = build_data_manifest(
+        symbols, data_root=data_root, sources=sources, global_files=global_files
+    )
     path = Path(out_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(

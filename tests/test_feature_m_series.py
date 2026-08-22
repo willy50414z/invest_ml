@@ -3,6 +3,8 @@ labels (M12).  Deterministic synthetic panels — no data dependency."""
 
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -152,6 +154,32 @@ def test_scaler_save_load_roundtrip(tmp_path) -> None:
     sc2 = TrainFitScaler.load(p)
     x = pd.DataFrame({"a": [2.0], "b": [5.0]})
     pd.testing.assert_frame_equal(sc.transform(x), sc2.transform(x))
+
+
+def test_scaler_json_is_strict_when_a_column_is_all_nan(tmp_path) -> None:
+    # C1-8: an all-NaN train column (a source whose coverage starts later) gave
+    # center=NaN, which Python writes as the bare token `NaN` — not valid JSON.
+    train = pd.DataFrame({"a": [1.0, 2, 3], "late": [np.nan] * 3})
+    sc = TrainFitScaler().fit(train)
+    p = tmp_path / "scaler.json"
+    sc.save(p)
+    raw = p.read_text(encoding="utf-8")
+    assert "NaN" not in raw and '"late": null' in raw
+    # strict parsers (any non-Python reader) must accept it
+    def _reject(token):  # pragma: no cover - only runs if the file regresses
+        raise ValueError(f"non-standard JSON constant: {token}")
+
+    json.loads(raw, parse_constant=_reject)
+    back = TrainFitScaler.load(p)
+    assert np.isnan(back.center_["late"])  # null round-trips back to NaN
+    assert back.scale_["late"] == 1.0
+
+
+def test_scaler_save_rejects_infinite_parameter(tmp_path) -> None:
+    sc = TrainFitScaler().fit(pd.DataFrame({"a": [1.0, 2, 3]}))
+    sc.center_["a"] = np.inf
+    with pytest.raises(ScalerError, match="non-finite"):
+        sc.save(tmp_path / "scaler.json")
 
 
 # ── M4 cross_sectional_zscore ─────────────────────────────────────────────
