@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Annotated, Any, Dict, List, Optional, Sequence, TypedDict
 
 import gates
+from limits import detect_quota_block
 from cao_client import (
     CaoError,
     CaoSession,
@@ -304,7 +305,17 @@ class Workflow:
                 timeout=self.cfg.turn_timeout,
             )
         answer = result.output.strip()
-        self.facts.record("question_answered_by_supervisor", n=seq, answer=answer[:500])
+        # There is no outcome to be missing here: whatever came back IS the
+        # answer the worker will act on. A rate-limit banner delivered as an
+        # answer fails nothing and corrupts everything downstream, so it is
+        # turned into a miss — which then tries the consultant, on a DIFFERENT
+        # provider and therefore a different quota pool.
+        quota = detect_quota_block(answer)
+        if quota:
+            self.facts.record("quota_blocked", role=Role.SUPERVISOR.value, n=seq, detail=quota)
+            answer = NEEDS_HUMAN
+        else:
+            self.facts.record("question_answered_by_supervisor", n=seq, answer=answer[:500])
         if not _is_needs_human(answer):
             return answer
         return await self._consultant_answers(question, seq)
@@ -355,6 +366,12 @@ class Workflow:
                 self.facts.record("consultation_failed", n=seq, error=str(exc))
                 return NEEDS_HUMAN
         advice = result.output.strip()
+        quota = detect_quota_block(advice)
+        if quota:
+            self.facts.record(
+                "quota_blocked", role=CONSULTANT_ROLE, n=seq, detail=quota
+            )
+            return NEEDS_HUMAN
         declined = _is_needs_human(advice)
         # Advice, never a claim: the consultant files no outcome and its answer
         # is not something an agent "said" about its own phase.
@@ -417,6 +434,17 @@ class Workflow:
             return None, None, f"{type(exc).__name__}: {exc}"
         outcome, claim = outcome_of(self.run_dir, phase, role, result.output, label)
         if outcome is None:
+            # A quota-blocked CLI prints its banner and returns to its prompt, so
+            # CAO reports a perfectly healthy settled terminal and the only
+            # symptom is a missing outcome. Checked ONLY here, where an outcome
+            # is already absent, so an agent that merely DISCUSSED rate limiting
+            # can never be mistaken for a blocked one.
+            quota = detect_quota_block(result.output)
+            if quota:
+                self.facts.record(
+                    "quota_blocked", role=role.value, phase=phase.value, detail=quota
+                )
+                return None, claim, quota
             return None, claim, (
                 f"{role.value} finished {phase.value} without a readable outcome "
                 f"(settled_as={result.settled_as.value})"
@@ -683,6 +711,7 @@ class Workflow:
         checkpointer holds the whole run, and ``Command(resume=...)`` continues
         it later without re-deriving anything.
         """
+        blocked = detect_quota_block(state.get("last_error") or "")
         payload = {
             "run_id": state.get("run_id"),
             "task": state.get("task"),
@@ -693,10 +722,23 @@ class Workflow:
             "gate_hits": state.get("gate_hits", []),
             "run_dir": str(self.run_dir),
             "resume_with": {
-                "next": "one of: planning, implementation, code_review, done, failed",
+                "next": "one of: " + ", ".join(sorted(RESUME_TARGETS)),
                 "note": "free text handed to the next agent turn",
             },
         }
+        if blocked:
+            # Deliberately NOT retried or slept through: a five-hour limit would
+            # mean a five-hour sleeping graph. The checkpointer already makes
+            # picking this up later cheap, so the honest move is to stop and say
+            # what to wait for.
+            payload["provider_quota"] = blocked
+            payload["what_to_do"] = (
+                "This is a provider quota, not a broken agent or prompt — "
+                "re-running now would only spend more of it. Wait for the reset, "
+                "then resume this same run; the checkpoint holds everything. "
+                "Reassigning the role to a different provider in config.py is the "
+                "other way out (each provider is a separate quota pool)."
+            )
         self.facts.record("escalated", **{"reason": json.dumps(payload["reason"])[:400]})
         decision = interrupt(payload)
         return {"human_decision": decision if isinstance(decision, dict) else {"next": str(decision)}}

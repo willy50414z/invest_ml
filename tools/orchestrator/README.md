@@ -71,6 +71,47 @@ resume 一條 thread 會落回同一份 `claims.jsonl` / `facts.jsonl`。
 > `reconcile → __end__` 一條線；有了之後是 15 個節點 44 條邊。附帶好處是
 > router 回傳了沒宣告的節點會直接報錯，而且有測試把「表 → map → router」三者釘在一起。
 
+## 誰跑在哪個 model 上
+
+| provider | 角色 | 為什麼 |
+|---|---|---|
+| `claude_code` | `code_supervisor`、`planner` | supervisor 在**每一個** worker 提問的關鍵路徑上，又負責 triage／adjudication；它被卡住整條流程停擺，所以不跟日常流量共用額度 |
+| `deepseek` | `plan_reviewer`、`reviewer`、`arbiter` | 日常 review 流量。deepseek 另外有兩個好處：allowedTools 是**硬性**阻擋（codex 只是 prompt），而且它跑的是 Claude Code binary → 讀 `CLAUDE.md` 而不是 `AGENTS.md`，生死線的文字自動被 reviewer 讀到 |
+| `codex` | `developer`、`consultant` | developer 的 turn 最長最重，給它自己的池；consultant 很少被叫到而且 turn 很小 |
+
+這三個是**三個不同的額度池**（deepseek 是 Claude Code binary 打 DeepSeek 端點），
+所以一個池用完只會卡住流程的一部分，不會讓整個 run 停掉。
+
+設定在 [`config.py`](./config.py) 的 `PROVIDER_OVERRIDES`，**不是** `contract.py`——
+那個檔是從 CAO repo 逐字複製的共用契約，改它就會變成兩份事實來源。
+要換誰跑在哪，改 `PROVIDER_OVERRIDES` 一行就好，有測試釘住上游預設值沒被動到。
+
+## 額度用完了會怎樣
+
+**CAO 完全沒有 quota 概念**，而且 `claude_code`／`deepseek` 的狀態判定**沒有 ERROR 路徑**
+（只分得出 PROCESSING／WAITING_USER_ANSWER／COMPLETED／IDLE）。所以額度用完時，
+CLI 印出它的提示、回到 prompt，CAO 看到的是一個**健康的、已結束的** terminal。
+
+沒有處理的話會發生兩件事，第二件比較嚴重：
+
+1. 那一輪沒有控制檔也沒有 sentinel → 以「finished without a readable outcome」升級給人。
+   **是真的，但指錯方向**：人會去查 prompt 或 agent，然後重跑——把剛用完的額度再燒一次。
+2. **問答階梯裡根本沒有 outcome 可以少**：supervisor 回什麼，worker 就當答案用。
+   一段 rate-limit 橫幅會被當成問題的答案交下去，**什麼都不會失敗**，worker 就照著它做。
+
+[`limits.py`](./limits.py) 處理這兩件事：
+
+- **一輪沒有 outcome 時**才檢查（有 outcome 就代表沒被卡），所以「agent 在討論 API rate limit」
+  永遠不可能被誤判成「agent 被 rate limit」。命中就把升級原因改成額度，附上 CLI 印的重置時間。
+- **答問階梯**上偵測到就當成「沒答出來」→ 往下試 consultant（**不同 provider = 不同額度池**）
+  → 還是不行才停給人。
+- **不自動重試、不睡等**：五小時的上限就是五小時的睡覺 graph。checkpointer 已經讓
+  「等重置後 `--resume` 同一個 run」很便宜，所以誠實的做法是停下來講清楚等什麼。
+  escalation payload 會直接寫：這是額度不是壞掉，重跑只會燒更多，另一條路是把角色換到別的 provider。
+
+比對規則是打在會變的 CLI 文案上，所以刻意**失敗往安全的方向倒**：沒比中的額度上限一樣會升級
+（只是原因比較模糊），比中了也只會讓流程更保守，**永遠不會讓一個 run 繼續下去**。
+
 ## 流程
 
 ```
@@ -226,7 +267,7 @@ claims 與 facts **一定分開兩個檔**；合在一起，事後就回答不�
 
 ```bash
 .venv/bin/python -m pytest -q                          # 研究套件（testpaths=["tests"]）
-.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（126 passed, 1 skipped）
+.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（151 passed, 1 skipped）
 .venv/bin/python tools/orchestrator/smoke_live.py      # 真 CAO 七步診斷
 ```
 

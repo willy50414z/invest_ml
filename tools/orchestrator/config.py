@@ -65,6 +65,42 @@ INVEST_LAB_ROOT = REPO_ROOT.parent / "invest_lab"
 
 _REPORTING_TOOLS = ("fs_read", "fs_list", "execute_bash", "@cao-mcp-server")
 
+# ── which model does what ────────────────────────────────────────────
+#
+# `contract.PROVIDER` is the SHARED upstream default, copied byte-identical from
+# the CAO repo.  Which model plays which role is a per-project choice, so the
+# project states it here and leaves that file alone — editing a copied contract
+# is how two sources of truth start.
+#
+# The assignment is driven by two things:
+#
+# 1. **Separate quota pools.**  `claude_code`, `deepseek` (the Claude Code binary
+#    against a DeepSeek endpoint) and `codex` bill against three different
+#    accounts.  Spreading roles across them means one exhausted quota stalls one
+#    part of the pipeline, not the run.  See limits.py for what happens when one
+#    does run out.
+# 2. **Who must not be starved.**  The supervisor sits on the critical path of
+#    every worker question AND owns triage and adjudication; the developer's
+#    turns are by far the longest.  Those two get pools of their own.
+#
+#   claude_code : code_supervisor, planner        — judgement, and the answer ladder
+#   deepseek    : plan_reviewer, reviewer, arbiter — the routine review traffic
+#   codex       : developer, consultant            — long implementation turns
+#
+# deepseek also HARD-enforces allowedTools (codex only prompts), and it reads
+# CLAUDE.md rather than AGENTS.md — so the reviewers inherit the 生死線 text
+# without anyone having to remember to repeat it.
+PROVIDER_OVERRIDES: Dict[Role, str] = {
+    Role.PLAN_REVIEWER: "deepseek",
+    Role.REVIEWER: "deepseek",
+}
+
+
+def provider_for_role(role: Role) -> str:
+    """This project's provider for *role*, defaulting to the shared contract."""
+    return PROVIDER_OVERRIDES.get(role, PROVIDER[role])
+
+
 #: The consultant is NOT a workflow role: it has no outcome vocabulary, appears
 #: in no transition, and files nothing.  It is a second-level ``on_question``
 #: handler — an information source, not a flow participant — so it is kept out
@@ -148,7 +184,7 @@ class WorkflowConfig:
     roles: Tuple[Role, ...] = tuple(Role)
 
     provider_for: Dict[str, str] = field(
-        default_factory=lambda: {r.value: PROVIDER[r] for r in Role}
+        default_factory=lambda: {r.value: provider_for_role(r) for r in Role}
     )
 
     @property
@@ -191,6 +227,8 @@ RESEARCH_SUITE_TIMEOUT = 1800.0
 
 __all__ = [
     "AGENT_PYTHON",
+    "PROVIDER_OVERRIDES",
+    "provider_for_role",
     "CONSULTANT_PROVIDER",
     "CONSULTANT_ROLE",
     "CONSULTANT_TOOLS",

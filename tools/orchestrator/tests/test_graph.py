@@ -842,3 +842,114 @@ def test_the_consultant_prompt_carries_its_refusal_contract() -> None:
     assert "NEEDS_HUMAN" in text
     assert "檔案:行號" in text
     assert "{{INVEST_LAB_ROOT}}" in text  # it may read the judge's source
+
+
+# ── running out of quota ─────────────────────────────────────────────
+#
+# CAO has no rate-limit concept and claude_code/deepseek status detection has no
+# ERROR path, so a blocked agent looks exactly like a healthy one that said
+# nothing. These pin what the workflow does about that.
+
+_LIMIT = "You've reached your usage limit. Your limit will reset at 3pm."
+
+
+@pytest.mark.asyncio
+async def test_a_blocked_turn_escalates_naming_the_quota(monkeypatch) -> None:
+    async def fake_ask(agent, prompt, **kw):
+        class R:
+            output = _LIMIT
+            settled_as = type("S", (), {"value": "completed"})()
+
+        return R()
+
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(graph, "ask", fake_ask)
+    outcome, _, error = await wf._turn(
+        role=Role.PLANNER, phase=State.PLANNING, prompt="p"
+    )
+    assert outcome is None
+    assert "quota" in error and "3pm" in error
+    assert wf.facts.has("quota_blocked")
+    assert wf.route_after_planning({"last_outcome": None}) == graph.N_ESCALATE
+
+
+@pytest.mark.asyncio
+async def test_a_normal_missing_outcome_is_not_blamed_on_quota(monkeypatch) -> None:
+    async def fake_ask(agent, prompt, **kw):
+        class R:
+            output = "I had a look and I think we should refactor first."
+            settled_as = type("S", (), {"value": "completed"})()
+
+        return R()
+
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(graph, "ask", fake_ask)
+    _, _, error = await wf._turn(role=Role.PLANNER, phase=State.PLANNING, prompt="p")
+    assert "without a readable outcome" in error
+    assert not wf.facts.has("quota_blocked")
+
+
+@pytest.mark.asyncio
+async def test_a_blocked_supervisor_does_not_answer_with_its_banner(monkeypatch) -> None:
+    # The dangerous case: there is no outcome to be missing, so nothing fails —
+    # the worker would simply act on a rate-limit banner as if it were an answer.
+    seen: List[str] = []
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(
+        graph, "ask", _scripted({"code_supervisor": _LIMIT, "consultant": "see gates.py:96"}, seen)
+    )
+    answer = await wf._supervisor_answers("which gates exist?")
+    assert answer == "see gates.py:96"          # fell through to the other pool
+    assert seen == ["code_supervisor", "consultant"]
+    assert wf.facts.has("quota_blocked")
+
+
+@pytest.mark.asyncio
+async def test_a_blocked_consultant_reaches_the_human(monkeypatch) -> None:
+    seen: List[str] = []
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(
+        graph, "ask", _scripted({"code_supervisor": "NEEDS_HUMAN", "consultant": _LIMIT}, seen)
+    )
+    assert await wf._supervisor_answers("q") == graph.NEEDS_HUMAN
+
+
+# ── provider assignment ──────────────────────────────────────────────
+
+
+def test_roles_are_spread_across_three_quota_pools() -> None:
+    import collections
+
+    from config import WorkflowConfig
+
+    pools = collections.defaultdict(set)
+    for role, provider in WorkflowConfig(run_id="r").providers.items():
+        pools[provider].add(role)
+    # The supervisor is on every question's critical path and the developer's
+    # turns are the longest; neither shares a pool with the routine traffic.
+    assert pools["claude_code"] == {"code_supervisor", "planner"}
+    assert pools["deepseek"] == {"plan_reviewer", "reviewer", "arbiter"}
+    assert pools["codex"] == {"developer", "consultant"}
+
+
+def test_the_override_does_not_edit_the_shared_contract() -> None:
+    # contract.py is copied byte-identical from CAO; per-project assignment
+    # belongs in config.py or the two files become two sources of truth.
+    from config import PROVIDER_OVERRIDES, provider_for_role
+    from contract import PROVIDER
+
+    assert PROVIDER[Role.PLAN_REVIEWER] == "codex"      # upstream default intact
+    assert provider_for_role(Role.PLAN_REVIEWER) == "deepseek"
+    assert provider_for_role(Role.DEVELOPER) == PROVIDER[Role.DEVELOPER] == "codex"
+    assert set(PROVIDER_OVERRIDES) == {Role.PLAN_REVIEWER, Role.REVIEWER}
+
+
+def test_every_provider_used_is_installed_in_cao() -> None:
+    # A renamed or absent provider must fail here, not mid-run on a spawn.
+    from config import WorkflowConfig
+
+    assert set(WorkflowConfig(run_id="r").providers.values()) <= {
+        "claude_code",
+        "deepseek",
+        "codex",
+    }
