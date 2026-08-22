@@ -41,6 +41,16 @@ rl = [
 booking = [
     "psycopg[binary]>=3.1",
 ]
+# The LangGraph + CAO development workflow under tools/orchestrator/.  It is a
+# DEV TOOL, not research code: nothing under invest_ml/ may import it, and
+# tests/test_dependency_boundary.py fails the research suite if that ever slips.
+# Deliberately kept out of [project].dependencies — CLAUDE.md's boundary is that
+# invest-lab[adjudication] stays langgraph-free.
+orchestration = [
+    "langgraph>=0.2",
+    "langgraph-checkpoint-sqlite>=2.0",
+    "httpx>=0.27",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -53,6 +63,11 @@ invest-lab = { path = "../invest_lab", editable = true }
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+# The research suite is tests/ ONLY.  tools/orchestrator/tests/ is the dev
+# tool's own suite and is run explicitly (`pytest tools/orchestrator/tests`);
+# keeping it out of the default run preserves "the research suite is green" as
+# a verdict-grade invariant that the workflow's own gate can check.
+testpaths = ["tests"]
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
 ]
@@ -60,4 +75,9 @@ markers = [
 [dependency-groups]
 dev = [
     "pytest>=8.0",
+    # tools/orchestrator/ is async end to end (a synchronous poll would
+    # serialise the parallel review fan-out), so its suite needs this.  A local
+    # dev group, not a published extra: it is test tooling, not a capability of
+    # the package.
+    "pytest-asyncio>=0.24",
 ]

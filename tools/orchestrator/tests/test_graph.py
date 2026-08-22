@@ -1,0 +1,436 @@
+"""Flow tests: routing tables, guards, the parallel join, and escalation.
+
+Nothing here talks to CAO. Agent turns are scripted, so every branch of the
+pipeline is exercised in milliseconds — which is the point of keeping "who acts
+next" out of the agents in the first place: it becomes testable.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Tuple
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import gates  # noqa: E402
+import graph  # noqa: E402
+from config import WorkflowConfig  # noqa: E402
+from contract import Role, State  # noqa: E402
+
+
+class _Facts:
+    def __init__(self) -> None:
+        self.events: List[Tuple[str, Dict[str, Any]]] = []
+
+    def record(self, event: str, **fields: Any) -> None:
+        self.events.append((event, fields))
+
+    def has(self, event: str) -> bool:
+        return any(e == event for e, _ in self.events)
+
+
+def _wf(**cfg_kwargs: Any) -> graph.Workflow:
+    cfg = WorkflowConfig(task="t", run_id="test", **cfg_kwargs)
+    return graph.Workflow(session=None, cfg=cfg, facts=_Facts())  # type: ignore[arg-type]
+
+
+# ── routing: the table decides ───────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "size,expected",
+    [("SMALL", "implementation"), ("MEDIUM", "planning"), ("LARGE", "planning")],
+)
+def test_triage_maps_size_to_phase(size: str, expected: str) -> None:
+    assert _wf().route_after_triage({"last_outcome": size}) == expected
+
+
+@pytest.mark.parametrize(
+    "nature,expected",
+    [
+        ("TECHNICAL", [graph.N_REVIEW_ENG]),
+        ("BUSINESS", [graph.N_REVIEW_CEO]),
+        ("BOTH", [graph.N_REVIEW_ENG, graph.N_REVIEW_CEO]),
+    ],
+)
+def test_nature_picks_the_reviewers(nature: str, expected: list) -> None:
+    state = {"last_outcome": "PLAN_READY", "nature": nature}
+    assert _wf().route_after_planning(state) == expected
+
+
+def test_planner_needing_information_goes_through_the_supervisor() -> None:
+    # NOT straight back to planning: the supervisor owns "is it really missing?"
+    assert _wf().route_after_planning({"last_outcome": "NEEDS_INFORMATION"}) == "adjudication"
+
+
+def test_unknown_outcome_escalates_instead_of_guessing() -> None:
+    assert _wf().route_after_triage({"last_outcome": "PROBABLY_FINE"}) == graph.N_ESCALATE
+
+
+def test_missing_outcome_escalates() -> None:
+    assert _wf().route_after_planning({"last_outcome": None}) == graph.N_ESCALATE
+
+
+# ── guards: applied after the table, never widening it ───────────────
+
+
+def test_plan_review_ceiling_redirects_to_a_human() -> None:
+    wf = _wf(max_plan_review_iterations=2)
+    state = {"last_outcome": "CHANGES_REQUESTED", "plan_iter": 2}
+    assert wf.route_after_plan_review(state) == graph.N_ESCALATE
+    # one round earlier the SAME outcome routes normally
+    assert wf.route_after_plan_review({**state, "plan_iter": 1}) == "planning"
+
+
+def test_code_review_ceiling_redirects_to_a_human() -> None:
+    wf = _wf(max_code_review_iterations=1)
+    state = {"last_outcome": "CHANGES_REQUESTED", "code_review_iter": 1}
+    assert wf.route_after_code_review(state) == graph.N_ESCALATE
+
+
+def test_implementation_retry_is_bounded() -> None:
+    wf = _wf(max_retry=1)
+    over = {"last_outcome": "FAILED", "retry": 1}
+    assert wf.route_after_implementation(over) == graph.N_ADJUDICATION
+
+
+def test_gate_hit_beats_a_successful_implementation() -> None:
+    wf = _wf()
+    state = {"last_outcome": "IMPLEMENTATION_COMPLETE", "gate_redirect": "HUMAN_REQUIRED"}
+    assert wf.route_after_implementation(state) == graph.N_ESCALATE
+    state["gate_redirect"] = "FAILED"
+    assert wf.route_after_implementation(state) == graph.N_FAILED
+
+
+def test_code_review_is_switched_on_by_the_diff_not_the_flag() -> None:
+    wf = _wf()  # enable_code_review defaults False
+    done = {"last_outcome": "IMPLEMENTATION_COMPLETE", "needs_code_review": False}
+    assert wf.route_after_implementation(done) == graph.N_DONE
+    reviewed = {**done, "needs_code_review": True}
+    assert wf.route_after_implementation(reviewed) == graph.N_CODE_REVIEW
+
+
+def test_code_review_flag_still_forces_it_on() -> None:
+    wf = _wf(enable_code_review=True)
+    state = {"last_outcome": "IMPLEMENTATION_COMPLETE", "needs_code_review": False}
+    assert wf.route_after_implementation(state) == graph.N_CODE_REVIEW
+
+
+# ── the two genuine forks ────────────────────────────────────────────
+
+
+def test_no_proposal_takes_the_conservative_default() -> None:
+    wf = _wf()
+    state = {"last_outcome": "APPROVE_WITH_CHANGES", "last_proposal": None}
+    assert wf.route_after_arbitration(state) == "planning"
+
+
+def test_a_legal_forward_proposal_is_honoured() -> None:
+    wf = _wf()
+    state = {
+        "last_outcome": "APPROVE_WITH_CHANGES",
+        "last_proposal": {"state": "IMPLEMENTATION", "reason": "one-line change"},
+    }
+    assert wf.route_after_arbitration(state) == "implementation"
+    assert wf.facts.has("proposal_accepted")
+
+
+def test_an_illegal_proposal_is_vetoed_and_recorded() -> None:
+    # "The supervisor tried to skip plan review four times" is the signal that
+    # makes recording vetoes worth it.
+    wf = _wf()
+    state = {
+        "last_outcome": "APPROVE_WITH_CHANGES",
+        "last_proposal": {"state": "DONE", "reason": "trust me"},
+    }
+    assert wf.route_after_arbitration(state) == "planning"
+    assert wf.facts.has("proposal_vetoed")
+
+
+def test_a_proposal_on_a_non_forkable_transition_is_ignored() -> None:
+    wf = _wf()
+    state = {
+        "last_outcome": "APPROVE_ORIGINAL",
+        "last_proposal": {"state": "DONE", "reason": "no"},
+    }
+    assert wf.route_after_arbitration(state) == "implementation"
+    assert not wf.facts.has("proposal_accepted")
+
+
+# ── the parallel join ────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_both_reviewers_wanting_changes_escalates_to_conflict() -> None:
+    wf = _wf()
+    state = {
+        "plan_iter": 0,
+        "review_outcomes": [
+            {"outcome": "CHANGES_REQUESTED", "mode": "TECHNICAL", "iter": 0},
+            {"outcome": "CHANGES_REQUESTED", "mode": "BUSINESS", "iter": 0},
+        ],
+    }
+    out = await wf.plan_review_join(state)
+    assert out["last_outcome"] == "CONFLICT"
+    assert wf.route_after_plan_review({**state, **out}) == "arbitration"
+
+
+@pytest.mark.asyncio
+async def test_one_reviewer_wanting_changes_is_ordinary_review() -> None:
+    wf = _wf()
+    state = {"plan_iter": 0, "review_outcomes": [
+        {"outcome": "CHANGES_REQUESTED", "mode": "TECHNICAL", "iter": 0}]}
+    out = await wf.plan_review_join(state)
+    assert out["last_outcome"] == "CHANGES_REQUESTED"
+
+
+@pytest.mark.asyncio
+async def test_the_join_ignores_the_previous_rounds_verdicts() -> None:
+    # The reducer is append-only and cannot be reset, so a re-plan loop would
+    # otherwise be judged on the reviews that caused it.
+    wf = _wf()
+    state = {
+        "plan_iter": 1,
+        "review_outcomes": [
+            {"outcome": "CHANGES_REQUESTED", "mode": "TECHNICAL", "iter": 0},
+            {"outcome": "APPROVED", "mode": "TECHNICAL", "iter": 1},
+        ],
+    }
+    out = await wf.plan_review_join(state)
+    assert out["last_outcome"] == "APPROVED"
+    assert out["plan_iter"] == 2
+
+
+@pytest.mark.asyncio
+async def test_a_review_that_produced_nothing_escalates() -> None:
+    wf = _wf()
+    state = {"plan_iter": 0, "review_outcomes": [
+        {"outcome": None, "mode": "TECHNICAL", "iter": 0, "error": "timeout"}]}
+    out = await wf.plan_review_join(state)
+    assert out["last_outcome"] is None
+    assert wf.route_after_plan_review({**state, **out}) == graph.N_ESCALATE
+
+
+# ── reconcile policy ─────────────────────────────────────────────────
+
+
+def test_needs_decision_escalates_rather_than_guessing() -> None:
+    wf = _wf()
+    state = {"escalation": {"roles": ["developer"]}}
+    assert wf.route_after_reconcile(state) == graph.N_ESCALATE
+
+
+def test_a_clean_reconcile_starts_the_pipeline() -> None:
+    assert _wf().route_after_reconcile({}) == graph.N_TRIAGE
+
+
+# ── human decision ───────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "decision,expected",
+    [
+        ({"next": "planning"}, graph.N_PLANNING),
+        ({"next": "implementation"}, graph.N_IMPLEMENTATION),
+        ({"next": "done"}, graph.N_DONE),
+        ({"next": "arbitration"}, graph.N_FAILED),   # not an allowed resume target
+        ({}, graph.N_FAILED),
+    ],
+)
+def test_resume_targets_are_an_allowlist(decision: dict, expected: str) -> None:
+    assert _wf().route_after_escalate({"human_decision": decision}) == expected
+
+
+# ── outcome parsing ──────────────────────────────────────────────────
+
+
+def test_control_file_beats_the_sentinel(tmp_path: Path) -> None:
+    (tmp_path / "plan_review.plan_reviewer.json").write_text(
+        '{"outcome": "APPROVED"}', encoding="utf-8"
+    )
+    outcome, _ = graph.outcome_of(
+        tmp_path, State.PLAN_REVIEW, Role.PLAN_REVIEWER, "CAO_OUTCOME: CONFLICT"
+    )
+    assert outcome == "APPROVED"
+
+
+def test_sentinel_is_used_when_the_control_file_is_missing(tmp_path: Path) -> None:
+    # output(mode="last") returning 500 is a known CAO behaviour that does NOT
+    # mean the agent died; re-running the phase would be the expensive answer.
+    outcome, _ = graph.outcome_of(
+        tmp_path, State.PLAN_REVIEW, Role.PLAN_REVIEWER, "...\nCAO_OUTCOME: APPROVED\n"
+    )
+    assert outcome == "APPROVED"
+
+
+def test_an_outcome_outside_the_role_vocabulary_is_not_accepted(tmp_path: Path) -> None:
+    outcome, _ = graph.outcome_of(
+        tmp_path, State.PLAN_REVIEW, Role.PLAN_REVIEWER, "CAO_OUTCOME: LGTM"
+    )
+    assert outcome is None
+
+
+# ── prompts ──────────────────────────────────────────────────────────
+
+
+def test_every_role_prompt_names_its_own_vocabulary() -> None:
+    wf = _wf()
+    for role, phase, name in [
+        (Role.PLANNER, State.PLANNING, "planner"),
+        (Role.PLAN_REVIEWER, State.PLAN_REVIEW, "plan_reviewer"),
+        (Role.ARBITER, State.ARBITRATION, "arbiter"),
+        (Role.DEVELOPER, State.IMPLEMENTATION, "developer"),
+        (Role.REVIEWER, State.CODE_REVIEW, "reviewer"),
+    ]:
+        text = (graph.PROMPTS_DIR / f"{name}.md").read_text(encoding="utf-8")
+        assert "cao_state.py" in text or "{{REPORT_CMD}}" in text
+        assert "不要發問" in text
+
+
+def test_render_refuses_a_half_filled_prompt() -> None:
+    with pytest.raises(KeyError, match="unfilled"):
+        graph.render_prompt("planner", TASK="t")
+
+
+# ── end to end through the compiled graph ────────────────────────────
+#
+# The router tests above cannot catch a MIS-WIRED edge: a conditional edge
+# pointing at a node that was never added, or a fan-out whose branches do not
+# both reach the join. These run the real StateGraph with scripted agent turns.
+
+
+def _compiled(wf: graph.Workflow, script: Dict[Tuple[str, str], str], monkeypatch, *,
+              gate: gates.GateReport | None = None):
+    from langgraph.checkpoint.memory import MemorySaver
+
+    async def fake_turn(*, role, phase, prompt, label=""):
+        key = (role.value, phase.value)
+        if key not in script:
+            return None, None, f"unscripted turn {key}"
+        outcome = script[key]
+        claim = {"outcome": outcome}
+        if phase is State.TRIAGE:
+            claim["nature"] = script.get(("nature", "nature"), "TECHNICAL")
+        return outcome, claim, None
+
+    async def fake_reconcile(state):
+        return {"handles": {r.value: "aaaaaaaa" for r in Role}}
+
+    monkeypatch.setattr(wf, "_turn", fake_turn)
+    monkeypatch.setattr(wf, "reconcile_node", fake_reconcile)
+    monkeypatch.setattr(
+        graph.gates, "evaluate", lambda *a, **k: gate or gates.GateReport(suite_ok=True)
+    )
+    monkeypatch.setattr(graph, "write_digest", lambda **k: Path("/dev/null"))
+    return graph.build_graph(wf).compile(checkpointer=MemorySaver())
+
+
+_INITIAL = {
+    "task": "t",
+    "run_id": "test",
+    "base_ref": "HEAD",
+    "handles": {},
+    "review_outcomes": [],
+    "plan_iter": 0,
+    "code_review_iter": 0,
+    "retry": 0,
+    "gate_hits": [],
+}
+_THREAD = {"configurable": {"thread_id": "t"}}
+
+
+@pytest.mark.asyncio
+async def test_medium_technical_run_reaches_done(monkeypatch) -> None:
+    wf = _wf()
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "MEDIUM",
+            ("planner", "PLANNING"): "PLAN_READY",
+            ("plan_reviewer", "PLAN_REVIEW"): "APPROVED",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+    )
+    final = await app.ainvoke(dict(_INITIAL), _THREAD)
+    assert final["final_state"] == "DONE"
+
+
+@pytest.mark.asyncio
+async def test_small_task_skips_planning_entirely(monkeypatch) -> None:
+    wf = _wf()
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "SMALL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+    )
+    final = await app.ainvoke(dict(_INITIAL), _THREAD)
+    # planning was never scripted; reaching DONE proves it was never entered
+    assert final["final_state"] == "DONE"
+
+
+@pytest.mark.asyncio
+async def test_both_reviews_fan_out_and_join_into_arbitration(monkeypatch) -> None:
+    wf = _wf()
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "LARGE",
+            ("nature", "nature"): "BOTH",
+            ("planner", "PLANNING"): "PLAN_READY",
+            ("plan_reviewer", "PLAN_REVIEW"): "CHANGES_REQUESTED",
+            ("arbiter", "ARBITRATION"): "APPROVE_ORIGINAL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+    )
+    final = await app.ainvoke(dict(_INITIAL), _THREAD)
+    # two branches ran, both requested changes, the join escalated to CONFLICT,
+    # the arbiter settled it, and the run finished
+    assert len([r for r in final["review_outcomes"] if r["iter"] == 0]) == 2
+    assert final["final_state"] == "DONE"
+
+
+@pytest.mark.asyncio
+async def test_a_gate_hit_stops_the_run_for_a_human(monkeypatch) -> None:
+    wf = _wf()
+    hit = gates.GateHit("frozen-universe", gates.HUMAN_REQUIRED, "universe/x.json changed")
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "SMALL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+        gate=gates.GateReport(hits=(hit,), changed=("universe/x.json",), suite_ok=True),
+    )
+    final = await app.ainvoke(dict(_INITIAL), _THREAD)
+    # interrupt() parks the graph instead of returning a final state
+    assert "final_state" not in final
+    assert final["__interrupt__"][0].value["gate_hits"] == [str(hit)]
+
+
+@pytest.mark.asyncio
+async def test_a_human_can_resume_the_parked_run(monkeypatch) -> None:
+    from langgraph.types import Command
+
+    wf = _wf()
+    hit = gates.GateHit("frozen-universe", gates.HUMAN_REQUIRED, "universe/x.json changed")
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "SMALL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+        gate=gates.GateReport(hits=(hit,), changed=("universe/x.json",), suite_ok=True),
+    )
+    await app.ainvoke(dict(_INITIAL), _THREAD)
+    resumed = await app.ainvoke(Command(resume={"next": "done", "note": "I re-froze it"}), _THREAD)
+    assert resumed["final_state"] == "DONE"

@@ -1,0 +1,857 @@
+"""The invest_ml development workflow: LangGraph owns the flow, CAO owns agents.
+
+Read ``~/.claude/skills/cao-external-orchestration/references/langgraph.md``
+first — this is that worked example, specialised to this repo.
+
+The rules this file is written to, all of which are load-bearing:
+
+1. **A node calls, reads an outcome, and writes state.**  It never decides the
+   next node.  There is no ``if outcome == ...: return "planning"`` in any node
+   body; that lives in the routers below ``add_conditional_edges``.
+2. **Routing consults ``contract.TRANSITIONS`` and nothing else.**  Guards
+   (iteration ceilings, gate hits) are applied AFTER the table returns a target
+   and may only redirect to HUMAN_REQUIRED/FAILED — never widen the legal set.
+3. **Only two transitions are real forks.**  ``(ARBITRATION,
+   APPROVE_WITH_CHANGES)`` and ``(IMPLEMENTATION, FAILED)``.  Only there is a
+   supervisor proposal consulted, and ``classify_proposal`` still vetoes it.
+4. **Every polling node is ``async def``.**  A synchronous poll would serialise
+   the parallel review fan-out silently — same answers, twice the wall clock,
+   invisible in the output.
+5. **RECONCILE is the entry point on every run.**  Near no-op when fresh; on a
+   resume it is the only thing standing between the graph and a set of stale
+   terminal ids.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import operator
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Annotated, Any, Dict, List, Optional, Sequence, TypedDict
+
+import gates
+from cao_client import (
+    CaoError,
+    CaoSession,
+    FactLog,
+    ask,
+)
+from config import (
+    ALLOWED_TOOLS,
+    CAO_BASE_URL,
+    PROMPTS_DIR,
+    REPO_ROOT,
+    WorkflowConfig,
+)
+from contract import (
+    OUTCOMES,
+    TRANSITIONS,
+    Role,
+    State,
+    aggregate_reviews,
+    classify_proposal,
+    default_next,
+    is_forkable,
+)
+from reconcile import reconcile
+from runlog import write_digest
+
+# ── node names ───────────────────────────────────────────────────────
+#
+# One node per pipeline state, except PLAN_REVIEW which is three: the fan-out
+# pair plus the join.  Node names are lowercase state names so routers can
+# return `default_next(...).value.lower()` directly.
+
+N_RECONCILE = "reconcile"
+N_TRIAGE = "triage"
+N_PLANNING = "planning"
+N_REVIEW_ENG = "review_eng"
+N_REVIEW_CEO = "review_ceo"
+N_PLAN_REVIEW = "plan_review"  # the join
+N_ARBITRATION = "arbitration"
+N_ADJUDICATION = "adjudication"
+N_IMPLEMENTATION = "implementation"
+N_CODE_REVIEW = "code_review"
+N_ESCALATE = "human_required"
+N_DONE = "done"
+N_FAILED = "failed"
+
+SENTINEL = re.compile(r"CAO_OUTCOME:\s*([A-Z_]+)")
+
+
+class DevState(TypedDict, total=False):
+    """Flow state.  Everything the routers read must be in here."""
+
+    task: str
+    run_id: str
+    base_ref: str
+    invest_lab_baseline: str
+
+    size: str
+    nature: str
+
+    #: role -> terminal_id.  The field that makes reconciliation necessary: it
+    #: points at OS processes living outside the checkpoint.
+    handles: Dict[str, str]
+
+    #: Parallel branches join here.  Each entry carries its plan_iter so a
+    #: re-plan loop can ignore the previous round's verdicts (the reducer is
+    #: append-only by design and cannot be reset).
+    review_outcomes: Annotated[List[Dict[str, Any]], operator.add]
+
+    plan_iter: int
+    code_review_iter: int
+    retry: int
+
+    last_outcome: Optional[str]
+    last_proposal: Optional[Dict[str, Any]]
+    last_error: Optional[str]
+
+    gate_hits: List[str]
+    gate_redirect: Optional[str]
+    changed_files: List[str]
+    needs_code_review: bool
+
+    escalation: Dict[str, Any]
+    human_decision: Dict[str, Any]
+    final_state: str
+
+
+# ── prompt rendering ─────────────────────────────────────────────────
+
+
+def render_prompt(name: str, **tokens: Any) -> str:
+    """Fill ``prompts/<name>.md``.
+
+    ``{{TOKEN}}`` rather than ``str.format``: the templates contain literal
+    braces (JSON shapes, shell snippets) and a formatter would choke on them or,
+    worse, silently eat one.
+    """
+    text = (PROMPTS_DIR / f"{name}.md").read_text(encoding="utf-8")
+    for key, value in tokens.items():
+        text = text.replace("{{" + key + "}}", str(value))
+    leftover = re.findall(r"\{\{([A-Z_]+)\}\}", text)
+    if leftover:
+        raise KeyError(f"prompt {name} has unfilled tokens: {sorted(set(leftover))}")
+    return text
+
+
+def vocabulary(role: Role) -> str:
+    return ", ".join(sorted(OUTCOMES[role]))
+
+
+# ── reading what an agent reported ───────────────────────────────────
+
+
+def read_claim(
+    run_dir: Path, phase: State, role: Role, label: str = ""
+) -> Optional[Dict[str, Any]]:
+    """The control file is authoritative; a missing one is not fatal here."""
+    suffix = f".{label}" if label else ""
+    path = run_dir / f"{phase.value.lower()}.{role.value}{suffix}.json"
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return None
+
+
+def outcome_of(
+    run_dir: Path, phase: State, role: Role, output: str, label: str = ""
+) -> tuple[Optional[str], Optional[Dict[str, Any]]]:
+    """Control file first, sentinel line second, ``None`` third.
+
+    The fallback is not decoration: ``output(mode="last")`` returning 500 is a
+    known CAO behaviour that does NOT mean the agent died, and re-running a
+    whole phase over a missing scrollback marker is the expensive wrong answer.
+    """
+    claim = read_claim(run_dir, phase, role, label)
+    if claim and claim.get("outcome") in OUTCOMES[role]:
+        return claim["outcome"], claim
+    match = SENTINEL.search(output or "")
+    if match and match.group(1) in OUTCOMES[role]:
+        return match.group(1), claim
+    return None, claim
+
+
+# ── the workflow ─────────────────────────────────────────────────────
+
+
+class Workflow:
+    """Binds the graph's nodes to one CAO session and one run's config."""
+
+    def __init__(self, session: CaoSession, cfg: WorkflowConfig, facts: FactLog) -> None:
+        self.session = session
+        self.cfg = cfg
+        self.facts = facts
+
+    # -- helpers ------------------------------------------------------
+
+    @property
+    def run_dir(self) -> Path:
+        return self.cfg.run_dir
+
+    def _cao_state_cmd(self, phase: State, role: Role, label: str = "") -> str:
+        script = Path(__file__).resolve().parent / "cao_state.py"
+        label_arg = f" \\\n      --label {label}" if label else ""
+        return (
+            f"python {script} report \\\n"
+            f"      --run-dir {self.run_dir} \\\n"
+            f"      --role {role.value} \\\n"
+            f"      --phase {phase.value} \\\n"
+            f"      --outcome <one of: {vocabulary(role)}> \\\n"
+            f"      --summary '<a few sentences>'{label_arg}"
+        )
+
+    async def _supervisor_answers(self, question: str) -> str:
+        agent = self.session.agents[Role.SUPERVISOR.value]
+        result = await ask(
+            agent,
+            render_prompt(
+                "answer_question",
+                QUESTION=question,
+                REPO_ROOT=REPO_ROOT,
+                RUN_DIR=self.run_dir,
+            ),
+            run_dir=self.run_dir,
+            label=f"answer.{datetime.now(timezone.utc).strftime('%H%M%S')}",
+            facts=self.facts,
+            timeout=self.cfg.turn_timeout,
+        )
+        return result.output.strip()
+
+    async def _turn(
+        self,
+        *,
+        role: Role,
+        phase: State,
+        prompt: str,
+        label: str = "",
+    ) -> tuple[Optional[str], Optional[Dict[str, Any]], Optional[str]]:
+        """One agent turn → ``(outcome, claim, error)``.  No routing decisions."""
+        agent = self.session.agents.get(role.value)
+        if agent is None:
+            return None, None, f"{role.value} has no terminal"
+        on_question = self._supervisor_answers if self.cfg.interactive else None
+        # The supervisor cannot answer its own question without deadlocking.
+        if role is Role.SUPERVISOR:
+            on_question = None
+        try:
+            result = await ask(
+                agent,
+                prompt,
+                run_dir=self.run_dir,
+                label=label or f"{phase.value.lower()}.{role.value}",
+                on_question=on_question,
+                max_questions=self.cfg.max_questions,
+                timeout=self.cfg.turn_timeout,
+                facts=self.facts,
+            )
+        except CaoError as exc:
+            self.facts.record(
+                "turn_error", role=role.value, phase=phase.value, error=str(exc)
+            )
+            return None, None, f"{type(exc).__name__}: {exc}"
+        outcome, claim = outcome_of(self.run_dir, phase, role, result.output, label)
+        if outcome is None:
+            return None, claim, (
+                f"{role.value} finished {phase.value} without a readable outcome "
+                f"(settled_as={result.settled_as.value})"
+            )
+        self.facts.record(
+            "outcome", role=role.value, phase=phase.value, outcome=outcome, label=label
+        )
+        return outcome, claim, None
+
+    # -- nodes --------------------------------------------------------
+
+    async def reconcile_node(self, state: DevState) -> Dict[str, Any]:
+        """Facts only.  Policy — what to do about them — belongs to the router."""
+        report = await reconcile(
+            self.session,
+            roles=[r.value for r in self.cfg.roles],
+            remembered=dict(state.get("handles") or {}),
+            provider_for=self.cfg.provider_for,
+            cwd=str(REPO_ROOT),
+            allowed_tools={r.value: list(ALLOWED_TOOLS[r]) for r in self.cfg.roles},
+            facts=self.facts,
+        )
+        self.facts.record("reconciled", summary=report.summary(), orphans=report.orphans)
+        update: Dict[str, Any] = {"handles": report.handles}
+        if not report.ok:
+            update["escalation"] = {
+                "reason": "reconciliation needs a decision",
+                "roles": report.needs_decision,
+                "detail": report.summary(),
+                "why": (
+                    "An interrupted turn's effects are not observable from "
+                    "outside. Re-running a plan review is free; re-running an "
+                    "implementation may duplicate half a feature."
+                ),
+            }
+        return update
+
+    async def triage_node(self, state: DevState) -> Dict[str, Any]:
+        outcome, claim, error = await self._turn(
+            role=Role.SUPERVISOR,
+            phase=State.TRIAGE,
+            prompt=render_prompt(
+                "code_supervisor",
+                TASK=state["task"],
+                REPO_ROOT=REPO_ROOT,
+                RUN_DIR=self.run_dir,
+                REPORT_CMD=self._cao_state_cmd(State.TRIAGE, Role.SUPERVISOR),
+                OUTCOMES="SMALL, MEDIUM, LARGE",
+            ),
+        )
+        return {
+            "last_outcome": outcome,
+            "last_error": error,
+            "size": outcome or "",
+            "nature": (claim or {}).get("nature") or "TECHNICAL",
+        }
+
+    async def planning_node(self, state: DevState) -> Dict[str, Any]:
+        outcome, _, error = await self._turn(
+            role=Role.PLANNER,
+            phase=State.PLANNING,
+            prompt=render_prompt(
+                "planner",
+                TASK=state["task"],
+                REPO_ROOT=REPO_ROOT,
+                RUN_DIR=self.run_dir,
+                ITER=state.get("plan_iter", 0),
+                NATURE=state.get("nature", "TECHNICAL"),
+                REPORT_CMD=self._cao_state_cmd(State.PLANNING, Role.PLANNER),
+                OUTCOMES=vocabulary(Role.PLANNER),
+            ),
+            label=f"plan.iter-{state.get('plan_iter', 0)}",
+        )
+        return {"last_outcome": outcome, "last_error": error}
+
+    async def _review(self, state: DevState, mode: str, label_stem: str) -> Dict[str, Any]:
+        it = state.get("plan_iter", 0)
+        label = f"{label_stem}.iter-{it}"
+        outcome, _, error = await self._turn(
+            role=Role.PLAN_REVIEWER,
+            phase=State.PLAN_REVIEW,
+            prompt=render_prompt(
+                "plan_reviewer",
+                TASK=state["task"],
+                REPO_ROOT=REPO_ROOT,
+                RUN_DIR=self.run_dir,
+                MODE=mode,
+                ITER=it,
+                REPORT_CMD=self._cao_state_cmd(
+                    State.PLAN_REVIEW, Role.PLAN_REVIEWER, label
+                ),
+                OUTCOMES=vocabulary(Role.PLAN_REVIEWER),
+            ),
+            label=label,
+        )
+        return {
+            "review_outcomes": [
+                {"outcome": outcome, "mode": mode, "iter": it, "error": error}
+            ]
+        }
+
+    async def review_eng_node(self, state: DevState) -> Dict[str, Any]:
+        return await self._review(state, "TECHNICAL", "review.eng")
+
+    async def review_ceo_node(self, state: DevState) -> Dict[str, Any]:
+        return await self._review(state, "BUSINESS", "review.ceo")
+
+    async def plan_review_join(self, state: DevState) -> Dict[str, Any]:
+        """Collapse this round's reviews into the one outcome the router uses."""
+        it = state.get("plan_iter", 0)
+        this_round = [r for r in state.get("review_outcomes", []) if r.get("iter") == it]
+        outcomes = [r["outcome"] for r in this_round if r.get("outcome")]
+        errors = [r["error"] for r in this_round if r.get("error")]
+        if not outcomes:
+            return {
+                "last_outcome": None,
+                "last_error": "; ".join(errors) or "no review outcome",
+                "plan_iter": it + 1,
+            }
+        merged = aggregate_reviews(outcomes)
+        self.facts.record("reviews_merged", round=it, inputs=outcomes, merged=merged)
+        return {"last_outcome": merged, "last_error": None, "plan_iter": it + 1}
+
+    async def arbitration_node(self, state: DevState) -> Dict[str, Any]:
+        outcome, claim, error = await self._turn(
+            role=Role.ARBITER,
+            phase=State.ARBITRATION,
+            prompt=render_prompt(
+                "arbiter",
+                TASK=state["task"],
+                REPO_ROOT=REPO_ROOT,
+                RUN_DIR=self.run_dir,
+                REPORT_CMD=self._cao_state_cmd(State.ARBITRATION, Role.ARBITER),
+                OUTCOMES=vocabulary(Role.ARBITER),
+            ),
+        )
+        return {
+            "last_outcome": outcome,
+            "last_error": error,
+            "last_proposal": (claim or {}).get("proposal"),
+        }
+
+    async def adjudication_node(self, state: DevState) -> Dict[str, Any]:
+        outcome, claim, error = await self._turn(
+            role=Role.SUPERVISOR,
+            phase=State.ADJUDICATION,
+            prompt=render_prompt(
+                "adjudication",
+                TASK=state["task"],
+                REPO_ROOT=REPO_ROOT,
+                RUN_DIR=self.run_dir,
+                TRIGGER=state.get("last_outcome") or state.get("last_error") or "unknown",
+                REPORT_CMD=self._cao_state_cmd(State.ADJUDICATION, Role.SUPERVISOR),
+                OUTCOMES="RESOLVED_IN_REPO, NEEDS_REPLAN, NEEDS_HUMAN",
+            ),
+        )
+        return {
+            "last_outcome": outcome,
+            "last_error": error,
+            "last_proposal": (claim or {}).get("proposal"),
+        }
+
+    async def implementation_node(self, state: DevState) -> Dict[str, Any]:
+        outcome, claim, error = await self._turn(
+            role=Role.DEVELOPER,
+            phase=State.IMPLEMENTATION,
+            prompt=render_prompt(
+                "developer",
+                TASK=state["task"],
+                REPO_ROOT=REPO_ROOT,
+                RUN_DIR=self.run_dir,
+                SIZE=state.get("size", "MEDIUM"),
+                REPORT_CMD=self._cao_state_cmd(State.IMPLEMENTATION, Role.DEVELOPER),
+                OUTCOMES=vocabulary(Role.DEVELOPER),
+            ),
+            label=f"impl.attempt-{state.get('retry', 0)}",
+        )
+
+        # Observing what the change touched is reading a fact, not choosing a
+        # route: the router below decides what the facts mean.  Run on EVERY
+        # exit, not just IMPLEMENTATION_COMPLETE — a blocked developer that
+        # rewrote the frozen universe still needs a human.
+        report = gates.evaluate(
+            state["base_ref"],
+            invest_lab_baseline=state.get("invest_lab_baseline"),
+            run_suite=outcome == "IMPLEMENTATION_COMPLETE",
+        )
+        self.facts.record(
+            "gates", summary=report.summary(), hits=[str(h) for h in report.hits]
+        )
+        redirect = report.redirect
+        return {
+            "last_outcome": outcome,
+            "last_error": error,
+            "last_proposal": (claim or {}).get("proposal"),
+            "gate_hits": [str(h) for h in report.hits],
+            "gate_redirect": redirect.value if redirect else None,
+            "changed_files": list(report.changed),
+            "needs_code_review": report.needs_code_review,
+            "escalation": (
+                {
+                    "reason": "deterministic gate",
+                    "hits": [str(h) for h in report.hits],
+                    "suite_tail": report.suite_tail,
+                }
+                if redirect
+                else state.get("escalation", {})
+            ),
+        }
+
+    async def code_review_node(self, state: DevState) -> Dict[str, Any]:
+        it = state.get("code_review_iter", 0)
+        outcome, _, error = await self._turn(
+            role=Role.REVIEWER,
+            phase=State.CODE_REVIEW,
+            prompt=render_prompt(
+                "reviewer",
+                TASK=state["task"],
+                REPO_ROOT=REPO_ROOT,
+                RUN_DIR=self.run_dir,
+                CHANGED="\n".join(state.get("changed_files") or []) or "(none detected)",
+                REPORT_CMD=self._cao_state_cmd(State.CODE_REVIEW, Role.REVIEWER),
+                OUTCOMES=vocabulary(Role.REVIEWER),
+            ),
+            label=f"code-review.iter-{it}",
+        )
+        return {"last_outcome": outcome, "last_error": error, "code_review_iter": it + 1}
+
+    async def escalate_node(self, state: DevState) -> Dict[str, Any]:
+        """Stop the graph and hand everything to a human.
+
+        ``interrupt()`` is the reason LangGraph earns its place here: the
+        checkpointer holds the whole run, and ``Command(resume=...)`` continues
+        it later without re-deriving anything.
+        """
+        payload = {
+            "run_id": state.get("run_id"),
+            "task": state.get("task"),
+            "reason": state.get("escalation") or {"reason": state.get("last_error")},
+            "last_outcome": state.get("last_outcome"),
+            "plan_iter": state.get("plan_iter", 0),
+            "code_review_iter": state.get("code_review_iter", 0),
+            "gate_hits": state.get("gate_hits", []),
+            "run_dir": str(self.run_dir),
+            "resume_with": {
+                "next": "one of: planning, implementation, code_review, done, failed",
+                "note": "free text handed to the next agent turn",
+            },
+        }
+        self.facts.record("escalated", **{"reason": json.dumps(payload["reason"])[:400]})
+        decision = interrupt(payload)
+        return {"human_decision": decision if isinstance(decision, dict) else {"next": str(decision)}}
+
+    async def done_node(self, state: DevState) -> Dict[str, Any]:
+        return self._finish(state, "DONE")
+
+    async def failed_node(self, state: DevState) -> Dict[str, Any]:
+        return self._finish(state, "FAILED")
+
+    def _finish(self, state: DevState, final: str) -> Dict[str, Any]:
+        path = write_digest(
+            run_id=state.get("run_id", "unknown"),
+            run_dir=self.run_dir,
+            task=state.get("task", ""),
+            final_state=final,
+            state=state,
+        )
+        self.facts.record("digest", path=str(path), final_state=final)
+        print(f"\n{final} — digest: {path}")
+        return {"final_state": final}
+
+    # -- routers ------------------------------------------------------
+    #
+    # Every one of these consults TRANSITIONS and then applies guards.  None of
+    # them widens the legal set.
+
+    def _next(self, current: State, state: DevState) -> str:
+        outcome = state.get("last_outcome")
+        if outcome is None:
+            return N_ESCALATE
+        try:
+            legal = TRANSITIONS[(current, outcome)]
+        except KeyError:
+            # A contract violation, not a routing choice.
+            return N_ESCALATE
+        target = legal[0]
+        if is_forkable(current, outcome):
+            target = self._apply_proposal(current, outcome, state, legal)
+        return target.value.lower()
+
+    def _apply_proposal(
+        self,
+        current: State,
+        outcome: str,
+        state: DevState,
+        legal: Sequence[State],
+    ) -> State:
+        """The two genuine forks.  A vetoed proposal is the interesting signal."""
+        proposal = state.get("last_proposal") or {}
+        raw = proposal.get("state")
+        if not raw:
+            return legal[0]
+        try:
+            proposed = State(raw)
+        except ValueError:
+            proposed = None
+        if proposed is None or proposed not in legal:
+            self.facts.record(
+                "proposal_vetoed",
+                state=current.value,
+                outcome=outcome,
+                proposed=raw,
+                taken=legal[0].value,
+                why=(
+                    "not in the outcome's legal set"
+                    if proposed
+                    else "not a known state"
+                ),
+                classification=(
+                    classify_proposal(current, proposed) if proposed else "illegal"
+                ),
+                reason=proposal.get("reason", ""),
+            )
+            return legal[0]
+        self.facts.record(
+            "proposal_accepted",
+            state=current.value,
+            outcome=outcome,
+            proposed=proposed.value,
+            reason=proposal.get("reason", ""),
+        )
+        return proposed
+
+    def route_after_reconcile(self, state: DevState) -> str:
+        if state.get("escalation", {}).get("roles"):
+            return N_ESCALATE
+        if state.get("human_decision"):
+            return self.route_after_escalate(state)
+        return N_TRIAGE
+
+    def route_after_triage(self, state: DevState) -> str:
+        return self._next(State.TRIAGE, state)
+
+    def route_after_planning(self, state: DevState) -> Any:
+        target = self._next(State.PLANNING, state)
+        if target != State.PLAN_REVIEW.value.lower():
+            return target
+        nature = (state.get("nature") or "TECHNICAL").upper()
+        if nature == "BOTH":
+            return [N_REVIEW_ENG, N_REVIEW_CEO]
+        return [N_REVIEW_CEO] if nature == "BUSINESS" else [N_REVIEW_ENG]
+
+    def route_after_plan_review(self, state: DevState) -> str:
+        outcome = state.get("last_outcome")
+        # Guard AFTER the table: a ceiling may only redirect a legal move.
+        if (
+            outcome == "CHANGES_REQUESTED"
+            and state.get("plan_iter", 0) >= self.cfg.max_plan_review_iterations
+        ):
+            state.setdefault(
+                "escalation",
+                {
+                    "reason": "plan review iteration ceiling reached",
+                    "iterations": state.get("plan_iter", 0),
+                },
+            )
+            return N_ESCALATE
+        return self._next(State.PLAN_REVIEW, state)
+
+    def route_after_arbitration(self, state: DevState) -> str:
+        return self._next(State.ARBITRATION, state)
+
+    def route_after_adjudication(self, state: DevState) -> str:
+        return self._next(State.ADJUDICATION, state)
+
+    def route_after_implementation(self, state: DevState) -> str:
+        redirect = state.get("gate_redirect")
+        if redirect == State.FAILED.value:
+            return N_FAILED
+        if redirect == State.HUMAN_REQUIRED.value:
+            return N_ESCALATE
+        outcome = state.get("last_outcome")
+        if outcome == "FAILED" and state.get("retry", 0) >= self.cfg.max_retry:
+            return N_ADJUDICATION  # the conservative arm; never loop unbounded
+        target = self._next(State.IMPLEMENTATION, state)
+        if target == State.CODE_REVIEW.value.lower():
+            wanted = self.cfg.enable_code_review or (
+                self.cfg.code_review_on_research_diff
+                and state.get("needs_code_review", False)
+            )
+            return N_CODE_REVIEW if wanted else N_DONE
+        return target
+
+    def route_after_code_review(self, state: DevState) -> str:
+        outcome = state.get("last_outcome")
+        if (
+            outcome == "CHANGES_REQUESTED"
+            and state.get("code_review_iter", 0) >= self.cfg.max_code_review_iterations
+        ):
+            return N_ESCALATE
+        return self._next(State.CODE_REVIEW, state)
+
+    def route_after_escalate(self, state: DevState) -> str:
+        decision = state.get("human_decision") or {}
+        nxt = str(decision.get("next", "")).strip().lower()
+        allowed = {
+            N_PLANNING: N_PLANNING,
+            N_IMPLEMENTATION: N_IMPLEMENTATION,
+            N_CODE_REVIEW: N_CODE_REVIEW,
+            N_TRIAGE: N_TRIAGE,
+            N_DONE: N_DONE,
+            N_FAILED: N_FAILED,
+        }
+        return allowed.get(nxt, N_FAILED)
+
+
+# ``interrupt`` is imported lazily so this module can be imported (and its
+# routers unit-tested) without langgraph installed.
+try:  # pragma: no cover - trivial
+    from langgraph.types import interrupt
+except ImportError:  # pragma: no cover
+    def interrupt(payload):  # type: ignore[misc]
+        raise RuntimeError("langgraph is not installed: pip install '.[orchestration]'")
+
+
+def build_graph(wf: Workflow):
+    """Wire the nodes.  All branching lives here, never in a node body."""
+    from langgraph.graph import END, StateGraph
+
+    g = StateGraph(DevState)
+    g.add_node(N_RECONCILE, wf.reconcile_node)
+    g.add_node(N_TRIAGE, wf.triage_node)
+    g.add_node(N_PLANNING, wf.planning_node)
+    g.add_node(N_REVIEW_ENG, wf.review_eng_node)
+    g.add_node(N_REVIEW_CEO, wf.review_ceo_node)
+    g.add_node(N_PLAN_REVIEW, wf.plan_review_join)
+    g.add_node(N_ARBITRATION, wf.arbitration_node)
+    g.add_node(N_ADJUDICATION, wf.adjudication_node)
+    g.add_node(N_IMPLEMENTATION, wf.implementation_node)
+    g.add_node(N_CODE_REVIEW, wf.code_review_node)
+    g.add_node(N_ESCALATE, wf.escalate_node)
+    g.add_node(N_DONE, wf.done_node)
+    g.add_node(N_FAILED, wf.failed_node)
+
+    g.set_entry_point(N_RECONCILE)
+
+    g.add_conditional_edges(N_RECONCILE, wf.route_after_reconcile)
+    g.add_conditional_edges(N_TRIAGE, wf.route_after_triage)
+    g.add_conditional_edges(
+        N_PLANNING, wf.route_after_planning, [N_REVIEW_ENG, N_REVIEW_CEO, N_ADJUDICATION, N_ESCALATE]
+    )
+    # The join: both branches land here and `operator.add` has already merged
+    # their appends.  No executor, no lock.
+    g.add_edge(N_REVIEW_ENG, N_PLAN_REVIEW)
+    g.add_edge(N_REVIEW_CEO, N_PLAN_REVIEW)
+    g.add_conditional_edges(N_PLAN_REVIEW, wf.route_after_plan_review)
+    g.add_conditional_edges(N_ARBITRATION, wf.route_after_arbitration)
+    g.add_conditional_edges(N_ADJUDICATION, wf.route_after_adjudication)
+    g.add_conditional_edges(N_IMPLEMENTATION, wf.route_after_implementation)
+    g.add_conditional_edges(N_CODE_REVIEW, wf.route_after_code_review)
+    g.add_conditional_edges(N_ESCALATE, wf.route_after_escalate)
+    g.add_edge(N_DONE, END)
+    g.add_edge(N_FAILED, END)
+    return g
+
+
+# ── entry point ──────────────────────────────────────────────────────
+
+
+async def _bootstrap_session(cfg: WorkflowConfig, facts: FactLog) -> CaoSession:
+    """Connect, and create the tmux session if this is a brand-new run.
+
+    ``reconcile`` only ever calls ``spawn``, which needs the session to exist —
+    so the very first terminal has to come from ``open_first``.
+    """
+    session = await CaoSession.connect(
+        cfg.session_name, base_url=CAO_BASE_URL, run_dir=cfg.run_dir
+    )
+    try:
+        roster = await session.roster()
+    except Exception:
+        roster = []
+    if not roster:
+        role = Role.SUPERVISOR
+        agent = await session.open_first(
+            role.value,
+            cfg.provider_for[role.value],
+            str(REPO_ROOT),
+            list(ALLOWED_TOOLS[role]),
+        )
+        await agent.wait_ready()
+    return session
+
+
+async def run(cfg: WorkflowConfig, *, resume: Optional[Dict[str, Any]] = None) -> None:
+    from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+    from langgraph.types import Command
+
+    gates.assert_booking_unreachable()
+
+    cfg.run_dir.mkdir(parents=True, exist_ok=True)
+    facts = FactLog(cfg.run_dir)
+    session = await _bootstrap_session(cfg, facts)
+    wf = Workflow(session, cfg, facts)
+
+    checkpoint_db = cfg.run_dir / "checkpoint.sqlite"
+    async with AsyncSqliteSaver.from_conn_string(str(checkpoint_db)) as saver:
+        app = build_graph(wf).compile(checkpointer=saver)
+        thread = {"configurable": {"thread_id": cfg.run_id}, "recursion_limit": 100}
+
+        if resume is not None:
+            stream = app.astream(Command(resume=resume), thread)
+        else:
+            base_ref = _git_head()
+            initial: DevState = {
+                "task": cfg.task,
+                "run_id": cfg.run_id,
+                "base_ref": base_ref,
+                "invest_lab_baseline": gates.invest_lab_fingerprint(),
+                "handles": {},
+                "review_outcomes": [],
+                "plan_iter": 0,
+                "code_review_iter": 0,
+                "retry": 0,
+                "gate_hits": [],
+            }
+            facts.record("run_start", run_id=cfg.run_id, base_ref=base_ref, task=cfg.task[:200])
+            stream = app.astream(initial, thread)
+
+        async for chunk in stream:
+            for node, update in chunk.items():
+                if node == "__interrupt__":
+                    print("\n=== HUMAN_REQUIRED ===")
+                    print(json.dumps(update[0].value, ensure_ascii=False, indent=2))
+                    example = json.dumps(
+                        {"next": "planning", "note": "what you decided"},
+                        ensure_ascii=False,
+                    )
+                    print(
+                        f"\nresume with:\n  .venv/bin/python tools/orchestrator/graph.py "
+                        f"--run-id {cfg.run_id} --resume '{example}'"
+                    )
+                    continue
+                print(f"[{node}] {_brief(update)}")
+
+    await session.aclose()
+
+
+def _brief(update: Any) -> str:
+    if not isinstance(update, dict):
+        return str(update)
+    keep = {k: v for k, v in update.items() if k in {"last_outcome", "size", "nature", "last_error", "gate_redirect", "final_state"}}
+    return json.dumps(keep, ensure_ascii=False, default=str)
+
+
+def _git_head() -> str:
+    import subprocess
+
+    proc = subprocess.run(
+        ("git", "rev-parse", "HEAD"), cwd=str(REPO_ROOT), capture_output=True, text=True
+    )
+    return proc.stdout.strip() or "HEAD"
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--task", help="what to build; a file path is read as the task")
+    parser.add_argument("--run-id", default=None)
+    parser.add_argument("--resume", help="JSON decision for a HUMAN_REQUIRED interrupt")
+    parser.add_argument("--interactive", action="store_true",
+                        help="let the supervisor answer workers' questions")
+    parser.add_argument("--code-review", action="store_true",
+                        help="force code review on regardless of the diff")
+    args = parser.parse_args(argv)
+
+    task = args.task or ""
+    if task and Path(task).exists():
+        task = Path(task).read_text(encoding="utf-8")
+
+    run_id = args.run_id or datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+    cfg = WorkflowConfig(
+        task=task,
+        run_id=run_id,
+        interactive=args.interactive,
+        enable_code_review=args.code_review,
+    )
+    resume = json.loads(args.resume) if args.resume else None
+    if resume is None and not task:
+        parser.error("--task is required unless --resume is given")
+
+    asyncio.run(run(cfg, resume=resume))
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())
