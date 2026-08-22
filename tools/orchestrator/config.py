@@ -94,10 +94,19 @@ class WorkflowConfig:
     #: Seconds for one agent turn before it is treated as hung.
     turn_timeout: float = 1800.0
 
-    #: When False (the default, and the honest setting for an unattended run)
-    #: ``ask(on_question=None)``: an interactive prompt is a failure and the
-    #: prompts instruct agents to report NEEDS_INFORMATION instead of asking.
-    interactive: bool = False
+    #: When True (the default): a worker that parks on an interactive question
+    #: has it answered by the supervisor, from the repo, and carries on.  This
+    #: is the capability the whole external-orchestrator tier exists to reach —
+    #: ``step()`` on CAO's script tier never surfaces a terminal_id, so it
+    #: cannot see a mid-turn prompt at all.
+    #:
+    #: The cost is real and measured: every answered question is a genuine
+    #: supervisor turn, and a live run asked its SECOND question three seconds
+    #: after the first was answered.  ``max_questions`` is what keeps that from
+    #: becoming an interrogation; the prompts tell workers to search the repo
+    #: before asking.  Set False (``--no-interactive``) to make a question a
+    #: hard, fast failure instead.
+    interactive: bool = True
 
     #: CODE_REVIEW is off by default and turned on BY THE DIFF: touching the
     #: feature or training layer earns a review, touching docs does not.  See

@@ -36,8 +36,8 @@ cd /home/willy/code/invest_ml
 `--resume` 的 `next` 只接受 `triage` / `planning` / `implementation` / `code_review` /
 `done` / `failed`，其餘一律當 `failed`。
 
-其他旗標：`--interactive`（讓 supervisor 自動回答 worker 的提問；預設關閉，
-未顧人的 run 應該維持關閉）、`--code-review`（強制開啟 code review）。
+其他旗標：`--no-interactive`（把 worker 的提問變成硬失敗；**預設是開啟互動**，
+見〈互動模式〉）、`--code-review`（強制開啟 code review）。
 
 ## 流程
 
@@ -91,6 +91,39 @@ TRIAGE ──────────────────┤                
 > 真正的檢查是 runtime 的 `invest_ml.feature.leakage.leakage_audit` 加上人守的帳本；
 > 第 1 層只是針對「代價不可逆」那幾種編輯的 lint。
 
+## 互動模式：worker 發問，supervisor 回答（預設開啟）
+
+這是選這一層（而不是 CAO 自己的 workflow script tier）**唯一能拿到的能力**：
+`step()` 是 blocking POST，永遠拿不到 `terminal_id`，所以 script tier 連 mid-turn 的提問
+都看不到，更別說解掉。這裡是 `ask(on_question=...)` 一個普通 callback。
+
+規則：
+
+- **supervisor 自己沒有 handler**（`_turn` 對 `Role.SUPERVISOR` 一律傳 `None`）——
+  它要是問自己問題就會卡死在自己的 terminal 上。
+- **回答是序列化的**：`nature=BOTH` 時兩個 review 平行跑，兩邊都可能同時發問，
+  而 supervisor 只有一個 terminal。沒有 lock 的話兩串按鍵會交錯進同一個 tmux pane，
+  而且各自讀到對方的答案。lock 只擋「回答」，不擋 review 本身。
+- **每回合最多 `max_questions=5` 次**。超過不是當機，是 agent 在告訴你這個任務沒講清楚：
+  workflow 會替它記一個保守 outcome 往下走 ——
+
+  | role | 超過上限時 | 走到 |
+  |---|---|---|
+  | planner / plan_reviewer | `NEEDS_INFORMATION` | ADJUDICATION（supervisor 先去 repo 找） |
+  | developer | `IMPLEMENTATION_BLOCKED` | ADJUDICATION |
+  | arbiter | `NEEDS_HUMAN_DECISION` | HUMAN_REQUIRED |
+  | reviewer | （沒有對應的 outcome） | HUMAN_REQUIRED |
+
+  reviewer 沒有對應項是刻意的：`APPROVED` / `CHANGES_REQUESTED` 都不表示「我判斷不了」，
+  把提問洪水包裝成一份 review 是在說謊。
+
+- **那個 outcome 是 workflow 說的，不是 agent 說的。**所以它只寫進 `facts.jsonl`
+  （帶 `outcome_synthesised=true`），**不會**進 `claims.jsonl`。兩個通道分開的意義就在這裡：
+  事後還分得出「agent 講了什麼」和「介面替它決定了什麼」。
+
+supervisor 回答時只被允許引用 repo 裡找得到的根據；答案不在 repo 裡就回 `NEEDS_HUMAN`。
+worker 端的 prompt 也寫明了：先自己找、要問就問具體的、一次問完。
+
 ## Artifact 與紀錄
 
 ```
@@ -113,7 +146,7 @@ claims 與 facts **一定分開兩個檔**；合在一起，事後就回答不�
 
 ```bash
 .venv/bin/python -m pytest -q                          # 研究套件（testpaths=["tests"]）
-.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（91 passed, 1 skipped）
+.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（104 passed, 1 skipped）
 .venv/bin/python tools/orchestrator/smoke_live.py      # 真 CAO 七步診斷
 ```
 
@@ -139,9 +172,9 @@ claims 與 facts **一定分開兩個檔**；合在一起，事後就回答不�
 raise `AgentTimeout`（不會空轉到 `turn_timeout` 的 1800 秒），有 handler 時則以
 `max_questions=5` 收斂，超過改丟 `TooManyQuestions`（呼叫端當成 `NEEDS_INFORMATION`）。
 
-**實務結論**：預設的 `interactive=False` 是對的設定，而 prompt 裡那段「不要發問，
-資訊不足就回報 `NEEDS_INFORMATION`」不是客套話，是這條路徑唯一的防線。
-要開 `--interactive` 之前，先接受「每一輪提問都要花掉一次真的 supervisor turn」。
+**這次實測直接決定了互動模式怎麼設計**（見上面〈互動模式〉一節）：文字回答有效 → `on_question`
+回傳字串就夠，不需要送方向鍵；第二題來得那麼快 → `max_questions` 不是理論上的保險，
+是一定會用到的東西。
 
 ## 已知邊界
 

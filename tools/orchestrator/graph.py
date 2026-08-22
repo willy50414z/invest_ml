@@ -38,6 +38,7 @@ from cao_client import (
     CaoError,
     CaoSession,
     FactLog,
+    TooManyQuestions,
     ask,
 )
 from config import (
@@ -81,6 +82,26 @@ N_DONE = "done"
 N_FAILED = "failed"
 
 SENTINEL = re.compile(r"CAO_OUTCOME:\s*([A-Z_]+)")
+
+#: What the WORKFLOW books when an agent burns its whole question budget
+#: without finishing the turn.  The agent claimed nothing — it is still
+#: mid-question — so this is the orchestrator choosing a route, and it is
+#: recorded in facts.jsonl (never claims.jsonl) with
+#: ``outcome_synthesised=True``.  Keeping that distinction is the entire
+#: reason the two channels exist: afterwards you can still tell what the
+#: agent said from what the interface decided on its behalf.
+#:
+#: Every value routes somewhere conservative — an agent this unsure is
+#: telling you the task is underspecified, which is a supervisor's problem
+#: before it is a human's.  REVIEWER is deliberately absent: neither
+#: APPROVED nor CHANGES_REQUESTED means "I could not tell", so a flood
+#: there stops for a human rather than being dressed up as a review.
+QUESTION_FLOOD_OUTCOME: Dict[Role, str] = {
+    Role.PLANNER: "NEEDS_INFORMATION",        # -> ADJUDICATION
+    Role.PLAN_REVIEWER: "NEEDS_INFORMATION",  # -> ADJUDICATION
+    Role.DEVELOPER: "IMPLEMENTATION_BLOCKED", # -> ADJUDICATION
+    Role.ARBITER: "NEEDS_HUMAN_DECISION",     # -> HUMAN_REQUIRED
+}
 
 
 class DevState(TypedDict, total=False):
@@ -189,6 +210,13 @@ class Workflow:
         self.session = session
         self.cfg = cfg
         self.facts = facts
+        # Two plan reviews run CONCURRENTLY when nature=BOTH, and either may
+        # park on a question.  They would then drive the ONE supervisor
+        # terminal at the same time — interleaved keystrokes into a single
+        # tmux pane, with each branch reading the other's reply.  The lock
+        # serialises the answering, not the reviews.
+        self._supervisor_lock = asyncio.Lock()
+        self._answer_seq = 0
 
     # -- helpers ------------------------------------------------------
 
@@ -209,21 +237,33 @@ class Workflow:
         )
 
     async def _supervisor_answers(self, question: str) -> str:
-        agent = self.session.agents[Role.SUPERVISOR.value]
-        result = await ask(
-            agent,
-            render_prompt(
-                "answer_question",
-                QUESTION=question,
-                REPO_ROOT=REPO_ROOT,
-                RUN_DIR=self.run_dir,
-            ),
-            run_dir=self.run_dir,
-            label=f"answer.{datetime.now(timezone.utc).strftime('%H%M%S')}",
-            facts=self.facts,
-            timeout=self.cfg.turn_timeout,
-        )
-        return result.output.strip()
+        """Answer a worker's mid-turn question from the repo.
+
+        This is the one capability that only exists on this tier: CAO's script
+        tier never surfaces a terminal_id, so it cannot observe — let alone
+        resolve — a mid-turn prompt.
+        """
+        async with self._supervisor_lock:
+            self._answer_seq += 1
+            seq = self._answer_seq
+            agent = self.session.agents[Role.SUPERVISOR.value]
+            self.facts.record("question_asked", n=seq, question=question[-500:])
+            result = await ask(
+                agent,
+                render_prompt(
+                    "answer_question",
+                    QUESTION=question,
+                    REPO_ROOT=REPO_ROOT,
+                    RUN_DIR=self.run_dir,
+                ),
+                run_dir=self.run_dir,
+                label=f"answer.{seq:02d}",
+                facts=self.facts,
+                timeout=self.cfg.turn_timeout,
+            )
+        answer = result.output.strip()
+        self.facts.record("question_answered_by_supervisor", n=seq, answer=answer[:500])
+        return answer
 
     async def _turn(
         self,
@@ -252,6 +292,23 @@ class Workflow:
                 timeout=self.cfg.turn_timeout,
                 facts=self.facts,
             )
+        except TooManyQuestions as exc:
+            # Not a crash: the agent is telling you the task is underspecified.
+            # Book the conservative outcome for its role rather than losing the
+            # run to a timeout — and mark it as OURS, not the agent's.
+            fallback = QUESTION_FLOOD_OUTCOME.get(role)
+            self.facts.record(
+                "question_flood",
+                role=role.value,
+                phase=phase.value,
+                limit=self.cfg.max_questions,
+                outcome=fallback,
+                outcome_synthesised=True,
+                detail=str(exc),
+            )
+            if fallback is None:
+                return None, None, f"TooManyQuestions: {exc}"
+            return fallback, None, None
         except CaoError as exc:
             self.facts.record(
                 "turn_error", role=role.value, phase=phase.value, error=str(exc)
@@ -828,8 +885,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--task", help="what to build; a file path is read as the task")
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--resume", help="JSON decision for a HUMAN_REQUIRED interrupt")
-    parser.add_argument("--interactive", action="store_true",
-                        help="let the supervisor answer workers' questions")
+    parser.add_argument("--no-interactive", action="store_true",
+                        help="a worker question becomes a hard failure instead "
+                             "of being answered by the supervisor")
     parser.add_argument("--code-review", action="store_true",
                         help="force code review on regardless of the diff")
     args = parser.parse_args(argv)
@@ -842,7 +900,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     cfg = WorkflowConfig(
         task=task,
         run_id=run_id,
-        interactive=args.interactive,
+        interactive=not args.no_interactive,
         enable_code_review=args.code_review,
     )
     resume = json.loads(args.resume) if args.resume else None

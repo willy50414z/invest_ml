@@ -286,8 +286,9 @@ def test_every_role_prompt_names_its_own_vocabulary() -> None:
         (Role.REVIEWER, State.CODE_REVIEW, "reviewer"),
     ]:
         text = (graph.PROMPTS_DIR / f"{name}.md").read_text(encoding="utf-8")
-        assert "cao_state.py" in text or "{{REPORT_CMD}}" in text
-        assert "不要發問" in text
+        assert "{{REPORT_CMD}}" in text
+        assert "{{OUTCOMES}}" in text
+        # the question policy is role-dependent now; see the interactive tests
 
 
 def test_render_refuses_a_half_filled_prompt() -> None:
@@ -434,3 +435,184 @@ async def test_a_human_can_resume_the_parked_run(monkeypatch) -> None:
     await app.ainvoke(dict(_INITIAL), _THREAD)
     resumed = await app.ainvoke(Command(resume={"next": "done", "note": "I re-froze it"}), _THREAD)
     assert resumed["final_state"] == "DONE"
+
+
+# ── interactive mode: workers ask, the supervisor answers ────────────
+
+
+def test_interactive_is_the_default() -> None:
+    assert WorkflowConfig(task="t", run_id="r").interactive is True
+
+
+class _Agent:
+    def __init__(self, role: str) -> None:
+        self.role = role
+
+
+def _with_agents(wf: graph.Workflow) -> graph.Workflow:
+    class _Session:
+        agents = {r.value: _Agent(r.value) for r in Role}
+
+    wf.session = _Session()  # type: ignore[assignment]
+    return wf
+
+
+@pytest.mark.asyncio
+async def test_workers_get_a_question_handler_but_the_supervisor_does_not(monkeypatch) -> None:
+    # The supervisor cannot answer its own question without deadlocking on its
+    # own terminal.
+    seen: Dict[str, Any] = {}
+
+    async def fake_ask(agent, prompt, **kw):
+        seen[agent.role] = kw["on_question"]
+        raise graph.CaoError("stop here")
+
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(graph, "ask", fake_ask)
+    await wf._turn(role=Role.PLANNER, phase=State.PLANNING, prompt="p")
+    await wf._turn(role=Role.SUPERVISOR, phase=State.TRIAGE, prompt="p")
+    assert seen["planner"] is not None
+    assert seen["code_supervisor"] is None
+
+
+@pytest.mark.asyncio
+async def test_no_interactive_leaves_every_role_without_a_handler(monkeypatch) -> None:
+    seen: Dict[str, Any] = {}
+
+    async def fake_ask(agent, prompt, **kw):
+        seen[agent.role] = kw["on_question"]
+        raise graph.CaoError("stop here")
+
+    wf = _with_agents(_wf(interactive=False))
+    monkeypatch.setattr(graph, "ask", fake_ask)
+    await wf._turn(role=Role.PLANNER, phase=State.PLANNING, prompt="p")
+    assert seen["planner"] is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "role,phase,expected,route",
+    [
+        (Role.PLANNER, State.PLANNING, "NEEDS_INFORMATION", "adjudication"),
+        (Role.DEVELOPER, State.IMPLEMENTATION, "IMPLEMENTATION_BLOCKED", "adjudication"),
+        (Role.ARBITER, State.ARBITRATION, "NEEDS_HUMAN_DECISION", graph.N_ESCALATE),
+    ],
+)
+async def test_a_question_flood_routes_conservatively(
+    monkeypatch, role, phase, expected, route
+) -> None:
+    async def flood(*a, **k):
+        raise graph.TooManyQuestions("asked more than 5 questions")
+
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(graph, "ask", flood)
+    outcome, claim, error = await wf._turn(role=role, phase=phase, prompt="p")
+    assert (outcome, claim, error) == (expected, None, None)
+    router = {
+        State.PLANNING: wf.route_after_planning,
+        State.IMPLEMENTATION: wf.route_after_implementation,
+        State.ARBITRATION: wf.route_after_arbitration,
+    }[phase]
+    assert router({"last_outcome": outcome, "nature": "TECHNICAL"}) == route
+
+
+@pytest.mark.asyncio
+async def test_a_flood_is_logged_as_the_workflow_speaking_not_the_agent(monkeypatch) -> None:
+    # claims.jsonl is what agents SAID; this outcome is ours. Losing that
+    # distinction makes "who was wrong?" unanswerable afterwards.
+    async def flood(*a, **k):
+        raise graph.TooManyQuestions("too many")
+
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(graph, "ask", flood)
+    await wf._turn(role=Role.PLANNER, phase=State.PLANNING, prompt="p")
+    event = next(f for e, f in wf.facts.events if e == "question_flood")
+    assert event["outcome_synthesised"] is True
+    assert event["outcome"] == "NEEDS_INFORMATION"
+
+
+@pytest.mark.asyncio
+async def test_a_reviewer_flood_has_no_conservative_outcome_and_escalates(monkeypatch) -> None:
+    async def flood(*a, **k):
+        raise graph.TooManyQuestions("too many")
+
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(graph, "ask", flood)
+    outcome, _, error = await wf._turn(
+        role=Role.REVIEWER, phase=State.CODE_REVIEW, prompt="p"
+    )
+    assert outcome is None and "TooManyQuestions" in error
+    assert wf.route_after_code_review({"last_outcome": None}) == graph.N_ESCALATE
+
+
+def test_every_flood_outcome_is_legal_for_its_role_and_phase() -> None:
+    from contract import ACTOR, OUTCOMES, TRANSITIONS
+
+    phase_of = {role: phase for phase, role in ACTOR.items()}
+    for role, outcome in graph.QUESTION_FLOOD_OUTCOME.items():
+        assert outcome in OUTCOMES[role], role
+        assert (phase_of[role], outcome) in TRANSITIONS, (role, outcome)
+
+
+@pytest.mark.asyncio
+async def test_parallel_branches_cannot_drive_the_supervisor_at_once(monkeypatch) -> None:
+    # nature=BOTH runs two reviews concurrently; if both park on a question they
+    # would interleave keystrokes into ONE tmux pane and read each other's reply.
+    import asyncio
+
+    concurrent = 0
+    peak = 0
+
+    async def fake_ask(agent, prompt, **kw):
+        nonlocal concurrent, peak
+        concurrent += 1
+        peak = max(peak, concurrent)
+        await asyncio.sleep(0.01)
+        concurrent -= 1
+
+        class R:
+            output = "answer"
+
+        return R()
+
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(graph, "ask", fake_ask)
+    await asyncio.gather(*(wf._supervisor_answers(f"q{i}") for i in range(4)))
+    assert peak == 1
+
+
+@pytest.mark.asyncio
+async def test_each_answer_gets_its_own_prompt_file(monkeypatch) -> None:
+    labels = []
+
+    async def fake_ask(agent, prompt, **kw):
+        labels.append(kw["label"])
+
+        class R:
+            output = "a"
+
+        return R()
+
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(graph, "ask", fake_ask)
+    for i in range(3):
+        await wf._supervisor_answers(f"q{i}")
+    assert len(set(labels)) == 3  # a same-second collision would overwrite one
+
+
+def test_asking_roles_are_told_the_budget_and_the_fallback() -> None:
+    for name, flood in [
+        ("planner", "NEEDS_INFORMATION"),
+        ("plan_reviewer", "NEEDS_INFORMATION"),
+        ("arbiter", "NEEDS_HUMAN_DECISION"),
+        ("developer", "IMPLEMENTATION_BLOCKED"),
+    ]:
+        text = (graph.PROMPTS_DIR / f"{name}.md").read_text(encoding="utf-8")
+        assert "可以發問" in text and "最多 5 次" in text
+        assert flood in text
+
+
+def test_the_supervisor_is_still_told_not_to_ask() -> None:
+    for name in ("code_supervisor", "adjudication"):
+        text = (graph.PROMPTS_DIR / f"{name}.md").read_text(encoding="utf-8")
+        assert "不要發問" in text
