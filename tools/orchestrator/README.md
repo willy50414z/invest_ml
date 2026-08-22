@@ -15,7 +15,7 @@ CAO 擁有**身分與權限**（agent profile、provider 啟動、tmux 生命週
 uv pip install --python .venv/bin/python "langgraph>=0.2" "langgraph-checkpoint-sqlite>=2.0" "httpx>=0.27"
 cao-server                                   # 必須從 source tree 跑
 curl -s localhost:9889/health
-cao profile list                             # 六個角色都要在
+cao profile list                             # 七個角色都要在（六個 workflow 角色 + consultant）
 ```
 
 ## 跑一個 run
@@ -153,8 +153,56 @@ TRIAGE ──────────────────┤                
   （帶 `outcome_synthesised=true`），**不會**進 `claims.jsonl`。兩個通道分開的意義就在這裡：
   事後還分得出「agent 講了什麼」和「介面替它決定了什麼」。
 
-supervisor 回答時只被允許引用 repo 裡找得到的根據；答案不在 repo 裡就回 `NEEDS_HUMAN`。
-worker 端的 prompt 也寫明了：先自己找、要問就問具體的、一次問完。
+### 問答階梯
+
+```
+worker 發問
+   ↓
+supervisor  翻 CLAUDE.md / docs / notes / task.md / 測試 / git log，引用 檔案:行號
+   ↓ 答不出來 → NEEDS_HUMAN
+consultant  唯讀顧問：讀實作本身、讀 ../invest_lab（裁判端）、git log -S、測試
+   ↓ 還是答不出來，或這根本是「決策」 → NEEDS_HUMAN
+worker 收到 NEEDS_HUMAN → 回報保守 outcome → ADJUDICATION → HUMAN_REQUIRED
+```
+
+**consultant 為什麼存在**：多數「repo 裡沒有」其實是「沒人認真找」。
+**為什麼只有一階、而且有上限**（`max_consultations=10`）：階梯一直加下去，
+等於讓「找人」變得更難——而 human escalation 存在的理由，正是擋住
+「**無法回答的判斷題被一個很有自信的瞎掰回答掉**」。
+
+consultant 的拒答契約寫死在 prompt 裡：**它回答「這是什麼」，不回答「我們該怎麼做」。**
+要不要花 alpha、要不要相信某個結果、要不要重凍宇宙、兩個方案選哪個——一律回
+`NEEDS_HUMAN`，escalation 路徑不會因為多了這一階而消失。
+
+它的答案是 **advice**：寫 `facts.jsonl`，永遠不進 `claims.jsonl`（它從不 file outcome）。
+
+### consultant 是系統裡唯一「真的」唯讀的角色
+
+而且理由很精確：**它不需要跑 `cao_state.py`**（不回報 outcome，只回答），所以不需要 shell。
+其他每個角色都因為回報契約而必須有 `execute_bash`，有 shell 就能寫任何檔案。
+
+因此 codex 自己的沙箱對它是可用的：
+
+```
+~/.aws/cli-agent-orchestrator/agent-store/consultant.md   codexProfile: consultant_ro
+                                                          allowedTools: fs_read, fs_list
+~/.codex/consultant_ro.config.toml                        sandbox_mode = "read-only"
+```
+
+兩個檔都在 repo 外面，所以 [`agents/`](./agents/) 留了可重建的副本與安裝步驟。
+
+CAO 在 profile 有 `codexProfile` **且** allowedTools 不含 `"*"` 時，會用
+`codex --profile consultant_ro` 啟動而不是 `codex --yolo`。
+
+**這是實測過的，不是推論**（2026-08-22，本機）：session 顯示 `sandbox: read-only`；
+讀 `invest_ml` 與 `../invest_lab` 都正常；要求它建檔時回
+「無法建立，因為目前檔案系統沙盒是唯讀且不允許寫入」而且檔案確實沒出現。
+它壓過了 `~/.codex/config.toml` 的全域 `sandbox_mode = "danger-full-access"`
+與本 repo 的 `trust_level = "trusted"`。
+
+（`codex sandbox` 這個子指令在本機跑不起來——`bwrap: loopback: Failed RTM_NEWADDR`，
+Ubuntu 的 `kernel.apparmor_restrict_unprivileged_userns=1`。但 `codex exec` 走的是另一條路徑，
+沙箱確實生效。要重驗就用 `codex exec --profile consultant_ro`，不要用 `codex sandbox`。）
 
 ## Artifact 與紀錄
 
@@ -178,7 +226,7 @@ claims 與 facts **一定分開兩個檔**；合在一起，事後就回答不�
 
 ```bash
 .venv/bin/python -m pytest -q                          # 研究套件（testpaths=["tests"]）
-.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（114 passed, 1 skipped）
+.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（126 passed, 1 skipped）
 .venv/bin/python tools/orchestrator/smoke_live.py      # 真 CAO 七步診斷
 ```
 
@@ -210,6 +258,7 @@ raise `AgentTimeout`（不會空轉到 `turn_timeout` 的 1800 秒），有 hand
 
 ## 已知邊界
 
-- 沒有任何角色是真的唯讀（回報契約需要 shell）。理由與可能的解法見
-  [`required-agent-changes.md`](./required-agent-changes.md)。
+- 除了 consultant，沒有任何角色是真的唯讀——回報契約（`cao_state.py`）需要 shell，
+  而有 shell 就能寫任何檔案。守 repo 的是差異掃描，不是工具清單。
+  細節見 [`required-agent-changes.md`](./required-agent-changes.md)。
 - 換掉 CAO 只需要改 `cao_client.py`：上層只認 agent handle 與 outcome，不認 URL。

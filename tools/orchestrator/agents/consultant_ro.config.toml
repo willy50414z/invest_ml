@@ -1,0 +1,13 @@
+# Codex profile for the CAO `consultant` agent (agent-store/consultant.md names
+# it via `codexProfile: consultant_ro`).
+#
+# The consultant is a read-only analyst: it answers questions about the codebase
+# and never writes, never reports through cao_state.py, and never hands off. It
+# is therefore the ONE role in the invest_ml workflow that can actually run
+# sandboxed — every other role needs a shell to file its outcome.
+#
+# CAO launches `codex --profile consultant_ro` instead of `codex --yolo`
+# whenever a profile names a codexProfile and its allowedTools do not contain
+# "*" (see providers/codex.py::_build_codex_command).
+sandbox_mode = "read-only"
+approval_policy = "never"

@@ -14,7 +14,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Dict, List, Tuple
 
 from contract import PROVIDER, Role
 
@@ -64,6 +64,26 @@ INVEST_LAB_ROOT = REPO_ROOT.parent / "invest_lab"
 # "*" is deliberately never used: on codex it is the trigger for --yolo.
 
 _REPORTING_TOOLS = ("fs_read", "fs_list", "execute_bash", "@cao-mcp-server")
+
+#: The consultant is NOT a workflow role: it has no outcome vocabulary, appears
+#: in no transition, and files nothing.  It is a second-level ``on_question``
+#: handler — an information source, not a flow participant — so it is kept out
+#: of ``contract.py`` entirely (that module is the shared, cross-repo contract).
+#:
+#: It is also the ONE role here that is genuinely read-only, and for a precise
+#: reason: it never runs ``cao_state.py``, so it needs no shell.  That is what
+#: makes codex's own sandbox usable for it.  ``agent-store/consultant.md``
+#: carries ``codexProfile: consultant_ro``, and CAO launches
+#: ``codex --profile consultant_ro`` (instead of ``codex --yolo``) whenever a
+#: profile names a codexProfile and its allowed tools omit ``"*"``.
+#:
+#: Verified on this machine, not assumed: the session reports
+#: ``sandbox: read-only``, reads invest_ml and ../invest_lab fine, and a write
+#: is refused by the OS sandbox — beating the global ``danger-full-access`` and
+#: the repo's ``trust_level = "trusted"``.
+CONSULTANT_ROLE = "consultant"
+CONSULTANT_PROVIDER = "codex"
+CONSULTANT_TOOLS: Tuple[str, ...] = ("fs_read", "fs_list")
 
 ALLOWED_TOOLS: Dict[Role, Tuple[str, ...]] = {
     Role.SUPERVISOR: _REPORTING_TOOLS,
@@ -117,12 +137,41 @@ class WorkflowConfig:
     enable_code_review: bool = False
     code_review_on_research_diff: bool = True
 
+    #: Consult the read-only consultant when the supervisor itself answers
+    #: NEEDS_HUMAN, before stopping the run for a person.  One consultation per
+    #: worker question, capped per run: the ladder must stay a ladder, not a
+    #: way of making the human harder to reach.
+    enable_consultant: bool = True
+    max_consultations: int = 10
+
     #: Roles whose absence at reconcile time is fatal.
     roles: Tuple[Role, ...] = tuple(Role)
 
     provider_for: Dict[str, str] = field(
         default_factory=lambda: {r.value: PROVIDER[r] for r in Role}
     )
+
+    @property
+    def role_names(self) -> List[str]:
+        """Every profile this run needs a terminal for, consultant included."""
+        names = [r.value for r in self.roles]
+        if self.enable_consultant:
+            names.append(CONSULTANT_ROLE)
+        return names
+
+    @property
+    def providers(self) -> Dict[str, str]:
+        table = dict(self.provider_for)
+        if self.enable_consultant:
+            table[CONSULTANT_ROLE] = CONSULTANT_PROVIDER
+        return table
+
+    @property
+    def tools(self) -> Dict[str, List[str]]:
+        table = {r.value: list(ALLOWED_TOOLS[r]) for r in self.roles}
+        if self.enable_consultant:
+            table[CONSULTANT_ROLE] = list(CONSULTANT_TOOLS)
+        return table
 
     @property
     def run_dir(self) -> Path:
@@ -142,6 +191,9 @@ RESEARCH_SUITE_TIMEOUT = 1800.0
 
 __all__ = [
     "AGENT_PYTHON",
+    "CONSULTANT_PROVIDER",
+    "CONSULTANT_ROLE",
+    "CONSULTANT_TOOLS",
     "ALLOWED_TOOLS",
     "CAO_BASE_URL",
     "INVEST_LAB_ROOT",

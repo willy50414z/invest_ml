@@ -452,6 +452,7 @@ class _Agent:
 def _with_agents(wf: graph.Workflow) -> graph.Workflow:
     class _Session:
         agents = {r.value: _Agent(r.value) for r in Role}
+        agents[graph.CONSULTANT_ROLE] = _Agent(graph.CONSULTANT_ROLE)
 
     wf.session = _Session()  # type: ignore[assignment]
     return wf
@@ -668,3 +669,176 @@ def test_resume_targets_are_the_only_way_back_in() -> None:
     )
     wf = _wf()
     assert wf.route_after_escalate({"human_decision": {"next": "arbitration"}}) == graph.N_FAILED
+
+
+# ── the consultant rung ──────────────────────────────────────────────
+#
+# The consultant is an information source, not a flow participant: no outcome
+# vocabulary, no transition, no state. It gets one more search in before the
+# run stops for a person — and it may decline, which is the point.
+
+
+class _Reply:
+    def __init__(self, output: str) -> None:
+        self.output = output
+
+
+def _scripted(replies: Dict[str, str], seen: List[str]):
+    async def fake_ask(agent, prompt, **kw):
+        seen.append(agent.role)
+        return _Reply(replies[agent.role])
+
+    return fake_ask
+
+
+@pytest.mark.asyncio
+async def test_a_supervisor_answer_never_reaches_the_consultant(monkeypatch) -> None:
+    seen: List[str] = []
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(graph, "ask", _scripted({"code_supervisor": "see frames.py:92"}, seen))
+    assert await wf._supervisor_answers("where?") == "see frames.py:92"
+    assert seen == ["code_supervisor"]
+
+
+@pytest.mark.asyncio
+async def test_needs_human_from_the_supervisor_escalates_to_the_consultant(monkeypatch) -> None:
+    seen: List[str] = []
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(
+        graph,
+        "ask",
+        _scripted(
+            {"code_supervisor": "NEEDS_HUMAN", "consultant": "registry_db.py:40 reads it"},
+            seen,
+        ),
+    )
+    assert await wf._supervisor_answers("which env var?") == "registry_db.py:40 reads it"
+    assert seen == ["code_supervisor", "consultant"]
+
+
+@pytest.mark.asyncio
+async def test_a_declining_consultant_still_reaches_the_human(monkeypatch) -> None:
+    # The whole risk of adding this rung is that it makes the human harder to
+    # reach. A refusal must pass straight through.
+    seen: List[str] = []
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(
+        graph,
+        "ask",
+        _scripted({"code_supervisor": "NEEDS_HUMAN", "consultant": "NEEDS_HUMAN"}, seen),
+    )
+    assert await wf._supervisor_answers("should we spend alpha?") == graph.NEEDS_HUMAN
+    assert seen == ["code_supervisor", "consultant"]
+
+
+@pytest.mark.asyncio
+async def test_an_answer_that_merely_mentions_the_token_is_still_an_answer(monkeypatch) -> None:
+    seen: List[str] = []
+    wf = _with_agents(_wf())
+    reply = "gates.py:96 lists them; anything beyond that is NEEDS_HUMAN territory"
+    monkeypatch.setattr(graph, "ask", _scripted({"code_supervisor": reply}, seen))
+    assert await wf._supervisor_answers("which gates?") == reply
+    assert seen == ["code_supervisor"]  # no needless consultation
+
+
+@pytest.mark.asyncio
+async def test_consultations_are_capped_per_run(monkeypatch) -> None:
+    seen: List[str] = []
+    wf = _with_agents(_wf(max_consultations=2))
+    monkeypatch.setattr(
+        graph,
+        "ask",
+        _scripted({"code_supervisor": "NEEDS_HUMAN", "consultant": "an answer"}, seen),
+    )
+    assert [await wf._supervisor_answers(f"q{i}") for i in range(3)] == [
+        "an answer",
+        "an answer",
+        graph.NEEDS_HUMAN,
+    ]
+    assert seen.count("consultant") == 2
+    assert any(e == "consultation_budget_exhausted" for e, _ in wf.facts.events)
+
+
+@pytest.mark.asyncio
+async def test_the_consultant_can_be_switched_off(monkeypatch) -> None:
+    seen: List[str] = []
+    wf = _with_agents(_wf(enable_consultant=False))
+    monkeypatch.setattr(graph, "ask", _scripted({"code_supervisor": "NEEDS_HUMAN"}, seen))
+    assert await wf._supervisor_answers("q") == graph.NEEDS_HUMAN
+    assert seen == ["code_supervisor"]
+
+
+@pytest.mark.asyncio
+async def test_a_broken_consultant_does_not_lose_the_question(monkeypatch) -> None:
+    async def fake_ask(agent, prompt, **kw):
+        if agent.role == "consultant":
+            raise graph.CaoError("terminal died")
+        return _Reply("NEEDS_HUMAN")
+
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(graph, "ask", fake_ask)
+    assert await wf._supervisor_answers("q") == graph.NEEDS_HUMAN
+
+
+@pytest.mark.asyncio
+async def test_the_consultant_is_never_given_a_question_handler(monkeypatch) -> None:
+    handlers: Dict[str, Any] = {}
+
+    async def fake_ask(agent, prompt, **kw):
+        handlers[agent.role] = kw.get("on_question", "absent")
+        return _Reply("NEEDS_HUMAN")
+
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(graph, "ask", fake_ask)
+    await wf._supervisor_answers("q")
+    assert handlers["consultant"] is None
+
+
+@pytest.mark.asyncio
+async def test_parallel_branches_cannot_drive_the_consultant_at_once(monkeypatch) -> None:
+    import asyncio
+
+    concurrent = 0
+    peak = 0
+
+    async def fake_ask(agent, prompt, **kw):
+        nonlocal concurrent, peak
+        if agent.role == "consultant":
+            concurrent += 1
+            peak = max(peak, concurrent)
+            await asyncio.sleep(0.01)
+            concurrent -= 1
+            return _Reply("answered")
+        return _Reply("NEEDS_HUMAN")
+
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(graph, "ask", fake_ask)
+    await asyncio.gather(*(wf._supervisor_answers(f"q{i}") for i in range(4)))
+    assert peak == 1
+
+
+def test_the_consultant_is_read_only_and_shell_less() -> None:
+    # It never runs cao_state.py, which is exactly why codex's own sandbox is
+    # usable for it — every other role needs a shell to file its outcome.
+    from config import CONSULTANT_TOOLS, WorkflowConfig
+
+    assert "execute_bash" not in CONSULTANT_TOOLS
+    assert "fs_write" not in CONSULTANT_TOOLS
+    cfg = WorkflowConfig(run_id="r")
+    assert cfg.tools["consultant"] == ["fs_read", "fs_list"]
+    assert "consultant" in cfg.role_names
+
+
+def test_the_consultant_is_not_a_workflow_role() -> None:
+    from contract import ACTOR, OUTCOMES, Role as ContractRole
+
+    assert "consultant" not in {r.value for r in ContractRole}
+    assert all("consultant" != r.value for r in OUTCOMES)
+    assert all("consultant" != r.value for r in ACTOR.values())
+
+
+def test_the_consultant_prompt_carries_its_refusal_contract() -> None:
+    text = (graph.PROMPTS_DIR / "consultant.md").read_text(encoding="utf-8")
+    assert "NEEDS_HUMAN" in text
+    assert "檔案:行號" in text
+    assert "{{INVEST_LAB_ROOT}}" in text  # it may read the judge's source

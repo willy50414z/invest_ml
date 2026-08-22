@@ -31,8 +31,11 @@ prompt 是本 workflow 的資產、profile 是共用的，所以缺口記在這�
 本 workflow 的處理：在 terminal 建立時用 per-call `allowed_tools` 覆蓋
 （`config.py::ALLOWED_TOOLS`，`terminal_service.py` 只有在 per-call 值為 None 時才回頭讀 profile）。
 
-**推論，要講清楚**：因此**本 workflow 沒有任何角色是真的唯讀**——有 shell 就能寫任何檔案。
-這不是疏漏，而是 `gates.py` 存在的理由：保護凍結宇宙的是**差異掃描**，不是工具清單。
+**推論，要講清楚**：因此**本 workflow 的六個流程角色沒有一個是真的唯讀**——有 shell 就能寫
+任何檔案。這不是疏漏，而是 `gates.py` 存在的理由：保護凍結宇宙的是**差異掃描**，不是工具清單。
+
+**唯一的例外是 `consultant`**（見 §3）：它不回報 outcome，所以不需要 shell，
+`allowedTools` 只有 `fs_read`/`fs_list`，而且它的沙箱是實測過會擋的。
 
 ## 3. codex 的 tool restriction 是 prompt-level（已查證）
 
@@ -42,14 +45,41 @@ prompt 是本 workflow 的資產、profile 是共用的，所以缺口記在這�
   不含 `"*"` 時，會改用 `codex --profile <name>` 啟動（否則是 `codex --yolo`
   ＝ `--dangerously-bypass-approvals-and-sandbox`），那個 `[profiles.<name>]` 可以設 `sandbox_mode`。
 
-**但對這個 workflow 沒有用**：`sandbox_mode = "read-only"` 會同時擋掉 reviewer 寫
+**對六個流程角色沒有用**：`sandbox_mode = "read-only"` 會同時擋掉 reviewer 寫
 `plan-review.md` 和跑 `cao_state.py`，也就是擋掉回報本身；而 `workspace-write` 的
 可寫範圍是 workspace，run 目錄卻在 `~/.aws/cli-agent-orchestrator/workflow-runs/` 之下。
+若日後要走這條路，前置條件是把 run 目錄搬進 repo（gitignore）讓它落在 workspace 內。
 
-**若日後要走這條路**，前置條件是把 run 目錄搬進 repo（gitignore）讓它落在 workspace 內。
-在那之前，越權寫檔由 `gates.py` 的差異掃描事後攔截。
+**但對 `consultant` 是可用的，而且已經接上了**（2026-08-22）：它不回報、不寫檔，
+所以上面兩個阻礙都不成立。
 
-## 4. `~/.codex/config.toml` 目前是全權限
+```
+~/.aws/cli-agent-orchestrator/agent-store/consultant.md   codexProfile: consultant_ro
+~/.codex/consultant_ro.config.toml                        sandbox_mode = "read-only"
+```
+
+⚠️ 這個 codex 版本**不接受 `~/.codex/config.toml` 裡的 `[profiles.<name>]`**，
+會直接報錯要求把設定移到 `~/.codex/<name>.config.toml`。第一次嘗試就是踩到這個。
+
+實測（`codex exec --profile consultant_ro`）：session banner 顯示 `sandbox: read-only`，
+讀 `invest_ml` 與 `../invest_lab` 正常，要求建檔時被 OS 沙箱拒絕且檔案沒出現。
+**profile 層的 `sandbox_mode` 壓得過全域的 `danger-full-access` 與 `trust_level = "trusted"`。**
+
+驗證方式只能用 `codex exec`：`codex sandbox` 子指令在本機起不來
+（`bwrap: loopback: Failed RTM_NEWADDR`，Ubuntu `kernel.apparmor_restrict_unprivileged_userns=1`），
+但那是它自己的程式路徑，不代表沙箱失效。
+
+## 4. `consultant` 不在 `contract.py` 裡，這是刻意的
+
+它沒有 outcome 詞彙表、不在 `ACTOR`、不在 `TRANSITIONS`、不是 `Role`。
+它是 `on_question` 的第二層 handler ——**資訊來源，不是流程參與者**。
+角色名與 provider 放在 `config.py`（`CONSULTANT_ROLE` / `CONSULTANT_PROVIDER` /
+`CONSULTANT_TOOLS`），共用的 `contract.py` 一個字都不用改。
+
+如果哪天它要 file outcome，那才需要進 contract——但那也表示它變成流程的一部分，
+唯讀的性質會跟著消失。
+
+## 5. `~/.codex/config.toml` 目前是全權限
 
 頂層 `sandbox_mode = "danger-full-access"`，且 `/home/willy/code/invest_ml` 標了
 `trust_level = "trusted"`。所有 codex 角色都是無沙箱執行。這是環境現況，不是本 workflow 造成的，

@@ -44,6 +44,8 @@ from cao_client import (
 from config import (
     ALLOWED_TOOLS,
     CAO_BASE_URL,
+    CONSULTANT_ROLE,
+    INVEST_LAB_ROOT,
     PROMPTS_DIR,
     REPO_ROOT,
     WorkflowConfig,
@@ -82,6 +84,25 @@ N_DONE = "done"
 N_FAILED = "failed"
 
 SENTINEL = re.compile(r"CAO_OUTCOME:\s*([A-Z_]+)")
+
+#: The token an answering agent returns when the answer is not in the repo, or
+#: when the question is a decision rather than a fact.
+NEEDS_HUMAN = "NEEDS_HUMAN"
+
+
+def _is_needs_human(text: str) -> bool:
+    """True when a whole answer is the refusal token.
+
+    Matched on the whole reply (or its last line), not as a substring: an answer
+    that happens to MENTION the escalation path — "…otherwise this is
+    NEEDS_HUMAN territory" — is still an answer, and treating it as a refusal
+    would throw away a real one.
+    """
+    stripped = (text or "").strip().strip("`*.\"'\u3002")
+    if stripped.upper() == NEEDS_HUMAN:
+        return True
+    lines = [ln.strip().strip("`*.\"'\u3002") for ln in (text or "").splitlines() if ln.strip()]
+    return bool(lines) and lines[-1].upper() == NEEDS_HUMAN
 
 #: Where a human may send a parked run with ``--resume``.  Anything else is
 #: refused (and lands in FAILED) rather than guessed at — a typo must not
@@ -223,7 +244,11 @@ class Workflow:
         # tmux pane, with each branch reading the other's reply.  The lock
         # serialises the answering, not the reviews.
         self._supervisor_lock = asyncio.Lock()
+        # The consultant has its own single terminal, so it needs its own lock
+        # for the same reason the supervisor does.
+        self._consultant_lock = asyncio.Lock()
         self._answer_seq = 0
+        self._consultations = 0
 
     # -- helpers ------------------------------------------------------
 
@@ -244,11 +269,21 @@ class Workflow:
         )
 
     async def _supervisor_answers(self, question: str) -> str:
-        """Answer a worker's mid-turn question from the repo.
+        """Answer a worker's mid-turn question — the ladder, top to bottom.
 
         This is the one capability that only exists on this tier: CAO's script
         tier never surfaces a terminal_id, so it cannot observe — let alone
         resolve — a mid-turn prompt.
+
+        ``worker asks -> supervisor searches the repo -> (NEEDS_HUMAN) ->
+        consultant searches deeper -> (NEEDS_HUMAN) -> the run stops for a
+        person.``
+
+        The consultant rung exists because most "it is not in the repo" answers
+        are really "nobody looked hard enough".  It is deliberately ONE rung and
+        it is capped: a ladder that keeps growing is just a way of making the
+        human harder to reach, and the human escalation is the thing that stops
+        an unanswerable JUDGEMENT from being answered by an invention.
         """
         async with self._supervisor_lock:
             self._answer_seq += 1
@@ -270,7 +305,66 @@ class Workflow:
             )
         answer = result.output.strip()
         self.facts.record("question_answered_by_supervisor", n=seq, answer=answer[:500])
-        return answer
+        if not _is_needs_human(answer):
+            return answer
+        return await self._consultant_answers(question, seq)
+
+    async def _consultant_answers(self, question: str, seq: int) -> str:
+        """One deeper search, by a read-only agent that may also decline.
+
+        Returns the consultant's answer, or ``NEEDS_HUMAN`` — which the worker's
+        own prompt tells it to treat as "report the conservative outcome".  The
+        escalation path is therefore never removed, only given one more chance
+        to be answered from evidence.
+        """
+        if not self.cfg.enable_consultant:
+            return NEEDS_HUMAN
+        agent = self.session.agents.get(CONSULTANT_ROLE)
+        if agent is None:
+            self.facts.record("consultation_unavailable", n=seq)
+            return NEEDS_HUMAN
+        async with self._consultant_lock:
+            if self._consultations >= self.cfg.max_consultations:
+                self.facts.record(
+                    "consultation_budget_exhausted",
+                    n=seq,
+                    limit=self.cfg.max_consultations,
+                )
+                return NEEDS_HUMAN
+            self._consultations += 1
+            used = self._consultations
+            self.facts.record("consulted", n=seq, consultation=used)
+            try:
+                result = await ask(
+                    agent,
+                    render_prompt(
+                        "consultant",
+                        QUESTION=question,
+                        REPO_ROOT=REPO_ROOT,
+                        INVEST_LAB_ROOT=INVEST_LAB_ROOT,
+                    ),
+                    run_dir=self.run_dir,
+                    label=f"consult.{seq:02d}",
+                    # No handler: the consultant asking a question would have
+                    # nobody to answer it, and it is the last rung anyway.
+                    on_question=None,
+                    facts=self.facts,
+                    timeout=self.cfg.turn_timeout,
+                )
+            except CaoError as exc:
+                self.facts.record("consultation_failed", n=seq, error=str(exc))
+                return NEEDS_HUMAN
+        advice = result.output.strip()
+        declined = _is_needs_human(advice)
+        # Advice, never a claim: the consultant files no outcome and its answer
+        # is not something an agent "said" about its own phase.
+        self.facts.record(
+            "consultation_result",
+            n=seq,
+            declined=declined,
+            advice=advice[:500],
+        )
+        return NEEDS_HUMAN if declined else advice
 
     async def _turn(
         self,
@@ -364,11 +458,11 @@ class Workflow:
         await self._ensure_session_exists()
         report = await reconcile(
             self.session,
-            roles=[r.value for r in self.cfg.roles],
+            roles=self.cfg.role_names,
             remembered=dict(state.get("handles") or {}),
-            provider_for=self.cfg.provider_for,
+            provider_for=self.cfg.providers,
             cwd=str(REPO_ROOT),
-            allowed_tools={r.value: list(ALLOWED_TOOLS[r]) for r in self.cfg.roles},
+            allowed_tools=self.cfg.tools,
             facts=self.facts,
         )
         self.facts.record("reconciled", summary=report.summary(), orphans=report.orphans)
