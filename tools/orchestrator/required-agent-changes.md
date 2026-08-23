@@ -84,3 +84,36 @@ prompt 是本 workflow 的資產、profile 是共用的，所以缺口記在這�
 頂層 `sandbox_mode = "danger-full-access"`，且 `/home/willy/code/invest_ml` 標了
 `trust_level = "trusted"`。所有 codex 角色都是無沙箱執行。這是環境現況，不是本 workflow 造成的，
 但讀 gate 設計時要知道：**第 1 層差異掃描是唯一在守 repo 的東西**。
+
+## 6. `cao_client.ask()` 需要一個 `settle_when` callback
+
+`ask()` 只在 CAO 的**狀態**說 settled 時才返回。但這個 workflow 的權威成功訊號是
+agent 寫出的控制檔，而 CAO 的狀態是對 tmux 畫面跑 regex（`claude_code`／`deepseek`
+連 ERROR 路徑都沒有）。漏判一次 settled，就會讓一輪已經做完且已登記的工作被判失敗。
+
+目前的處置：`graph.py::_ask_until_reported` 在外面同時輪詢控制檔，用
+`asyncio.wait(FIRST_COMPLETED)`，控制檔先到就進入有上限的寬限期。**沒有改
+`cao_client.py`**（那是要保持 byte-identical 的共用零件）。
+
+**建議 upstream**：`ask(..., settle_when: Optional[Callable[[], Awaitable[bool]]] = None)`
+——每輪輪詢時呼叫一次，回 True 就當這一輪已結束。這樣任何有自己成功訊號的呼叫端
+都不必再包一層。
+
+## 7. httpx 例外沒有被包成 `CaoError`
+
+`cao_client` 只有 `close()` 一處捕捉 `httpx.HTTPError`，其餘七處都是裸
+`raise_for_status()`。於是 `cao-server` 回一個 500、或 server 重啟，會拋
+`httpx.HTTPStatusError`／`ConnectError`——**都不是 `CaoError`**，呼叫端的
+`except CaoError` 接不到，例外直接逃出去。
+
+**建議 upstream**：把傳輸層例外包成 `CaoError` 的子型別（例如 `CaoUnreachable`），
+讓「CAO 本身出問題」跟「agent 出問題」一樣可以被同一個 except 接住。
+（本 repo 會在 Part 2 於呼叫端先接住。）
+
+## 8. 上游已經走在前面（2026-08-23）
+
+CAO repo 的 `orchestrator/cao_client.py` 新增了 `StepFailed`／`StepCrashed`／
+`StepRanLong`／`StepHalted` 與 `/output/range`（28KB → 50KB）。`ask()` 簽章沒變，
+本 repo 這份仍相容。那幾個 `kind` 判別正是「crashed 還是 ran long」的**結構化**答案，
+做介面層失敗復原時應該**先重新同步這個檔案**，而不是自己再推導一次。
+

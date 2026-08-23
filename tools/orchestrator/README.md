@@ -73,11 +73,13 @@ resume 一條 thread 會落回同一份 `claims.jsonl` / `facts.jsonl`。
 
 ## 誰跑在哪個 model 上
 
+**codex 與 claude_code 是這條流程的雙大腦；deepseek 拿低門檻高勞動的活。**
+
 | provider | 角色 | 為什麼 |
 |---|---|---|
-| `claude_code` | `code_supervisor`、`planner` | supervisor 在**每一個** worker 提問的關鍵路徑上，又負責 triage／adjudication；它被卡住整條流程停擺，所以不跟日常流量共用額度 |
-| `deepseek` | `plan_reviewer`、`reviewer`、`arbiter` | 日常 review 流量。deepseek 另外有兩個好處：allowedTools 是**硬性**阻擋（codex 只是 prompt），而且它跑的是 Claude Code binary → 讀 `CLAUDE.md` 而不是 `AGENTS.md`，生死線的文字自動被 reviewer 讀到 |
-| `codex` | `developer`、`consultant` | developer 的 turn 最長最重，給它自己的池；consultant 很少被叫到而且 turn 很小 |
+| `claude_code` | `code_supervisor`、`planner` | 大腦一。supervisor 在**每一個** worker 提問的關鍵路徑上，又負責 triage／adjudication |
+| `codex` | `plan_reviewer`、`reviewer`、`developer` | 大腦二。**review 是判斷不是勞動**，兩個 reviewer 都留在大腦上 |
+| `deepseek` | `arbiter`、`consultant` | arbiter 在這裡是因為 `arbiter.md` 自己的 Provider/Integration Boundary 一節就這樣寫，不是因為仲裁是勞動；consultant 才是唯一真正低門檻高勞動的角色——它的契約明文禁止判斷，工作就是搜尋＋引用 `file:line` |
 
 這三個是**三個不同的額度池**（deepseek 是 Claude Code binary 打 DeepSeek 端點），
 所以一個池用完只會卡住流程的一部分，不會讓整個 run 停掉。
@@ -137,6 +139,50 @@ TRIAGE ──────────────────┤                
 
 `RECONCILE` 是**每一次**（含 resume）的 entry point。它只蒐集事實；
 `NEEDS_DECISION`（terminal 還在 PROCESSING 或卡在舊問題上）一律 escalate，不猜。
+
+## 一輪結束的判定：控制檔，不是 CAO 的狀態
+
+**只有控制檔算成功。** `<run_dir>/<phase>.<role>[.label].json` 由 `cao_state.py` 寫入，
+而那支 CLI 在寫之前就驗過角色、階段、outcome 是否在該角色的封閉詞彙表內。
+agent 的自由文字永遠不算成功訊號。
+
+而且它不只是**權威**，它是**主訊號**——這一輪能不能結束，不取決於 CAO 猜對沒有：
+
+```
+        ┌─ 控制檔出現且 outcome 合法 → 這一輪成功
+輪詢 ───┤     └─ 再等 terminal settled，但最多 settle_grace（預設 60s），然後往下走
+        └─ CAO 說 settled / ERROR / 404 / 逾時 → 才進入「為什麼沒有 outcome」的流程
+```
+
+**為什麼**：CAO 的狀態是對 tmux 畫面跑 regex。`claude_code` 與 `deepseek` **完全沒有
+ERROR 路徑**（兩個檔案裡 `TerminalStatus.ERROR` 出現 0 次），`GET /terminals/{id}`
+**從不檢查 tmux window 還在不在**，codex 的 ERROR 又被 `if not assistant_after_last_user`
+閘住。漏判一次 settled，就會讓一輪**已經做完而且已經登記**的工作被判成失敗。
+
+**為什麼還要寬限期**：agent 可能先跑 `cao_state.py` 回報，**然後才**補最後一個檔案或改文件。
+控制檔一到就立刻跑 gate 的 `git diff`，會讀到一個做到一半的工作樹。所以等，但有上限——
+狀態猜錯最多損失 60 秒，而不是整輪被判失敗。`facts.jsonl` 會記 `settled_by_control_file`，
+那是「CAO 的狀態偵測到底漂移多少」的長期量測。
+
+順帶：**回報之後才崩潰不算這一輪的失敗**（工作做完也登記了），控制檔仍然算數。
+
+狀態偵測退居備位，只回答它實測擅長的三件事：`WAITING_USER_ANSWER`（有人在提問，
+smoke test 實測 3 秒內偵測到）、還在 `PROCESSING`（分辨卡住／死了）、`ERROR`／404（死了）。
+
+### 為什麼不用 CAO 的 supervisor tier
+
+考慮過改成「讓 CAO supervisor 用 `handoff` 監控 subagent」來繞開狀態問題。**繞不開**：
+
+- `handoff` → `POST /terminals/run-step` → `run_agent_step`，其 docstring 第 4 步就是
+  **「Wait until COMPLETED (in-process status poll)」**。同一套偵測，只是移到看不見的地方，
+  外面再多包一個 LLM turn。
+- `handoff` 預設 **`teardown=True`**：每次結束就拆掉 worker terminal → agent 跨輪失憶。
+  「planner 被退件後還記得自己上一版的理由」會消失。
+- `handoff`／`assign`／`send_message` 是 **MCP 工具不是 HTTP**，外部編排器叫不動。
+- 而且 `roles.md` 講得很直白：agent 一開始互相委派，「誰下一步做」就由 prompt 決定，
+  **gate 就沒了**。
+
+（agent 在**單一 phase 內部**用 handoff 協作沒有被禁止——被禁止的是 agent 決定 phase 轉換。）
 
 ## 生死線 gate（`gates.py`）
 
@@ -222,7 +268,14 @@ consultant 的拒答契約寫死在 prompt 裡：**它回答「這是什麼」�
 而且理由很精確：**它不需要跑 `cao_state.py`**（不回報 outcome，只回答），所以不需要 shell。
 其他每個角色都因為回報契約而必須有 `execute_bash`，有 shell 就能寫任何檔案。
 
-因此 codex 自己的沙箱對它是可用的：
+**現行強制手段（deepseek）**：`TOOL_MAPPING["deepseek"] = TOOL_MAPPING["claude_code"]`，
+而 deepseek **不在** `SOFT_ENFORCEMENT_PROVIDERS`，所以 `fs_read`+`fs_list` 會被翻成
+`--disallowedTools Bash BashOutput KillShell Task Agent Monitor Edit Write NotebookEdit
+WebFetch WebSearch` 交給 Claude Code binary 原生阻擋——連 subagent 逃逸路徑都堵掉
+（CAO 的註解記錄那是實測抓到的）。這是 **CLI 權限層**。
+
+**備案（codex，比較強一階）**：codex 自己的 OS 沙箱。把 `CONSULTANT_PROVIDER` 改回
+`"codex"` 就會啟用：
 
 ```
 ~/.aws/cli-agent-orchestrator/agent-store/consultant.md   codexProfile: consultant_ro
@@ -235,7 +288,7 @@ consultant 的拒答契約寫死在 prompt 裡：**它回答「這是什麼」�
 CAO 在 profile 有 `codexProfile` **且** allowedTools 不含 `"*"` 時，會用
 `codex --profile consultant_ro` 啟動而不是 `codex --yolo`。
 
-**這是實測過的，不是推論**（2026-08-22，本機）：session 顯示 `sandbox: read-only`；
+**那條路是實測過的，不是推論**（2026-08-22，本機）：session 顯示 `sandbox: read-only`；
 讀 `invest_ml` 與 `../invest_lab` 都正常；要求它建檔時回
 「無法建立，因為目前檔案系統沙盒是唯讀且不允許寫入」而且檔案確實沒出現。
 它壓過了 `~/.codex/config.toml` 的全域 `sandbox_mode = "danger-full-access"`
@@ -267,7 +320,7 @@ claims 與 facts **一定分開兩個檔**；合在一起，事後就回答不�
 
 ```bash
 .venv/bin/python -m pytest -q                          # 研究套件（testpaths=["tests"]）
-.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（151 passed, 1 skipped）
+.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（161 passed, 1 skipped）
 .venv/bin/python tools/orchestrator/smoke_live.py      # 真 CAO 七步診斷
 ```
 
@@ -298,6 +351,12 @@ raise `AgentTimeout`（不會空轉到 `turn_timeout` 的 1800 秒），有 hand
 是一定會用到的東西。
 
 ## 已知邊界
+
+- **上游 `cao_client.py` 已經走在前面**（2026-08-23）：CAO repo 那份新增了
+  `StepFailed`／`StepCrashed`／`StepRanLong`／`StepHalted` 與 `/output/range`。
+  `ask()` 的簽章沒變，我們這份仍然相容，所以沒有急迫性——但那幾個 `kind` 判別
+  正是「crashed 還是 ran long」的結構化答案，做 Part 2（介面層失敗復原）時應該
+  先把這個檔案重新同步，而不是自己再推導一次。
 
 - 除了 consultant，沒有任何角色是真的唯讀——回報契約（`cao_state.py`）需要 shell，
   而有 shell 就能寫任何檔案。守 repo 的是差異掃描，不是工具清單。

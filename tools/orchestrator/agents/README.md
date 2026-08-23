@@ -34,6 +34,14 @@ banner 要顯示 `sandbox: read-only`。**不要用 `codex sandbox` 這個子指
 `bwrap: loopback: Failed RTM_NEWADDR`，但那是它自己的程式路徑，
 `codex exec` 的沙箱是好的。
 
+## 現在 consultant 跑在 deepseek 上
+
+`config.CONSULTANT_PROVIDER = "deepseek"`。強制唯讀由 **CAO 自己**做：
+deepseek 不在 `SOFT_ENFORCEMENT_PROVIDERS`，`allowedTools: fs_read, fs_list` 會被翻成
+`--disallowedTools Bash … Write …` 交給 Claude Code binary 原生阻擋。
+所以**上面那個 codex 沙箱是備案，不是現行路徑**——它比較強（OS 層 vs CLI 權限層），
+把 `CONSULTANT_PROVIDER` 改回 `"codex"` 就會啟用，設定檔留著就是為了這個。
+
 ## 為什麼只有 consultant 可以唯讀
 
 其他六個角色都必須跑 `cao_state.py report` 回報 outcome，所以都需要 shell，

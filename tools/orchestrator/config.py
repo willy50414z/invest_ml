@@ -72,28 +72,28 @@ _REPORTING_TOOLS = ("fs_read", "fs_list", "execute_bash", "@cao-mcp-server")
 # project states it here and leaves that file alone — editing a copied contract
 # is how two sources of truth start.
 #
-# The assignment is driven by two things:
+# The split this project runs on:
 #
-# 1. **Separate quota pools.**  `claude_code`, `deepseek` (the Claude Code binary
-#    against a DeepSeek endpoint) and `codex` bill against three different
-#    accounts.  Spreading roles across them means one exhausted quota stalls one
-#    part of the pipeline, not the run.  See limits.py for what happens when one
-#    does run out.
-# 2. **Who must not be starved.**  The supervisor sits on the critical path of
-#    every worker question AND owns triage and adjudication; the developer's
-#    turns are by far the longest.  Those two get pools of their own.
+#   codex / claude_code  = the two BRAINS of the pipeline
+#   deepseek             = the low-threshold, high-labour work
 #
 #   claude_code : code_supervisor, planner        — judgement, and the answer ladder
-#   deepseek    : plan_reviewer, reviewer, arbiter — the routine review traffic
-#   codex       : developer, consultant            — long implementation turns
+#   codex       : plan_reviewer, reviewer, developer — review IS judgement, not labour
+#   deepseek    : arbiter, consultant
 #
-# deepseek also HARD-enforces allowedTools (codex only prompts), and it reads
-# CLAUDE.md rather than AGENTS.md — so the reviewers inherit the 生死線 text
-# without anyone having to remember to repeat it.
-PROVIDER_OVERRIDES: Dict[Role, str] = {
-    Role.PLAN_REVIEWER: "deepseek",
-    Role.REVIEWER: "deepseek",
-}
+# `arbiter` sits on deepseek because its own profile says so — see the
+# "Provider / Integration Boundary" section of arbiter.md — not because
+# arbitration is labour.  `consultant` is the one genuinely low-threshold,
+# high-labour role here: its contract forbids judgement outright and its whole
+# job is search-and-cite.
+#
+# The three providers bill against three separate quota pools, so one exhausted
+# quota stalls part of the pipeline rather than the run.
+#
+# The override table is EMPTY today: every workflow role happens to agree with
+# upstream.  It is kept (rather than deleted) because this is the one place to
+# change an assignment, and the reasoning above is what a future reader needs.
+PROVIDER_OVERRIDES: Dict[Role, str] = {}
 
 
 def provider_for_role(role: Role) -> str:
@@ -107,18 +107,26 @@ def provider_for_role(role: Role) -> str:
 #: of ``contract.py`` entirely (that module is the shared, cross-repo contract).
 #:
 #: It is also the ONE role here that is genuinely read-only, and for a precise
-#: reason: it never runs ``cao_state.py``, so it needs no shell.  That is what
-#: makes codex's own sandbox usable for it.  ``agent-store/consultant.md``
-#: carries ``codexProfile: consultant_ro``, and CAO launches
-#: ``codex --profile consultant_ro`` (instead of ``codex --yolo``) whenever a
-#: profile names a codexProfile and its allowed tools omit ``"*"``.
+#: reason: it never runs ``cao_state.py``, so it needs no shell — every other
+#: role must have ``execute_bash`` to file its outcome, and a shell can write
+#: anything.
 #:
-#: Verified on this machine, not assumed: the session reports
-#: ``sandbox: read-only``, reads invest_ml and ../invest_lab fine, and a write
-#: is refused by the OS sandbox — beating the global ``danger-full-access`` and
-#: the repo's ``trust_level = "trusted"``.
+#: On deepseek that read-only-ness is enforced by CAO itself:
+#: ``TOOL_MAPPING["deepseek"] = TOOL_MAPPING["claude_code"]`` and deepseek is NOT
+#: in ``SOFT_ENFORCEMENT_PROVIDERS``, so ``fs_read``+``fs_list`` becomes
+#: ``--disallowedTools Bash BashOutput KillShell Task Agent Monitor Edit Write
+#: NotebookEdit WebFetch WebSearch`` on the Claude Code binary — the subagent
+#: escape included, which CAO's own comment records as found live.
+#:
+#: That is the CLI's permission layer, one notch weaker than an OS sandbox.
+#: ``agent-store/consultant.md`` keeps ``codexProfile: consultant_ro`` and
+#: ``~/.codex/consultant_ro.config.toml`` as a documented fallback: on codex the
+#: session really does report ``sandbox: read-only`` and refuse a write (verified
+#: 2026-08-22, beating the global ``danger-full-access`` and the repo's
+#: ``trust_level = "trusted"``).  Switch CONSULTANT_PROVIDER back to "codex" to
+#: use it.
 CONSULTANT_ROLE = "consultant"
-CONSULTANT_PROVIDER = "codex"
+CONSULTANT_PROVIDER = "deepseek"
 CONSULTANT_TOOLS: Tuple[str, ...] = ("fs_read", "fs_list")
 
 ALLOWED_TOOLS: Dict[Role, Tuple[str, ...]] = {
@@ -152,6 +160,22 @@ class WorkflowConfig:
 
     #: Seconds for one agent turn before it is treated as hung.
     turn_timeout: float = 1800.0
+
+    #: How often to look for the agent's control file while a turn runs.  The
+    #: control file — not CAO's screen-scraped status — is what says a turn
+    #: succeeded, so this is the primary signal, not a fallback.
+    control_poll: float = 2.0
+
+    #: After the control file appears, how long to keep waiting for the terminal
+    #: to actually settle before moving on.
+    #:
+    #: Not a safety margin — a specific hazard: an agent may run
+    #: ``cao_state.py report`` and only THEN finish tidying up (write the last
+    #: file, update a doc).  Proceeding the instant the file lands would run the
+    #: gate's ``git diff`` against a half-written working tree.  Bounded, so a
+    #: mis-read status costs at most this many seconds instead of failing a turn
+    #: that actually succeeded.
+    settle_grace: float = 60.0
 
     #: When True (the default): a worker that parks on an interactive question
     #: has it answered by the supervisor, from the repo, and carries on.  This

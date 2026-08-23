@@ -7,7 +7,10 @@ next" out of the agents in the first place: it becomes testable.
 
 from __future__ import annotations
 
+import asyncio
+import json
 import sys
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -925,23 +928,36 @@ def test_roles_are_spread_across_three_quota_pools() -> None:
     pools = collections.defaultdict(set)
     for role, provider in WorkflowConfig(run_id="r").providers.items():
         pools[provider].add(role)
-    # The supervisor is on every question's critical path and the developer's
-    # turns are the longest; neither shares a pool with the routine traffic.
+    # codex and claude_code are the two BRAINS; deepseek takes the
+    # low-threshold, high-labour work.  Review is judgement, not labour, so both
+    # reviewers stay on a brain.  arbiter is on deepseek because its own profile
+    # says so, and consultant because search-and-cite is exactly labour.
     assert pools["claude_code"] == {"code_supervisor", "planner"}
-    assert pools["deepseek"] == {"plan_reviewer", "reviewer", "arbiter"}
-    assert pools["codex"] == {"developer", "consultant"}
+    assert pools["codex"] == {"plan_reviewer", "reviewer", "developer"}
+    assert pools["deepseek"] == {"arbiter", "consultant"}
 
 
-def test_the_override_does_not_edit_the_shared_contract() -> None:
+def test_workflow_roles_follow_the_shared_contract_verbatim() -> None:
     # contract.py is copied byte-identical from CAO; per-project assignment
-    # belongs in config.py or the two files become two sources of truth.
+    # belongs in config.py or the two files become two sources of truth. The
+    # override table is empty today — this pins that no role has silently
+    # drifted from upstream.
     from config import PROVIDER_OVERRIDES, provider_for_role
     from contract import PROVIDER
 
-    assert PROVIDER[Role.PLAN_REVIEWER] == "codex"      # upstream default intact
-    assert provider_for_role(Role.PLAN_REVIEWER) == "deepseek"
-    assert provider_for_role(Role.DEVELOPER) == PROVIDER[Role.DEVELOPER] == "codex"
-    assert set(PROVIDER_OVERRIDES) == {Role.PLAN_REVIEWER, Role.REVIEWER}
+    assert PROVIDER_OVERRIDES == {}
+    for role in Role:
+        assert provider_for_role(role) == PROVIDER[role], role
+
+
+def test_the_consultant_is_not_on_the_developers_pool() -> None:
+    # It is the labour role; leaving it on codex would have it competing for
+    # quota with the longest turns in the pipeline.
+    from config import CONSULTANT_PROVIDER, WorkflowConfig
+
+    assert CONSULTANT_PROVIDER == "deepseek"
+    providers = WorkflowConfig(run_id="r").providers
+    assert providers["consultant"] != providers["developer"]
 
 
 def test_every_provider_used_is_installed_in_cao() -> None:
@@ -953,3 +969,191 @@ def test_every_provider_used_is_installed_in_cao() -> None:
         "deepseek",
         "codex",
     }
+
+
+# ── Part 0: the label an agent is told to write == the one we read ───
+#
+# These are the same string in two places: _turn(label=…) picks the control
+# file to READ, _cao_state_cmd(…, label) puts --label in the prompt the agent
+# obeys. When they disagree the agent reports correctly, the reader looks for a
+# filename that was never written, and a SUCCESSFUL turn is scored as a failure.
+
+
+@pytest.mark.asyncio
+async def test_every_node_tells_the_agent_the_label_it_will_read(monkeypatch) -> None:
+    import re as _re
+
+    seen: List[Tuple[str, str, str]] = []
+
+    async def fake_turn(*, role, phase, prompt, label=""):
+        match = _re.search(r"--label\s+(\S+)", prompt)
+        seen.append((phase.value, label, match.group(1) if match else ""))
+        return None, None, "captured"
+
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(wf, "_turn", fake_turn)
+    monkeypatch.setattr(graph.gates, "evaluate", lambda *a, **k: gates.GateReport())
+
+    base = {"task": "t", "base_ref": "HEAD"}
+    await wf.triage_node(dict(base))
+    await wf.planning_node({**base, "plan_iter": 2})
+    await wf.review_eng_node({**base, "plan_iter": 1})
+    await wf.review_ceo_node({**base, "plan_iter": 1})
+    await wf.arbitration_node(dict(base))
+    await wf.adjudication_node(dict(base))
+    await wf.implementation_node({**base, "retry": 1})
+    await wf.code_review_node({**base, "code_review_iter": 1})
+
+    assert len(seen) == 8
+    for phase, read_label, prompt_label in seen:
+        assert read_label == prompt_label, (
+            f"{phase}: reads '{read_label}' but tells the agent to write "
+            f"'{prompt_label}' — every successful turn here would be scored as a "
+            "failure"
+        )
+
+
+def test_iterating_phases_actually_carry_a_label() -> None:
+    # The label is not decoration: without it a failed re-plan would read the
+    # PREVIOUS iteration's control file and be scored a success — a false
+    # success, much worse than a false failure.
+    wf = _wf()
+    cmd = wf._cao_state_cmd(State.PLANNING, Role.PLANNER, "plan.iter-1")
+    assert "--label plan.iter-1" in cmd
+    assert "--label" not in wf._cao_state_cmd(State.TRIAGE, Role.SUPERVISOR)
+
+
+def test_every_reporting_prompt_asks_for_the_sentinel_fallback() -> None:
+    # outcome_of() parses `CAO_OUTCOME: X` when the control file is missing —
+    # dead code unless the prompts actually ask for the line.
+    for name in ("code_supervisor", "adjudication", "planner", "plan_reviewer",
+                 "arbiter", "developer", "reviewer"):
+        text = (graph.PROMPTS_DIR / f"{name}.md").read_text(encoding="utf-8")
+        assert "CAO_OUTCOME:" in text, name
+
+
+# ── Part 1: the control file, not CAO's status, ends a turn ──────────
+
+
+class _Settled:
+    def __init__(self, output: str = "done") -> None:
+        self.output = output
+        self.settled_as = type("S", (), {"value": "completed"})()
+
+
+@pytest.fixture()
+def run_dir(tmp_path: Path, monkeypatch) -> Path:
+    import config
+
+    monkeypatch.setattr(config, "RUNS_ROOT", tmp_path)
+    d = tmp_path / "test"
+    d.mkdir()
+    return d
+
+
+def _report(run_dir: Path, phase: State, role: Role, outcome: str, label: str = "") -> None:
+    suffix = f".{label}" if label else ""
+    (run_dir / f"{phase.value.lower()}.{role.value}{suffix}.json").write_text(
+        json.dumps({"outcome": outcome}), encoding="utf-8"
+    )
+
+
+async def _drive(wf, monkeypatch, fake_ask, **kw):
+    monkeypatch.setattr(graph, "ask", fake_ask)
+    return await wf._ask_until_reported(
+        _Agent("planner"),
+        "prompt",
+        phase=State.PLANNING,
+        role=Role.PLANNER,
+        label="",
+        prompt_label="planning.planner",
+        on_question=None,
+        **kw,
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_settled_terminal_ends_the_turn_the_ordinary_way(run_dir, monkeypatch) -> None:
+    async def fake_ask(*a, **k):
+        return _Settled()
+
+    wf = _wf(control_poll=0.01, settle_grace=1.0)
+    result = await _drive(wf, monkeypatch, fake_ask)
+    assert (result.via, result.settled_as) == ("status", "completed")
+
+
+@pytest.mark.asyncio
+async def test_the_control_file_ends_a_turn_whose_status_never_settles(
+    run_dir, monkeypatch
+) -> None:
+    # THE case this exists for: claude_code and deepseek have no ERROR path and
+    # GET /terminals/{id} never checks the tmux window, so a missed "settled"
+    # would fail a turn whose work is already done and already filed.
+    async def fake_ask(*a, **k):
+        await asyncio.sleep(30)
+        raise AssertionError("should have been cancelled")
+
+    _report(run_dir, State.PLANNING, Role.PLANNER, "PLAN_READY")
+    wf = _wf(control_poll=0.01, settle_grace=0.05)
+    result = await _drive(wf, monkeypatch, fake_ask)
+    assert result.via == "control-file+grace"
+    assert wf.facts.has("settled_by_control_file")
+
+
+@pytest.mark.asyncio
+async def test_the_grace_period_ends_as_soon_as_the_terminal_settles(
+    run_dir, monkeypatch
+) -> None:
+    # The grace is a ceiling, not a sleep: a tidy agent must not cost 60s.
+    async def fake_ask(*a, **k):
+        await asyncio.sleep(0.02)
+        return _Settled()
+
+    _report(run_dir, State.PLANNING, Role.PLANNER, "PLAN_READY")
+    wf = _wf(control_poll=0.01, settle_grace=30.0)
+    started = time.monotonic()
+    result = await _drive(wf, monkeypatch, fake_ask)
+    assert result.via == "control-file"
+    assert time.monotonic() - started < 5.0
+
+
+@pytest.mark.asyncio
+async def test_an_illegal_outcome_in_the_control_file_is_not_a_report(
+    run_dir, monkeypatch
+) -> None:
+    # cao_state.py refuses to write one; this is the second lock on the door.
+    async def fake_ask(*a, **k):
+        await asyncio.sleep(0.05)
+        return _Settled()
+
+    _report(run_dir, State.PLANNING, Role.PLANNER, "LGTM")
+    wf = _wf(control_poll=0.01, settle_grace=30.0)
+    result = await _drive(wf, monkeypatch, fake_ask)
+    assert result.via == "status"
+
+
+@pytest.mark.asyncio
+async def test_a_crash_after_reporting_is_not_this_turns_problem(
+    run_dir, monkeypatch
+) -> None:
+    async def fake_ask(*a, **k):
+        await asyncio.sleep(0.02)
+        raise graph.CaoError("terminal vanished")
+
+    _report(run_dir, State.PLANNING, Role.PLANNER, "PLAN_READY")
+    wf = _wf(control_poll=0.01, settle_grace=30.0)
+    result = await _drive(wf, monkeypatch, fake_ask)
+    assert result.via == "control-file"
+    assert wf.facts.has("reported_then_failed")
+
+
+@pytest.mark.asyncio
+async def test_no_control_file_lets_the_real_failure_surface(run_dir, monkeypatch) -> None:
+    # The watcher hitting its own deadline must not be mistaken for a report.
+    async def fake_ask(*a, **k):
+        await asyncio.sleep(0.05)
+        raise graph.CaoError("did not settle within 0.02s")
+
+    wf = _wf(control_poll=0.01, settle_grace=1.0, turn_timeout=0.02)
+    with pytest.raises(graph.CaoError, match="did not settle"):
+        await _drive(wf, monkeypatch, fake_ask)

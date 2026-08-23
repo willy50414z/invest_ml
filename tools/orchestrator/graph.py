@@ -29,6 +29,8 @@ import asyncio
 import json
 import operator
 import re
+import time
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Optional, Sequence, TypedDict
@@ -131,6 +133,20 @@ QUESTION_FLOOD_OUTCOME: Dict[Role, str] = {
     Role.DEVELOPER: "IMPLEMENTATION_BLOCKED", # -> ADJUDICATION
     Role.ARBITER: "NEEDS_HUMAN_DECISION",     # -> HUMAN_REQUIRED
 }
+
+
+@dataclass(frozen=True)
+class TurnResult:
+    """What one turn produced, plus which signal ended it.
+
+    ``via`` is worth keeping: "control-file+grace" means CAO never reported the
+    terminal as settled and we proceeded on the file alone — a standing measure
+    of how much the status detection is drifting.
+    """
+
+    output: str
+    settled_as: str
+    via: str
 
 
 class DevState(TypedDict, total=False):
@@ -383,6 +399,128 @@ class Workflow:
         )
         return NEEDS_HUMAN if declined else advice
 
+    async def _watch_control_file(
+        self, phase: State, role: Role, label: str, deadline: float
+    ) -> Optional[Dict[str, Any]]:
+        """Poll for this turn's control file until *deadline*.
+
+        Runs in a thread because it is synchronous file I/O and this coroutine
+        shares an event loop with the parallel review branches (and, under
+        LangGraph Studio, with the server itself).
+        """
+        while time.monotonic() < deadline:
+            claim = await asyncio.to_thread(
+                read_claim, self.run_dir, phase, role, label
+            )
+            if claim and claim.get("outcome") in OUTCOMES[role]:
+                return claim
+            await asyncio.sleep(self.cfg.control_poll)
+        return None
+
+    async def _ask_until_reported(
+        self,
+        agent: Any,
+        prompt: str,
+        *,
+        phase: State,
+        role: Role,
+        label: str,
+        prompt_label: str,
+        on_question: Any,
+    ) -> "TurnResult":
+        """Run one turn, using the CONTROL FILE as the signal that it finished.
+
+        The obvious implementation — ``await ask(...)``, then read the control
+        file — makes a successful turn depend on CAO guessing right, because
+        ``ask`` only returns once the *status* says settled.  And that status is
+        a regex over a TUI screen: ``claude_code`` and ``deepseek`` have no ERROR
+        path at all, and ``GET /terminals/{id}`` never checks that the tmux
+        window still exists.  A missed "settled" would fail a turn whose work
+        was already done and already filed.
+
+        So both are watched at once and the control file wins.  When it lands
+        first, the terminal still gets ``settle_grace`` seconds to finish tidying
+        up (see the config note) before the run moves on.
+        """
+        deadline = time.monotonic() + self.cfg.turn_timeout
+        ask_task = asyncio.create_task(
+            ask(
+                agent,
+                prompt,
+                run_dir=self.run_dir,
+                label=prompt_label,
+                on_question=on_question,
+                max_questions=self.cfg.max_questions,
+                timeout=self.cfg.turn_timeout,
+                facts=self.facts,
+            )
+        )
+        watch_task = asyncio.create_task(
+            self._watch_control_file(phase, role, label, deadline)
+        )
+
+        done, _ = await asyncio.wait(
+            {ask_task, watch_task}, return_when=asyncio.FIRST_COMPLETED
+        )
+
+        if ask_task in done:
+            await self._drain(watch_task)
+            result = ask_task.result()  # re-raises CaoError for the caller
+            return TurnResult(result.output, result.settled_as.value, "status")
+
+        if watch_task.result() is None:
+            # The watcher hit the turn deadline without ever seeing a control
+            # file. That is not "reported"; let ask finish or time out on its
+            # own terms so the caller sees the real failure.
+            result = await ask_task
+            return TurnResult(result.output, result.settled_as.value, "status")
+
+        # The control file landed first: the turn has SUCCEEDED. Give the
+        # terminal a bounded moment to settle so a developer that reports before
+        # its last write does not get its diff read mid-flight.
+        try:
+            result = await asyncio.wait_for(
+                asyncio.shield(ask_task), timeout=self.cfg.settle_grace
+            )
+            return TurnResult(result.output, result.settled_as.value, "control-file")
+        except asyncio.TimeoutError:
+            await self._drain(ask_task)
+            self.facts.record(
+                "settled_by_control_file",
+                role=role.value,
+                phase=phase.value,
+                label=label,
+                grace=self.cfg.settle_grace,
+                detail="terminal never settled; the control file is authoritative",
+            )
+            output = await self._best_effort_output(agent)
+            return TurnResult(output, "unsettled", "control-file+grace")
+        except CaoError:
+            # Crashed or timed out AFTER filing a valid outcome — the work is
+            # done and recorded, so the crash is not this turn's problem.
+            self.facts.record(
+                "reported_then_failed", role=role.value, phase=phase.value, label=label
+            )
+            output = await self._best_effort_output(agent)
+            return TurnResult(output, "crashed-after-report", "control-file")
+
+    @staticmethod
+    async def _drain(task: "asyncio.Task") -> None:
+        """Cancel and absorb a task, so a finished turn leaves nothing pending."""
+        task.cancel()
+        try:
+            await task
+        except (asyncio.CancelledError, Exception):  # noqa: BLE001
+            pass
+
+    async def _best_effort_output(self, agent: Any) -> str:
+        """The agent's last output, or ``""``.  Never raises: this is a nicety
+        for the digest, and a 500 here has never meant the agent failed."""
+        try:
+            return await agent.output("last")
+        except Exception:  # noqa: BLE001 - deliberately total
+            return ""
+
     async def _turn(
         self,
         *,
@@ -400,15 +538,14 @@ class Workflow:
         if role is Role.SUPERVISOR:
             on_question = None
         try:
-            result = await ask(
+            result = await self._ask_until_reported(
                 agent,
                 prompt,
-                run_dir=self.run_dir,
-                label=label or f"{phase.value.lower()}.{role.value}",
+                phase=phase,
+                role=role,
+                label=label,
+                prompt_label=label or f"{phase.value.lower()}.{role.value}",
                 on_question=on_question,
-                max_questions=self.cfg.max_questions,
-                timeout=self.cfg.turn_timeout,
-                facts=self.facts,
             )
         except TooManyQuestions as exc:
             # Not a crash: the agent is telling you the task is underspecified.
@@ -447,10 +584,15 @@ class Workflow:
                 return None, claim, quota
             return None, claim, (
                 f"{role.value} finished {phase.value} without a readable outcome "
-                f"(settled_as={result.settled_as.value})"
+                f"(settled_as={result.settled_as}, via={result.via})"
             )
         self.facts.record(
-            "outcome", role=role.value, phase=phase.value, outcome=outcome, label=label
+            "outcome",
+            role=role.value,
+            phase=phase.value,
+            outcome=outcome,
+            label=label,
+            via=result.via,
         )
         return outcome, claim, None
 
@@ -529,6 +671,7 @@ class Workflow:
         }
 
     async def planning_node(self, state: DevState) -> Dict[str, Any]:
+        label = f"plan.iter-{state.get('plan_iter', 0)}"
         outcome, _, error = await self._turn(
             role=Role.PLANNER,
             phase=State.PLANNING,
@@ -539,10 +682,10 @@ class Workflow:
                 RUN_DIR=self.run_dir,
                 ITER=state.get("plan_iter", 0),
                 NATURE=state.get("nature", "TECHNICAL"),
-                REPORT_CMD=self._cao_state_cmd(State.PLANNING, Role.PLANNER),
+                REPORT_CMD=self._cao_state_cmd(State.PLANNING, Role.PLANNER, label),
                 OUTCOMES=vocabulary(Role.PLANNER),
             ),
-            label=f"plan.iter-{state.get('plan_iter', 0)}",
+            label=label,
         )
         return {"last_outcome": outcome, "last_error": error}
 
@@ -634,6 +777,7 @@ class Workflow:
         }
 
     async def implementation_node(self, state: DevState) -> Dict[str, Any]:
+        impl_label = f"impl.attempt-{state.get('retry', 0)}"
         outcome, claim, error = await self._turn(
             role=Role.DEVELOPER,
             phase=State.IMPLEMENTATION,
@@ -643,10 +787,12 @@ class Workflow:
                 REPO_ROOT=REPO_ROOT,
                 RUN_DIR=self.run_dir,
                 SIZE=state.get("size", "MEDIUM"),
-                REPORT_CMD=self._cao_state_cmd(State.IMPLEMENTATION, Role.DEVELOPER),
+                REPORT_CMD=self._cao_state_cmd(
+                    State.IMPLEMENTATION, Role.DEVELOPER, impl_label
+                ),
                 OUTCOMES=vocabulary(Role.DEVELOPER),
             ),
-            label=f"impl.attempt-{state.get('retry', 0)}",
+            label=impl_label,
         )
 
         # Observing what the change touched is reading a fact, not choosing a
@@ -697,7 +843,9 @@ class Workflow:
                 REPO_ROOT=REPO_ROOT,
                 RUN_DIR=self.run_dir,
                 CHANGED="\n".join(state.get("changed_files") or []) or "(none detected)",
-                REPORT_CMD=self._cao_state_cmd(State.CODE_REVIEW, Role.REVIEWER),
+                REPORT_CMD=self._cao_state_cmd(
+                    State.CODE_REVIEW, Role.REVIEWER, f"code-review.iter-{it}"
+                ),
                 OUTCOMES=vocabulary(Role.REVIEWER),
             ),
             label=f"code-review.iter-{it}",
