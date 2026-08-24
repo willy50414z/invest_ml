@@ -43,3 +43,6 @@ runs/
 /.task_relay/trace.jsonl
 /.task_relay/????????/
 /.task_relay/
+
+# `langgraph dev` scratch state (Studio); regenerated on every run.
+.langgraph_api/
