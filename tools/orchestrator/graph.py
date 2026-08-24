@@ -266,6 +266,12 @@ class Workflow:
         self._consultant_lock = asyncio.Lock()
         self._answer_seq = 0
         self._consultations = 0
+        #: A ``--resume`` note, delivered to the FIRST agent turn after the
+        #: resume and then cleared.  The escalation payload advertises this
+        #: field, so it has to actually arrive somewhere; without it a human
+        #: who writes "the plan is already finished, just report it" watches
+        #: the agent redo the work.
+        self._pending_note = ""
 
     # -- helpers ------------------------------------------------------
 
@@ -533,6 +539,13 @@ class Workflow:
         agent = self.session.agents.get(role.value)
         if agent is None:
             return None, None, f"{role.value} has no terminal"
+        if self._pending_note:
+            prompt = (
+                "## 來自人的指示（優先於下面的任務描述）\n\n"
+                f"{self._pending_note}\n\n---\n\n" + prompt
+            )
+            self.facts.record("resume_note_delivered", role=role.value, phase=phase.value)
+            self._pending_note = ""
         on_question = self._supervisor_answers if self.cfg.interactive else None
         # The supervisor cannot answer its own question without deadlocking.
         if role is Role.SUPERVISOR:
@@ -899,7 +912,10 @@ class Workflow:
             )
         self.facts.record("escalated", **{"reason": json.dumps(payload["reason"])[:400]})
         decision = interrupt(payload)
-        return {"human_decision": decision if isinstance(decision, dict) else {"next": str(decision)}}
+        if not isinstance(decision, dict):
+            decision = {"next": str(decision)}
+        self._pending_note = str(decision.get("note") or "").strip()
+        return {"human_decision": decision}
 
     async def done_node(self, state: DevState) -> Dict[str, Any]:
         return await self._finish(state, "DONE")
@@ -1111,8 +1127,9 @@ def build_graph(wf: Workflow):
 
     g.set_entry_point(N_RECONCILE)
 
-    # A resume decision can re-enter anywhere on the allowlist, and reconcile is
-    # the entry point on a resume too — so both share RESUME_TARGETS.
+    # A resume decision can re-enter anywhere on the allowlist, and it gets
+    # there THROUGH reconcile (see the escalate edge below), so both share
+    # RESUME_TARGETS.
     g.add_conditional_edges(
         N_RECONCILE, wf.route_after_reconcile, sorted({N_TRIAGE, *RESUME_TARGETS, N_ESCALATE})
     )
@@ -1145,7 +1162,15 @@ def build_graph(wf: Workflow):
     g.add_conditional_edges(
         N_CODE_REVIEW, wf.route_after_code_review, _targets(State.CODE_REVIEW)
     )
-    g.add_conditional_edges(N_ESCALATE, wf.route_after_escalate, sorted(RESUME_TARGETS))
+    # ESCALATE goes back through RECONCILE rather than straight to the resumed
+    # phase.  ``Command(resume=...)`` restarts INSIDE the interrupted node, not
+    # at the entry point, so a resume runs in a brand-new process whose
+    # ``Workflow`` has an empty terminal map — jumping straight to `planning`
+    # fails with "planner has no terminal" before the agent is ever asked
+    # anything.  ``route_after_reconcile`` already forwards a pending
+    # ``human_decision`` to ``route_after_escalate``; this edge is what actually
+    # sends it there.
+    g.add_edge(N_ESCALATE, N_RECONCILE)
     g.add_edge(N_DONE, END)
     g.add_edge(N_FAILED, END)
     return g

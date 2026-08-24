@@ -307,7 +307,7 @@ def test_render_refuses_a_half_filled_prompt() -> None:
 
 
 def _compiled(wf: graph.Workflow, script: Dict[Tuple[str, str], str], monkeypatch, *,
-              gate: gates.GateReport | None = None):
+              gate: gates.GateReport | None = None, reconciled: List[str] | None = None):
     from langgraph.checkpoint.memory import MemorySaver
 
     async def fake_turn(*, role, phase, prompt, label=""):
@@ -321,6 +321,8 @@ def _compiled(wf: graph.Workflow, script: Dict[Tuple[str, str], str], monkeypatc
         return outcome, claim, None
 
     async def fake_reconcile(state):
+        if reconciled is not None:
+            reconciled.append("reconcile")
         return {"handles": {r.value: "aaaaaaaa" for r in Role}}
 
     monkeypatch.setattr(wf, "_turn", fake_turn)
@@ -438,6 +440,74 @@ async def test_a_human_can_resume_the_parked_run(monkeypatch) -> None:
     await app.ainvoke(dict(_INITIAL), _THREAD)
     resumed = await app.ainvoke(Command(resume={"next": "done", "note": "I re-froze it"}), _THREAD)
     assert resumed["final_state"] == "DONE"
+
+
+@pytest.mark.asyncio
+async def test_a_resume_re_enters_through_reconciliation(monkeypatch) -> None:
+    """A resumed run must rebuild its terminal map before it asks an agent.
+
+    ``Command(resume=...)`` restarts INSIDE the interrupted node, not at the
+    entry point, and it runs in a brand-new process whose ``Workflow`` has an
+    empty ``remembered``.  Routing ESCALATE straight to the resumed phase
+    therefore died with "planner has no terminal" before the agent was asked
+    anything — measured on run ``q6-20260824``.
+    """
+    from langgraph.types import Command
+
+    wf = _wf()
+    hit = gates.GateHit("frozen-universe", gates.HUMAN_REQUIRED, "universe/x.json changed")
+    calls: List[str] = []
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "SMALL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+        gate=gates.GateReport(hits=(hit,), changed=("universe/x.json",), suite_ok=True),
+        reconciled=calls,
+    )
+    await app.ainvoke(dict(_INITIAL), _THREAD)
+    assert calls == ["reconcile"]
+    resumed = await app.ainvoke(Command(resume={"next": "done"}), _THREAD)
+    assert calls == ["reconcile", "reconcile"], "the resume skipped reconciliation"
+    assert resumed["final_state"] == "DONE"
+
+
+@pytest.mark.asyncio
+async def test_a_resume_note_reaches_the_next_agent(monkeypatch) -> None:
+    """The escalation payload advertises ``note``; it has to actually arrive.
+
+    Without this the human writes "the plan is already finished, just report
+    it" and watches the agent redo the whole turn.
+    """
+    wf = _wf()
+    wf._pending_note = "計畫已經寫完了，只要回報 PLAN_READY，不要重寫。"
+
+    seen: List[str] = []
+
+    class _Agent:
+        role = "planner"
+
+    class _Result:
+        output = "CAO_OUTCOME: PLAN_READY"
+        settled_as = "completed"
+        via = "status"
+
+    async def fake_ask_until_reported(agent, prompt, **kw):
+        seen.append(prompt)
+        return _Result()
+
+    wf.session = type("S", (), {"agents": {"planner": _Agent()}})()
+    monkeypatch.setattr(wf, "_ask_until_reported", fake_ask_until_reported)
+
+    for _ in range(2):
+        await wf._turn(role=Role.PLANNER, phase=State.PLANNING, prompt="ORIGINAL", label="plan.iter-1")
+
+    assert "不要重寫" in seen[0] and "ORIGINAL" in seen[0]
+    # delivered ONCE: a note is an instruction for the resumed turn, not a
+    # standing order that quietly rides along on every later phase.
+    assert seen[1] == "ORIGINAL"
 
 
 # ── interactive mode: workers ask, the supervisor answers ────────────
