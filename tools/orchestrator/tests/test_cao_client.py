@@ -46,12 +46,17 @@ class FakeCao:
     test spells "processing, then waiting, then completed" without any timing.
     """
 
-    def __init__(self, statuses, *, last_output="done", profile="planner"):
+    def __init__(self, statuses, *, last_output="done", profile="planner", log_series=None):
         self.statuses = list(statuses)
         self.last_output = last_output
         self.profile = profile
         self.requests: list[httpx.Request] = []
         self.output_last_status = 200
+        # Successive contents of the append-only log, one entry consumed per
+        # `log_size()` call (which always starts its read at offset 0). This is
+        # how a test spells "still rendering, still rendering, quiet".
+        self.log_series = list(log_series or [""])
+        self.log = self.log_series[0]
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -70,6 +75,16 @@ class FakeCao:
                     "status": status.value,
                 },
             )
+
+        if path == f"/terminals/{TERMINAL_ID}/output/range":
+            offset = int(request.url.params.get("offset", 0))
+            length = int(request.url.params.get("length", 0))
+            if offset == 0:
+                # a fresh log_size() sweep — advance the script
+                if len(self.log_series) > 1:
+                    self.log_series.pop(0)
+                self.log = self.log_series[0]
+            return httpx.Response(200, json={"data": self.log[offset : offset + length]})
 
         if path == f"/terminals/{TERMINAL_ID}/output":
             if request.url.params.get("mode") == "last":
@@ -108,6 +123,12 @@ class FakeCao:
 
     def inputs(self) -> list[httpx.Request]:
         return [r for r in self.requests if r.url.path.endswith("/input")]
+
+
+@pytest.fixture(autouse=True)
+def _no_poll_delay(monkeypatch):
+    """Every wait in this module is a poll loop; tests care about ORDER, not time."""
+    monkeypatch.setattr(cao_client, "POLL_INTERVAL", 0)
 
 
 def make_agent(fake: FakeCao, facts: FactLog | None = None) -> CaoAgent:
@@ -244,7 +265,7 @@ async def test_ask_writes_the_prompt_to_a_file_and_sends_a_pointer(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_an_idle_reading_before_any_work_is_not_a_settle(tmp_path, monkeypatch):
+async def test_an_idle_reading_before_any_work_is_not_a_settle(tmp_path):
     """The failure that killed the first live U3 run, in one second flat.
 
     CAO's status is a regex over the tmux screen, so a terminal that has been
@@ -256,7 +277,6 @@ async def test_an_idle_reading_before_any_work_is_not_a_settle(tmp_path, monkeyp
     An IDLE only counts once the agent has been SEEN working, and then only if
     it holds for `SETTLE_STABLE_POLLS`.
     """
-    monkeypatch.setattr(cao_client, "POLL_INTERVAL", 0)
     fake = FakeCao(
         [
             TerminalStatus.IDLE,        # the spinner has not rendered yet
@@ -274,13 +294,53 @@ async def test_an_idle_reading_before_any_work_is_not_a_settle(tmp_path, monkeyp
 
 
 @pytest.mark.asyncio
-async def test_completed_settles_on_the_first_reading(tmp_path, monkeypatch):
+async def test_a_growing_log_holds_a_completed_status_back(tmp_path):
+    """The second live U3 failure, and the reason the status alone cannot rule.
+
+    Measured 2026-08-24: CAO reported COMPLETED 110 seconds into a triage turn.
+    The supervisor had printed an interim summary — "258 tests confirmed as
+    baseline. Now writing the triage artifact." — which matches the completion
+    pattern, and StatusMonitor's ready-latch pinned that verdict while the agent
+    went on working.  The screen lies; the append-only log cannot.
+
+    So a settle waits for the log to go quiet, and the output is read after.
+    """
+    fake = FakeCao(
+        [TerminalStatus.COMPLETED],
+        last_output="TECHNICAL",
+        log_series=["ab", "abcd", "abcdef", "abcdef", "abcdef", "abcdef"],
+    )
+    result = await ask(make_agent(fake), "go", run_dir=tmp_path, label="triage")
+    ranges = [r for r in fake.requests if r.url.path.endswith("/output/range")]
+    assert len(ranges) > 3, "settled without ever consulting the log"
+    assert result.output == "TECHNICAL"
+
+
+@pytest.mark.asyncio
+async def test_a_missing_log_is_not_a_veto(tmp_path):
+    """Evidence we do not have cannot overrule evidence we do.
+
+    `/output/range` failing means no cursor, not a busy agent — vetoing on it
+    would turn an unavailable route into a hung turn.
+    """
+    fake = FakeCao([TerminalStatus.COMPLETED], last_output="APPROVED")
+
+    async def broken_range(*_a, **_k):
+        raise CaoError("no log")
+
+    agent = make_agent(fake)
+    agent.log_size = broken_range  # type: ignore[method-assign]
+    result = await ask(agent, "go", run_dir=tmp_path, label="review")
+    assert result.output == "APPROVED"
+
+
+@pytest.mark.asyncio
+async def test_completed_settles_on_the_first_reading(tmp_path):
     """COMPLETED is an explicit marker, not an inference from an empty screen.
 
     Making it wait too would tax every fast turn to buy nothing — CAO's own
     providers already guard COMPLETED against Claude's interim summaries.
     """
-    monkeypatch.setattr(cao_client, "POLL_INTERVAL", 0)
     fake = FakeCao([TerminalStatus.COMPLETED], last_output="APPROVED")
     result = await ask(make_agent(fake), "go", run_dir=tmp_path, label="review")
     polls = [r for r in fake.requests if r.url.path == f"/terminals/{TERMINAL_ID}"]

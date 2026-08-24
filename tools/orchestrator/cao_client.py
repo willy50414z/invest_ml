@@ -60,6 +60,25 @@ POLL_INTERVAL = 2.0
 # ONLY settle codex ever reports.
 SETTLE_STABLE_POLLS = 3
 
+# Max characters one `/output/range` read may request.  Mirrors CAO's own
+# `TERMINAL_RANGE_MAX_LENGTH`; the server clamps to it regardless.
+RANGE_MAX = 1024 * 1024
+
+# The byte cursor's own settle rule.  A status that says "finished" is only
+# believed once the on-disk log has stopped growing for this many consecutive
+# reads.  Measured 2026-08-24: CAO reported COMPLETED 110 seconds into a live
+# triage turn — the supervisor had printed an interim summary ("258 tests
+# confirmed as baseline. Now writing the triage artifact.") which matches the
+# completion pattern, and StatusMonitor's ready-latch pinned that verdict while
+# the agent kept working.
+SETTLE_QUIET_POLLS = 3
+
+# Ceiling on the cursor's veto.  Reaching it is NOT an error: a log that is
+# still moving means the agent is alive, and the caller is better served by a
+# turn that keeps waiting than by one that returns a mid-turn frame.  Bounded
+# so a terminal that renders forever cannot outlive the turn budget.
+SETTLE_MAX_WAIT = 900.0
+
 # The escape hatch for "it never visibly started at all".  Without it an agent
 # whose spinner is never caught would hold the turn until `timeout` (600s+).
 # A terminal that has sat at rest this long after being handed a task has not
@@ -259,6 +278,56 @@ class CaoAgent:
             raise AgentCrashed(f"terminal {self.terminal_id} ({self.role}) no longer exists")
         r.raise_for_status()
         return r.json()["output"]
+
+    async def read_range(self, offset: int = 0, length: int = RANGE_MAX) -> str:
+        """Read a window of the terminal's APPEND-ONLY on-disk log.
+
+        A different channel from `output()` entirely, and that is the point.
+        `output()` reads the rolling tmux buffer through a provider's regex;
+        this reads the file CAO's `LogWriter` appends every output chunk to.
+        No pattern matching, no rolling window, no ready-latch — just characters
+        that only ever grow.  That independence is what makes it usable as a
+        SECOND OPINION on whether a turn is over.
+
+        An empty string means BOTH "nothing beyond this offset" and "no log file
+        yet"; CAO does not distinguish them.
+        """
+        r = await self._http.get(
+            f"/terminals/{self.terminal_id}/output/range",
+            params={"offset": offset, "length": min(length, RANGE_MAX)},
+        )
+        if r.status_code == 404:
+            raise AgentCrashed(f"terminal {self.terminal_id} ({self.role}) no longer exists")
+        r.raise_for_status()
+        data: str = r.json()["data"]
+        return data
+
+    async def log_size(self) -> int:
+        """How much this terminal has written so far.  Monotonic; grows only.
+
+        The asymmetry in how this may be read IS the design:
+
+        - **Growing ⇒ the agent is alive.**  Reliable.  Something is rendering.
+        - **Not growing ⇏ the agent is done.**  NOT reliable.  CAO's event bus
+          has bounded per-subscriber queues and drops output chunks under a
+          burst, so a quiet log can mean a stalled writer.
+
+        So a growing log may VETO a "finished" verdict; a quiet one may never
+        establish one on its own.  Counted in characters, not bytes: the range
+        route decodes with ``errors="replace"``, so a byte count cannot be
+        recovered from what comes back — and monotonicity is all this needs.
+        """
+        total = 0
+        offset = 0
+        # Bounded so a pathological log can never spin here.  Stopping early
+        # only under-reports a size that is compared against itself.
+        for _ in range(1024):
+            chunk = await self.read_range(offset, RANGE_MAX)
+            if not chunk:
+                return total
+            total += len(chunk)
+            offset += RANGE_MAX
+        return total
 
     # -- writes ------------------------------------------------------------
 
@@ -551,6 +620,54 @@ class AskResult:
 QuestionHandler = Callable[[str], Awaitable[str]]
 
 
+async def await_quiet_log(agent: CaoAgent) -> bool:
+    """Hold until the terminal's on-disk log stops growing.  Returns whether it moved.
+
+    This is the veto on the status heuristic, and it works by WAITING rather
+    than by disbelieving: the screen has already said "finished", so the only
+    question left is whether characters are still arriving.  While they are,
+    the turn is not over — whatever the status says — so the caller simply does
+    not get its answer yet.
+
+    The asymmetry is load-bearing.  A moving log conclusively means the agent is
+    alive.  A quiet log does NOT conclusively mean it is done — CAO's event bus
+    drops output chunks under load — which is why quiet only ever RELEASES a
+    verdict the status already reached, and never produces one on its own.
+
+    Never raises.  A transport failure breaks the quiet streak rather than
+    extending it: silence we could not observe is not silence we may act on.
+    No cursor at all means no veto — evidence we do not have cannot overrule
+    evidence we do.  Exhausting `SETTLE_MAX_WAIT` releases, because by then
+    reading the outcome channels beats waiting longer.
+
+    A True return means the output captured before this call was a mid-turn
+    frame; the caller must re-read it.
+    """
+    started = time.monotonic()
+    try:
+        baseline = await agent.log_size()
+    except (CaoError, httpx.HTTPError):
+        return False
+
+    size = baseline
+    quiet_runs = 0
+    while time.monotonic() - started < SETTLE_MAX_WAIT:
+        await asyncio.sleep(POLL_INTERVAL)
+        try:
+            current = await agent.log_size()
+        except (CaoError, httpx.HTTPError):
+            quiet_runs = 0
+            continue
+        if current == size:
+            quiet_runs += 1
+            if quiet_runs >= SETTLE_QUIET_POLLS:
+                break
+        else:
+            quiet_runs = 0
+            size = current
+    return size > baseline
+
+
 async def ask(
     agent: CaoAgent,
     prompt: str,
@@ -628,6 +745,12 @@ async def ask(
                 await asyncio.sleep(POLL_INTERVAL)
                 continue
 
+            # The status heuristic has said "finished"; the log gets a veto.
+            # `output("last")` is read AFTER this returns, so a turn that was
+            # still rendering yields its real final message rather than the
+            # interim frame that fooled the status.
+            log_moved = await await_quiet_log(agent)
+
             elapsed = time.monotonic() - started
             try:
                 out, available = await agent.output("last"), True
@@ -649,6 +772,7 @@ async def ask(
                         else "stable-after-working" if observed_working
                         else "never-started-floor"
                     ),
+                    log_moved_after_settle=log_moved,
                     seconds=round(elapsed, 1),
                     questions_answered=answered,
                     output_available=available,
