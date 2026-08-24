@@ -239,7 +239,17 @@ class WorkflowConfig:
 
     @property
     def session_name(self) -> str:
-        return f"invest-ml-{self.run_id}"
+        # The "cao-" prefix is carried EXPLICITLY, because CAO only normalises
+        # it on the create path.  `POST /sessions` prepends SESSION_PREFIX when
+        # it is missing (terminal_service.py, the `new_session=True` branch),
+        # but `POST /sessions/{name}/terminals` takes the `new_session=False`
+        # branch and checks `session_exists(session_name)` against the RAW name.
+        # So an unprefixed name creates `cao-invest-ml-<run>` and then fails
+        # every subsequent spawn with "Session 'invest-ml-<run>' not found" —
+        # the session opens with one terminal and the other six never appear.
+        # Both routes accept an already-prefixed name unchanged, so naming it
+        # in full is the fix that needs no client patch.
+        return f"cao-invest-ml-{self.run_id}"
 
 
 #: How the research suite is invoked by the layer-2 gate.  `testpaths = ["tests"]`

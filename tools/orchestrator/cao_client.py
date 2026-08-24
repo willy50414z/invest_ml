@@ -46,6 +46,26 @@ DEFAULT_READY_TIMEOUT = 240.0
 
 POLL_INTERVAL = 2.0
 
+# An IDLE reading only counts once the agent has been SEEN working, and then
+# only if it holds.  Measured 2026-08-24 on a live run: the first poll after
+# `send()` — one second in — came back IDLE because the TUI had not yet
+# rendered a spinner.  The turn was declared over with 12 characters of output
+# while the supervisor went on to do the whole triage.  CAO's status is a regex
+# over the tmux screen, so "no spinner yet" and "finished" look identical; the
+# only thing that separates them is having seen the spinner in between.
+#
+# COMPLETED is trusted immediately — it is an explicit end-of-turn marker, and
+# CAO's providers already guard it against Claude's interim summaries
+# (`providers/claude_code.py`).  IDLE is the ambiguous one, and it is also the
+# ONLY settle codex ever reports.
+SETTLE_STABLE_POLLS = 3
+
+# The escape hatch for "it never visibly started at all".  Without it an agent
+# whose spinner is never caught would hold the turn until `timeout` (600s+).
+# A terminal that has sat at rest this long after being handed a task has not
+# quietly finished — it never began, and saying so is more useful than waiting.
+NEVER_STARTED_FLOOR = 120.0
+
 # `POST /terminals/{id}/input` takes `message` as a QUERY PARAMETER, not a body
 # field (confirmed in api/main.py::send_terminal_input and in every CAO caller).
 # So a prompt travels in the URL: it is bounded by the server's request-line
@@ -588,10 +608,26 @@ async def ask(
     await agent.send(f"Your task is in {prompt_path}. Read that file and follow it exactly.")
 
     deadline = started + timeout
+    observed_working = False
+    settled_polls = 0
     while time.monotonic() < deadline:
         st = await agent.status()
 
+        if st in WORKING:
+            observed_working = True
+            settled_polls = 0
+
         if st in SETTLED:
+            settled_polls += 1
+            credible = (
+                st is TerminalStatus.COMPLETED
+                or (observed_working and settled_polls >= SETTLE_STABLE_POLLS)
+                or (time.monotonic() - started) >= NEVER_STARTED_FLOOR
+            )
+            if not credible:
+                await asyncio.sleep(POLL_INTERVAL)
+                continue
+
             elapsed = time.monotonic() - started
             try:
                 out, available = await agent.output("last"), True
@@ -608,6 +644,11 @@ async def ask(
                     terminal_id=agent.terminal_id,
                     label=label,
                     settled_as=st.value,
+                    settle_credible_by=(
+                        "completed" if st is TerminalStatus.COMPLETED
+                        else "stable-after-working" if observed_working
+                        else "never-started-floor"
+                    ),
                     seconds=round(elapsed, 1),
                     questions_answered=answered,
                     output_available=available,

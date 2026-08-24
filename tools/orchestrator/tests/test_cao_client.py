@@ -21,6 +21,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import cao_client  # noqa: E402
 from cao_client import (  # noqa: E402
     AgentCrashed,
     AgentTimeout,
@@ -240,6 +241,65 @@ async def test_ask_writes_the_prompt_to_a_file_and_sends_a_pointer(tmp_path):
     assert str(written) in sent
     assert len(sent) < 500, "the pointer, not the prompt, travels in the URL"
     assert result.output == "PLAN_READY"
+
+
+@pytest.mark.asyncio
+async def test_an_idle_reading_before_any_work_is_not_a_settle(tmp_path, monkeypatch):
+    """The failure that killed the first live U3 run, in one second flat.
+
+    CAO's status is a regex over the tmux screen, so a terminal that has been
+    handed a task but has not yet drawn a spinner reads exactly like one that
+    has finished.  Measured 2026-08-24: the first poll after `send()` returned
+    IDLE, the turn was declared over with 12 characters of output, and the
+    supervisor went on to do the entire triage into a dead run.
+
+    An IDLE only counts once the agent has been SEEN working, and then only if
+    it holds for `SETTLE_STABLE_POLLS`.
+    """
+    monkeypatch.setattr(cao_client, "POLL_INTERVAL", 0)
+    fake = FakeCao(
+        [
+            TerminalStatus.IDLE,        # the spinner has not rendered yet
+            TerminalStatus.PROCESSING,  # ... now it has
+            TerminalStatus.IDLE,        # a real settle has to survive
+            TerminalStatus.IDLE,        # three consecutive
+            TerminalStatus.IDLE,        # readings
+        ],
+        last_output="TRIAGE_DONE",
+    )
+    result = await ask(make_agent(fake), "go", run_dir=tmp_path, label="triage")
+    assert result.output == "TRIAGE_DONE"
+    polls = [r for r in fake.requests if r.url.path == f"/terminals/{TERMINAL_ID}"]
+    assert len(polls) == 5, "settled on the first IDLE instead of waiting it out"
+
+
+@pytest.mark.asyncio
+async def test_completed_settles_on_the_first_reading(tmp_path, monkeypatch):
+    """COMPLETED is an explicit marker, not an inference from an empty screen.
+
+    Making it wait too would tax every fast turn to buy nothing — CAO's own
+    providers already guard COMPLETED against Claude's interim summaries.
+    """
+    monkeypatch.setattr(cao_client, "POLL_INTERVAL", 0)
+    fake = FakeCao([TerminalStatus.COMPLETED], last_output="APPROVED")
+    result = await ask(make_agent(fake), "go", run_dir=tmp_path, label="review")
+    polls = [r for r in fake.requests if r.url.path == f"/terminals/{TERMINAL_ID}"]
+    assert result.output == "APPROVED" and len(polls) == 1
+
+
+@pytest.mark.asyncio
+async def test_an_agent_that_never_visibly_starts_settles_at_the_floor(tmp_path, monkeypatch):
+    """Without a floor, an uncaught spinner would hold the turn until timeout.
+
+    A terminal still at rest this long after being handed a task did not
+    quietly finish — it never began — and the caller finds that out faster by
+    being handed an empty turn than by waiting out ten minutes.
+    """
+    monkeypatch.setattr(cao_client, "POLL_INTERVAL", 0)
+    monkeypatch.setattr(cao_client, "NEVER_STARTED_FLOOR", 0.0)
+    fake = FakeCao([TerminalStatus.IDLE], last_output="")
+    result = await ask(make_agent(fake), "go", run_dir=tmp_path, label="triage")
+    assert result.settled_as is TerminalStatus.IDLE
 
 
 @pytest.mark.asyncio

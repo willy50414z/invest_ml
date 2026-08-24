@@ -598,7 +598,7 @@ class Workflow:
 
     # -- nodes --------------------------------------------------------
 
-    async def _ensure_session_exists(self) -> None:
+    async def _ensure_session_exists(self) -> Optional[str]:
         """Create the tmux session if this run has none yet.
 
         ``reconcile`` only ever calls ``spawn``, which needs the session to
@@ -607,13 +607,19 @@ class Workflow:
         the graph has no side effects: LangGraph Studio constructs a graph just
         to render it, and a construction that silently spawns six agent
         terminals would be a nasty surprise.
+
+        Returns the bootstrap terminal's id so the caller can hand it to
+        reconciliation as a remembered handle.  Without that, reconcile sees no
+        handle for the supervisor and spawns a SECOND one, leaving the first as
+        an orphan for the whole run — a live claude_code process nobody talks
+        to.
         """
         try:
             roster = await self.session.roster()
         except Exception:
             roster = []
         if roster:
-            return
+            return None
         role = Role.SUPERVISOR
         agent = await self.session.open_first(
             role.value,
@@ -622,14 +628,18 @@ class Workflow:
             list(ALLOWED_TOOLS[role]),
         )
         await agent.wait_ready()
+        return agent.terminal_id
 
     async def reconcile_node(self, state: DevState) -> Dict[str, Any]:
         """Facts only.  Policy — what to do about them — belongs to the router."""
-        await self._ensure_session_exists()
+        bootstrap = await self._ensure_session_exists()
+        remembered = dict(state.get("handles") or {})
+        if bootstrap and Role.SUPERVISOR.value not in remembered:
+            remembered[Role.SUPERVISOR.value] = bootstrap
         report = await reconcile(
             self.session,
             roles=self.cfg.role_names,
-            remembered=dict(state.get("handles") or {}),
+            remembered=remembered,
             provider_for=self.cfg.providers,
             cwd=str(REPO_ROOT),
             allowed_tools=self.cfg.tools,

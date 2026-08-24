@@ -447,6 +447,48 @@ def test_interactive_is_the_default() -> None:
     assert WorkflowConfig(task="t", run_id="r").interactive is True
 
 
+@pytest.mark.asyncio
+async def test_the_bootstrap_supervisor_is_handed_to_reconciliation() -> None:
+    """Otherwise the run opens with two supervisors and talks to one of them.
+
+    The session has to be created before reconcile can spawn into it, so the
+    first terminal comes from `open_first`.  On a fresh run the checkpoint
+    remembers no handles, so reconcile would spawn its own supervisor and leave
+    the bootstrap one running, unaddressed, for the length of the run.
+    """
+    wf = _wf()
+    seen: Dict[str, Any] = {}
+
+    async def fake_ensure() -> str:
+        return "boot1234"
+
+    async def fake_reconcile(_session, **kwargs):
+        seen.update(kwargs)
+        raise _Stop()
+
+    class _Stop(Exception):
+        pass
+
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(wf, "_ensure_session_exists", fake_ensure)
+    monkeypatch.setattr(graph, "reconcile", fake_reconcile)
+    try:
+        with pytest.raises(_Stop):
+            await wf.reconcile_node({"handles": {}})
+    finally:
+        monkeypatch.undo()
+
+    assert seen["remembered"][Role.SUPERVISOR.value] == "boot1234"
+
+
+def test_session_name_carries_the_cao_prefix() -> None:
+    # Measured 2026-08-24: CAO prepends "cao-" only when CREATING a session.
+    # The add-a-terminal route matches the raw name, so an unprefixed name
+    # opens the session and then fails every later spawn with
+    # "Session '<name>' not found" — one terminal up, six missing.
+    assert WorkflowConfig(task="t", run_id="r").session_name == "cao-invest-ml-r"
+
+
 class _Agent:
     def __init__(self, role: str) -> None:
         self.role = role
