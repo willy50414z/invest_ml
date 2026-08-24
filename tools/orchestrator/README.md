@@ -399,6 +399,17 @@ raise `AgentTimeout`（不會空轉到 `turn_timeout` 的 1800 秒），有 hand
 回傳字串就夠，不需要送方向鍵；第二題來得那麼快 → `max_questions` 不是理論上的保險，
 是一定會用到的東西。
 
+## 還沒做的：外循環
+
+現在跑一次 `graph.py` 只處理**一個**任務。要讓它一輪接一輪自己跑下去（把 `task.md`
+清完，或持續做到找出可上線的 model），設計結論記在
+[`outer-loop-design.md`](./outer-loop-design.md)——**尚未實作**。
+
+一句話總結那份文件：外圈的第一職責是**記帳**，不是判斷方向。一個以「找出可上線的
+model」為目標的自動迴圈就是一台 multiple testing 機器，所以「這一輪算不算一次
+trial」必須由程式數，不能由 agent 感覺；而「可以上真實環境」的判定永遠不能由任何
+agent 做——`gates.py` 第 0 層已經把那條路封死了。
+
 ## 已知邊界
 
 - **上游 `cao_client.py` 已經走在前面**（2026-08-23）：CAO repo 那份新增了
