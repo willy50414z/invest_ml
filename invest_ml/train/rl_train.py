@@ -42,7 +42,6 @@ import pandas as pd
 from ..feature.build import build_features
 from ..feature.enriched import price_chip_feature_spec
 from ..feature.normalize import TrainFitScaler
-from ..feature.panel import available_symbols, build_panel, is_etf
 from ..feature.tradability import tradability_mask
 from .artifact import freeze_artifact
 from .cost import TwCostModel
@@ -50,11 +49,12 @@ from .frames import load_universe_frames
 from .gym_env import SampledTradingEnv
 from .policy_mask import PolicyToMask
 from .sampler import PanelEpisodeSampler
+from .universe_input import env_symbol_list, resolve_universe
 
-UNIVERSE_N = 300
 TRAIN = ("2015-01-01", "2020-12-31")
 SELECT = ("2021-02-01", "2021-12-31")
 HOLDOUT = ("2022-02-01", "2023-12-31")
+TRAIN_LOAD_WINDOW = ("2014-06-01", "2024-01-01")
 TP, SL = 0.06, 0.03
 SEED = 7
 EPISODE_LEN = (40, 120)  # ~2–6 trading months per episode
@@ -67,12 +67,6 @@ SEGMENTS = {
     "select": (SELECT, ("2020-06-01", "2022-03-01")),
     "holdout": (HOLDOUT, ("2021-06-01", "2024-03-01")),
 }
-
-
-def build_universe(n: int = UNIVERSE_N) -> list[str]:
-    price = set(available_symbols(source="price"))
-    chip = set(available_symbols(source="chip"))
-    return sorted(s for s in (price & chip) if not is_etf(s))[:n]
 
 
 def _train_frozen_features(panel: pd.DataFrame):
@@ -92,7 +86,6 @@ def train(
     *,
     total_timesteps: int = DEFAULT_TIMESTEPS,
     out_dir: str | Path = "runs/rl_maskppo_v0",
-    universe_n: int = UNIVERSE_N,
     mode: str = "dry",
     signal_id: str = "rl_maskppo_v0",
     ent_coef: float = 0.01,
@@ -114,8 +107,20 @@ def train(
     out.mkdir(parents=True, exist_ok=True)
     cost_model = TwCostModel(slippage_rate=slippage)
 
-    uni = build_universe(universe_n)
-    panel = build_panel(uni, start="2014-06-01", end="2023-12-31", require_chip=True)
+    selection = resolve_universe(context="rl_train")
+    uni = selection.members
+    print(selection.banner(), flush=True)
+    loaded = load_universe_frames(
+        uni,
+        TRAIN_LOAD_WINDOW,
+        require_chip=True,
+        min_bars=0,
+    ).require_complete(
+        allow_missing=env_symbol_list("ALLOW_MISSING"),
+        context="rl_train train panel",
+    )
+    print(f"[train] {loaded.summary()}  range={TRAIN_LOAD_WINDOW[0]}..{TRAIN_LOAD_WINDOW[1]}", flush=True)
+    panel = loaded.to_panel()
     spec, x_scaled, scaler = _train_frozen_features(panel)
 
     fill = panel["close"].astype(float)  # close-to-close reward, verdict-aligned
@@ -178,8 +183,13 @@ def evaluate_segment(
     adj_range, load_window = SEGMENTS[segment]
     # C1-3: fail closed — a policy evaluated on a silently shrunken universe is
     # not the policy the artifact claims to be.
-    loaded = load_universe_frames(universe, load_window).require_complete(
-        context=f"rl evaluate_segment({segment})"
+    loaded = load_universe_frames(
+        universe,
+        load_window,
+        min_bars=0,
+    ).require_complete(
+        allow_missing=env_symbol_list("ALLOW_MISSING"),
+        context=f"rl evaluate_segment({segment})",
     )
     frames = loaded.frames
     print(f"[{segment}] {loaded.summary()}  range={adj_range}")
@@ -231,11 +241,13 @@ def load_frozen(out_dir: str | Path):
     return model, scaler
 
 
-def evaluate_run(out_dir, *, segment="select", universe_n=UNIVERSE_N, signal_id=None):
+def evaluate_run(out_dir, *, segment="select", signal_id=None):
     """Score an already-frozen run on a segment WITHOUT retraining (tuning proxy)."""
     out = Path(out_dir)
     model, scaler = load_frozen(out)
-    uni = build_universe(universe_n)
+    selection = resolve_universe(context="rl_train evaluate_run")
+    uni = selection.members
+    print(selection.banner(), flush=True)
     return evaluate_segment(
         model, scaler, uni, out / "artifact.json",
         segment=segment, mode="dry", signal_id=signal_id or out.name,
@@ -246,18 +258,21 @@ def main() -> None:
     import os
 
     warnings.filterwarnings("ignore")
-    universe_n = int(os.environ.get("RL_UNIVERSE", UNIVERSE_N))
+    if os.environ.get("RL_UNIVERSE"):
+        raise SystemExit(
+            "RL_UNIVERSE is retired; use UNIVERSE_DYNAMIC_N=<n> for explicit "
+            "diagnostic dynamic-universe runs."
+        )
     segment = os.environ.get("RL_EVAL", "select")  # tune on select by default
 
     eval_only = os.environ.get("RL_EVAL_ONLY")  # a runs/ dir → score, don't retrain
     if eval_only:
-        evaluate_run(eval_only, segment=segment, universe_n=universe_n)
+        evaluate_run(eval_only, segment=segment)
         return
 
     train(
         total_timesteps=int(os.environ.get("RL_TIMESTEPS", DEFAULT_TIMESTEPS)),
         out_dir=os.environ.get("RL_OUT", "runs/rl_maskppo_v0"),
-        universe_n=universe_n,
         mode=os.environ.get("RL_MODE", "dry"),
         signal_id=os.environ.get("RL_SIGNAL_ID", "rl_maskppo_v0"),
         ent_coef=float(os.environ.get("RL_ENT_COEF", 0.01)),

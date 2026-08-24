@@ -8,6 +8,11 @@ is NOT touched here.
 Generation vs adjudication split holds: this module resolves boolean entry masks
 from a pit-safe cross-sectional ranking, then hands them to invest_lab's pooled
 matched-N (``adjudicate_masks_pooled``).  It never computes returns/null/p-values.
+
+U3 frozen-universe boundary: the universe list and price+chip bytes are pinned
+by ``universe/tw_long_tb_v1.json`` and verified at startup.  Revenue loading is
+fail-closed for coverage, but revenue feather content bytes are not in that
+frozen digest until a future all-source universe re-freeze.
 """
 
 from __future__ import annotations
@@ -17,11 +22,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from invest_lab.market_data.tw_stock import load_joined, load_revenue
+from invest_lab.market_data.tw_stock import DataGapError, load_revenue
 
 from ..adjudicate import adjudicate_masks_pooled
 from ..feature.enriched import _sector_map
-from ..feature.panel import available_symbols, is_etf
 from ..feature.revenue import (
     align_rev_yoy_daily,
     cross_sectional_topk,
@@ -29,6 +33,8 @@ from ..feature.revenue import (
     sector_demean,
 )
 from ..feature.tradability import tradability_mask
+from ..train.frames import Coverage, load_universe_frames
+from ..train.universe_input import env_symbol_list, resolve_universe
 from invest_lab.indicators.revenue import align_revenue
 
 # 生死線: SELECT is for choosing K; HOLDOUT is a single final look (not here).
@@ -41,19 +47,6 @@ HOLDOUT_LOAD = ("2021-06-01", "2024-03-01")  # warm-up + 5bar-horizon buffer
 HORIZON = "5bar"
 SEED = 7
 K_GRID = (5, 10, 20, 30, 50, 100)
-UNIVERSE_N = 300
-
-
-def build_universe(n: int = UNIVERSE_N) -> list[str]:
-    """Same 300-name universe as the other branches (price∩chip, non-ETF).
-
-    B3's signal does not use chip, but reusing this universe keeps the four
-    branches apples-to-apples on one basket; membership-via-chip is a mild
-    survivorship caveat noted in results.
-    """
-    price = set(available_symbols(source="price"))
-    chip = set(available_symbols(source="chip"))
-    return sorted(s for s in (price & chip) if not is_etf(s))[:n]
 
 
 def _tradable_wide(frame: pd.DataFrame, symbol: str) -> pd.Series:
@@ -77,24 +70,27 @@ def build_signal_panel(universe, load_window):
     - ``"accel"``      — YoY minus own trailing-12m mean (own-trend de-beta)
     - ``"sector_rel"`` — YoY minus same-day sector median (sector de-beta)
     """
-    lo, hi = load_window
+    loaded = load_universe_frames(
+        universe,
+        load_window,
+        require_chip=False,
+        min_bars=0,
+    ).require_complete(
+        allow_missing=env_symbol_list("ALLOW_MISSING"),
+        context=f"revenue_signal price {load_window}",
+    )
+    print(f"[load] {loaded.summary()}  range={load_window[0]}..{load_window[1]}", flush=True)
+
     frames: dict[str, pd.DataFrame] = {}
     yoy_cols: dict[str, pd.Series] = {}
     accel_cols: dict[str, pd.Series] = {}
     trad_cols: dict[str, pd.Series] = {}
-    for sym in universe:
-        try:
-            df = load_joined(sym, require_chip=False)
-        except Exception as exc:  # a missing/broken symbol should not abort the basket
-            print(f"skip {sym}: {exc}")
-            continue
-        df = df[(df.index >= pd.Timestamp(lo, tz="UTC")) & (df.index <= pd.Timestamp(hi, tz="UTC"))]
-        if df.empty:
-            continue
+    missing_revenue: dict[str, str] = {}
+    for sym, df in loaded.frames.items():
         try:
             rev = load_revenue(sym)
-        except Exception as exc:
-            print(f"skip {sym} (no revenue): {exc}")
+        except DataGapError as exc:
+            missing_revenue[sym] = str(exc)
             continue
         frames[sym] = df
         yoy_cols[sym] = align_rev_yoy_daily(df.index, rev)
@@ -104,6 +100,17 @@ def build_signal_panel(universe, load_window):
             df.index, rev_accel, columns=["rev_accel"], rename=False
         )["rev_accel"].shift(1)
         trad_cols[sym] = _tradable_wide(df, sym)
+
+    coverage = Coverage(
+        expected=list(loaded.frames),
+        loaded=set(frames),
+        missing=missing_revenue,
+        kind="revenue",
+    ).require_complete(
+        allow_missing=env_symbol_list("ALLOW_MISSING_REVENUE"),
+        context="revenue_signal revenue",
+    )
+    print(f"[revenue] {coverage.summary()}", flush=True)
 
     rev_yoy_wide = pd.DataFrame(yoy_cols).sort_index()
     accel_wide = pd.DataFrame(accel_cols).reindex_like(rev_yoy_wide)
@@ -129,12 +136,13 @@ def _per_symbol_masks(entry_wide: pd.DataFrame, frames) -> dict[str, pd.Series]:
 
 
 def sweep_select(
-    universe_n: int = UNIVERSE_N,
     k_grid=K_GRID,
     variants=("yoy", "accel", "sector_rel"),
 ) -> pd.DataFrame:
     """Dry pooled matched-N over variant × K on SELECT; return a results table."""
-    uni = build_universe(universe_n)
+    selection = resolve_universe(context="revenue_signal select")
+    uni = selection.members
+    print(selection.banner(), flush=True)
     frames, surprises, tradable_wide = build_signal_panel(uni, SELECT_LOAD)
     yoy = surprises["yoy"]
     print(f"universe={len(uni)}  loaded={len(frames)}  days={len(yoy)}  "
@@ -185,7 +193,6 @@ def run_holdout(
     k: int = 100,
     *,
     mode: str = "dry",
-    universe_n: int = UNIVERSE_N,
     signal_id: str | None = None,
     model_artifact_path=None,
     upload: bool = False,
@@ -198,7 +205,9 @@ def run_holdout(
     only on an explicit go.  Universe is held at the same 300 names the finalist
     K was calibrated on — so top-K keeps its meaning across select→holdout.
     """
-    uni = build_universe(universe_n)
+    selection = resolve_universe(context="revenue_signal holdout")
+    uni = selection.members
+    print(selection.banner(), flush=True)
     frames, surprises, tradable_wide = build_signal_panel(uni, HOLDOUT_LOAD)
     entry_wide = cross_sectional_topk(surprises[variant], tradable_wide, k)
     entry_masks = _per_symbol_masks(entry_wide, frames)
@@ -224,5 +233,9 @@ def run_holdout(
 
 
 if __name__ == "__main__":
-    n = int(os.environ.get("B3_UNIVERSE", UNIVERSE_N))
-    sweep_select(universe_n=n)
+    if os.environ.get("B3_UNIVERSE"):
+        raise SystemExit(
+            "B3_UNIVERSE is retired; use UNIVERSE_DYNAMIC_N=<n> for explicit "
+            "diagnostic dynamic-universe runs."
+        )
+    sweep_select()

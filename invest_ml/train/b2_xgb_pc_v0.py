@@ -31,16 +31,17 @@ from invest_ml.adjudicate import run_pooled
 from invest_ml.feature.build import build_features
 from invest_ml.feature.enriched import price_chip_feature_spec
 from invest_ml.feature.labels import make_labels
-from invest_ml.feature.panel import available_symbols, build_panel
+from invest_ml.train.frames import load_universe_frames
 from invest_ml.train.supervised import (
     SupervisedSignalModel,
     proba_scorer,
 )
+from invest_ml.train.universe_input import env_symbol_list, resolve_universe
 
 # ── Fixed invariants (identical to the LGBM finalist recipe) ─────────────────
-UNIVERSE_SIZE = 300
 PANEL_START = "2014-06-01"      # warm-up buffer before train start
 PANEL_END = "2021-12-31"        # select end; hold-out (2022+) never loaded
+PANEL_END_EXCLUSIVE = "2022-01-01"
 TRAIN_RANGE = ("2015-01-01", "2020-12-31")
 SELECT_RANGE = ("2021-02-01", "2021-12-31")
 EVAL_WARMUP_START = "2020-06-01"  # warm-up for the SELECT eval frames
@@ -108,13 +109,6 @@ def _in_range(idx: pd.MultiIndex, rng: tuple[str, str]) -> pd.Series:
     return pd.Series((d >= lo) & (d < hi), index=idx)
 
 
-def build_universe() -> list[str]:
-    price = set(available_symbols(source="price"))
-    chip = set(available_symbols(source="chip"))
-    both = sorted(s for s in (price & chip) if not s.startswith("00"))
-    return both[:UNIVERSE_SIZE]
-
-
 def fit_estimators(x_train: pd.DataFrame, y_train: pd.Series):
     from lightgbm import LGBMClassifier
     from xgboost import XGBClassifier
@@ -173,8 +167,9 @@ def summarize(tag: str, res: dict) -> dict:
 
 def main() -> None:
     spec = price_chip_feature_spec()
-    universe = build_universe()
-    print(f"[universe] {len(universe)} names: {universe[0]}..{universe[-1]}", flush=True)
+    selection = resolve_universe(context="b2_xgb_pc_v0")
+    universe = selection.members
+    print(selection.banner(), flush=True)
 
     # Embargo sanity (fail-loud): train end -> select start gap >= embargo.
     gap = (_tz(SELECT_RANGE[0]) - (_tz(TRAIN_RANGE[1]) + pd.Timedelta("1D"))).days
@@ -182,8 +177,22 @@ def main() -> None:
     print(f"[embargo] train->select gap = {gap}d (>= {EMBARGO_DAYS}d)", flush=True)
 
     print("[load] building panel ...", flush=True)
-    panel = build_panel(universe, start=PANEL_START, end=PANEL_END, require_chip=True)
-    print(f"[load] panel rows={len(panel)} symbols={panel.index.get_level_values('symbol').nunique()}", flush=True)
+    loaded = load_universe_frames(
+        universe,
+        (PANEL_START, PANEL_END_EXCLUSIVE),
+        require_chip=True,
+        min_bars=0,
+    ).require_complete(
+        allow_missing=env_symbol_list("ALLOW_MISSING"),
+        context="b2_xgb_pc_v0 panel",
+    )
+    print(f"[load] {loaded.summary()}  range={PANEL_START}..{PANEL_END_EXCLUSIVE}", flush=True)
+    panel = loaded.to_panel()
+    print(
+        f"[load] panel rows={len(panel)} "
+        f"symbols={panel.index.get_level_values('symbol').nunique()}",
+        flush=True,
+    )
 
     print("[features] build_features ...", flush=True)
     x = build_features(panel, spec)

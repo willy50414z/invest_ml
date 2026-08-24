@@ -1,6 +1,6 @@
 # invest_ml 後續執行計畫（task.md）
 
-> 建立於 2026-08-20（2026-08-21 更新：P-3 結案、Q-6 裁定；**改成兩軌排序**，不等分點回補的修正一律前移）。
+> 建立於 2026-08-20（2026-08-24 更新：U3 六支 train/eval 入口一致化完成；**改成兩軌排序**，不等分點回補的修正一律前移）。
 > 權威文件：未解問題見 [`docs/07`](./docs/07-缺料與阻塞問題.md)、跨檔 TODO 排序見 [`docs/README`](./docs/README.md)。
 > **每完成一項就更新對應 docs 並在此打勾/移除**（CLAUDE.md/AGENTS.md 的文件同步鐵律）。
 
@@ -22,6 +22,9 @@
 - ✅ **A0／C1 八條程式修正已完成（2026-08-21）**：leakage `equal_nan`、artifact 路徑必填、loader fail-closed、
   成本顯示三分家、all-source manifest＋universe 資料雜湊驗證、每日來源缺值語義、broker/lending integration test、
   scaler 嚴格 JSON。`pytest` 219 綠。
+- ✅ **U3 已完成（2026-08-24）**：六支 train/eval driver 統一讀 `universe/tw_long_tb_v1.json`、
+  無條件 `verify_data=True`，逐檔載入走 `load_universe_frames(..., min_bars=0).require_complete()`；
+  動態 universe 只剩 `UNIVERSE_DYNAMIC_N` diagnostic mode。研究套件預設收集 288 條。
 - 🟠 **新發現 A-1**：booked finalist 的凍結 artifact 已隨 scratchpad 消失（全機 0 筆），U2 無法 replay，需裁示。
 - 📝 本次 review 來源：[`notes/reviews/2026-08-20-docs-and-code-review.md`](./notes/reviews/2026-08-20-docs-and-code-review.md)。
 
@@ -29,7 +32,7 @@
 
 | 軌 | 內容 | 依賴分點回補？ |
 |---|---|---|
-| **A（現在就做）** | ~~`C1` 程式修正~~（✅ 完成）→ `U3` → `Q-6-impl` → `T1-smoke` → `S1` → `A1-enrich`；另有 `A-1` 待裁示 | ❌ 完全不需要 |
+| **A（現在就做）** | ~~`C1` 程式修正~~（✅ 完成）→ ~~`U3`~~（✅ 完成）→ `Q-6-impl` → `T1-smoke` → `S1` → `A1-enrich`；另有 `A-1` 待裁示 | ❌ 完全不需要 |
 | **B（等 G0）** | `G0` 對帳 → `T1` 正式通過 → `T2` select-only → `T3` 單次 hold-out verdict → docs 同步 | ✅ 需要 broker 覆蓋 300/300 |
 
 軌道 A 全部可以在 `finmind_broker_backfill.sh` 跑的同時完成；G0 收斂後直接進軌道 B，不用再等修正。
@@ -55,11 +58,9 @@
 | C1-7 | 補 broker/lending 的真實 `enrich_panel` integration test：3 檔跨 2021-06 覆蓋起點，assert 每個特徵的非 NaN 覆蓋率門檻，並驗 C1-6 契約在真資料上成立（覆蓋前 NaN、覆蓋後旗標非 NaN） | `tests/test_enrich.py` | `test_real_enrich_covers_broker_and_lending` |
 | C1-8 | scaler JSON 改嚴格 JSON：NaN → `null`（讀回為 NaN）、`allow_nan=False`、±inf 直接 `ScalerError` | `feature/normalize.py` | `test_feature_m_series.py` +2 條 |
 
-**A0 產生的兩件後續**（已併入下游項目，不另開軌）：
+**A0 產生的後續**（已併入下游項目，不另開軌）：
 
-1. **verify_data 尚未接進其餘入口** → 併入 A1（U3）：所有 train/eval driver 改讀 frozen universe 時一併
-   `verify_data=True`＋用 `load_universe_frames(...).require_complete()`。
-2. **frozen universe 目前只指紋 price+chip** → 併入軌道 B 的 T1：G0 收斂後（broker feather 會整批更新），
+1. **frozen universe 目前只指紋 price+chip** → 併入軌道 B 的 T1：G0 收斂後（broker feather 會整批更新），
    用 `manifest_sources=ALL_SOURCES, manifest_global_files=GLOBAL_FILES` **重凍一版 universe**，
    `full_feature_spec()` 的實驗才真的被雜湊釘住。**不要現在重凍**——那會在 materialize 完成當下必然失敗，
    重凍要跟 T1 同一個時點。
@@ -79,22 +80,24 @@
 - **不論選哪個都要做的**：artifact 輸出路徑改成 repo 內（`runs/` 已被 gitignore → 需另訂 `artifacts/` 或
   外部固定路徑），避免下一個 finalist 重蹈覆轍。
 
-## A1 — U3：所有訓練/評估入口統一使用 frozen universe（🔴）
+## A1 — U3：所有訓練/評估入口統一使用 frozen universe（✅ 2026-08-24 完成）
 
 - **依賴**：U1/U2 已完成（無資料依賴）。
 - **背景**：各 train script 的區域 `build_universe()` 仍動態算 `both[:300]`。
-- **待改檔案**：
+- **已改檔案**：
   - `invest_ml/train/rl_train.py:71`
   - `invest_ml/train/b2_xgb_pc_v0.py:111`
   - `invest_ml/train/b2_sector_redo_v0.py:108`
   - `invest_ml/train/b2_short_side_v0.py:81`
   - `invest_ml/train/b3_m4_hybrid.py:77`
   - `invest_ml/train/revenue_signal.py:47`
-- **DoD**：全部改讀 `universe/tw_long_tb_v1.json`；動態 universe 僅保留為顯式 diagnostic mode。
-- **併入 A0 的兩件事**（同批改，別分兩次動這六個檔）：
-  - 載入清單時一併 `load_universe(..., verify_data=True)`（C1-5），資料漂移即 `UniverseDataMismatch`；
-  - 逐檔載入一律走 `train/frames.py` 的 `load_universe_frames(...).require_complete()`（C1-3），
-    不得再寫 `except Exception: continue`。
+- **完成內容**：全部改讀 `universe/tw_long_tb_v1.json`；動態 universe 僅保留為顯式 `UNIVERSE_DYNAMIC_N`
+  diagnostic mode。載入清單一律 `load_universe(..., verify_data=True)`（C1-5），資料漂移即
+  `UniverseDataMismatch`；逐檔載入一律走 `train/frames.py` 的
+  `load_universe_frames(..., min_bars=0).require_complete()`（C1-3），六支原始碼已無
+  `except Exception: continue`。
+- **測試**：新增 `tests/test_universe_entrypoints.py`，釘住六支預設路徑不走動態 universe、`ALLOW_DATA_DRIFT`
+  不會關掉驗證、動態 mode 必須顯式設定，以及吞例外載入迴圈已消失。
 
 ## A2 — `Q-6-impl`：下市股 terminal outcome 落地（🟠）
 
@@ -266,6 +269,6 @@
 
 ## 建議執行順序
 
-**軌道 A（現在）**：`C1 修正（A0）→ U3（A1）→ Q-6-impl（A2）→ T1-smoke（A3）→ S1（A4）→ A1-enrich（A5）`
+**軌道 A（現在）**：`C1 修正（A0，已完成）→ U3（A1，已完成）→ Q-6-impl（A2）→ T1-smoke（A3）→ S1（A4）→ A1-enrich（A5）`
 
 **軌道 B（G0 收斂後）**：`G0 對帳 → T1 正式通過 → T2 select-only → T3 單次 hold-out verdict → docs 同步`

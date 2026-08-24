@@ -34,7 +34,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Collection, Iterable
+from typing import Callable, Collection, Iterable, Mapping
 
 import pandas as pd
 
@@ -43,6 +43,72 @@ from invest_lab.market_data.tw_stock import DataGapError
 
 class UniverseCoverageError(RuntimeError):
     """The loaded frames do not cover the frozen universe.  Fail-closed."""
+
+
+@dataclass(frozen=True)
+class Coverage:
+    """Full accounting for expected universe members in a load path."""
+
+    expected: Collection[str]
+    loaded: Collection[str]
+    missing: Mapping[str, str] = field(default_factory=dict)
+    out_of_window: Mapping[str, int] = field(default_factory=dict)
+    kind: str = "items"
+
+    def summary(self) -> str:
+        expected = set(self.expected)
+        loaded = set(self.loaded)
+        return (
+            f"{self.kind} {len(loaded)}/{len(expected)}  "
+            f"out_of_window={len(self.out_of_window)}  missing={len(self.missing)}"
+        )
+
+    def require_complete(
+        self, *, allow_missing: Collection[str] = (), context: str = ""
+    ) -> "Coverage":
+        """Raise unless every expected symbol is fully accounted for.
+
+        ``expected`` must be partitioned into loaded, missing, or out-of-window
+        names.  This catches the subtle fail-open case where a caller never even
+        attempted one symbol, leaving ``missing`` empty and silently shrinking
+        the universe.
+        """
+        expected = set(self.expected)
+        loaded = set(self.loaded)
+        missing = set(self.missing)
+        out_of_window = set(self.out_of_window)
+        where = f" [{context}]" if context else ""
+
+        unaccounted = expected - loaded - missing - out_of_window
+        if unaccounted:
+            head = ", ".join(sorted(unaccounted)[:5])
+            more = f" (+{len(unaccounted) - 5} more)" if len(unaccounted) > 5 else ""
+            raise UniverseCoverageError(
+                f"{len(unaccounted)} of {len(expected)} expected {self.kind} "
+                f"were never accounted for{where}; the pooled universe would "
+                f"silently shrink. {head}{more}"
+            )
+
+        unexpected = loaded - expected
+        if unexpected:
+            head = ", ".join(sorted(unexpected)[:5])
+            more = f" (+{len(unexpected) - 5} more)" if len(unexpected) > 5 else ""
+            raise UniverseCoverageError(
+                f"{len(unexpected)} unexpected {self.kind} loaded{where}: "
+                f"{head}{more}"
+            )
+
+        unexcused = {s: r for s, r in self.missing.items() if s not in allow_missing}
+        if unexcused:
+            head = ", ".join(f"{s}: {r}" for s, r in list(unexcused.items())[:5])
+            more = f" (+{len(unexcused) - 5} more)" if len(unexcused) > 5 else ""
+            raise UniverseCoverageError(
+                f"{len(unexcused)} of {len(expected)} universe members failed "
+                f"to load{where} — the pooled universe would silently shrink to "
+                f"{len(loaded)}. Fix the data or pass an explicit allowlist. "
+                f"{head}{more}"
+            )
+        return self
 
 
 @dataclass(frozen=True)
@@ -75,18 +141,37 @@ class FrameLoad:
         raises :class:`UniverseCoverageError`.  Returns ``self`` so it can be
         chained onto the load.
         """
-        unexcused = {s: r for s, r in self.missing.items() if s not in allow_missing}
-        if unexcused:
-            head = ", ".join(f"{s}: {r}" for s, r in list(unexcused.items())[:5])
-            more = f" (+{len(unexcused) - 5} more)" if len(unexcused) > 5 else ""
-            where = f" [{context}]" if context else ""
-            raise UniverseCoverageError(
-                f"{len(unexcused)} of {len(self.universe)} universe members failed "
-                f"to load{where} — the pooled universe would silently shrink to "
-                f"{self.n_loaded}. Fix the data or pass an explicit allowlist. "
-                f"{head}{more}"
-            )
+        Coverage(
+            expected=self.universe,
+            loaded=set(self.frames),
+            missing=self.missing,
+            out_of_window=self.out_of_window,
+            kind="frames",
+        ).require_complete(allow_missing=allow_missing, context=context)
         return self
+
+    def to_panel(self) -> pd.DataFrame:
+        """Return a sorted ``(date, symbol)`` MultiIndex panel from loaded frames.
+
+        Equivalent to ``feature.panel.build_panel`` for the U3 drivers in the
+        ways that matter: both use ``load_joined`` data, both keep the default
+        gap policy from the loader path, and both return a sorted
+        ``(date, symbol)`` MultiIndex.  Known differences are intentional:
+        ``build_panel(start, end)`` uses ``[start, end + 1D)`` while
+        ``load_universe_frames`` uses a half-open ``[lo, hi)`` window, so callers
+        pass the exclusive end explicitly; ``build_panel(require_chip=True)``
+        clips very early starts to ``CHIP_START`` but the U3 windows all start
+        after that; and these six drivers pass ``min_bars=0`` here while the
+        default remains 50 to preserve ``reverify_pc_modreg.py`` behaviour.
+        """
+        if not self.frames:
+            return pd.DataFrame()
+        panel = pd.concat(self.frames, names=["symbol"])
+        if "symbol" in panel.columns:
+            panel = panel.drop(columns=["symbol"])
+        panel = panel.reorder_levels([1, 0])
+        panel.index.names = ["date", "symbol"]
+        return panel.sort_index()
 
 
 def load_universe_frames(
@@ -135,4 +220,4 @@ def load_universe_frames(
     )
 
 
-__all__ = ["FrameLoad", "UniverseCoverageError", "load_universe_frames"]
+__all__ = ["Coverage", "FrameLoad", "UniverseCoverageError", "load_universe_frames"]

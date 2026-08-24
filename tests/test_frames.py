@@ -11,6 +11,7 @@ import pytest
 from invest_lab.market_data.tw_stock import DataGapError, MissingSymbolError
 
 from invest_ml.train.frames import (
+    Coverage,
     UniverseCoverageError,
     load_universe_frames,
 )
@@ -83,3 +84,62 @@ def test_unexpected_exception_propagates() -> None:
     behaviour["1111"] = RuntimeError("loader bug")
     with pytest.raises(RuntimeError, match="loader bug"):
         load_universe_frames(UNIVERSE, WINDOW, loader=_loader(behaviour))
+
+
+def test_unattempted_symbol_is_not_silently_accepted() -> None:
+    coverage = Coverage(
+        expected={"1111", "2222"},
+        loaded={"1111"},
+        missing={},
+        out_of_window={},
+        kind="revenue",
+    )
+    with pytest.raises(UniverseCoverageError, match="never accounted"):
+        coverage.require_complete(context="unit test")
+
+
+def test_unexpected_symbol_raises() -> None:
+    coverage = Coverage(
+        expected={"1111"},
+        loaded={"1111", "9999"},
+        missing={},
+        out_of_window={},
+        kind="frames",
+    )
+    with pytest.raises(UniverseCoverageError, match="unexpected"):
+        coverage.require_complete(context="unit test")
+
+
+def test_min_bars_zero_keeps_positive_bar_symbols() -> None:
+    behaviour = {s: _frame(200) for s in UNIVERSE}
+    behaviour["3333"] = _frame(3)
+    default_loaded = load_universe_frames(
+        UNIVERSE, WINDOW, loader=_loader(behaviour)
+    )
+    assert default_loaded.out_of_window == {"3333": 3}
+
+    min_zero_loaded = load_universe_frames(
+        UNIVERSE, WINDOW, min_bars=0, loader=_loader(behaviour)
+    )
+    assert "3333" in min_zero_loaded.frames
+    assert not min_zero_loaded.out_of_window
+
+
+def test_to_panel_matches_manual_concat() -> None:
+    behaviour = {
+        "1111": _frame(3, start="2022-01-03"),
+        "2222": _frame(3, start="2022-01-01"),
+    }
+    loaded = load_universe_frames(
+        ["2222", "1111"], WINDOW, min_bars=0, loader=_loader(behaviour)
+    ).require_complete()
+
+    manual = pd.concat(
+        {"2222": behaviour["2222"], "1111": behaviour["1111"]},
+        names=["symbol"],
+    )
+    manual = manual.reorder_levels([1, 0])
+    manual.index.names = ["date", "symbol"]
+    manual = manual.sort_index()
+
+    pd.testing.assert_frame_equal(loaded.to_panel(), manual)
