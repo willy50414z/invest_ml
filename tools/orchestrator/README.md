@@ -24,6 +24,7 @@ cao profile list                             # 七個角色都要在（六個 wo
 cd /home/willy/code/invest_ml
 .venv/bin/python tools/orchestrator/graph.py --task "把六支 train script 接上凍結宇宙…"
 .venv/bin/python tools/orchestrator/graph.py --task path/to/task.md     # 也吃檔案
+.venv/bin/python tools/orchestrator/graph.py --task ... --no-code-review  # 跳過 code review
 ```
 
 停在 `HUMAN_REQUIRED` 時，畫面會印出完整的 escalation payload 與 resume 指令：

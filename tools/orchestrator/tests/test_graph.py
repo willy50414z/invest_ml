@@ -481,6 +481,25 @@ async def test_the_bootstrap_supervisor_is_handed_to_reconciliation() -> None:
     assert seen["remembered"][Role.SUPERVISOR.value] == "boot1234"
 
 
+def test_code_review_can_be_switched_off_for_a_research_diff() -> None:
+    """`--no-code-review` drops the read, not the gates.
+
+    The diff scan and the research suite are layer 1 and layer 2; they run
+    inside the implementation node regardless. This flag only decides whether a
+    reviewer agent gets a turn afterwards.
+    """
+    wf = _wf(code_review_on_research_diff=False)
+    state = {
+        "last_outcome": "IMPLEMENTATION_COMPLETE",
+        "needs_code_review": True,
+        "base_ref": "x",
+    }
+    assert wf.route_after_implementation(state) == graph.N_DONE
+
+    wf_on = _wf()
+    assert wf_on.route_after_implementation(dict(state)) == graph.N_CODE_REVIEW
+
+
 def test_session_name_carries_the_cao_prefix() -> None:
     # Measured 2026-08-24: CAO prepends "cao-" only when CREATING a session.
     # The add-a-terminal route matches the raw name, so an unprefixed name

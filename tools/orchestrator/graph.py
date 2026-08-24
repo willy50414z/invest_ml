@@ -1248,8 +1248,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--no-interactive", action="store_true",
                         help="a worker question becomes a hard failure instead "
                              "of being answered by the supervisor")
-    parser.add_argument("--code-review", action="store_true",
+    review = parser.add_mutually_exclusive_group()
+    review.add_argument("--code-review", action="store_true",
                         help="force code review on regardless of the diff")
+    review.add_argument("--no-code-review", action="store_true",
+                        help="skip code review even when the diff touches the "
+                             "research layer. The layer-1 diff scan and the "
+                             "layer-2 suite still run — this drops the human-"
+                             "grade read, not the gates")
     args = parser.parse_args(argv)
 
     task = args.task or ""
@@ -1262,6 +1268,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         run_id=run_id,
         interactive=not args.no_interactive,
         enable_code_review=args.code_review,
+        code_review_on_research_diff=not args.no_code_review,
     )
     resume = json.loads(args.resume) if args.resume else None
     if resume is None and not task:
