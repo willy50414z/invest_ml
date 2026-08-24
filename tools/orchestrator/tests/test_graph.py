@@ -510,6 +510,32 @@ async def test_a_resume_note_reaches_the_next_agent(monkeypatch) -> None:
     assert seen[1] == "ORIGINAL"
 
 
+@pytest.mark.asyncio
+async def test_the_byte_cursor_veto_outlives_the_turn_it_guards(monkeypatch) -> None:
+    """A veto that expires mid-turn is worse than no veto: it releases a
+    still-working agent AND reports it as finished.
+
+    Upstream ships ``SETTLE_MAX_WAIT`` at 900s while this workflow allows a
+    1800s turn.  Measured on run q6-20260824: the developer's log was still
+    growing at 935s, the veto gave up, and the run escalated with "developer
+    finished IMPLEMENTATION without a readable outcome" while codex was
+    visibly still typing.
+    """
+    import cao_client as cc
+
+    monkeypatch.setattr(cc, "SETTLE_MAX_WAIT", 900.0)
+    monkeypatch.setattr(graph.gates, "assert_booking_unreachable", lambda: None)
+
+    async def fake_connect(name, **kw):
+        return type("S", (), {"agents": {}})()
+
+    monkeypatch.setattr(graph.CaoSession, "connect", staticmethod(fake_connect))
+
+    cfg = WorkflowConfig(task="t", run_id="settle-test", turn_timeout=1800.0)
+    await graph.new_workflow(cfg)
+    assert cc.SETTLE_MAX_WAIT >= cfg.turn_timeout
+
+
 # ── interactive mode: workers ask, the supervisor answers ────────────
 
 

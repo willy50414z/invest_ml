@@ -37,6 +37,7 @@ from typing import Annotated, Any, Dict, List, Optional, Sequence, TypedDict
 
 import gates
 from limits import detect_quota_block
+import cao_client
 from cao_client import (
     CaoError,
     CaoSession,
@@ -1186,6 +1187,15 @@ async def new_workflow(cfg: WorkflowConfig) -> Workflow:
     filesystem work goes through ``to_thread`` because this is also the factory
     LangGraph Studio calls, and there it runs on the server's event loop.
     """
+
+    # The byte cursor's veto may not expire before the turn it is vetoing.
+    # ``cao_client.SETTLE_MAX_WAIT`` ships at 900s while this workflow allows a
+    # 1800s turn, so a long implementation had its veto released MID-WORK and
+    # the run escalated with "developer finished without a readable outcome"
+    # while codex was visibly still typing (run q6-20260824, 935s).  Set here
+    # rather than edited there: cao_client.py is a byte-identical copy of the
+    # upstream module and stays that way.
+    cao_client.SETTLE_MAX_WAIT = max(cao_client.SETTLE_MAX_WAIT, cfg.turn_timeout)
 
     def _prepare() -> FactLog:
         gates.assert_booking_unreachable()
