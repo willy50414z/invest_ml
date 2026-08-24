@@ -38,6 +38,7 @@ def _df(closes) -> pd.DataFrame:
             "high": close * 1.01,
             "low": close * 0.99,
             "close": close,
+            "volume": 1.0,
             "next_open_ref": close.shift(-1).fillna(close),
         }
     )

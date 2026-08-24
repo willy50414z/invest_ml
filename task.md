@@ -15,7 +15,8 @@
   gross lift +0.33%、net@0.5% +0.25%；帳本不動作。
 - ✅ **P-3 結案、Q-6 已裁定（2026-08-21）**：三組籌碼欄位都在 `public.daily_chip`，董監持股/質押依規定
   每月 15 日前提供 → **與其它籌碼欄一樣視為每日盤後資料**，全域 `.shift(1)` 即可，無殘留待辦；
-  下市股「用最後一根收盤價平倉」，殘留 `Q-6-impl`（裁判端 terminal-fill）。
+  下市股「用最後一根收盤價平倉」，invest_ml 側已完成零量 hard gate 與 RL sampler 多 segment 修正；
+  殘留 `Q-6-impl`（裁判端 terminal-fill）。
 - ⏳ **分點兩階段回補/materialize 未閉合，詳見 G0**（raw 1840/2647、materialize 覆蓋 200/300）—— 只擋
   **T2/T3 全宇宙正式結論**，不擋軌道 A 的任何一項。
 - ❌ 新特徵**尚未進 finalist**、未裁決；下一次正式結論必須先通過 軌道 A ＋ G0 ＋ T2。
@@ -24,7 +25,7 @@
   scaler 嚴格 JSON。`pytest` 219 綠。
 - ✅ **U3 已完成（2026-08-24）**：六支 train/eval driver 統一讀 `universe/tw_long_tb_v1.json`、
   無條件 `verify_data=True`，逐檔載入走 `load_universe_frames(..., min_bars=0).require_complete()`；
-  動態 universe 只剩 `UNIVERSE_DYNAMIC_N` diagnostic mode。研究套件預設收集 288 條。
+  動態 universe 只剩 `UNIVERSE_DYNAMIC_N` diagnostic mode。研究套件預設收集 288 條；Q-6 invest_ml 側完成後為 302 條。
 - 🟠 **新發現 A-1**：booked finalist 的凍結 artifact 已隨 scratchpad 消失（全機 0 筆），U2 無法 replay，需裁示。
 - 📝 本次 review 來源：[`notes/reviews/2026-08-20-docs-and-code-review.md`](./notes/reviews/2026-08-20-docs-and-code-review.md)。
 
@@ -99,7 +100,7 @@
 - **測試**：新增 `tests/test_universe_entrypoints.py`，釘住六支預設路徑不走動態 universe、`ALLOW_DATA_DRIFT`
   不會關掉驗證、動態 mode 必須顯式設定，以及吞例外載入迴圈已消失。
 
-## A2 — `Q-6-impl`：下市股 terminal outcome 落地（🟠）
+## A2 — `Q-6-impl`：下市股 terminal outcome 落地（🟠，三項中僅第 2 項真正完成）
 
 - **裁定（2026-08-21）**：日線已補到下市日；退場報酬**用最後一根收盤價平倉**。證據與 31 檔 terminal
   outcome 表見 [`notes/q6-下市股terminal-outcome.md`](./notes/q6-下市股terminal-outcome.md)。
@@ -110,12 +111,18 @@
      （`event_evaluator.py:215,224`）、`_exit_managed_outcomes`（`:353`）、`build_return_pool`
      （`statistics.py:61-64`）現行都是**丟棄**尾端事件；改為 opt-in 政策「無法走完 horizon → 以序列最後一根
      close 結算」，且 **observed 與 null 必須同時套用**。預設路徑須維持 byte-identical（frozen replay 依賴）。
-  2. **`tradability_mask` 加 `volume == 0` 硬 gate**（`invest_ml/feature/tradability.py`）：停牌期的零量、
-     close 平移 bar（`1592` 尾端 157 根、`1701` 8 根、`1258` 6 根、`1507` 5 根）不得可交易，否則產生
-     假的 0 波動特徵與假的 0 報酬。
-  3. **RL reward 尾端對齊**：`rl_train`/`gym_env` 的終局報酬改用同一條規則（最後一根 close 結算）。
-- **DoD**：下市前後樣本測試（下市股最後 21 根的進場一定要有 outcome，不得靜默消失）；
-  terminal-fill 開關寫進 artifact 的 cost/label spec。
+  2. ✅ **`tradability_mask` 加 `volume == 0` hard gate**（2026-08-25 完成）：
+     新增 `zero_volume` 具名旗標，定義為「沒有正成交量」（0/NaN/負值皆擋），無條件 AND 進 `tradable`；
+     `volume` 缺欄 fail loud。真實資料測試釘住 `1592` 尾端 157 根、`1507` 尾端 5 根、`1258` 尾端 6 根
+     停牌平移 bar 不可交易。
+  3. 🟠 **RL reward / sampler 尾端查證與修正**（2026-08-25：查證完成、結構缺陷已修，但**目標未達成**）：
+     `env.py` / `gym_env.py` / `rl_train.py` 已是 close-to-close reward 且 `settle_on_done=True`，未改；
+     修正 `PanelEpisodeSampler` 從每檔只保留單一最長 usable run，改為保留所有長度 ≥ `min_length` 的 segments，
+     並新增 `segments()` introspection。full-universe 探針：before `total_usable_bars=82134`、after
+     `n_segments=1341` / `total_usable_bars=197164`；TRAIN 內真下市 15 檔仍 `0/15` 到最後 in-range bar，
+     殘留原因是 `EPISODE_LEN=(40,120)`、特徵 finite 條件與 `max_bar_return` guard，詳見 [`docs/05`](./docs/05-模型.md)。
+- **DoD**：invest_ml 側已完成並測試綠（研究套件 302 綠）；整體 A2 尚未關閉，因裁判端 terminal-fill 仍需在
+  invest_lab 實作並讓 observed/null 對稱套用。terminal-fill 開關寫進 artifact 的 cost/label spec 也隨第 1 項續留。
 - **已知偏差留底（依裁定不處理）**：崩跌型下市股（`1807` 末價 0.19、`1606` 0.70）真實清算價常 ≈ 0，
   用最後收盤價平倉會高估退場報酬；影響全在 2020 以前、不在現行 holdout。
 

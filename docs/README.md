@@ -4,7 +4,7 @@
 > 索引全部。權威流水帳仍在 [`../notes/`](../notes/)，本文件集負責**橫向彙整 + 對照程式碼實況**。
 >
 > 快速上手另見 [`../README.md`](../README.md)；架構與硬約束見 [`../CLAUDE.md`](../CLAUDE.md)。
-> 最後整理：2026-08-24。
+> 最後整理：2026-08-25。
 
 ## 一句話
 
@@ -45,12 +45,12 @@
   **六個新 feature source** loader —— 財報（`load_financials`）、除權息（`load_dividends`）、借券
   （`load_lending`）、集保（`load_holding`）、禁空（`load_short_suspension`）、分點（`load_broker`，
   server-side 聚合）。細節與聚合 caveat 見 [02](./02-資料源與資料現況.md)、[07](./07-缺料與阻塞問題.md)。
-- **正確性決議（2026-08-21）**：**Q-6** 裁定下市股「用最後一根收盤價平倉」（日線已補到下市日；裁判端目前仍是丟棄尾端事件 → `Q-6-impl`）；**P-3** 結案：董監持股/質押、持股比率、主力 `top3_*` **全在 `public.daily_chip`**，董監資料每月 15 日前提供 → 與其它籌碼欄一樣**當每日盤後資料**、`data_lag` 皆 1 bar，現行 `.shift(1)` 即正確（不需 denylist、不做月頻特殊處理）。
+- **正確性決議（2026-08-21）**：**Q-6** 裁定下市股「用最後一根收盤價平倉」（日線已補到下市日；invest_ml 側已完成零量 hard gate 與 RL sampler 多 segment 修正，裁判端 terminal-fill 仍未實作）；**P-3** 結案：董監持股/質押、持股比率、主力 `top3_*` **全在 `public.daily_chip`**，董監資料每月 15 日前提供 → 與其它籌碼欄一樣**當每日盤後資料**、`data_lag` 皆 1 bar，現行 `.shift(1)` 即正確（不需 denylist、不做月頻特殊處理）。
 - **工具修正（2026-08-21，A0/C1 八條）**：leakage audit 的 all-NaN scaler 誤判、reverify artifact 路徑必填、
   loader fail-closed（新 `train/frames.py`）、成本顯示三分家、all-source manifest＋universe 資料雜湊驗證、
   每日來源缺值語義（零活動 vs 無覆蓋）、broker/lending integration test、scaler 嚴格 JSON。
 - **開發工作流（2026-08-22）**：新增 [`tools/orchestrator/`](../tools/orchestrator/README.md)（LangGraph × CAO，11 個 state、平行 plan review、`interrupt()` escalation）＋三層生死線 gate（環境無 `REGISTRY_DB_URL`／差異掃描／`pytest` 綠）。當時研究套件 `pytest` **258 綠**（新增 `test_dependency_boundary.py`），工具自己的套件 161 綠。**worker 發問由 supervisor 自動回答為預設**（提問上限 10 次，超過改記保守 outcome 走 ADJUDICATION）；另附 LangGraph Studio 設定（`langgraph.json`，`langgraph dev --allow-blocking`）可在瀏覽器看流程與 run；問答階梯 worker → supervisor → **consultant（唯讀，codex read-only 沙箱實測可擋寫入）** → HUMAN_REQUIRED；角色分三個額度池（codex/claude_code 為雙大腦，deepseek 只拿 arbiter＋consultant）；**一輪結束以控制檔為主訊號**（CAO 的畫面狀態退居備位，另給 60s 寬限期讓 agent 收尾），額度用完會被辨識並停下來而不是拿 rate-limit 橫幅當答案。
-- **U3 入口一致化（2026-08-24）**：六支 train/eval driver 已統一讀 `universe/tw_long_tb_v1.json`，啟動即 `verify_data=True`，逐檔載入走 `load_universe_frames(..., min_bars=0).require_complete()`；動態 universe 只剩 `UNIVERSE_DYNAMIC_N` diagnostic mode。研究套件預設收集 **288 條**（新增 `test_universe_entrypoints.py`）。
+- **U3 入口一致化（2026-08-24）**：六支 train/eval driver 已統一讀 `universe/tw_long_tb_v1.json`，啟動即 `verify_data=True`，逐檔載入走 `load_universe_frames(..., min_bars=0).require_complete()`；動態 universe 只剩 `UNIVERSE_DYNAMIC_N` diagnostic mode。U3 後研究套件收集 **288 條**；Q-6 invest_ml 側完成後目前為 **302 條**。
 - **⚠ 新發現**：booked finalist 的**凍結 artifact 已隨 scratchpad 消失**（全機 `lgbm.joblib` = 0 筆），
   U2 無法 replay → [07 §一 A-1](./07-缺料與阻塞問題.md) 待裁示。
 - **可否續做 ML**：可——見 [07 §能不能開始 ML](./07-缺料與阻塞問題.md)。
@@ -66,7 +66,7 @@
 | # | 待辦 | 為什麼重要 | 出處 |
 |---|------|-----------|------|
 | 1 | **A-1 裁示**：booked finalist 的凍結 artifact 已遺失（全機 0 筆），要「存證了事」還是「同 recipe 重訓成新 trial」 | 會動到 online-FDR 帳本語義，必須人決定；順帶要把 artifact 落到非 scratchpad 的固定路徑 | [07 §一 A-1](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) A-1 |
-| 2 | **Q-6-impl**：裁判端 terminal-fill（invest_lab）＋ `tradability_mask` 的 `volume == 0` 硬 gate | Q-6 已裁定「最後一根收盤價平倉」，但 `compute_outcomes`/`build_return_pool` 現行是丟棄尾端事件；停牌 stale bar 也還可交易 | [07](./07-缺料與阻塞問題.md)、[`../notes/q6-下市股terminal-outcome.md`](../notes/q6-下市股terminal-outcome.md) |
+| 2 | **Q-6-impl**：只剩裁判端 terminal-fill（invest_lab） | Q-6 已裁定「最後一根收盤價平倉」；invest_ml 側已完成 `zero_volume` hard gate 與 RL sampler 多 segment 修正，但 `compute_outcomes`/`build_return_pool` 現行仍會丟棄尾端事件 | [07](./07-缺料與阻塞問題.md)、[`../notes/q6-下市股terminal-outcome.md`](../notes/q6-下市股terminal-outcome.md) |
 | 3 | **T1-smoke**：小樣本 readiness 演練（不碰 hold-out） | 先把 manifest/coverage/NaN/leakage/warm-up 五張表跑通，不必等 G0 | [`../task.md`](../task.md) 軌道 A |
 | 4 | **S1 / A1-enrich**（條件式，但無資料依賴） | S1 阻塞 short 候選進 finalist；A1-enrich 是「finalist 採用新資料源」時的 T3 前置 | [04](./04-特徵.md)、[`../task.md`](../task.md) 軌道 A |
 | 5 | **G0 對帳**：broker 兩階段收尾（① raw 回補 1840/2647，ETA 估計約 2026-08-27、信心中等；② materialize 上一輪已結束但 frozen universe 只覆蓋 200/300，raw 完成後須重跑） | broker coverage 需以 `universe/tw_long_tb_v1.json` 交集 300/300 判定，不能用 `broker/` 檔數穩定判定 | [02](./02-資料源與資料現況.md)、[07 G0](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) 軌道 B |

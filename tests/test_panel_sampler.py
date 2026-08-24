@@ -56,15 +56,34 @@ def test_warmup_prefix_is_excluded() -> None:
     assert earliest >= x.xs("A", level="symbol").index[8]
 
 
-def test_interior_hole_takes_longest_run() -> None:
-    # 40 bars, NaN at row 10 → runs are [0..9]=10 and [11..39]=29; the longest
-    # (29 bars, after the hole) is kept, never spliced across the hole.
+def test_all_usable_runs_are_kept() -> None:
+    # 40 bars, NaN at row 10 → runs are [0..9]=10 and [11..39]=29; both are
+    # kept, never spliced across the hole.
     x, fill, trad = _panel({"A": 40}, hole_at={"A": 10})
     s = PanelEpisodeSampler(x, fill, trad, episode_length=5, seed=0)
-    d = s._by_symbol["A"]
-    assert len(d.features) == 29
-    assert not d.features.isna().to_numpy().any()
-    assert d.features.index[0] == x.xs("A", level="symbol").index[11]
+    idx = x.xs("A", level="symbol").index
+    segs = s.segments()
+    assert [(si.start, si.end, si.n_bars) for si in segs] == [
+        (idx[0], idx[9], 10),
+        (idx[11], idx[39], 29),
+    ]
+    for ep in s.episodes(100):
+        assert not ep.features.isna().to_numpy().any()
+        assert (ep.end <= idx[9]) or (ep.start >= idx[11])
+
+
+def test_terminal_run_is_kept_even_when_shorter() -> None:
+    # A shorter terminal run is still eligible when it reaches min_length.  This
+    # is the Q-6 case: the env must be able to see a delisted symbol's last bar.
+    x, fill, trad = _panel({"A": 70}, hole_at={"A": 50})
+    s = PanelEpisodeSampler(x, fill, trad, episode_length=10, seed=0)
+    idx = x.xs("A", level="symbol").index
+    segs = s.segments()
+    assert [(si.start, si.end, si.n_bars) for si in segs] == [
+        (idx[0], idx[49], 50),
+        (idx[51], idx[-1], 19),
+    ]
+    assert any(si.end == idx[-1] for si in segs)
 
 
 def test_short_symbols_are_ineligible() -> None:
@@ -135,10 +154,12 @@ def test_max_bar_return_cuts_run_at_price_hole() -> None:
         fill.loc[(a.index[j], "A")] = fill.loc[(a.index[j - 1], "A")] + 1.0
 
     s = PanelEpisodeSampler(x, fill, trad, episode_length=5, max_bar_return=0.25, seed=0)
-    d = s._by_symbol["A"]
-    # Longest clean run is post-hole [15..39] = 25 bars.
-    assert d.features.index[0] == x.xs("A", level="symbol").index[hole_pos]
-    assert len(d.features) == 25
+    idx = x.xs("A", level="symbol").index
+    # Both clean runs are kept: pre-hole [0..14] and post-hole [15..39].
+    assert [(si.start, si.end, si.n_bars) for si in s.segments()] == [
+        (idx[0], idx[hole_pos - 1], 15),
+        (idx[hole_pos], idx[-1], 25),
+    ]
     # No sampled episode straddles the hole boundary.
     for ep in s.episodes(100):
         rets = ep.fill_price.to_numpy()[1:] / ep.fill_price.to_numpy()[:-1] - 1.0
@@ -146,7 +167,9 @@ def test_max_bar_return_cuts_run_at_price_hole() -> None:
 
     # Disabling the guard lets the run span the fake jump (old behaviour).
     s2 = PanelEpisodeSampler(x, fill, trad, episode_length=5, max_bar_return=None, seed=0)
-    assert len(s2._by_symbol["A"].features) == 40
+    assert [(si.start, si.end, si.n_bars) for si in s2.segments()] == [
+        (idx[0], idx[-1], 40),
+    ]
 
 
 def test_valid_range_restricts_episodes_to_segment() -> None:
@@ -166,6 +189,23 @@ def test_valid_range_restricts_episodes_to_segment() -> None:
     for ep in s.episodes(200):
         assert ep.start >= lo_ts
         assert ep.end <= hi_ts  # inclusive end-of-day → never past hi
+
+
+def test_valid_range_still_confines_all_segments() -> None:
+    x, fill, trad = _panel({"A": 100}, hole_at={"A": 20})
+    lo, hi = "2015-01-10", "2015-02-10"
+    s = PanelEpisodeSampler(
+        x, fill, trad, episode_length=5, valid_range=(lo, hi), max_bar_return=None, seed=0
+    )
+    lo_ts, hi_ts = pd.Timestamp(lo, tz="UTC"), pd.Timestamp(hi, tz="UTC")
+    segs = s.segments()
+    assert len(segs) == 2
+    for si in segs:
+        assert si.start >= lo_ts
+        assert si.end <= hi_ts
+    for ep in s.episodes(100):
+        assert ep.start >= lo_ts
+        assert ep.end <= hi_ts
 
 
 def test_valid_range_excluding_all_bars_raises() -> None:
@@ -199,9 +239,61 @@ def test_stats_and_alignment() -> None:
     s = PanelEpisodeSampler(x, fill, trad, episode_length=10, seed=0)
     st = s.stats()
     assert st["n_eligible"] == 2
+    assert st["n_segments"] == 2
     assert st["max_bars"] == 50 and st["min_bars"] == 30
     # bad index
     with pytest.raises(SamplerError, match="MultiIndex"):
         PanelEpisodeSampler(
             x.reset_index("symbol"), fill, trad, episode_length=10
         )
+
+
+def test_public_api_shapes() -> None:
+    x, fill, trad = _panel({"A": 40, "B": 35}, hole_at={"B": 10})
+    s = PanelEpisodeSampler(x, fill, trad, episode_length=5, seed=0)
+    assert s.eligible_symbols == ["A", "B"]
+    assert all(isinstance(sym, str) for sym in s.eligible_symbols)
+    assert s.n_eligible == 2
+    assert s.stats()["n_segments"] == 3
+    assert all(isinstance(si.symbol, str) for si in s.segments())
+    assert isinstance(s.sample().symbol, str)
+
+
+def test_single_segment_distribution_unchanged() -> None:
+    x, fill, trad = _panel({"A": 30, "B": 50})
+    expected_windows = np.array([21.0, 41.0])
+    s_windows = PanelEpisodeSampler(
+        x, fill, trad, episode_length=10, weighting="by_windows", seed=0
+    )
+    np.testing.assert_allclose(s_windows._weights, expected_windows / expected_windows.sum())
+    assert s_windows.stats() == {
+        "n_eligible": 2,
+        "n_segments": 2,
+        "total_usable_bars": 80,
+        "min_bars": 30,
+        "median_bars": 40.0,
+        "max_bars": 50,
+    }
+
+    s_bars = PanelEpisodeSampler(
+        x, fill, trad, episode_length=10, weighting="by_bars", seed=0
+    )
+    np.testing.assert_allclose(s_bars._weights, np.array([30.0, 50.0]) / 80.0)
+
+    s_uniform = PanelEpisodeSampler(
+        x, fill, trad, episode_length=10, weighting="uniform", seed=0
+    )
+    np.testing.assert_allclose(s_uniform._weights, np.array([0.5, 0.5]))
+
+
+def test_uniform_weighting_is_symbol_equal_weight() -> None:
+    x, fill, trad = _panel({"A": 40, "B": 35})
+    b_idx = x.xs("B", level="symbol").index
+    x = x.copy()
+    x.loc[(b_idx[10], "B"), "f"] = np.nan
+    x.loc[(b_idx[20], "B"), "f"] = np.nan
+
+    s = PanelEpisodeSampler(x, fill, trad, episode_length=5, weighting="uniform", seed=0)
+    assert [si.symbol for si in s.segments()].count("B") == 3
+    np.testing.assert_allclose(s._weights, np.array([0.5, 0.5]))
+    np.testing.assert_allclose(s._seg_weights["B"], np.array([6.0, 5.0, 10.0]) / 21.0)

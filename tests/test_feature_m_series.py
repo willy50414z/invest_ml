@@ -230,6 +230,7 @@ def test_tradability_limit_lock_and_disposition_block() -> None:
             "attention_stock": [None, None, "A"],
             "full_delivery": [None, None, None],
             "value": [1e6, 1e6, 1e6],
+            "volume": [1.0, 1.0, 1.0],
         },
         index=d,
     )
@@ -252,6 +253,7 @@ def test_tradability_illiquidity_gate() -> None:
             "attention_stock": [None, None],
             "full_delivery": [None, None],
             "value": [10.0, 10_000.0],
+            "volume": [1.0, 1.0],
         },
         index=d,
     )
@@ -269,6 +271,7 @@ def test_tradability_full_delivery_toggle() -> None:
             "attention_stock": [None],
             "full_delivery": ["Y"],
             "value": [1e6],
+            "volume": [1.0],
         },
         index=d,
     )

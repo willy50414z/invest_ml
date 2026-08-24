@@ -10,13 +10,21 @@ window of its usable bars, hand back a slice ready to become a
 Usable bars
 -----------
 A bar is usable when every feature is finite AND the fill price is finite/positive
-(a NaN observation is rejected by the env).  Because feature warm-up produces a
-leading NaN block, each symbol's usable bars are taken as its **longest
-contiguous valid run** — and that run is additionally cut at any impossible
-single-bar price jump (``max_bar_return``), so an episode never silently splices
-a return across a data hole, whether the hole is a NaN block or an absent-day gap
-(``build_panel`` uses ``on_gap="log"``, which simply drops gap days — e.g. the
-2013 price hole — leaving the neighbouring bars positionally adjacent).
+(a NaN observation is rejected by the env).  Feature warm-up produces a leading
+NaN block, but later NaN/data-hole blocks can split a symbol into multiple usable
+runs.  The sampler keeps **every** run with at least ``min_length`` bars instead
+of only the longest one, so a shorter terminal run can still expose a delisted
+symbol's final close to the RL env (Q-6).  Runs are additionally cut at any
+impossible single-bar price jump (``max_bar_return``), so an episode never
+silently splices a return across a data hole, whether the hole is a NaN block or
+an absent-day gap (``build_panel`` uses ``on_gap="log"``, which simply drops gap
+days — e.g. the 2013 price hole — leaving the neighbouring bars positionally
+adjacent).
+
+``tradable`` is deliberately NOT part of the usable-run definition.  Usability
+controls episode/window boundaries; tradability controls whether the agent may
+change position on a bar.  Mixing them would cut suspended zero-volume tails out
+of the episode and lose the last-close settlement path Q-6 needs.
 
 生死線
 ------
@@ -77,27 +85,43 @@ class Episode:
         )
 
 
-def _longest_true_run(
+@dataclass(frozen=True)
+class SegmentInfo:
+    """One prepared usable run — public introspection for tests and probes."""
+
+    symbol: str
+    seg_idx: int
+    start: pd.Timestamp
+    end: pd.Timestamp
+    n_bars: int
+    n_starts: int
+
+
+def _true_runs(
     mask: np.ndarray, cut: np.ndarray | None = None
-) -> tuple[int, int]:
-    """``(start, end_exclusive)`` of the longest contiguous True run (empty → (0, 0)).
+) -> list[tuple[int, int]]:
+    """All ``(start, end_exclusive)`` contiguous True runs.
 
     ``cut[i] = True`` forces a new run to *start* at ``i`` even when ``i`` and
     ``i-1`` are both usable — used to break a run across a data hole (a price
     jump / spliced calendar gap) without discarding the post-hole bar itself.
     """
-    best_len = best_start = 0
-    run_start = None
+    runs: list[tuple[int, int]] = []
+    run_start: int | None = None
     for i, ok in enumerate(mask):
         if ok:
-            if run_start is None or (cut is not None and cut[i]):
+            if run_start is None:
                 run_start = i
-            run_len = i - run_start + 1
-            if run_len > best_len:
-                best_len, best_start = run_len, run_start
+            elif cut is not None and cut[i]:
+                runs.append((run_start, i))
+                run_start = i
         else:
+            if run_start is not None:
+                runs.append((run_start, i))
             run_start = None
-    return best_start, best_start + best_len
+    if run_start is not None:
+        runs.append((run_start, len(mask)))
+    return runs
 
 
 @dataclass(frozen=True)
@@ -131,6 +155,13 @@ class PanelEpisodeSampler:
         ``"by_windows"`` (default) draws a symbol ∝ its number of valid start
         positions (uniform over all possible episodes); ``"uniform"`` gives every
         eligible symbol equal weight; ``"by_bars"`` weights by usable-bar count.
+        With multiple segments per symbol, sampling is two-stage: first choose a
+        symbol, then choose one of its segments.  ``by_windows`` uses
+        ``sum(n_starts)`` at the symbol layer and ``n_starts`` inside a symbol;
+        ``by_bars`` uses ``sum(n_bars)`` and ``n_bars``; ``uniform`` is symbol
+        equal-weight and then uses ``n_starts`` inside the symbol.  Uniform is
+        intentionally not segment equal-weight, so splitting one symbol into many
+        fragments does not make that symbol more important.
     valid_range:
         ``(lo, hi)`` inclusive date bounds (生死線 guard).  When set, only bars
         within ``[lo, hi]`` are eligible, so an episode can NEVER be drawn from
@@ -210,16 +241,17 @@ class PanelEpisodeSampler:
         if missing:
             raise SamplerError(f"feature_columns not in x: {missing}")
 
-        self._by_symbol = self._prepare(x, fill_price, tradable)
-        if not self._by_symbol:
+        self._segments, self._segments_by_symbol = self._prepare(x, fill_price, tradable)
+        if not self._segments:
             hint = "" if self._range is None else " within valid_range"
             raise SamplerError(
                 f"no symbol has >= {self._min_length} contiguous usable bars"
                 f"{hint} — check warm-up pruning, the fill/tradable alignment, "
                 "and any valid_range / max_bar_return that further restricts bars"
             )
-        self._symbols = list(self._by_symbol)
+        self._symbols = list(self._segments_by_symbol)
         self._weights = self._symbol_weights()
+        self._seg_weights = self._segment_weights()
         if not assume_survivorship_ok:
             warnings.warn(
                 f"PanelEpisodeSampler drew {len(self._symbols)} symbols: panel RL "
@@ -253,9 +285,11 @@ class PanelEpisodeSampler:
 
     def _prepare(
         self, x: pd.DataFrame, fill_price: pd.Series, tradable: pd.Series
-    ) -> dict[str, _SymbolData]:
-        out: dict[str, _SymbolData] = {}
+    ) -> tuple[dict[tuple[str, int], _SymbolData], dict[str, list[tuple[str, int]]]]:
+        segments: dict[tuple[str, int], _SymbolData] = {}
+        by_symbol: dict[str, list[tuple[str, int]]] = {}
         for sym, group in x.groupby(level="symbol", sort=False):
+            sym_str = str(sym)
             feats = group.droplevel("symbol")[self._cols].sort_index()
             fill = fill_price.xs(sym, level="symbol").reindex(feats.index)
             trad = tradable.xs(sym, level="symbol").reindex(feats.index)
@@ -278,30 +312,57 @@ class PanelEpisodeSampler:
                     ratio = finite_fill[1:] / finite_fill[:-1]
                 cut = np.zeros(len(usable), dtype=bool)
                 cut[1:] = np.isfinite(ratio) & (np.abs(ratio - 1.0) > self._max_bar_return)
-            start, end = _longest_true_run(usable, cut)
-            if end - start < self._min_length:
-                continue
-            idx = feats.index[start:end]
-            out[str(sym)] = _SymbolData(
-                features=feats.loc[idx],
-                fill_price=fill.loc[idx].astype(float),
-                tradable=trad.loc[idx].fillna(False).astype(bool),
-            )
-        return out
+            seg_idx = 0
+            for start, end in _true_runs(usable, cut):
+                if end - start < self._min_length:
+                    continue
+                idx = feats.index[start:end]
+                key = (sym_str, seg_idx)
+                segments[key] = _SymbolData(
+                    features=feats.loc[idx],
+                    fill_price=fill.loc[idx].astype(float),
+                    tradable=trad.loc[idx].fillna(False).astype(bool),
+                )
+                by_symbol.setdefault(sym_str, []).append(key)
+                seg_idx += 1
+        return segments, by_symbol
 
     def _symbol_weights(self) -> np.ndarray:
         if self._weighting == "uniform":
             w = np.ones(len(self._symbols))
         elif self._weighting == "by_bars":
-            w = np.array([len(self._by_symbol[s].features) for s in self._symbols])
+            w = np.array(
+                [
+                    sum(len(self._segments[k].features) for k in self._segments_by_symbol[s])
+                    for s in self._symbols
+                ],
+                dtype=float,
+            )
         else:  # by_windows — number of valid starts at the shortest length
             w = np.array(
                 [
-                    len(self._by_symbol[s].features) - self._lo + 1
+                    sum(
+                        len(self._segments[k].features) - self._lo + 1
+                        for k in self._segments_by_symbol[s]
+                    )
                     for s in self._symbols
-                ]
+                ],
+                dtype=float,
             )
         return w / w.sum()
+
+    def _segment_weights(self) -> dict[str, np.ndarray]:
+        out: dict[str, np.ndarray] = {}
+        for sym, keys in self._segments_by_symbol.items():
+            if self._weighting == "by_bars":
+                w = np.array([len(self._segments[k].features) for k in keys], dtype=float)
+            else:
+                w = np.array(
+                    [len(self._segments[k].features) - self._lo + 1 for k in keys],
+                    dtype=float,
+                )
+            out[sym] = w / w.sum()
+        return out
 
     # ── sample ────────────────────────────────────────────────────────────
 
@@ -314,19 +375,40 @@ class PanelEpisodeSampler:
         return len(self._symbols)
 
     def stats(self) -> dict[str, float]:
-        lengths = np.array([len(d.features) for d in self._by_symbol.values()])
+        lengths = np.array([len(d.features) for d in self._segments.values()])
         return {
-            "n_eligible": int(len(lengths)),
+            "n_eligible": int(len(self._symbols)),
+            "n_segments": int(len(lengths)),
             "total_usable_bars": int(lengths.sum()),
             "min_bars": int(lengths.min()),
             "median_bars": float(np.median(lengths)),
             "max_bars": int(lengths.max()),
         }
 
+    def segments(self) -> list[SegmentInfo]:
+        """Prepared usable segments, sorted by ``(symbol, seg_idx)``."""
+        infos: list[SegmentInfo] = []
+        for sym, seg_idx in sorted(self._segments):
+            data = self._segments[(sym, seg_idx)]
+            n_bars = len(data.features)
+            infos.append(
+                SegmentInfo(
+                    symbol=sym,
+                    seg_idx=seg_idx,
+                    start=data.features.index[0],
+                    end=data.features.index[-1],
+                    n_bars=n_bars,
+                    n_starts=n_bars - self._lo + 1,
+                )
+            )
+        return infos
+
     def sample(self, rng: np.random.Generator | None = None) -> Episode:
         rng = rng or self._rng
         sym = str(rng.choice(self._symbols, p=self._weights))
-        data = self._by_symbol[sym]
+        keys = self._segments_by_symbol[sym]
+        seg_pos = int(rng.choice(len(keys), p=self._seg_weights[sym]))
+        data = self._segments[keys[seg_pos]]
         n = len(data.features)
         length = self._lo if self._fixed else int(rng.integers(self._lo, min(self._hi, n) + 1))
         start = int(rng.integers(0, n - length + 1))
@@ -357,4 +439,4 @@ class PanelEpisodeSampler:
             yield self.sample(rng)
 
 
-__all__ = ["Episode", "PanelEpisodeSampler", "SamplerError"]
+__all__ = ["Episode", "PanelEpisodeSampler", "SamplerError", "SegmentInfo"]

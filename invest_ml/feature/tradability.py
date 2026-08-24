@@ -22,6 +22,9 @@ Column encodings (TW daily feathers)
   注意 (attention) is informational and does NOT block.
 - ``value``: turnover in thousands of NTD (千元); ``min_value`` gates illiquid
   names where slippage is unmodelable.
+- ``volume``: matched shares/contracts.  ``volume <= 0``, NaN, or dirty negative
+  values are reported as ``zero_volume`` and always block trading: there was no
+  positive成交量 on that bar.
 """
 
 from __future__ import annotations
@@ -62,13 +65,35 @@ def tradability_mask(
     -------
     pd.DataFrame
         ``(date, symbol)`` boolean frame: ``limit_locked``, ``is_disposition``,
-        ``is_attention``, ``is_full_delivery``, ``illiquid``, and ``tradable``
-        (the AND of "not blocked by any hard condition").  ``is_attention`` is
-        reported but excluded from ``tradable`` — attention names trade normally.
+        ``is_attention``, ``is_full_delivery``, ``illiquid``, ``zero_volume``,
+        and ``tradable`` (the AND of "not blocked by any hard condition").
+        ``is_attention`` is reported but excluded from ``tradable`` — attention
+        names trade normally.
+
+    Notes
+    -----
+    ``volume`` is required and missing it raises.  This is intentionally louder
+    than optional sidecar flags such as ``limit_status`` or
+    ``disposition_stock``: those columns add protection when present, but
+    ``zero_volume`` is an unconditional hard gate.  Silently treating a missing
+    ``volume`` column as "all tradable" would preserve the Q-6 failure mode
+    (suspended zero-volume bars becoming fake low-risk entries).  ``volume`` is
+    also a core OHLCV column on the production ``load_joined`` /
+    ``load_universe_frames`` paths, so missing it is a fixture/schema error, and
+    failing closed follows the repo's current direction away from silent
+    degradation.
+
+    The flag is named ``zero_volume`` for diagnostics, but its definition is
+    "not positive volume": literal zero, NaN, and negative dirty values all block.
     """
     if list(panel.index.names) != list(PANEL_INDEX_NAMES):
         raise ValueError(
             f"tradability_mask expects a {PANEL_INDEX_NAMES} MultiIndex panel"
+        )
+    if "volume" not in panel.columns:
+        raise ValueError(
+            "tradability_mask requires a 'volume' column: the zero-volume gate "
+            "is unconditional and cannot degrade silently (see Q-6)."
         )
 
     idx = panel.index
@@ -93,7 +118,10 @@ def tradability_mask(
     else:
         illiquid = pd.Series(False, index=idx)
 
-    blocked = limit_locked | flags["is_disposition"] | illiquid
+    volume = pd.to_numeric(panel["volume"], errors="coerce")
+    zero_volume = ~(volume > 0)
+
+    blocked = limit_locked | flags["is_disposition"] | illiquid | zero_volume
     if block_full_delivery:
         blocked = blocked | flags["is_full_delivery"]
 
@@ -104,6 +132,7 @@ def tradability_mask(
             "is_attention": flags["is_attention"],
             "is_full_delivery": flags["is_full_delivery"],
             "illiquid": illiquid,
+            "zero_volume": zero_volume,
             "tradable": ~blocked,
         },
         index=idx,
