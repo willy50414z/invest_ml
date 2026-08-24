@@ -360,5 +360,6 @@ raise `AgentTimeout`（不會空轉到 `turn_timeout` 的 1800 秒），有 hand
 
 - 除了 consultant，沒有任何角色是真的唯讀——回報契約（`cao_state.py`）需要 shell，
   而有 shell 就能寫任何檔案。守 repo 的是差異掃描，不是工具清單。
-  細節見 [`required-agent-changes.md`](./required-agent-changes.md)。
+  細節見 [`required-agent-changes.md`](./required-agent-changes.md)（本 repo 這側的環境事實）
+  與 [`cao-upstream-requests.md`](./cao-upstream-requests.md)（要交給 CAO 開發者的建議清單）。
 - 換掉 CAO 只需要改 `cao_client.py`：上層只認 agent handle 與 outcome，不認 URL。

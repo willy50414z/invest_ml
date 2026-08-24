@@ -1,40 +1,27 @@
-# CAO 端建議的永久性修改
+# 本 repo 這一側的環境事實與決策
 
-這個 workflow 目前用 **prompt template + `contract.py`** 補上 CAO agent profile 缺的東西。
-prompt 是本 workflow 的資產、profile 是共用的，所以缺口記在這裡而不是偷偷改別人的 profile。
-以下每一條都是「現在能跑，但 upstream 補了會更乾淨」。
+**要交給 CAO 開發者的建議清單，全部在
+[`cao-upstream-requests.md`](./cao-upstream-requests.md)。** 這份文件留下的是
+「我們這邊查到的環境事實」與「我們自己的設定決策」——不是請求，不需要 upstream 動作。
+
+以下每一條都是讀 gate 設計或改 provider 分配時需要知道的背景。
 
 ## 1. 三個 built-in profile 沒有 outcome 詞彙表
 
-`code_supervisor.md`、`developer.md`、`reviewer.md`（CAO 內建）本身沒有定義合法 outcome，
-於是 `contract.py::OUTCOMES` 替它們補了一組，並在註解標明「NOT in <profile>.md」。
+→ 已移到 [`cao-upstream-requests.md` §C1](./cao-upstream-requests.md)。
 
-| role | 本 workflow 使用的詞彙 | 出處 |
-|---|---|---|
-| `code_supervisor` | `SMALL` `MEDIUM` `LARGE`（TRIAGE）／`RESOLVED_IN_REPO` `NEEDS_REPLAN` `NEEDS_HUMAN`（ADJUDICATION） | 本 workflow 定義 |
-| `developer` | `IMPLEMENTATION_COMPLETE` `PLAN_DEVIATION` `IMPLEMENTATION_BLOCKED` `FAILED` | 本 workflow 定義 |
-| `reviewer` | `APPROVED` `CHANGES_REQUESTED` | 本 workflow 定義 |
-
-`planner` / `plan_reviewer` / `arbiter`（local profile）**有**自己的詞彙表，`contract.py`
-是逐字抄過來的——那三組以 profile 為準，永遠不要在這裡改名。
-
-**建議 upstream**：在三個 built-in profile 的 body 補一節 "Standardized Outcomes"。
-補了之後把 `contract.py` 的註解從「NOT in …」改成 provenance 指向。
+留在這裡的重點：`planner` / `plan_reviewer` / `arbiter`（local profile）**有**自己的詞彙表，
+`contract.py` 是逐字抄過來的——**那三組以 profile 為準，永遠不要在這裡改名**。
 
 ## 2. 每個角色都需要 `execute_bash`，包括「唯讀」的 reviewer
 
-回報契約是一支 CLI（`cao_state.py report`），所以**任何角色沒有 shell 就無法回報**。
-`plan_reviewer.md` 與 `arbiter.md` 的 `allowedTools` 只有 `fs_read/fs_list/fs_write/@cao-mcp-server`，
-而 arbiter 跑在 `deepseek` 上——那是**硬性**阻擋的 provider，照 profile 啟動的 arbiter
-會物理上無法提交自己的裁決。
+→ 已移到 [`cao-upstream-requests.md` §C2](./cao-upstream-requests.md)。
 
-本 workflow 的處理：在 terminal 建立時用 per-call `allowed_tools` 覆蓋
-（`config.py::ALLOWED_TOOLS`，`terminal_service.py` 只有在 per-call 值為 None 時才回頭讀 profile）。
+留在這裡的重點（改 gate 或改 provider 分配前必讀）：因為六個流程角色都被 per-call
+`allowed_tools` 補上了 shell，**沒有一個是真的唯讀**——有 shell 就能寫任何檔案。
+這不是疏漏，而是 `gates.py` 存在的理由：**保護凍結宇宙的是差異掃描，不是工具清單。**
 
-**推論，要講清楚**：因此**本 workflow 的六個流程角色沒有一個是真的唯讀**——有 shell 就能寫
-任何檔案。這不是疏漏，而是 `gates.py` 存在的理由：保護凍結宇宙的是**差異掃描**，不是工具清單。
-
-**唯一的例外是 `consultant`**（見 §3）：它不回報 outcome，所以不需要 shell，
+唯一的例外是 `consultant`（見 §3）：它不回報 outcome，所以不需要 shell，
 `allowedTools` 只有 `fs_read`/`fs_list`，而且它的沙箱是實測過會擋的。
 
 ## 3. codex 的 tool restriction 是 prompt-level（已查證）
@@ -85,30 +72,18 @@ prompt 是本 workflow 的資產、profile 是共用的，所以缺口記在這�
 `trust_level = "trusted"`。所有 codex 角色都是無沙箱執行。這是環境現況，不是本 workflow 造成的，
 但讀 gate 設計時要知道：**第 1 層差異掃描是唯一在守 repo 的東西**。
 
-## 6. `cao_client.ask()` 需要一個 `settle_when` callback
+## 6. `cao_client.ask()` 的 `settle_when` callback
 
-`ask()` 只在 CAO 的**狀態**說 settled 時才返回。但這個 workflow 的權威成功訊號是
-agent 寫出的控制檔，而 CAO 的狀態是對 tmux 畫面跑 regex（`claude_code`／`deepseek`
-連 ERROR 路徑都沒有）。漏判一次 settled，就會讓一輪已經做完且已登記的工作被判失敗。
-
-目前的處置：`graph.py::_ask_until_reported` 在外面同時輪詢控制檔，用
-`asyncio.wait(FIRST_COMPLETED)`，控制檔先到就進入有上限的寬限期。**沒有改
-`cao_client.py`**（那是要保持 byte-identical 的共用零件）。
-
-**建議 upstream**：`ask(..., settle_when: Optional[Callable[[], Awaitable[bool]]] = None)`
-——每輪輪詢時呼叫一次，回 True 就當這一輪已結束。這樣任何有自己成功訊號的呼叫端
-都不必再包一層。
+→ 已移到 [`cao-upstream-requests.md` §B2](./cao-upstream-requests.md)，且**優先序已下降**：
+我們改用 `run_step()` + `phase.py` 之後，`ask()` 不再是 turn 的主要路徑。
 
 ## 7. httpx 例外沒有被包成 `CaoError`
 
-`cao_client` 只有 `close()` 一處捕捉 `httpx.HTTPError`，其餘七處都是裸
-`raise_for_status()`。於是 `cao-server` 回一個 500、或 server 重啟，會拋
-`httpx.HTTPStatusError`／`ConnectError`——**都不是 `CaoError`**，呼叫端的
-`except CaoError` 接不到，例外直接逃出去。
+→ 已移到 [`cao-upstream-requests.md` §B1](./cao-upstream-requests.md)。
 
-**建議 upstream**：把傳輸層例外包成 `CaoError` 的子型別（例如 `CaoUnreachable`），
-讓「CAO 本身出問題」跟「agent 出問題」一樣可以被同一個 except 接住。
-（本 repo 會在 Part 2 於呼叫端先接住。）
+留在這裡的重點：在 upstream 修好之前，**呼叫端的 `except CaoError` 要一併接
+`httpx.HTTPError`**，否則 cao-server 一個 500 會讓例外逃出 node，
+整個 run 以 traceback 收場——沒有 escalation payload、沒有 digest。
 
 ## 8. 上游已經走在前面（2026-08-23）
 
