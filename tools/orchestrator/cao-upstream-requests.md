@@ -37,7 +37,8 @@ LangGraph
 | # | 層 | 一句話 | 建議優先序 | 我們現在怎麼繞 |
 |---|---|---|---|---|
 | **A1** | Server API | `run_agent_step` 的 `cancel_event` 已實作但 HTTP 路由不傳；C-c **實測會偽裝成 `completed`** | **高**（低成本） | **繞不掉** |
-| **A2** | Server API | 完成判定全靠 TUI 畫面 regex，缺一個 provider 無關的覆核訊號 | 中（高影響） | 客戶端自己讀 `/output/range` 當 byte cursor |
+| **A2** | Server API | 完成判定全靠 TUI 畫面 regex，缺一個 provider 無關的覆核訊號。**實測一整個 run 7/7 個 turn 全部提早喊完成** | **高**（原評中，實測後上調） | 客戶端自己讀 `/output/range` 當 byte cursor |
+| **A3** | Server API | session 名稱的 `cao-` 前綴，建立時會補、加 terminal 時不補 → 同一個名字只能用一次 | **高**（低成本，純 bug） | 呼叫端自己帶前綴 |
 | **B1** | client lib | `cao_client.py` 七處裸 `raise_for_status()`，httpx 例外不是 `CaoError` | 中（低成本） | 呼叫端多接一個 `httpx.HTTPError` |
 | **B2** | client lib | `ask()` 沒有 `settle_when` callback | 低（已降級） | 改用 `run_step()`，這條對我們已不急 |
 | **C1** | profile | 三個 built-in profile 沒有 outcome 詞彙表 | 中 | `contract.py::OUTCOMES` 代填 |
@@ -173,6 +174,33 @@ t+38s   POST /terminals/run-step 回傳
    外部編排器可以在 `run-step` 回來之後自己覆核（我們就是這樣做的），
    但 `handoff` 的 worker 在判定完成的當下就被 `/exit` 掉了——沒有東西可以重讀。
 
+### 實測資料（2026-08-24，一整個真實 run）
+
+上面三點原本是推論。跑完一個完整的七輪開發流程之後，它們變成量測：
+
+| turn | 角色 | provider | 秒 | CAO 說 | log 在那之後**還在動** |
+|---|---|---|---|---|---|
+| triage | supervisor | claude_code | 137.6 | `idle` | ✅ |
+| plan.iter-0 | planner | claude_code | 462.8 | `completed` | ✅ |
+| review.eng.iter-0 | plan_reviewer | codex | 323.0 | `completed` | ✅ |
+| plan.iter-1 | planner | claude_code | 354.2 | `completed` | ✅ |
+| review.eng.iter-1 | plan_reviewer | codex | 154.3 | `completed` | ✅ |
+| impl.attempt-0 | developer | codex | 856.9 | `completed` | ✅ |
+| code-review.iter-0 | reviewer | codex | 287.8 | `completed` | ✅ |
+
+**七分之七。** 跨兩個 provider、跨五種角色、從 2 分鐘到 14 分鐘的 turn，沒有一次
+是「狀態說完成的當下真的完成了」。這不是偶發誤判，是常態——只是每次提早的幅度不同。
+
+在加上 byte cursor 之前，同一個 task 連續三次都在第一個 turn 就死掉：
+CAO 在 `send()` 之後**一秒**回報 `idle`（TUI 還沒畫出 spinner），
+或在 110 秒時因為一句中途摘要（"258 tests confirmed as baseline. Now writing the
+triage artifact."）回報 `completed`，而 agent 還在寫。拿回來的是畫面碎片，
+不是工作成果。
+
+還有一筆更極端的：**triage 那一輪 137 秒裡，CAO 一次都沒有回報過 `PROCESSING`。**
+不是誤判成完成，是整輪沒有任何有效訊號——只有 `idle`。這對任何「先看到工作中、
+再看到閒置才算數」的客戶端邏輯都是致命的，因為前提永遠不成立。
+
 ### 我們現在怎麼繞
 
 在 `run-step` 回來之後，用 `GET /terminals/{id}/output/range` 讀 log 長度當游標：
@@ -206,6 +234,53 @@ run-step 說完成
 只是活在客戶端。搬進 server 端的話，`settle_quiet_polls` / `settle_poll_interval` /
 `settle_max_wait` 三個參數建議保留成可調的，並且**耗盡 `settle_max_wait` 不該算失敗**：
 一個真的還在工作的 agent 也可能早就把報告寫好了。
+
+---
+
+## A3. session 前綴：建立時會補，加 terminal 時不補
+
+### 現況（實測 2026-08-24）
+
+`SESSION_PREFIX = "cao-"` 只在**建立**那條路徑補上：
+
+```python
+# terminal_service.py:378-380 —— 只有 new_session=True 這一支
+if new_session:
+    if not session_name.startswith(SESSION_PREFIX):
+        session_name = f"{SESSION_PREFIX}{session_name}"
+    ...
+else:
+    # 加 window 到現有 session —— 拿「原始字串」去比對
+    if not get_backend().session_exists(session_name):
+        raise ValueError(f"Session '{session_name}' not found")
+```
+
+`POST /sessions` 走上面那支（而且 `api/main.py:2528-2538` 還特地算了 effective
+名字來做長度驗證，可見這個正規化是有意的）；
+`POST /sessions/{name}/terminals` 一律 `new_session=False`，走下面那支。
+
+### 後果
+
+用同一個名字先建 session、再加 terminal，**第二步一定失敗**：
+
+```
+POST /sessions?session_name=invest-ml-u3       → 201，tmux session = cao-invest-ml-u3
+POST /sessions/invest-ml-u3/terminals          → ERROR Session 'invest-ml-u3' not found
+```
+
+我們第一次真實啟動就是這樣：session 開起來、第一個 terminal 在裡面，
+接下來六個角色全部 spawn 失敗，整個 run 在 reconcile 就停了。錯誤訊息裡的名字
+（不帶前綴）和實際 tmux session 的名字（帶前綴）不一樣，所以第一眼會以為是自己
+記錯了 session 名。
+
+### 建議
+
+在 `else` 那一支做同樣的正規化，兩條路徑對名字的處理就一致了。
+
+### 我們現在怎麼繞
+
+呼叫端自己把前綴寫進名字（`cao-invest-ml-<run>`）。兩條路徑都接受已帶前綴的名字，
+所以這樣兩邊都對——但那是因為我們讀了 CAO 的原始碼才知道要這樣做。
 
 ---
 

@@ -140,6 +140,54 @@ TRIAGE ──────────────────┤                
 `RECONCILE` 是**每一次**（含 resume）的 entry point。它只蒐集事實；
 `NEEDS_DECISION`（terminal 還在 PROCESSING 或卡在舊問題上）一律 escalate，不猜。
 
+## 十三個 node 各自在做什麼
+
+上面那張圖畫的是 **state**（11 個），實際的 LangGraph 有 **13 個 node**。差額全部來自
+兩件事，沒有一個是額外的流程步驟：
+
+- **`PLAN_REVIEW` 一個 state 用三個 node 實作。** LangGraph 的平行扇出只能這樣表達：
+  兩個 review node 同時跑，第三個 node 等它們都回來再收斂成一個 outcome。
+- **收尾狀態各佔一個 node。** `escalate` / `done` / `failed` 都不呼叫 agent，
+  只是把結果寫下來然後停。
+
+真正會叫 agent、會花錢花時間的只有 **8 個**：
+
+| node | 誰做 | 職責 | 出口 |
+|---|---|---|---|
+| `reconcile` | — | 每次啟動與 resume 的入口。盤點七個 terminal 還在不在、是不是還是原來那個角色，不在的重建。**只蒐集事實，不做決定** | 有 `NEEDS_DECISION` → escalate；否則 → `triage` |
+| `triage` | supervisor | 判 `SMALL/MEDIUM/LARGE` ＋ `TECHNICAL/BUSINESS/BOTH`。後者同時決定 planner 的技能軌**和**要跑幾份 review | SMALL → 直接 `implementation`；其餘 → `planning` |
+| `planning` | planner | 寫 `plan.md` | `PLAN_READY` → `plan_review` |
+| `review_eng` | plan_reviewer | 工程角度的 plan review | → `plan_review`（join） |
+| `review_ceo` | plan_reviewer | 研究/商業角度的 plan review。`nature=BOTH` 時與 `review_eng` **同時**跑 | → `plan_review`（join） |
+| `plan_review` | — | join node。把這一輪的一或兩份 review 收斂成 router 要的單一 outcome | APPROVED→實作／CHANGES_REQUESTED→重規劃／CONFLICT→仲裁／NEEDS_INFORMATION→裁示 |
+| `arbitration` | arbiter | 兩份 review 互相矛盾時才會走到，裁定採哪一邊 | 回 `planning` 或 `implementation` |
+| `adjudication` | supervisor | 「資訊不足／被擋住」的處理站。supervisor 回頭在 repo 裡找答案 | `RESOLVED_IN_REPO`／`NEEDS_REPLAN`／`NEEDS_HUMAN` |
+| `implementation` | developer | 唯一會寫 repo 的角色（single writer）。**三層生死線 gate 跑在這個 node 裡面**，而且是 agent 回報後**無論成敗都跑**——一個被擋住的 developer 如果順手改了凍結宇宙，一樣要攔 | gate 命中 → escalate；否則看 diff 決定要不要 `code_review` |
+| `code_review` | reviewer | 只在 diff 碰到觸發路徑時才開（或 `--code-review` 強制） | APPROVED → `done` |
+| `escalate` | — | `interrupt()`，把 payload 交給人，等 `--resume` | 人指定的下一個 state |
+| `done` / `failed` | — | 寫 digest 到 `notes/workflow-runs/`，結束 | END |
+
+### router 不是 node
+
+每個箭頭旁邊的判斷都在 `route_after_*` 這些**純函式**裡，它們不呼叫 agent、不做判斷，
+只做一件事：拿 outcome 去查 `contract.py::TRANSITIONS` 表，再套上迴圈上限。
+
+這就是「**Agent 決定內容，Workflow 決定流程**」那條線的實體位置。agent 說
+`CHANGES_REQUESTED`，它**不能**說「所以回去重規劃」——那是 `TRANSITIONS` 決定的。
+supervisor 只在表格裡那一格有兩個合法目標時才有提案權（`is_forkable`），而且提案
+會被 `classify_proposal` 檢查是不是往保守方向走，不是就否決。
+
+### 所以流程其實比看起來直
+
+扣掉收尾，真正的分支只有兩處：**plan review 的四種 outcome**，以及 **gate 命中**。
+其餘全是直線。這次 U3 的實跑走的就是最典型的一條：
+
+```
+reconcile → triage(MEDIUM) → planning → review_eng(CHANGES_REQUESTED)
+          → planning → review_eng(APPROVED) → implementation → [gates 綠]
+          → code_review(APPROVED) → done
+```
+
 ## 一輪結束的判定：控制檔，不是 CAO 的狀態
 
 **只有控制檔算成功。** `<run_dir>/<phase>.<role>[.label].json` 由 `cao_state.py` 寫入，
