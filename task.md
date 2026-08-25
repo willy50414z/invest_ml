@@ -1,6 +1,6 @@
 # invest_ml 後續執行計畫（task.md）
 
-> 最後整理：**2026-08-25**（U3 完成、Q-6 裁判端 terminal-fill 落地後重排）。
+> 最後整理：**2026-08-25**（U3 完成、Q-6 裁判端 terminal-fill 落地、A-1／Q6-RL 兩項裁決下達後重排）。
 > 權威文件：未解問題見 [`docs/07`](./docs/07-缺料與阻塞問題.md)、跨檔 TODO 排序見 [`docs/README`](./docs/README.md)。
 > **本檔只列「還沒做完的事」**；已完成的壓成一行指路，細節在 git log 與各 docs。
 > 狀態：🔴 阻塞下游｜🟠 需人裁示｜🟡 可做、不阻塞｜⏳ 等外部資料收斂
@@ -18,9 +18,9 @@ invest_ml `pytest` 308 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 
 | # | 項目 | 狀態 | 阻塞於 | 一句話 |
 |---|------|------|--------|--------|
-| 1 | **A-1 裁示**：booked finalist 的凍結 artifact 已遺失 | 🟠 | **人** | 會動到帳本語義，我不自行決定 |
-| 2 | **Q6-RL 裁示**：RL 要不要強制覆蓋下市尾端 | 🟠 | **人** | 要改 episode 取樣的硬參數，是研究決策不是 bug 修 |
-| 3 | **artifact 落地路徑**：改到 repo 內受控路徑 | 🟡 | 無 | 不論 A-1 選哪個都要做，避免下一個 finalist 重蹈覆轍 |
+| 1 | **D1 裁決落地**：Q6-RL 限制入 docs＋sampler 契約測試 | 🟡 | 無 | 裁決已下（①維持現狀），剩把它變成機器看得見的東西 |
+| 2 | **D2 帳本 provenance 修補**：v3 標記 degraded | 🟠 | 無 | 裁決已下，但會寫到 online-FDR registry，gate 會擋、由我 resume |
+| 3 | **artifact 落地路徑**：受控路徑＋**訊號序列一起存** | 🟡 | 無 | A-1 的真正代價是 mask 沒存，下一個 finalist 不能重蹈 |
 | 4 | **A3 T1-smoke**：小樣本 readiness 演練 | 🟡 | 無 | 五張表先跑通、不碰 hold-out、不等 G0 |
 | 5 | **A4 S1**：禁空納入 tradability sidecar | 🟡 | 無 | 阻塞任何 short 候選進 finalist |
 | 6 | **A5 A1-enrich**：單標的 `signals(df)` 支援 enrich | 🟡 | 無 | 「finalist 採用新資料源」時的 T3 前置 |
@@ -35,44 +35,84 @@ invest_ml `pytest` 308 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 
 ---
 
-# 需人裁示（我不自行決定）
+# 已裁決（2026-08-25，codex arbiter，兩輪討論）
 
-## 1 — A-1：booked finalist 的凍結 artifact 已遺失 🟠
+裁決紀錄：`~/.aws/cli-agent-orchestrator/workflow-runs/rulings-20260825/ruling.md`。
+第一輪兩題都給 ①；director 反駁後 codex 在 A-1 找出真正代價、在 Q6-RL 改口同意加測試。
 
-- **實測（2026-08-21）**：`lgbm_pc_modreg_v3` 的 `lgbm.joblib`／`artifact.json` 只存在於已被清除的
-  scratchpad；全機 `find / -name lgbm.joblib` = **0 筆** → **U2 re-verify 無法再重跑**。
-- **還在的**：訓練 recipe `invest_ml/train/finalist_pc_modreg.py`（`SEED=7`、CFG 固定、
-  `HORIZON_BARS=10`、FEATS 寫死）＋ U2 裁決報告數字＋ online-FDR 帳本記錄。
-- **關鍵限制**：chip 已補下市股，現在重訓得到的**不是原 bytes、也不是原資料**，只能算「同 recipe 的新模型」。
-- **選項**：
-  - ① 接受 booked verdict 以「文件＋帳本＋recipe」存證，不追求 bit-identical replay；
-  - ② 用 recipe 在凍結宇宙上重訓 `lgbm_pc_modreg_v4`，**當新 trial 記帳**（不繼承 v3 的 booked 狀態）；
-  - ③ 兩者都做（①存證、②另開 trial）。
-- **出處**：[`docs/07 §一 A-1`](./docs/07-缺料與阻塞問題.md)。
+## A-1 — booked artifact 遺失 → **決定：①（存證，不重訓補洞）**
 
-## 2 — Q6-RL：RL 訓練要不要強制覆蓋下市尾端 🟠
+- **不做 ②**：chip 已補下市股，recipe 重訓拿到的是新資料上的新模型，證明不了 v3 的原 bytes；
+  拿去 hold-out 裁決還要再花一份 online-FDR alpha，而 price+chip 同 recipe 與既有 booked 訊號
+  高度可能重疊。**下一份 alpha 留給 T2/T3 的唯一新 finalist。**
+- **真正的代價（反駁後才浮出來，這才是 A-1 的重點）**：v3 的 **hold-out 訊號序列也沒了**——
+  `runs/` 無 mask 檔、`trials.jsonl` 只存 verdict 摘要與 `model_sha256`、registry 只存 p 值與
+  metrics、`freeze_artifact()` 固定的是 policy file 不是展開的 mask。
+  → **T3 的 exact Jaccard vs v3 基準永久失效**（見 #10 的新規則）。
+- **帳本怎麼處理**：統計欄位（`p_value`／`fdr_reject`／`verdict`／`fdr_alpha`／`family_size`）
+  **一律不動**——v3 在 booking 當下確實通過 reproducibility gate，那是歷史事實。
+  只補 provenance。alpha 已花掉、不退回。後續 online-FDR 的 merged-BH 計算**不受影響**
+  （`fetch_denominator()` 只讀 p 值/reject/verdict/family_size）。
+- **落地工作 → #2（D2）**。
 
-- **現況（2026-08-25 實測）**：`PanelEpisodeSampler` 的「只留最長 run」結構缺陷已修（改成保留所有
-  長度 ≥ `min_length` 的 segments，usable bars 82,134 → 197,164、`n_segments=1341`），但
-  **TRAIN 內真下市 15 檔保留到最後一根 in-range bar 仍是 `0/15`**（改前也是 0/15）。
-- **診斷**：15 檔中 8 檔有合格 segments 但最後一段距最後 in-range bar 差 10–864 根；另 7 檔沒有任何
-  長度 ≥40 的合格 segment。卡點是 `EPISODE_LEN=(40,120)` 下限、特徵 finite 條件、`max_bar_return=0.25`
-  的資料洞 guard——**三個都是刻意設的品質閘門，放寬它們是研究決策**。
-- **選項**：① 維持現狀，接受 RL 支線不覆蓋下市尾端並寫進限制（監督式路徑已由裁判端 terminal-fill 解決）；
-  ② 對尾端 segment 放寬 `EPISODE_LEN` 下限；③ 為 terminal tail 做特殊抽樣。②③ 都要另配測試。
-- **明確不做**：在 invest_ml 尾端補合成 `exit_mask=True`——救不回裁判邊界丟掉的 event，且把裁判責任
-  偷渡進 ML repo。
-- **出處**：[`docs/05 §Q-6`](./docs/05-模型.md)、[`docs/07 §一 Q-6-impl`](./docs/07-缺料與阻塞問題.md)。
+## Q6-RL — RL 要不要覆蓋下市尾端 → **決定：①（維持現狀，寫成限制）**
+
+- **不放寬** `EPISODE_LEN=(40,120)` 下限、特徵 finite 條件、`max_bar_return=0.25`——
+  這三個是**訓練品質閘門，不是資料正確性閘門**。放寬的副作用是 PPO 端的：episode termination
+  變多 → GAE bootstrap 邊界變多、value function 的有效 horizon 變短、終局清算 reward 與成本
+  在總回報中的權重被放大、reward scale 與原設計不一致。
+- **不做 terminal-tail special sampling**：那是把「自然可交易 episode 分布」改成「為覆蓋稀有事件
+  而重加權」，可以是新 RL 支線，不能包裝成 Q-6 bug fix。
+- **投報率**：RL 支線沒有任何 booked verdict（`rl_maskppo_v0` dry p=0.00030、net@0.5% 僅 +0.12%），
+  為 15 檔下市股動 PPO 訓練分布不合理。
+- **明確不做（不變）**：在 invest_ml 尾端補合成 `exit_mask=True`。
+- **落地工作 → #1（D1）**。關鍵是 codex 改口的那一點：**光寫 docs 擋不住半年後有人把它當 bug 修掉**
+  （修掉之後 sampler 仍然全綠、什麼都不會失敗），所以要有一條測試把裁決釘成機器可見。
 
 ---
 
 # 軌道 A · 不等分點回補，現在就能做
 
-## 3 — artifact 輸出路徑改到 repo 內 🟡
+## 1 — D1：把 Q6-RL 裁決變成機器看得見的東西 🟡
+
+- **改 `docs/05-模型.md` §Q-6**：把「未來若要強制覆蓋 terminal tails，需另開設計決策」改寫成
+  **已裁決限制**——sampler 只保留同時通過三道閘門的自然 segments；TRAIN 真下市 15 檔
+  coverage 0/15 是**已知研究限制、不是 sampler bug**；要放寬必須另開新 RL trial 並明列
+  sampling bias、PPO 副作用與測試。
+- **改 `docs/07`**：Q-6-impl／P-2 殘留的「只剩 RL 尾端覆蓋」從未解阻塞移除（`docs/07` 只放未解問題），
+  改由 `docs/05` 承載為已接受限制。`docs/README` TODO 同步。
+- **加測試**（`tests/test_panel_sampler.py`）：斷言「尾端 run 短於 RL 訓練下限時會被刻意丟棄」。
+  不跑真 universe、不依賴 15 檔名單、不測抽樣比例，只測 sampler 契約 —— 未來要放寬得先改測試，
+  改測試就會被迫同步改 docs 並登記成新 trial。
+- **DoD**：測試綠；`docs/05` 有裁決句；`docs/07` 不再把它列為未解。
+
+## 2 — D2：A-1 的帳本 provenance 修補 🟠（gate 會擋，由 director resume）
+
+- **`runs/trials.jsonl`**：對 `trial_id=bb5bd7cb5b11` **append 一筆新 snapshot**（不得就地改舊行，
+  `TrialLedger` 是 last-write-wins），最終狀態仍是 `booked=true`／同一 `fdr_result`／同一
+  `model_sha256=12da0c6a…`，但帶 `provenance_status="degraded_artifact_missing_after_booking"`、
+  `artifact_available=false`、`bit_identical_replay_available=false`、
+  `artifact_loss_discovered_at="2026-08-21"`、`signal_sequence_available=false`、`evidence_refs`。
+- **registry DB**：不新增統計欄，用既有 schema —— `test_batches.spec_json.provenance`、
+  `test_batches.decision_reasons`（append 一條說明句）、`test_results.metrics.provenance`。
+  `book_external_signal()` 本來就會把 caller 的 `provenance` 同步寫進那兩處，問題是
+  `invest_ml/train/ledger.py:230` 目前只傳 `{"model_sha256": ...}` → 順手把 provenance 通道加寬。
+- **判準**：半年後有人只查 family、不讀 `docs/06`，**也要能從帳本本身**看到這筆 pass 拿不到 artifact。
+- **注意**：碰 `invest_ml/train/ledger.py` 會命中第 1 層 gate → HUMAN_REQUIRED，這是設計好的路徑，
+  由 director 檢查後 `--resume`，不是失敗。
+- **DoD**：docs/06 的 U2 表與 `notes/lgbm_pc_modreg_v3-裁決報告.md` 加可重現性警語；
+  `reverify_pc_modreg.py`／`finalist_pc_modreg.py` docstring 講清楚「這不是 v3 replay」。
+
+## 3 — artifact 輸出路徑改到 repo 內、**並存訊號序列** 🟡
 
 - **為什麼**：A-1 的根因是 artifact 落在 scratchpad。`runs/` 已被 gitignore → 需另訂 `artifacts/`
   或一個 repo 外的固定路徑，並在 `train/artifact.py` 與各 finalist driver 統一。
-- **DoD**：新 artifact 一律落在受控路徑；路徑寫進 artifact metadata；測試釘住預設不落 `/tmp`。
+- **反駁後追加的硬需求**：後續每個 finalist artifact **除了可重建模型，還要存 hold-out 的
+  per-symbol entry/exit mask**（或其 content-addressed path + hash），並把它寫進 artifact
+  metadata、`runs/trials.jsonl` 與 registry provenance。否則下一次 artifact 遺失，
+  **overlap／Jaccard 基準會再毀一次**——這正是 A-1 已經發生的事。
+- **DoD**：新 artifact 一律落在受控路徑；路徑與 mask hash 寫進 artifact metadata；
+  測試釘住預設不落 `/tmp`。
 
 ## 4 — A3 T1-smoke：小樣本 readiness 演練 🟡（不碰 hold-out）
 
@@ -163,6 +203,13 @@ invest_ml `pytest` 308 綠、invest_lab 2532 綠）。**唯一 booked verdict �
     **並寫入 terminal-fill 開關**（Q-6：`terminal_fill` 目前只釘在 provenance manifest，
     等這裡產生新 artifact 時一併落進 cost/label spec）。
   - 輸出 `p_value`、matched-N null、gross/net 成本敏感度表（10/30/50/75/100 bps）、signal overlap/Jaccard。
+  - **orthogonality 降級規則（A-1 裁決帶來的）**：v3 的 hold-out 訊號序列已遺失 → **不得宣稱
+    「已對 historical v3 做 exact overlap」**，必須標 `orthogonality_baseline_status=
+    "degraded_exact_v3_unavailable"`。可用 `finalist_pc_modreg.py` 在凍結宇宙上重建一條
+    `v3_recipe_proxy` 當保守 proxy baseline，報告要同時列出 proxy Jaccard 並明寫它不是 exact。
+    **若新 finalist 是 price+chip 同 recipe、v3 子集、或高度依賴 v3 mask 的變體，在 exact
+    baseline 缺失時一律保守視為非正交**，除非用新的 pre-registered design ＋ proxy／報酬相關
+    證據明確證明足夠不同。
   - 若過且正交 → 進 online-FDR family `ext::tw_long_tb::2022-2023` 記帳；更新 `docs/05`、`docs/06`。
   - 必須寫入 TrialLedger，無 ledger entry 不產 artifact。
 - **生死線**：凍結在先、hold-out 裁決在後；只能跑唯一 finalist 的單次 hold-out verdict。
