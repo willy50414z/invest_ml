@@ -8,7 +8,7 @@
 ## 現在站在哪裡
 
 工具層已可信（A0/C1 八條、U3 六支入口、Q-6 零量 gate 與裁判端 terminal-fill 全部落地，
-invest_ml `pytest` 367 綠、invest_lab 2532 綠）。**唯一 booked verdict 仍是
+invest_ml `pytest` 382 綠、invest_lab 2532 綠）。**唯一 booked verdict 仍是
 `lgbm_pc_modreg_v3`**（U2 在凍結宇宙上重驗未翻盤）。六個新資料源已接上特徵層但
 **尚未進 finalist、尚未裁決**——下一次正式結論必須走完 軌道 A ＋ G0 ＋ T2 ＋ T3。
 
@@ -24,7 +24,7 @@ invest_ml `pytest` 367 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 | ~~3~~ | ~~**artifact 落地路徑**：受控路徑＋**訊號序列一起存**~~ | ✅ | — | 2026-08-25 完成：`artifact.py` / `ledger.py` / `rl_train.py` 落地受控 `artifacts/`、hold-out mask 凍結與驗證後 provenance；監督式路徑實際接線留給 T3 |
 | ~~4~~ | ~~**A3 T1-smoke**：小樣本 readiness 演練~~ | ✅ | — | 2026-08-25 完成：`invest_ml.train.t1_smoke` 15 檔確定性子集五張表全綠，`pytest` 361 綠；report `runs/t1_smoke/20260825T102010Z/report.json` |
 | ~~5~~ | ~~**A4 S1**：禁空納入 tradability sidecar~~ | ✅ | — | 2026-08-25 完成：`attach_short_suspension()` 接上禁空區間，short mask 對缺檔未驗證 fail-closed；`pytest` 367 綠 |
-| 6 | **A5 A1-enrich**：單標的 `signals(df)` 支援 enrich | 🟡 | 無 | 「finalist 採用新資料源」時的 T3 前置 |
+| ~~6~~ | ~~**A5 A1-enrich**：單標的 `signals(df)` 支援 enrich~~ | ✅ | — | 2026-08-25 `2dad7c8`，382 綠；三道 fail-closed，零訊號不再是靜默失敗 |
 | 7 | **G0 對帳**：broker 兩階段回補/materialize | ⏳🔴 | FinMind 回補 | 只擋 T2/T3 正式結論，不擋 1–6 |
 | 8 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0 | 重凍同時解掉 F-1／R-1 兩個指紋缺口 |
 | 9 | **T2 select-only A/B** | 🔴 | T1 | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
@@ -142,9 +142,11 @@ invest_ml `pytest` 367 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 ## 7 — G0：broker 兩階段回補/materialize 對帳閘門 ⏳🔴
 
 - **狀態（實測 2026-08-25 12:05）**：
-  - ① **FinMind 原始回補：仍在跑**（`finmind_to_db.py --datasets trading_daily_report`，workers=4）。
-    log 最後進度 `done=2539, todo=291/2830`（分母因 `--end` 推進到 2026-08-25 而由 2647 變 2830）；
-    08-21 是 1840/2647 → 四天推進約 700 檔，**ETA 約 2026-08-27，信心中等**。
+  - ① **FinMind 原始回補：仍在跑但停滯**（`finmind_to_db.py --datasets trading_daily_report`，workers=4）。
+    2026-08-25 20:35 複查：進度**仍是 `done=2539, todo=291/2830`**（與 12:05 完全相同，八小時沒動），
+    log 尾端連續是 `[rate-limit] backing off 60s`——**卡在 FinMind 的 API 速率限制，不是在推進**。
+    原估「ETA 約 2026-08-27」**不再成立**；在 rate-limit 解除或改用其它取數路徑之前，
+    剩下的 291 檔不會自己完成。**這是目前唯一真正的外部阻塞。**
   - ② **feather materialize：停在上一輪**。`data/tw_stock/1d/broker/` 共 1996 檔、最新 mtime
     仍是 2026-08-20 19:19；與 `universe/tw_long_tb_v1.json` 成員**交集 200/300、缺 100 檔**（未變動）。
 - **流程**：① 完成後**必須重跑一次 materialize**，否則新回補的標的不會出現在 feather；
