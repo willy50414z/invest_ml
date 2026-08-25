@@ -8,7 +8,7 @@
 ## 現在站在哪裡
 
 工具層已可信（A0/C1 八條、U3 六支入口、Q-6 零量 gate 與裁判端 terminal-fill 全部落地，
-invest_ml `pytest` 348 綠、invest_lab 2532 綠）。**唯一 booked verdict 仍是
+invest_ml `pytest` 361 綠、invest_lab 2532 綠）。**唯一 booked verdict 仍是
 `lgbm_pc_modreg_v3`**（U2 在凍結宇宙上重驗未翻盤）。六個新資料源已接上特徵層但
 **尚未進 finalist、尚未裁決**——下一次正式結論必須走完 軌道 A ＋ G0 ＋ T2 ＋ T3。
 
@@ -22,7 +22,7 @@ invest_ml `pytest` 348 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 | ~~2a~~ | ~~D2a 帳本 provenance（本地）~~ | ✅ | — | 2026-08-25 `07adc51`，324 綠 |
 | 2b | **D2b registry 修補套用**：跑 `--apply` | 🟠 | **人**（憑證） | 腳本已寫好且測過，但 workflow 結構上不能執行 |
 | ~~3~~ | ~~**artifact 落地路徑**：受控路徑＋**訊號序列一起存**~~ | ✅ | — | 2026-08-25 完成：`artifact.py` / `ledger.py` / `rl_train.py` 落地受控 `artifacts/`、hold-out mask 凍結與驗證後 provenance；監督式路徑實際接線留給 T3 |
-| 4 | **A3 T1-smoke**：小樣本 readiness 演練 | 🟡 | 無 | 五張表先跑通、不碰 hold-out、不等 G0 |
+| ~~4~~ | ~~**A3 T1-smoke**：小樣本 readiness 演練~~ | ✅ | — | 2026-08-25 完成：`invest_ml.train.t1_smoke` 15 檔確定性子集五張表全綠，`pytest` 361 綠；report `runs/t1_smoke/20260825T102010Z/report.json` |
 | 5 | **A4 S1**：禁空納入 tradability sidecar | 🟡 | 無 | 阻塞任何 short 候選進 finalist |
 | 6 | **A5 A1-enrich**：單標的 `signals(df)` 支援 enrich | 🟡 | 無 | 「finalist 採用新資料源」時的 T3 前置 |
 | 7 | **G0 對帳**：broker 兩階段回補/materialize | ⏳🔴 | FinMind 回補 | 只擋 T2/T3 正式結論，不擋 1–6 |
@@ -31,7 +31,7 @@ invest_ml `pytest` 348 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 | 10 | **T3 單次 hold-out verdict** | 🔴 | T2 | 凍結在先、裁決在後，只跑一次 |
 | 11 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
 
-**兩軌**：#2b–#6 是軌道 A，完全不等分點回補，可與 `finmind_broker_backfill.sh` 併行；
+**兩軌**：#2b、#5–#6 是軌道 A，完全不等分點回補，可與 `finmind_broker_backfill.sh` 併行；
 #7–#10 是軌道 B，G0 收斂後直接接上，不用再等修正。
 
 ---
@@ -105,14 +105,17 @@ invest_ml `pytest` 348 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 - **DoD**：新 artifact 一律落在受控路徑；路徑與 mask hash 寫進 artifact metadata；
   `signal_sequence_available` 由實際有沒有存 mask 推導；測試釘住預設不落 `/tmp`。
 
-## 4 — A3 T1-smoke：小樣本 readiness 演練 🟡（不碰 hold-out）
+## 4 — A3 T1-smoke：小樣本 readiness 演練 ✅（不碰 hold-out）
 
-- **依賴**：無（A0/A1 已完成）；**不等 G0**。
-- **步驟**：取凍結宇宙子集（broker 已覆蓋的 200 檔中抽樣）→ `build_panel` → `enrich_panel` →
-  `build_features(full_feature_spec())` → 監督式訓練器跑一輪，把 T1 的每張表先產出來、確認流程可機械檢查。
-- **DoD**：manifest／coverage／NaN／strict leakage audit／boundary warm-up 五張表都跑得出來；
-  寫入 `invest_ml/train/ledger.py` 的 TrialLedger（`hold-out look flag=false`、`booked=false`）；
-  **不碰 hold-out**。
+- **完成時間**：2026-08-25。
+- **結果**：`invest_ml.train.t1_smoke` 用 frozen universe ∩ broker coverage 的確定性 15 檔子集，
+  在 `2014-06-01`–`2022-01-01` train/select-only window 跑完：manifest／coverage／NaN／strict
+  leakage audit／boundary warm-up 五張表全部 `ok=true`，LGBM readiness fit 成功。
+- **證據**：主輸出 [`runs/t1_smoke/20260825T094916Z/report.json`](./runs/t1_smoke/20260825T094916Z/report.json)；
+  確定性重跑 [`runs/t1_smoke/determinism-check/report.json`](./runs/t1_smoke/determinism-check/report.json)
+  與主輸出逐位元相同；`.venv/bin/python -m pytest -q` = `361 passed`。
+- **帳本**：已寫 TrialLedger readiness entry，`inner_metric.kind="readiness"`、
+  `holdout_look=false`、`booked=false`、`report_sha256` 已記錄；這不是 verdict，不花 alpha。
 
 ## 5 — A4 S1：禁空納入 tradability sidecar 🟡（非 X）
 

@@ -1,0 +1,484 @@
+"""T1-smoke readiness driver invariants."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from invest_ml.feature.audit import build_windowed_data_manifest
+from invest_ml.feature.build import Feature, FeatureSpec
+from invest_ml.feature import enrich as enrich_mod
+from invest_ml.train import t1_smoke as t1
+from invest_ml.train.ledger import TrialLedger
+from invest_ml.train.universe_input import UniverseSelection
+
+
+def _one_symbol_panel(dates: list[str]) -> pd.DataFrame:
+    idx = pd.MultiIndex.from_product(
+        [pd.to_datetime(dates, utc=True), ["1111"]], names=["date", "symbol"]
+    )
+    return pd.DataFrame(
+        {
+            "open": 10.0,
+            "high": 11.0,
+            "low": 9.0,
+            "close": 10.0,
+            "volume": 1000.0,
+        },
+        index=idx,
+    )
+
+
+def _source(dates: list[str], *, pit: bool = False) -> pd.DataFrame:
+    idx = pd.to_datetime(dates, utc=True)
+    df = pd.DataFrame(
+        {
+            "date": idx,
+            "announce_date": idx,
+            "pit_date": idx,
+            "roe": 1.0,
+            "cash_dividend_earnings_per_share": 1.0,
+            "lending_txn_volume": 10.0,
+            "lending_txn_fee_w": 0.5,
+            "big_holder_pct": 60.0,
+            "broker_top15_net": 5.0,
+        },
+        index=idx,
+    )
+    if pit:
+        # The period is inside the window, but disclosure is not.
+        df["date"] = pd.to_datetime(["2021-12-31"] * len(df), utc=True)
+    return df
+
+
+def test_enrich_window_clips_sources_before_alignment(monkeypatch: pytest.MonkeyPatch) -> None:
+    panel = _one_symbol_panel(["2021-12-30", "2021-12-31"])
+    hi = pd.Timestamp("2022-01-01", tz="UTC")
+    seen: dict[str, pd.DataFrame] = {}
+
+    def fake_align_pit(idx, frame, cols):
+        seen[f"pit:{tuple(cols)}"] = frame.copy()
+        return pd.DataFrame(1.0, index=idx, columns=cols)
+
+    def fake_align_by_date(idx, frame, cols, **kwargs):
+        seen["holding"] = frame.copy()
+        return pd.DataFrame(1.0, index=idx, columns=cols)
+
+    def fake_align_daily(idx, frame, cols, flag):
+        seen[flag] = frame.copy()
+        out = pd.DataFrame(1.0, index=idx, columns=cols)
+        out[flag] = 1.0
+        return out
+
+    monkeypatch.setattr(enrich_mod, "align_pit", fake_align_pit)
+    monkeypatch.setattr(enrich_mod, "align_by_date", fake_align_by_date)
+    monkeypatch.setattr(enrich_mod, "_align_daily", fake_align_daily)
+    monkeypatch.setattr(
+        enrich_mod,
+        "load_financials",
+        lambda symbol, data_root=None: _source(["2021-12-31", "2022-01-03"]),
+    )
+    monkeypatch.setattr(
+        enrich_mod,
+        "load_dividends",
+        lambda symbol, data_root=None: _source(["2022-02-01"], pit=True),
+    )
+    monkeypatch.setattr(
+        enrich_mod,
+        "load_lending",
+        lambda symbol, data_root=None: _source(["2021-12-30", "2022-01-02"]),
+    )
+    monkeypatch.setattr(
+        enrich_mod,
+        "load_holding",
+        lambda symbol, data_root=None: _source(["2021-12-30", "2022-01-02"]),
+    )
+    monkeypatch.setattr(
+        enrich_mod,
+        "load_broker",
+        lambda symbol, data_root=None: _source(["2021-12-31", "2026-01-01"]),
+    )
+
+    out = enrich_mod.enrich_panel(panel, window=("2021-12-30", "2022-01-01"))
+
+    assert seen["pit:('roe', 'net_margin', 'revenue_growth', 'debt_to_equity')"][
+        "pit_date"
+    ].max() < hi
+    # The dividend row has period/ex-date in-window but pit_date outside, so it
+    # must be excluded and leave only unknown aligned values.
+    assert "pit:('cash_dividend_earnings_per_share',)" not in seen
+    assert out["cash_dividend_earnings_per_share"].isna().all()
+    assert seen[enrich_mod.LENDING_OBSERVED].index.max() < hi
+    assert seen["holding"].index.max() < hi
+    assert seen[enrich_mod.BROKER_OBSERVED].index.max() < hi
+
+
+def _write_source(root: Path, source: str, symbol: str, dates: list[str]) -> None:
+    path = root / source
+    path.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(
+        {
+            "date": pd.to_datetime(dates, utc=True),
+            "symbol": symbol,
+            "value": range(len(dates)),
+        }
+    ).to_feather(path / f"{symbol}.feather")
+
+
+def test_windowed_manifest_hash_ignores_rows_after_window(tmp_path: Path) -> None:
+    _write_source(tmp_path, "price", "1111", ["2021-12-30", "2022-01-02"])
+    before = build_windowed_data_manifest(
+        ["1111"], ("2021-01-01", "2022-01-01"), data_root=tmp_path, sources=("price",)
+    )
+    _write_source(
+        tmp_path,
+        "price",
+        "1111",
+        ["2021-12-30", "2022-01-02", "2026-01-01"],
+    )
+    after = build_windowed_data_manifest(
+        ["1111"], ("2021-01-01", "2022-01-01"), data_root=tmp_path, sources=("price",)
+    )
+
+    entry = before["symbols"]["1111"]["price"]
+    assert entry["rows"] == 1
+    assert entry["first"] == "2021-12-30"
+    assert before["combined_sha256"] == after["combined_sha256"]
+
+
+def test_windowed_manifest_pit_sources_use_announce_date(tmp_path: Path) -> None:
+    path = tmp_path / "financial_statements"
+    path.mkdir()
+    pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2021-12-31"], utc=True),
+            "announce_date": pd.to_datetime(["2022-02-01"], utc=True),
+            "symbol": "1111",
+            "roe": 1.0,
+        }
+    ).to_feather(path / "1111.feather")
+
+    manifest = build_windowed_data_manifest(
+        ["1111"],
+        ("2021-01-01", "2022-01-01"),
+        data_root=tmp_path,
+        sources=("financial_statements",),
+    )
+
+    entry = manifest["symbols"]["1111"]["financial_statements"]
+    assert entry["rows"] == 0
+    assert entry["window_column"] == "announce_date"
+
+
+def test_subset_selection_is_deterministic_and_fail_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(t1, "available_symbols", lambda **kwargs: ["0003", "0001", "0002"])
+    subset, meta = t1.select_deterministic_subset(
+        ["0002", "0004", "0001", "0003"], subset_size=2
+    )
+    assert subset == ["0001", "0002"]
+    assert meta["subset_selection_method"]
+    assert meta["subset_size"] == 2
+    assert meta["broker_available_count"] == 3
+
+    with pytest.raises(t1.T1SmokeError, match="broker coverage intersection"):
+        t1.select_deterministic_subset(["0001"], subset_size=2)
+
+
+def test_coverage_table_reports_daily_rates_and_pit_events() -> None:
+    idx = pd.MultiIndex.from_product(
+        [pd.date_range("2021-12-27", periods=4, tz="UTC"), ["1111"]],
+        names=["date", "symbol"],
+    )
+    enriched = pd.DataFrame(
+        {
+            "close": [10.0, 10.1, 10.2, 10.3],
+            "foreign_net_chg": [1.0, np.nan, 3.0, 4.0],
+            t1.LENDING_OBSERVED: [1.0, 0.0, np.nan, 1.0],
+            t1.BROKER_OBSERVED: [np.nan, np.nan, 1.0, 1.0],
+            "big_holder_pct": [np.nan, 60.0, 60.0, np.nan],
+        },
+        index=idx,
+    )
+    manifest = {
+        "symbols": {
+            "1111": {
+                "price": {"rows": 4, "first": "2021-12-27", "last": "2021-12-30"},
+                "chip": {"rows": 4, "first": "2021-12-27", "last": "2021-12-30"},
+                "lending": {"rows": 2, "first": "2021-12-27", "last": "2021-12-30"},
+                "broker": {"rows": 2, "first": "2021-12-29", "last": "2021-12-30"},
+                "holding": {"rows": 1, "first": "2021-12-28", "last": "2021-12-28"},
+                "short_suspension": {
+                    "rows": 1,
+                    "first": "2021-12-29",
+                    "last": "2021-12-29",
+                },
+                "financial_statements": {
+                    "rows": 2,
+                    "first": "2021-08-13",
+                    "last": "2021-11-12",
+                },
+                "dividends": {"rows": 0, "first": None, "last": None},
+            }
+        }
+    }
+
+    rows = {
+        (row["symbol"], row["source"]): row
+        for row in t1.coverage_table(manifest, enriched)["rows"]
+    }
+
+    price = rows[("1111", "price")]
+    assert price["source_kind"] == "daily"
+    assert price["coverage_denominator"] == 4
+    assert price["observed_bars"] == 4
+    assert price["missing_bars"] == 0
+    assert price["coverage_rate"] == 1.0
+
+    lending = rows[("1111", "lending")]
+    assert lending["coverage_rate"] == 0.5
+    assert lending["missing_bars"] == 2
+    assert lending["missing_bars_in_span"] == 1
+    assert lending["out_of_coverage_bars"] == 1
+
+    holding = rows[("1111", "holding")]
+    assert holding["coverage_denominator"] == 4
+    assert holding["observed_bars"] == 2
+    assert holding["missing_bars"] == 2
+
+    suspension = rows[("1111", "short_suspension")]
+    assert suspension["source_kind"] == "daily"
+    assert suspension["coverage_rate"] == 0.25
+    assert suspension["missing_bars"] == 3
+
+    pit = rows[("1111", "financial_statements")]
+    assert pit["source_kind"] == "pit"
+    assert pit["coverage_rate"] is None
+    assert pit["missing_bars"] is None
+    assert pit["pit_event_count"] == 2
+    assert pit["last_pit_date"] == "2021-11-12"
+
+
+class _FakeLoad:
+    def __init__(self, panel: pd.DataFrame) -> None:
+        self._panel = panel
+
+    def require_complete(self, **kwargs):
+        return self
+
+    def to_panel(self) -> pd.DataFrame:
+        return self._panel
+
+
+def _patch_light_run(monkeypatch: pytest.MonkeyPatch, panel: pd.DataFrame) -> None:
+    x = pd.DataFrame({"ret_1": [np.nan, 0.1, 0.2]}, index=panel.index[:3])
+    monkeypatch.setattr(
+        t1,
+        "resolve_universe",
+        lambda **kwargs: UniverseSelection(
+            members=["1111"],
+            source="frozen",
+            name="u",
+            combined_sha256="abc",
+            path="universe.json",
+            verified=True,
+        ),
+    )
+    monkeypatch.setattr(
+        t1,
+        "select_deterministic_subset",
+        lambda members, data_root=None: (
+            ["1111"],
+            {
+                "subset_selection_method": "fixed",
+                "subset_size": 1,
+                "subset_symbols": ["1111"],
+                "broker_available_count": 1,
+            },
+        ),
+    )
+
+    def fake_load(universe, load_window, **kwargs):
+        assert load_window == (t1.PANEL_START, t1.PANEL_END_EXCLUSIVE)
+        return _FakeLoad(panel)
+
+    def fake_enrich(p, *, window, **kwargs):
+        assert window == (t1.PANEL_START, t1.PANEL_END_EXCLUSIVE)
+        out = p.copy()
+        out[t1.LENDING_OBSERVED] = 1.0
+        out[t1.BROKER_OBSERVED] = 1.0
+        return out
+
+    monkeypatch.setattr(t1, "load_universe_frames", fake_load)
+    monkeypatch.setattr(t1, "enrich_panel", fake_enrich)
+    monkeypatch.setattr(t1, "build_features", lambda panel, spec: x)
+    monkeypatch.setattr(
+        t1,
+        "build_windowed_data_manifest",
+        lambda *args, **kwargs: {
+            "symbols": {"1111": {"price": {"rows": 3, "first": "2021-01-01", "last": "2021-01-03"}}},
+            "combined_sha256": "def",
+            "window": [t1.PANEL_START, t1.PANEL_END_EXCLUSIVE],
+        },
+    )
+    monkeypatch.setattr(t1, "gather_repo_states", lambda: [])
+    monkeypatch.setattr(t1, "coverage_table", lambda *args, **kwargs: {"ok": True, "rows": []})
+    monkeypatch.setattr(
+        t1,
+        "boundary_warmup_table",
+        lambda *args, **kwargs: {
+            "ok": True,
+            "rows": [{"feature": "ret_1", "budget_understated": False}],
+        },
+    )
+    monkeypatch.setattr(t1, "nan_table", lambda *args, **kwargs: {"ok": True, "rows": []})
+
+
+def test_run_refuses_universe_overrides(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("UNIVERSE_DYNAMIC_N", "5")
+    with pytest.raises(t1.T1SmokeError, match="UNIVERSE_DYNAMIC_N"):
+        t1.run_t1_smoke(runs_root=tmp_path / "runs", ledger_path=tmp_path / "ledger.jsonl")
+    monkeypatch.delenv("UNIVERSE_DYNAMIC_N")
+
+    monkeypatch.setenv("UNIVERSE_FILE", str(tmp_path / "other_universe.json"))
+    with pytest.raises(t1.T1SmokeError, match="UNIVERSE_FILE"):
+        t1.run_t1_smoke(runs_root=tmp_path / "runs", ledger_path=tmp_path / "ledger.jsonl")
+
+
+def test_leakage_failure_stops_before_report_or_ledger(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    panel = _one_symbol_panel(["2021-01-01", "2021-01-02", "2021-01-03"])
+    _patch_light_run(monkeypatch, panel)
+    called = {"leakage": False}
+
+    def fail_leakage(*args, **kwargs):
+        called["leakage"] = True
+        raise t1.T1SmokeError("leakage failed")
+
+    monkeypatch.setattr(t1, "leakage_table", fail_leakage)
+
+    with pytest.raises(t1.T1SmokeError, match="leakage failed"):
+        t1.run_t1_smoke(
+            runs_root=tmp_path / "runs",
+            ledger_path=tmp_path / "trials.jsonl",
+            run_id="r",
+        )
+
+    assert called["leakage"] is True
+    assert not (tmp_path / "runs" / "r" / "report.json").exists()
+    assert not (tmp_path / "trials.jsonl").exists()
+
+
+def test_training_failure_writes_fail_closed_report_without_ledger(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    panel = _one_symbol_panel(["2021-01-01", "2021-01-02", "2021-01-03"])
+    _patch_light_run(monkeypatch, panel)
+    monkeypatch.setattr(
+        t1,
+        "leakage_table",
+        lambda *args, **kwargs: {"ok": True, "audited_boundary": "train_to_select", "checks": []},
+    )
+    monkeypatch.setattr(
+        t1,
+        "fit_readiness_model",
+        lambda *args, **kwargs: (_ for _ in ()).throw(t1.T1SmokeError("fit failed")),
+    )
+
+    with pytest.raises(t1.T1SmokeError, match="fit failed"):
+        t1.run_t1_smoke(
+            runs_root=tmp_path / "runs",
+            ledger_path=tmp_path / "trials.jsonl",
+            run_id="r",
+        )
+
+    report = json.loads((tmp_path / "runs" / "r" / "report.json").read_text(encoding="utf-8"))
+    assert report["all_ok"] is False
+    assert report["blocked_at"] == "training"
+    assert report["training"]["ok"] is False
+    assert not (tmp_path / "trials.jsonl").exists()
+
+
+def test_successful_run_records_readiness_ledger_entry(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    panel = _one_symbol_panel(["2021-01-01", "2021-01-02", "2021-01-03"])
+    _patch_light_run(monkeypatch, panel)
+    monkeypatch.setattr(
+        t1,
+        "leakage_table",
+        lambda *args, **kwargs: {"ok": True, "audited_boundary": "train_to_select", "checks": []},
+    )
+    monkeypatch.setattr(
+        t1,
+        "fit_readiness_model",
+        lambda *args, **kwargs: {"ok": True, "train_rows": 2, "select_rows": 1},
+    )
+
+    report, report_path = t1.run_t1_smoke(
+        runs_root=tmp_path / "runs",
+        ledger_path=tmp_path / "trials.jsonl",
+        run_id="r",
+    )
+
+    assert report["all_ok"] is True
+    assert report["manifest"]["subset_selection_method"] == "fixed"
+    trial = TrialLedger(tmp_path / "trials.jsonl").all()[0]
+    assert trial.booked is False
+    assert trial.inner_metric["kind"] == "readiness"
+    assert trial.inner_metric["holdout_look"] is False
+    assert trial.inner_metric["report_path"] == str(report_path)
+    assert len(trial.inner_metric["report_sha256"]) == 64
+
+
+def test_nan_table_keeps_true_missing_out_of_warmup() -> None:
+    dates = pd.date_range("2021-01-01", periods=5, tz="UTC")
+    idx = pd.MultiIndex.from_product([dates, ["1111"]], names=["date", "symbol"])
+    x = pd.DataFrame({"lending_fee": [np.nan, 0.5, np.nan, 0.6, 0.7]}, index=idx)
+    panel = pd.DataFrame({t1.LENDING_OBSERVED: [1.0, 0.0, 1.0, 1.0, 1.0]}, index=idx)
+    spec = FeatureSpec((Feature("lending_fee", lambda df: df["x"]),), shift=1)
+    boundary = {"rows": [{"feature": "lending_fee", "budget_understated": False}]}
+
+    table = t1.nan_table(x, panel, spec, {"lending_fee": 1}, boundary)
+    row = table["rows"][0]
+
+    assert row["ok"] is True
+    assert row["nan_count_warmup"] == 1
+    assert row["nan_count_true_missing_or_undefined"] == 1
+    assert row["buckets"]["undefined_no_activity"] == 1
+
+
+def test_boundary_warmup_late_source_is_not_failure() -> None:
+    dates = pd.date_range("2021-01-25", periods=12, tz="UTC")
+    idx = pd.MultiIndex.from_product([dates, ["1111"]], names=["date", "symbol"])
+    x = pd.DataFrame({"broker_net_norm": np.nan}, index=idx)
+    panel = pd.DataFrame({t1.BROKER_OBSERVED: np.nan}, index=idx)
+    spec = FeatureSpec((Feature("broker_net_norm", lambda df: df["x"]),), shift=1)
+
+    table = t1.boundary_warmup_table(x, panel, spec, {"broker_net_norm": 1})
+    row = table["rows"][0]
+
+    assert table["ok"] is True
+    assert row["coverage_status_at_select_start"] == "source_not_started"
+    assert row["warmup_satisfied_before_select"] is True
+
+
+def test_boundary_warmup_overlong_lookback_fails() -> None:
+    dates = pd.date_range("2021-01-25", periods=12, tz="UTC")
+    idx = pd.MultiIndex.from_product([dates, ["1111"]], names=["date", "symbol"])
+    x = pd.DataFrame({"ret_1": 1.0}, index=idx)
+    panel = pd.DataFrame(index=idx)
+    spec = FeatureSpec((Feature("ret_1", lambda df: df["x"]),), shift=1)
+
+    table = t1.boundary_warmup_table(x, panel, spec, {"ret_1": 999})
+
+    assert table["ok"] is False
+    assert table["rows"][0]["warmup_satisfied_before_select"] is False

@@ -24,6 +24,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from invest_lab.market_data.tw_stock import (
@@ -69,6 +70,16 @@ Passed as ``global_files=`` to :func:`build_data_manifest`; folded into
 
 _CHIP_KEY_COL = "foreign_net_chg"
 """Representative chip column for the NaN-rate probe."""
+
+Window = tuple[str, str]
+
+_PIT_DATE_COLUMNS = {
+    "financial_statements": "announce_date",
+    "financial_ratios": "announce_date",
+    "dividends": "announce_date",
+    "revenue": "revenue_release_date",
+}
+"""Raw feather columns whose values are the point-in-time disclosure key."""
 
 
 # ── Quality report ───────────────────────────────────────────────────
@@ -174,6 +185,73 @@ def _file_entry(path: Path) -> dict[str, Any] | None:
     return {"sha256": _sha256(path), "rows": rows, "first": first, "last": last}
 
 
+def _window_bounds(window: Window) -> tuple[pd.Timestamp, pd.Timestamp]:
+    lo = pd.Timestamp(window[0], tz="UTC")
+    hi = pd.Timestamp(window[1], tz="UTC")
+    if hi <= lo:
+        raise ValueError(f"window start must precede end, got {window!r}")
+    return lo, hi
+
+
+def _window_column(source: str | None, frame: pd.DataFrame) -> str | None:
+    if source in _PIT_DATE_COLUMNS and _PIT_DATE_COLUMNS[source] in frame.columns:
+        return _PIT_DATE_COLUMNS[source]
+    return "date" if "date" in frame.columns else None
+
+
+def _normalise_for_hash(frame: pd.DataFrame) -> pd.DataFrame:
+    out = frame.copy()
+    for col in out.columns:
+        if pd.api.types.is_datetime64_any_dtype(out[col]):
+            out[col] = pd.to_datetime(out[col], utc=True).dt.strftime(
+                "%Y-%m-%dT%H:%M:%S.%fZ"
+            )
+        elif pd.api.types.is_float_dtype(out[col]):
+            out[col] = out[col].replace([np.inf, -np.inf], np.nan)
+    return out
+
+
+def _frame_sha256(frame: pd.DataFrame) -> str:
+    payload = _normalise_for_hash(frame).to_json(
+        orient="split",
+        date_format="iso",
+        date_unit="ns",
+        double_precision=15,
+        force_ascii=False,
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _windowed_file_entry(
+    path: Path,
+    window: Window,
+    *,
+    source: str | None,
+) -> dict[str, Any] | None:
+    """SHA256 + row count/date range after clipping one feather to ``window``."""
+    if not path.exists():
+        return None
+    frame = pd.read_feather(path)
+    column = _window_column(source, frame)
+    if column is None:
+        clipped = frame
+        first = last = None
+    else:
+        lo, hi = _window_bounds(window)
+        dates = pd.to_datetime(frame[column], utc=True)
+        clipped = frame.loc[(dates >= lo) & (dates < hi)].copy()
+        kept = pd.to_datetime(clipped[column], utc=True)
+        first = kept.min().date().isoformat() if len(kept) else None
+        last = kept.max().date().isoformat() if len(kept) else None
+    return {
+        "sha256": _frame_sha256(clipped),
+        "rows": int(len(clipped)),
+        "first": first,
+        "last": last,
+        "window_column": column,
+    }
+
+
 def build_data_manifest(
     symbols: list[str],
     *,
@@ -218,6 +296,65 @@ def build_data_manifest(
 
     manifest = {
         "root": str(root),
+        "sources": list(sources),
+        "symbol_count": len(entries),
+        "combined_sha256": combined.hexdigest(),
+        "symbols": entries,
+    }
+    if global_files:
+        manifest["global_files"] = globals_
+    return manifest
+
+
+def build_windowed_data_manifest(
+    symbols: list[str],
+    window: Window,
+    *,
+    data_root: str | Path | None = None,
+    sources: tuple[str, ...] = ALL_SOURCES,
+    global_files: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Content-addressed manifest for the rows visible inside ``window``.
+
+    The underlying feather must still be read whole because invest_lab's
+    per-source loaders do not expose date predicates.  This function clips the
+    loaded frame immediately and computes rows/ranges/SHA256 from the clipped
+    content only, so rows after the train/select window cannot affect the T1
+    smoke manifest.  Financials/dividends/revenue are clipped by their PIT
+    disclosure column, not their economic period.
+    """
+    _window_bounds(window)
+    root = resolve_data_root(data_root)
+    entries: dict[str, dict[str, Any]] = {}
+    for symbol in sorted(symbols):
+        entries[symbol] = {
+            source: _windowed_file_entry(
+                root / source / f"{symbol}.feather",
+                window,
+                source=source,
+            )
+            for source in sources
+        }
+    globals_: dict[str, Any] = {
+        rel: _windowed_file_entry(root / rel, window, source=None)
+        for rel in sorted(global_files)
+    }
+
+    combined = hashlib.sha256()
+    for symbol in sorted(entries):
+        for source in sources:
+            info = entries[symbol][source]
+            combined.update(f"{symbol}/{source}/".encode())
+            combined.update((info["sha256"] if info else "missing").encode())
+    for rel in sorted(globals_):
+        info = globals_[rel]
+        combined.update(f"{rel}/".encode())
+        combined.update((info["sha256"] if info else "missing").encode())
+
+    manifest = {
+        "root": str(root),
+        "scope": "windowed",
+        "window": [window[0], window[1]],
         "sources": list(sources),
         "symbol_count": len(entries),
         "combined_sha256": combined.hexdigest(),

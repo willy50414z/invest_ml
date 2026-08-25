@@ -67,6 +67,7 @@ _HOLD_COLS = ("big_holder_pct",)
 _BROKER_COLS = ("broker_top15_net",)
 
 _HOLD_TOLERANCE = pd.Timedelta("14D")
+Window = tuple[str, str]
 
 # Daily sources: value to use inside the coverage span on a day with no row.
 # A flow of "no transactions" is 0; a volume-weighted rate is undefined (NaN).
@@ -90,6 +91,52 @@ def _safe_load(loader, symbol: str, data_root):
         return loader(symbol, data_root=data_root)
     except DataGapError:
         return None
+
+
+def _window_bounds(window: Window | None) -> tuple[pd.Timestamp, pd.Timestamp] | None:
+    if window is None:
+        return None
+    lo = pd.Timestamp(window[0], tz="UTC")
+    hi = pd.Timestamp(window[1], tz="UTC")
+    if hi <= lo:
+        raise ValueError(f"window start must precede end, got {window!r}")
+    return lo, hi
+
+
+def _date_values(frame: pd.DataFrame, column: str) -> pd.Series | pd.DatetimeIndex:
+    if column in frame.columns:
+        return pd.to_datetime(frame[column], utc=True)
+    if column == "pit_date" and "announce_date" in frame.columns:
+        return pd.to_datetime(frame["announce_date"], utc=True)
+    if column == "date" and isinstance(frame.index, pd.DatetimeIndex):
+        return pd.to_datetime(frame.index, utc=True)
+    raise ValueError(f"cannot window source frame: missing {column!r}")
+
+
+def _clip_window(
+    frame: pd.DataFrame | None,
+    window: Window | None,
+    *,
+    date_column: str,
+) -> pd.DataFrame | None:
+    """Clip a loaded source to ``[lo, hi)`` before any alignment/statistics.
+
+    This is intentionally load-then-clip rather than a windowed read:
+    invest_lab's enrichment loaders have no date parameters
+    (``invest_lab/lib/invest_lab/market_data/tw_stock.py:249-334``).  Changing
+    that API is outside invest_ml's boundary.  The leak guard is the ordering:
+    this helper runs immediately after load and before any as-of alignment,
+    coverage aggregation, manifest hash, feature fit, or model fit, so values
+    outside the window cannot enter X or any reported readiness table.  The
+    invariant is pinned by
+    ``tests/test_t1_smoke.py::test_enrich_window_clips_sources_before_alignment``.
+    """
+    if frame is None or window is None:
+        return frame
+    lo, hi = _window_bounds(window)
+    dates = _date_values(frame, date_column)
+    mask = (dates >= lo) & (dates < hi)
+    return frame.loc[mask].copy()
 
 
 def _align_daily(
@@ -132,36 +179,57 @@ def _symbol_extra(
     holding: bool,
     broker: bool,
     data_root,
+    window: Window | None,
 ) -> pd.DataFrame:
     """All requested source columns for one symbol, aligned onto its ``idx``."""
     cols: list[pd.DataFrame] = []
     if financials:
-        fin = _safe_load(load_financials, symbol, data_root)
+        fin = _clip_window(
+            _safe_load(load_financials, symbol, data_root),
+            window,
+            date_column="pit_date",
+        )
         cols.append(
             align_pit(idx, fin, list(_FIN_COLS))
-            if fin is not None
+            if fin is not None and not fin.empty
             else pd.DataFrame(np.nan, index=idx, columns=list(_FIN_COLS))
         )
     if dividends:
-        div = _safe_load(load_dividends, symbol, data_root)
+        div = _clip_window(
+            _safe_load(load_dividends, symbol, data_root),
+            window,
+            date_column="pit_date",
+        )
         cols.append(
             align_pit(idx, div, list(_DIV_COLS))
-            if div is not None
+            if div is not None and not div.empty
             else pd.DataFrame(np.nan, index=idx, columns=list(_DIV_COLS))
         )
     if lending:
-        lend = _safe_load(load_lending, symbol, data_root)
+        lend = _clip_window(
+            _safe_load(load_lending, symbol, data_root),
+            window,
+            date_column="date",
+        )
         cols.append(_align_daily(idx, lend, _LEND_COLS, LENDING_OBSERVED))
     if holding:
-        hold = _safe_load(load_holding, symbol, data_root)
+        hold = _clip_window(
+            _safe_load(load_holding, symbol, data_root),
+            window,
+            date_column="date",
+        )
         cols.append(
             align_by_date(idx, hold, list(_HOLD_COLS),
                           direction="backward", tolerance=_HOLD_TOLERANCE)
-            if hold is not None
+            if hold is not None and not hold.empty
             else pd.DataFrame(np.nan, index=idx, columns=list(_HOLD_COLS))
         )
     if broker:
-        brk = _safe_load(load_broker, symbol, data_root)
+        brk = _clip_window(
+            _safe_load(load_broker, symbol, data_root),
+            window,
+            date_column="date",
+        )
         cols.append(_align_daily(idx, brk, _BROKER_COLS, BROKER_OBSERVED))
     return pd.concat(cols, axis=1) if cols else pd.DataFrame(index=idx)
 
@@ -174,6 +242,7 @@ def enrich_panel(
     lending: bool = True,
     holding: bool = True,
     broker: bool = True,
+    window: Window | None = None,
     data_root: str | Path | None = None,
 ) -> pd.DataFrame:
     """Return *panel* with the requested source columns point-in-time joined on.
@@ -183,7 +252,11 @@ def enrich_panel(
     the shift.  A symbol lacking a given source contributes NaN for its columns.
     Lending/broker additionally carry their ``*_observed`` coverage sidecar —
     see the module docstring for the missing-vs-zero contract (C1-6).
+    ``window=(lo, hi)`` clips each loaded source to the half-open interval
+    immediately after load and before any as-of alignment or coverage span is
+    computed.  PIT sources are clipped by ``pit_date``.
     """
+    _window_bounds(window)
     if panel.empty:
         return panel
     parts: list[pd.DataFrame] = []
@@ -192,7 +265,7 @@ def enrich_panel(
         extra = _symbol_extra(
             pd.DatetimeIndex(idx), sym,
             financials=financials, dividends=dividends, lending=lending,
-            holding=holding, broker=broker, data_root=data_root,
+            holding=holding, broker=broker, data_root=data_root, window=window,
         )
         extra = pd.concat({sym: extra}, names=["symbol"]).swaplevel(0, 1)
         parts.append(extra)
