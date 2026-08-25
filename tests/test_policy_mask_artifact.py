@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -10,7 +13,12 @@ from invest_ml.adjudicate import SignalModel
 from invest_ml.adjudicate.provenance import sha256_file
 from invest_ml.feature.build import Feature, FeatureSpec
 from invest_ml.feature.normalize import TrainFitScaler
-from invest_ml.train.artifact import freeze_artifact
+from invest_ml.train.artifact import (
+    artifact_root,
+    attach_holdout_mask,
+    freeze_artifact,
+    resolve_artifact_dir,
+)
 from invest_ml.train.cost import TwCostModel
 from invest_ml.train.policy_mask import PolicyToMask
 
@@ -135,6 +143,7 @@ def _freeze(tmp_path, name="run", **kw):
     policy_file = tmp_path / "policy.bin"
     policy_file.write_bytes(b"fake-policy-weights")
     scaler = TrainFitScaler().fit(pd.DataFrame({"ma_bias": [0.0, 0.1, -0.1]}))
+    kw.setdefault("allow_ephemeral", True)
     return freeze_artifact(
         tmp_path / name,
         policy_path=policy_file,
@@ -147,6 +156,21 @@ def _freeze(tmp_path, name="run", **kw):
         signal_id="lgbm_v1",
         **kw,
     )
+
+
+def _holdout_masks(reverse_index: bool = False):
+    idx = pd.date_range("2024-01-01", periods=5, freq="D", tz="UTC")
+    entry_a = pd.Series([True, False, True, False, False], index=idx)
+    exit_a = pd.Series([False, True, False, True, False], index=idx)
+    entry_b = pd.Series([False, True, False, False, True], index=idx)
+    if reverse_index:
+        entry_a = entry_a.iloc[::-1]
+        exit_a = exit_a.iloc[::-1]
+        entry_b = entry_b.iloc[::-1]
+    return {
+        "AAA": (entry_a, exit_a),
+        "BBB": (entry_b, None),
+    }
 
 
 def test_freeze_writes_components_and_embeds_policy_hash(tmp_path) -> None:
@@ -178,4 +202,145 @@ def test_freeze_missing_policy_raises(tmp_path) -> None:
             spec=_spec(),
             train_range=("2015-01-01", "2019-12-31"),
             holdout_range=("2021-01-01", "2022-12-31"),
+            allow_ephemeral=True,
         )
+
+
+def test_freeze_rejects_tmp_out_dir(tmp_path) -> None:
+    policy_file = tmp_path / "policy.bin"
+    policy_file.write_bytes(b"fake-policy-weights")
+
+    with pytest.raises(ValueError, match="allow_ephemeral|resolve_artifact_dir"):
+        freeze_artifact(
+            tmp_path / "x",
+            policy_path=policy_file,
+            spec=_spec(),
+            train_range=("2015-01-01", "2019-12-31"),
+            holdout_range=("2021-01-01", "2022-12-31"),
+        )
+
+
+def test_freeze_rejects_scratchpad_path(tmp_path) -> None:
+    policy_file = tmp_path / "policy.bin"
+    policy_file.write_bytes(b"fake-policy-weights")
+    out = Path("/nonexistent/scratchpad/invest_ml_artifact_guard_test")
+
+    with pytest.raises(ValueError, match="allow_ephemeral|resolve_artifact_dir"):
+        freeze_artifact(
+            out,
+            policy_path=policy_file,
+            spec=_spec(),
+            train_range=("2015-01-01", "2019-12-31"),
+            holdout_range=("2021-01-01", "2022-12-31"),
+        )
+    assert not out.exists()
+
+
+def test_freeze_allow_ephemeral_bypasses_guard(tmp_path) -> None:
+    fa = _freeze(tmp_path, name="ephemeral-ok")
+    assert fa.manifest_path.is_file()
+
+
+def test_resolve_artifact_dir_under_repo_artifacts() -> None:
+    out = resolve_artifact_dir("foo")
+    assert out == artifact_root() / "foo"
+    assert not str(out.resolve()).startswith("/tmp/")
+
+
+def test_freeze_without_holdout_masks_has_no_holdout_mask_key(tmp_path) -> None:
+    a = _freeze(tmp_path, name="a")
+    b = _freeze(tmp_path, name="b")
+    assert "holdout_mask" not in a.manifest
+    assert a.artifact_sha256() == b.artifact_sha256()
+
+
+def test_freeze_writes_holdout_mask_and_hashes_it(tmp_path) -> None:
+    fa = _freeze(tmp_path, holdout_masks=_holdout_masks())
+    ref = fa.manifest["holdout_mask"]
+    mask_path = fa.dir / ref["path"]
+
+    assert ref["sha256"] == sha256_file(mask_path)
+    assert ref["has_exit"] is True
+    assert ref["symbols"] == ["AAA", "BBB"]
+
+
+def test_freeze_holdout_mask_is_deterministic(tmp_path) -> None:
+    a = _freeze(tmp_path, name="a", holdout_masks=_holdout_masks())
+    b = _freeze(tmp_path, name="b", holdout_masks=_holdout_masks())
+
+    assert a.manifest["holdout_mask"]["sha256"] == b.manifest["holdout_mask"]["sha256"]
+    assert a.artifact_sha256() == b.artifact_sha256()
+
+
+def test_freeze_holdout_mask_hash_stable_under_reversed_input_order(tmp_path) -> None:
+    masks = _holdout_masks()
+    reversed_masks = {
+        "BBB": (masks["BBB"][0].iloc[::-1], None),
+        "AAA": (masks["AAA"][0].iloc[::-1], masks["AAA"][1].iloc[::-1]),
+    }
+
+    a = _freeze(tmp_path, name="a", holdout_masks=masks)
+    b = _freeze(tmp_path, name="b", holdout_masks=reversed_masks)
+
+    assert a.manifest["holdout_mask"]["sha256"] == b.manifest["holdout_mask"]["sha256"]
+
+
+def test_freeze_holdout_mask_rejects_na_values(tmp_path) -> None:
+    idx = pd.date_range("2024-01-01", periods=2, freq="D", tz="UTC")
+    masks = {"AAA": (pd.Series([True, np.nan], index=idx), None)}
+
+    with pytest.raises(ValueError, match="NA"):
+        _freeze(tmp_path, holdout_masks=masks)
+
+
+def test_freeze_holdout_mask_rejects_duplicate_index(tmp_path) -> None:
+    ts = pd.Timestamp("2024-01-01", tz="UTC")
+    masks = {"AAA": (pd.Series([True, False], index=[ts, ts]), None)}
+
+    with pytest.raises(ValueError, match="duplicate"):
+        _freeze(tmp_path, holdout_masks=masks)
+
+
+def test_freeze_holdout_mask_rejects_exit_index_mismatch(tmp_path) -> None:
+    idx = pd.date_range("2024-01-01", periods=3, freq="D", tz="UTC")
+    entry = pd.Series([True, False, False], index=idx)
+    exit_ = pd.Series(
+        [False, True, False],
+        index=idx + pd.Timedelta(days=1),
+    )
+
+    with pytest.raises(ValueError, match="mismatched"):
+        _freeze(tmp_path, holdout_masks={"AAA": (entry, exit_)})
+
+
+def test_freeze_records_resolved_dir_in_sidecar_not_manifest(tmp_path) -> None:
+    fa = _freeze(tmp_path)
+    info = json.loads((fa.dir / "freeze_info.json").read_text(encoding="utf-8"))
+    resolved = str(fa.dir.resolve())
+
+    assert info["resolved_dir"] == resolved
+    assert resolved not in fa.manifest_path.read_text(encoding="utf-8")
+
+
+def test_attach_holdout_mask_updates_existing_artifact_and_changes_hash(tmp_path) -> None:
+    fa = _freeze(tmp_path)
+    before_hash = fa.artifact_sha256()
+
+    manifest = attach_holdout_mask(
+        fa.manifest_path,
+        _holdout_masks(),
+        allow_ephemeral=True,
+    )
+    ref = manifest["holdout_mask"]
+    mask_path = fa.dir / ref["path"]
+
+    assert ref["sha256"] == sha256_file(mask_path)
+    assert json.loads(fa.manifest_path.read_text(encoding="utf-8"))["holdout_mask"] == ref
+    assert fa.artifact_sha256() != before_hash
+
+
+def test_attach_holdout_mask_rejects_ephemeral_target(tmp_path) -> None:
+    fa = _freeze(tmp_path)
+
+    with pytest.raises(ValueError, match="allow_ephemeral|resolve_artifact_dir"):
+        attach_holdout_mask(fa.manifest_path, _holdout_masks())

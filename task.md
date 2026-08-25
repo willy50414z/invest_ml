@@ -8,7 +8,7 @@
 ## 現在站在哪裡
 
 工具層已可信（A0/C1 八條、U3 六支入口、Q-6 零量 gate 與裁判端 terminal-fill 全部落地，
-invest_ml `pytest` 308 綠、invest_lab 2532 綠）。**唯一 booked verdict 仍是
+invest_ml `pytest` 348 綠、invest_lab 2532 綠）。**唯一 booked verdict 仍是
 `lgbm_pc_modreg_v3`**（U2 在凍結宇宙上重驗未翻盤）。六個新資料源已接上特徵層但
 **尚未進 finalist、尚未裁決**——下一次正式結論必須走完 軌道 A ＋ G0 ＋ T2 ＋ T3。
 
@@ -21,7 +21,7 @@ invest_ml `pytest` 308 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 | ~~1~~ | ~~D1 裁決落地~~ | ✅ | — | 2026-08-25 `e902756`，309 綠 |
 | ~~2a~~ | ~~D2a 帳本 provenance（本地）~~ | ✅ | — | 2026-08-25 `07adc51`，324 綠 |
 | 2b | **D2b registry 修補套用**：跑 `--apply` | 🟠 | **人**（憑證） | 腳本已寫好且測過，但 workflow 結構上不能執行 |
-| 3 | **artifact 落地路徑**：受控路徑＋**訊號序列一起存** | 🟡 | 無 | A-1 的真正代價是 mask 沒存，下一個 finalist 不能重蹈 |
+| ~~3~~ | ~~**artifact 落地路徑**：受控路徑＋**訊號序列一起存**~~ | ✅ | — | 2026-08-25 完成：`artifact.py` / `ledger.py` / `rl_train.py` 落地受控 `artifacts/`、hold-out mask 凍結與驗證後 provenance；監督式路徑實際接線留給 T3 |
 | 4 | **A3 T1-smoke**：小樣本 readiness 演練 | 🟡 | 無 | 五張表先跑通、不碰 hold-out、不等 G0 |
 | 5 | **A4 S1**：禁空納入 tradability sidecar | 🟡 | 無 | 阻塞任何 short 候選進 finalist |
 | 6 | **A5 A1-enrich**：單標的 `signals(df)` 支援 enrich | 🟡 | 無 | 「finalist 採用新資料源」時的 T3 前置 |
@@ -194,6 +194,12 @@ invest_ml `pytest` 308 綠、invest_lab 2532 綠）。**唯一 booked verdict �
     **並寫入 terminal-fill 開關**（Q-6：`terminal_fill` 目前只釘在 provenance manifest，
     等這裡產生新 artifact 時一併落進 cost/label spec）。
   - 輸出 `p_value`、matched-N null、gross/net 成本敏感度表（10/30/50/75/100 bps）、signal overlap/Jaccard。
+  - **必須附掛 hold-out mask**（#3 帶出來的缺口）：`attach_holdout_mask` 目前只接在 RL 的
+    裁決路徑（`rl_train` 的 `segment=="holdout"` 分支）；**監督式路徑沒有自動接線**，因為
+    `finalist_pc_modreg.py` 只做訓練、裁決在別處。T3 跑監督式 finalist 時若沒人呼叫它，
+    A-1 的第二層根因會在**產出 booked verdict 的那條路徑上**重演。差別是現在看得見——
+    `book()` 會如實把 `signal_sequence_available` 記成 `False` 進 registry，不會靜默。
+    要不要更硬（沒有 mask 就拒絕記帳）是政策決定，需要另開一輪裁決。
   - **orthogonality 降級規則（A-1 裁決帶來的）**：v3 的 hold-out 訊號序列已遺失 → **不得宣稱
     「已對 historical v3 做 exact overlap」**，必須標 `orthogonality_baseline_status=
     "degraded_exact_v3_unavailable"`。可用 `finalist_pc_modreg.py` 在凍結宇宙上重建一條

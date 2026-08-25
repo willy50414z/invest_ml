@@ -29,6 +29,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
+
 from ..feature.build import FeatureSpec
 from ..feature.normalize import TrainFitScaler
 from .cost import TwCostModel
@@ -51,6 +53,39 @@ def _sha256(path: str | Path) -> str:
     return h.hexdigest()
 
 
+def artifact_root() -> Path:
+    """Controlled, git-ignored root for local frozen artifacts."""
+    return Path(__file__).resolve().parents[2] / "artifacts"
+
+
+def resolve_artifact_dir(name: str) -> Path:
+    """Resolve a single artifact directory name under :func:`artifact_root`."""
+    if not name or name in {".", ".."}:
+        raise ValueError("artifact name must be a non-empty single path component")
+    if "/" in name or "\\" in name or Path(name).name != name:
+        raise ValueError(
+            f"artifact name must be a single path component, got {name!r}"
+        )
+    return artifact_root() / name
+
+
+def _reject_ephemeral(out: Path, allow_ephemeral: bool) -> None:
+    """Reject scratch/tmp artifact targets unless a test opts in explicitly."""
+    if allow_ephemeral:
+        return
+    resolved = out.resolve()
+    tmp_roots = (Path("/tmp"), Path("/var/tmp"))
+    in_tmp = any(resolved == root or root in resolved.parents for root in tmp_roots)
+    in_scratchpad = "scratchpad" in str(resolved).lower()
+    if in_tmp or in_scratchpad:
+        raise ValueError(
+            "Refusing to freeze an artifact under a temporary/scratchpad path "
+            f"({resolved}). A-1 lost the booked finalist exactly this way. "
+            "Use resolve_artifact_dir(<name>) for repo-local artifacts, or pass "
+            "allow_ephemeral=True only for tests."
+        )
+
+
 def _spec_description(spec: FeatureSpec) -> dict[str, Any]:
     return {
         "shift": spec.shift,
@@ -64,6 +99,96 @@ def _spec_description(spec: FeatureSpec) -> dict[str, Any]:
             }
             for f in spec.features
         ],
+    }
+
+
+def _encode_mask_series(
+    symbol: str, kind: str, series: pd.Series
+) -> tuple[dict[str, Any], pd.Index]:
+    if len(series) == 0:
+        raise ValueError(f"holdout mask for {symbol!r}/{kind} must not be empty")
+    if series.isna().any():
+        raise ValueError(f"holdout mask for {symbol!r}/{kind} contains NA values")
+    if not series.index.is_unique:
+        raise ValueError(f"holdout mask for {symbol!r}/{kind} has duplicate index")
+
+    invalid = [
+        value
+        for value in series.to_numpy(dtype=object)
+        if value not in {0, 1, True, False}
+    ]
+    if invalid:
+        raise ValueError(
+            f"holdout mask for {symbol!r}/{kind} must contain only boolean-like "
+            f"0/1 values; saw {invalid[0]!r}"
+        )
+
+    sorted_series = series.sort_index().astype(bool)
+    try:
+        index_ns = [int(ts.value) for ts in sorted_series.index]
+    except AttributeError as exc:
+        raise ValueError(
+            f"holdout mask for {symbol!r}/{kind} must use a timestamp-like index"
+        ) from exc
+
+    return (
+        {
+            "index_ns": index_ns,
+            "values": [bool(v) for v in sorted_series.to_numpy(dtype=bool)],
+        },
+        sorted_series.index,
+    )
+
+
+def _write_holdout_mask(
+    out: Path,
+    holdout_masks: dict[str, tuple[pd.Series, pd.Series | None]] | None,
+) -> dict[str, Any] | None:
+    """Write a deterministic JSON hold-out mask sequence.
+
+    This deliberately uses plain JSON instead of NPZ: ``numpy.savez`` writes a
+    zip container whose entries can carry mtimes, so identical arrays are not
+    guaranteed to produce identical bytes.  Sorted symbols, sorted indexes, and
+    ``sort_keys=True`` keep the content hash stable for identical masks.
+    """
+    if not holdout_masks:
+        return None
+
+    symbols = sorted(holdout_masks)
+    entry_payload: dict[str, dict[str, Any]] = {}
+    exit_payload: dict[str, dict[str, Any]] = {}
+    has_exit = False
+    for symbol in symbols:
+        entry, exit_ = holdout_masks[symbol]
+        encoded_entry, entry_index = _encode_mask_series(symbol, "entry", entry)
+        entry_payload[symbol] = encoded_entry
+        if exit_ is not None:
+            encoded_exit, exit_index = _encode_mask_series(symbol, "exit", exit_)
+            if not entry_index.equals(exit_index):
+                raise ValueError(
+                    f"holdout mask for {symbol!r} has mismatched entry/exit "
+                    "indexes; reindex or align masks before freezing"
+                )
+            exit_payload[symbol] = encoded_exit
+            has_exit = True
+
+    payload = {
+        "format": "invest_ml.holdout_mask.v1",
+        "symbols": symbols,
+        "has_exit": has_exit,
+        "entry": entry_payload,
+        "exit": exit_payload,
+    }
+    path = out / "holdout_mask.json"
+    path.write_text(
+        json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    return {
+        "path": path.name,
+        "sha256": _sha256(path),
+        "symbols": symbols,
+        "has_exit": has_exit,
     }
 
 
@@ -97,6 +222,8 @@ def freeze_artifact(
     signal_id: str = "",
     mask_rule: str = DEFAULT_MASK_RULE,
     extra: dict[str, Any] | None = None,
+    allow_ephemeral: bool = False,
+    holdout_masks: dict[str, tuple[pd.Series, pd.Series | None]] | None = None,
 ) -> FrozenArtifact:
     """Bundle a finalist into ``out_dir`` and return the hashable artifact.
 
@@ -113,6 +240,7 @@ def freeze_artifact(
         recorded so the 生死線 disjointness is auditable from the artifact.
     """
     out = Path(out_dir)
+    _reject_ephemeral(out, allow_ephemeral)
     out.mkdir(parents=True, exist_ok=True)
 
     src = Path(policy_path)
@@ -148,6 +276,9 @@ def freeze_artifact(
         "mask_rule": mask_rule,
         "extra": extra or {},
     }
+    holdout_mask = _write_holdout_mask(out, holdout_masks)
+    if holdout_mask is not None:
+        manifest["holdout_mask"] = holdout_mask
     manifest_path = out / "artifact.json"
     # Deterministic: sorted keys, no timestamp → identical inputs hash identically.
     manifest_path.write_text(
@@ -157,7 +288,11 @@ def freeze_artifact(
     # Human sidecar (NOT hashed): freeze time.
     (out / "freeze_info.json").write_text(
         json.dumps(
-            {"created_at": datetime.now(timezone.utc).isoformat(), "signal_id": signal_id},
+            {
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "signal_id": signal_id,
+                "resolved_dir": str(out.resolve()),
+            },
             indent=2,
         ),
         encoding="utf-8",
@@ -172,4 +307,37 @@ def freeze_artifact(
     )
 
 
-__all__ = ["DEFAULT_MASK_RULE", "FrozenArtifact", "freeze_artifact"]
+def attach_holdout_mask(
+    artifact_path: str | Path,
+    holdout_masks: dict[str, tuple[pd.Series, pd.Series | None]],
+    *,
+    allow_ephemeral: bool = False,
+) -> dict[str, Any]:
+    """Attach hold-out masks to an already-frozen artifact manifest."""
+    if not holdout_masks:
+        raise ValueError("attach_holdout_mask requires at least one mask")
+    path = Path(artifact_path)
+    out = path.parent
+    _reject_ephemeral(out, allow_ephemeral)
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict):
+        raise ValueError(f"artifact manifest must be a JSON object: {path}")
+    holdout_mask = _write_holdout_mask(out, holdout_masks)
+    if holdout_mask is None:
+        raise ValueError("attach_holdout_mask requires at least one mask")
+    manifest["holdout_mask"] = holdout_mask
+    path.write_text(
+        json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    return manifest
+
+
+__all__ = [
+    "DEFAULT_MASK_RULE",
+    "FrozenArtifact",
+    "artifact_root",
+    "attach_holdout_mask",
+    "freeze_artifact",
+    "resolve_artifact_dir",
+]

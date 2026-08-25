@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+
 import pytest
 
 from invest_ml.feature.build import default_feature_spec
@@ -269,3 +272,264 @@ def test_book_routes_to_invest_lab_and_marks_booked(tmp_path, monkeypatch) -> No
     # Now the accounting guard passes.
     led.assert_fdr_accounted()
     assert led.summary()["booked"] == 1 and led.summary()["eligible_unbooked"] == 0
+
+
+def test_book_derives_signal_sequence_available_true_when_holdout_mask_verified(
+    tmp_path, monkeypatch
+) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    mask = tmp_path / "holdout_mask.json"
+    payload = b"[]"
+    mask.write_bytes(payload)
+    mask_sha = hashlib.sha256(payload).hexdigest()
+    artifact = tmp_path / "artifact.json"
+    artifact.write_text(
+        json.dumps({"holdout_mask": {"path": mask.name, "sha256": mask_sha}}),
+        encoding="utf-8",
+    )
+    captured = {}
+
+    def fake_book(result, *, research_line, target, timeframe, **kw):
+        captured["result"] = result
+        captured["provenance"] = kw.get("provenance")
+        return {"fdr_reject": True, "denominator": 1}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
+    led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+
+    assert captured["provenance"]["signal_sequence_available"] is True
+    assert captured["provenance"]["mask_sha256"] == mask_sha
+    assert captured["provenance"]["mask_path"] == str(mask)
+    assert captured["result"]["signal_sequence_available"] is True
+    assert captured["result"]["mask_sha256"] == mask_sha
+    assert led.get("t1").verdict["signal_sequence_available"] is True
+    assert led.get("t1").verdict["mask_path"] == str(mask)
+
+
+def test_book_rejects_holdout_mask_path_escaping_artifact_dir(
+    tmp_path, monkeypatch
+) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+    artifact_dir = tmp_path / "artifact"
+    artifact_dir.mkdir()
+    outside_mask = tmp_path / "outside_mask.json"
+    payload = b"[]"
+    outside_mask.write_bytes(payload)
+    artifact = artifact_dir / "artifact.json"
+    artifact.write_text(
+        json.dumps(
+            {
+                "holdout_mask": {
+                    "path": "../outside_mask.json",
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
+
+    with pytest.raises(LedgerError, match="escapes the artifact directory"):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert called is False
+
+
+def test_book_rejects_absolute_holdout_mask_path(tmp_path, monkeypatch) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+    artifact_dir = tmp_path / "artifact"
+    artifact_dir.mkdir()
+    mask = artifact_dir / "holdout_mask.json"
+    payload = b"[]"
+    mask.write_bytes(payload)
+    artifact = artifact_dir / "artifact.json"
+    artifact.write_text(
+        json.dumps(
+            {
+                "holdout_mask": {
+                    "path": str(mask),
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
+
+    with pytest.raises(LedgerError, match="absolute"):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert called is False
+
+
+def test_book_accepts_same_dir_relative_holdout_mask_path(
+    tmp_path, monkeypatch
+) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    artifact_dir = tmp_path / "artifact"
+    artifact_dir.mkdir()
+    mask = artifact_dir / "holdout_mask.json"
+    payload = b"[]"
+    mask.write_bytes(payload)
+    artifact = artifact_dir / "artifact.json"
+    artifact.write_text(
+        json.dumps(
+            {
+                "holdout_mask": {
+                    "path": mask.name,
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    captured = {}
+
+    def fake_book(result, *, research_line, target, timeframe, **kw):
+        captured["provenance"] = kw.get("provenance")
+        return {"fdr_reject": True, "denominator": 1}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
+    led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+
+    assert captured["provenance"]["signal_sequence_available"] is True
+    assert captured["provenance"]["mask_path"] == str(mask.resolve())
+
+
+def test_book_raises_when_holdout_mask_file_missing(tmp_path, monkeypatch) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+    artifact = tmp_path / "artifact.json"
+    artifact.write_text(
+        json.dumps(
+            {"holdout_mask": {"path": "holdout_mask.json", "sha256": "0" * 64}}
+        ),
+        encoding="utf-8",
+    )
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
+
+    with pytest.raises(LedgerError, match="missing"):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert called is False
+
+
+def test_book_raises_when_holdout_mask_hash_mismatch(tmp_path, monkeypatch) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+    mask = tmp_path / "holdout_mask.json"
+    mask.write_bytes(b"[]")
+    artifact = tmp_path / "artifact.json"
+    artifact.write_text(
+        json.dumps(
+            {"holdout_mask": {"path": mask.name, "sha256": "0" * 64}}
+        ),
+        encoding="utf-8",
+    )
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
+
+    with pytest.raises(LedgerError, match="mismatch"):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert called is False
+
+
+def test_book_raises_when_holdout_mask_entry_malformed(tmp_path, monkeypatch) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+    artifact = tmp_path / "artifact.json"
+    artifact.write_text(
+        json.dumps({"holdout_mask": {"path": "holdout_mask.json"}}),
+        encoding="utf-8",
+    )
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
+
+    with pytest.raises(LedgerError, match="malformed"):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert called is False
+
+
+def test_book_raises_on_corrupt_artifact_json(tmp_path, monkeypatch) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+    artifact = tmp_path / "artifact.json"
+    artifact.write_text("{not valid json", encoding="utf-8")
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
+
+    with pytest.raises(LedgerError, match="not valid JSON"):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert called is False

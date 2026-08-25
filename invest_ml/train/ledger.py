@@ -34,6 +34,7 @@ from typing import Any
 
 import pandas as pd
 
+from ..adjudicate.provenance import sha256_file
 from .artifact import _spec_description
 
 # Keys copied out of an adjudicate.run() result — exactly what
@@ -247,11 +248,82 @@ class TrialLedger:
                 f"trial {trial_id!r} verdict has no artifact_path; refusing to "
                 "book a verdict whose frozen artifact cannot be audited"
             )
-        if not Path(artifact_path).is_file():
+        artifact_file = Path(artifact_path)
+        if not artifact_file.is_file():
             raise LedgerError(
                 f"trial {trial_id!r} artifact_path is not readable: "
                 f"{artifact_path!r}; refusing to book into online-FDR"
             )
+        try:
+            artifact_manifest = json.loads(
+                artifact_file.read_text(encoding="utf-8")
+            )
+        except json.JSONDecodeError as exc:
+            raise LedgerError(
+                f"trial {trial_id!r} artifact manifest is not valid JSON: "
+                f"{artifact_file}"
+            ) from exc
+        if not isinstance(artifact_manifest, dict):
+            raise LedgerError(
+                f"trial {trial_id!r} artifact manifest must be a JSON object: "
+                f"{artifact_file}"
+            )
+
+        mask_ref = artifact_manifest.get("holdout_mask")
+        mask_path: str | None = None
+        mask_sha256: str | None = None
+        signal_sequence_available = False
+        if mask_ref is not None:
+            if (
+                not isinstance(mask_ref, dict)
+                or not isinstance(mask_ref.get("path"), str)
+                or not mask_ref["path"]
+                or not isinstance(mask_ref.get("sha256"), str)
+                or not mask_ref["sha256"]
+            ):
+                raise LedgerError(
+                    f"trial {trial_id!r} artifact manifest holdout_mask entry "
+                    f"is malformed: {mask_ref!r} — expected a dict with "
+                    "non-empty 'path'/'sha256'"
+                )
+            mask_ref_path = Path(mask_ref["path"])
+            if mask_ref_path.is_absolute():
+                raise LedgerError(
+                    f"trial {trial_id!r} holdout_mask path is absolute: "
+                    f"{mask_ref['path']!r}. The signal sequence must live "
+                    "inside the artifact directory so artifact availability "
+                    "means the mask travels with it; refusing an A-1-style "
+                    "uncontained reference."
+                )
+            artifact_dir = artifact_file.parent.resolve()
+            mask_file = (artifact_file.parent / mask_ref_path).resolve()
+            try:
+                mask_file.relative_to(artifact_dir)
+            except ValueError as exc:
+                raise LedgerError(
+                    f"trial {trial_id!r} holdout_mask path escapes the artifact "
+                    f"directory: {mask_ref['path']!r} resolves to {mask_file}, "
+                    f"outside {artifact_dir}. The signal sequence must be "
+                    "contained in the artifact directory or A-1 can repeat."
+                ) from exc
+            if not mask_file.is_file():
+                raise LedgerError(
+                    f"trial {trial_id!r} manifest claims holdout_mask at "
+                    f"{mask_file} but the file is missing — refusing to report "
+                    "signal_sequence_available=True for an unverifiable claim "
+                    "(this is exactly the failure mode A-1 must not repeat)"
+                )
+            actual_sha256 = sha256_file(mask_file)
+            if actual_sha256 != mask_ref["sha256"]:
+                raise LedgerError(
+                    f"trial {trial_id!r} holdout_mask sha256 mismatch: "
+                    f"manifest says {mask_ref['sha256']!r}, file is "
+                    f"{actual_sha256!r} — artifact directory may be corrupted "
+                    "or tampered; refusing to book a claim that doesn't match"
+                )
+            mask_path = str(mask_file)
+            mask_sha256 = mask_ref["sha256"]
+            signal_sequence_available = True
 
         from research_workflow_v3.external_signal_ledger import (
             book_external_signal,
@@ -259,16 +331,24 @@ class TrialLedger:
         )
 
         research_line = external_research_line(target, holdout)
+        verdict = {
+            **trial.verdict,
+            "signal_sequence_available": signal_sequence_available,
+            "mask_path": mask_path,
+            "mask_sha256": mask_sha256,
+        }
         provenance = {
-            "model_sha256": trial.verdict.get("model_sha256"),
+            "model_sha256": verdict.get("model_sha256"),
             "artifact_path": artifact_path,
             "artifact_available": True,
-            "signal_sequence_available": False,
-            "repos": trial.verdict.get("repos") or [],
-            "data_hash": trial.verdict.get("data_hash"),
+            "signal_sequence_available": signal_sequence_available,
+            "mask_path": mask_path,
+            "mask_sha256": mask_sha256,
+            "repos": verdict.get("repos") or [],
+            "data_hash": verdict.get("data_hash"),
         }
         fdr_result = book_external_signal(
-            trial.verdict,
+            verdict,
             research_line=research_line,
             target=target,
             timeframe=timeframe,
@@ -280,7 +360,9 @@ class TrialLedger:
             spec_id=trial.feature_spec_id,
             run_id=trial.trial_id,
         )
-        self._append(replace(trial, booked=True, fdr_result=fdr_result))
+        self._append(
+            replace(trial, verdict=verdict, booked=True, fdr_result=fdr_result)
+        )
         return fdr_result
 
     # ── queries / guards ──────────────────────────────────────────────────

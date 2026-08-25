@@ -20,10 +20,9 @@ going-forward finalist.  Its output is not, and must not be described as, a
 bit-identical replay of v3.
 
 Run (writes artifact into a local, git-ignored dir):
-    .venv/bin/python -m invest_ml.train.finalist_pc_modreg           # -> runs/finalist_pc_modreg/
-    OUT_DIR=/tmp/x .venv/bin/python -m invest_ml.train.finalist_pc_modreg
+    .venv/bin/python -m invest_ml.train.finalist_pc_modreg           # -> artifacts/finalist_pc_modreg/
 Then adjudicate it:
-    ARTIFACT_DIR=runs/finalist_pc_modreg .venv/bin/python -m invest_ml.train.reverify_pc_modreg
+    ARTIFACT_DIR=artifacts/finalist_pc_modreg .venv/bin/python -m invest_ml.train.reverify_pc_modreg
 """
 
 from __future__ import annotations
@@ -43,7 +42,11 @@ from invest_ml.feature.enriched import enriched_feature_spec, price_chip_feature
 from invest_ml.feature.labels import make_labels
 from invest_ml.feature.panel import build_panel
 from invest_ml.feature.universe import load_universe, load_universe_artifact
-from invest_ml.train.artifact import FrozenArtifact, freeze_artifact
+from invest_ml.train.artifact import (
+    FrozenArtifact,
+    freeze_artifact,
+    resolve_artifact_dir,
+)
 
 # ── recipe (identical to the booked run's training half) ──────────────────
 HORIZON_BARS, TP, SL, SEED = 10, 0.06, 0.03, 7
@@ -61,7 +64,7 @@ CFG = dict(n_estimators=200, learning_rate=0.03, num_leaves=15, max_depth=4,
            subsample=0.7, colsample_bytree=0.7, reg_lambda=5.0, min_child_samples=500)
 
 UNIVERSE_FILE = os.environ.get("UNIVERSE_FILE", "universe/tw_long_tb_v1.json")
-OUT_DIR = os.environ.get("OUT_DIR", "runs/finalist_pc_modreg")
+OUT_DIR = os.environ.get("OUT_DIR", str(resolve_artifact_dir("finalist_pc_modreg")))
 
 
 def _in(dates: pd.Index, rng: tuple[str, str]) -> np.ndarray:

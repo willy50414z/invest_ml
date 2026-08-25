@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import warnings
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -43,7 +44,7 @@ from ..feature.build import build_features
 from ..feature.enriched import price_chip_feature_spec
 from ..feature.normalize import TrainFitScaler
 from ..feature.tradability import tradability_mask
-from .artifact import freeze_artifact
+from .artifact import freeze_artifact, resolve_artifact_dir
 from .cost import TwCostModel
 from .frames import load_universe_frames
 from .gym_env import SampledTradingEnv
@@ -60,6 +61,7 @@ SEED = 7
 EPISODE_LEN = (40, 120)  # ~2–6 trading months per episode
 MAX_BAR_RETURN = 0.25  # 2013-gap guard
 DEFAULT_TIMESTEPS = 300_000
+DEFAULT_OUT_DIR = resolve_artifact_dir("rl_maskppo_v0")
 
 # Model SELECTION happens on the select segment; the hold-out is reserved for a
 # single final look (生死線 + no p-hacking).  Each entry: (adjudicate_range,
@@ -86,7 +88,7 @@ def _train_frozen_features(panel: pd.DataFrame):
 def train(
     *,
     total_timesteps: int = DEFAULT_TIMESTEPS,
-    out_dir: str | Path = "runs/rl_maskppo_v0",
+    out_dir: str | Path = DEFAULT_OUT_DIR,
     mode: str = "dry",
     signal_id: str = "rl_maskppo_v0",
     ent_coef: float = 0.01,
@@ -166,9 +168,78 @@ def train(
         model, scaler, uni, art.manifest_path,
         segment=eval_on, mode=mode, signal_id=signal_id,
     )
+    if eval_on == "holdout":
+        print(f"post-holdout artifact.json sha256 = {art.artifact_sha256()[:16]}…")
     return model, art, result
 
 
+
+
+def _evaluate_masks(
+    policy: PolicyToMask,
+    frames: dict[str, pd.DataFrame],
+    artifact_path: str | Path,
+    *,
+    adjudicate_range: tuple[str, str],
+    segment: str,
+    mode: str = "dry",
+    signal_id: str = "rl_maskppo_v0",
+    seed: int = SEED,
+    allow_ephemeral: bool = False,
+) -> dict[str, Any]:
+    """Resolve masks and attach hold-out sequences before adjudication.
+
+    The hold-out branch freezes the exact per-symbol masks before calling the
+    judge, so ``model_artifact_path`` pins the post-mask artifact version.  The
+    select branch remains a tuning proxy and does not mutate the artifact.
+    """
+    entry_masks: dict[str, pd.Series] = {}
+    exit_masks: dict[str, pd.Series] = {}
+    for sym, df in frames.items():
+        entry_masks[sym], exit_mask = policy.signals(df)
+        if exit_mask is not None:
+            exit_masks[sym] = exit_mask
+
+    n_entries = sum(int(mask.sum()) for mask in entry_masks.values())
+    print(f"[{segment}] policy entries across basket: {n_entries}")
+    if n_entries == 0:
+        print(f"[{segment}] ZERO entries (collapsed to flat) — no verdict.")
+        return {
+            "n": 0,
+            "segment": segment,
+            "signal_id": signal_id,
+            "collapsed_to_flat": True,
+        }
+
+    if segment == "holdout":
+        from .artifact import attach_holdout_mask
+
+        attach_holdout_mask(
+            artifact_path,
+            {sym: (entry_masks[sym], exit_masks.get(sym)) for sym in entry_masks},
+            allow_ephemeral=allow_ephemeral,
+        )
+
+    from .. import adjudicate as adj
+
+    result = adj.adjudicate_masks_pooled(
+        frames,
+        entry_masks,
+        horizon="21D",
+        adjudicate_range=adjudicate_range,
+        seed=seed,
+        direction="long",
+        signal_id=signal_id,
+        exit_masks=exit_masks or None,
+        take_profit=TP,
+        stop_loss=SL,
+        mode=mode,
+        model_artifact_path=artifact_path,
+        model_class=type(policy).__name__,
+        fee_rate=0.0005,
+    )
+    result["segment"] = segment
+    return result
 
 
 def evaluate_segment(
@@ -199,22 +270,17 @@ def evaluate_segment(
         model, price_chip_feature_spec(), scaler=scaler,
         cost_model=TwCostModel(), direction="long", fill_col="close",
     )
-    # A policy that collapsed to always-flat (the classic RL-in-trading trap)
-    # fires zero events, which matched-N rejects fail-loud — report, don't crash.
-    n_entries = sum(int(policy.signals(df)[0].sum()) for df in frames.values())
-    print(f"[{segment}] policy entries across basket: {n_entries}")
-    if n_entries == 0:
-        print(f"[{segment}] ZERO entries (collapsed to flat) — no verdict.")
-        return {"n": 0, "segment": segment, "signal_id": signal_id,
-                "collapsed_to_flat": True}
-
-    from .. import adjudicate as adj
-
-    result = adj.run_pooled(
-        policy, frames, horizon="21D", adjudicate_range=adj_range, seed=SEED,
-        direction="long", signal_id=signal_id, take_profit=TP, stop_loss=SL,
-        mode=mode, model_artifact_path=artifact_path, fee_rate=0.0005,
+    result = _evaluate_masks(
+        policy,
+        frames,
+        artifact_path,
+        adjudicate_range=adj_range,
+        segment=segment,
+        mode=mode,
+        signal_id=signal_id,
     )
+    if result.get("collapsed_to_flat"):
+        return result
     result["segment"] = segment
     m = result.get("metrics", {})
     print("\n" + "=" * 60)
@@ -231,7 +297,7 @@ def evaluate_segment(
 
 
 def load_frozen(out_dir: str | Path):
-    """Load a frozen (policy, scaler) pair from a runs/ artifact dir."""
+    """Load a frozen (policy, scaler) pair from an artifact directory."""
     from sb3_contrib import MaskablePPO
 
     from ..feature.normalize import TrainFitScaler
@@ -266,14 +332,14 @@ def main() -> None:
         )
     segment = os.environ.get("RL_EVAL", "select")  # tune on select by default
 
-    eval_only = os.environ.get("RL_EVAL_ONLY")  # a runs/ dir → score, don't retrain
+    eval_only = os.environ.get("RL_EVAL_ONLY")  # artifact dir → score, don't retrain
     if eval_only:
         evaluate_run(eval_only, segment=segment)
         return
 
     train(
         total_timesteps=int(os.environ.get("RL_TIMESTEPS", DEFAULT_TIMESTEPS)),
-        out_dir=os.environ.get("RL_OUT", "runs/rl_maskppo_v0"),
+        out_dir=os.environ.get("RL_OUT", str(DEFAULT_OUT_DIR)),
         mode=os.environ.get("RL_MODE", "dry"),
         signal_id=os.environ.get("RL_SIGNAL_ID", "rl_maskppo_v0"),
         ent_coef=float(os.environ.get("RL_ENT_COEF", 0.01)),
