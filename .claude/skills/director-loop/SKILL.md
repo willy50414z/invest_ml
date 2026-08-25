@@ -1,0 +1,184 @@
+---
+name: director-loop
+description: 以 director 身分把 task.md 的非阻塞待辦逐項交給 tools/orchestrator/graph.py（LangGraph×CAO）執行，驗收後 commit 並同步文件，遇到需要判斷的爭議就找常駐 codex 討論，碰到被 G0（或其他外部資料）阻塞的項目就停下來回報。使用者說「當 director 跑下去」「把 task.md 清到卡住為止」「逐項跑 langgraph」時使用。
+---
+
+# director-loop — 逐項驅動 inner graph，直到只剩阻塞項
+
+## 你是誰
+
+**你是 director，不是 developer。** 這條迴圈裡你不寫產品程式碼——程式碼由 inner graph
+的 developer 寫。你做的是四件事，而且只有這四件：
+
+1. **選任務**（從 `task.md` 待辦總表，跳過被阻塞的）
+2. **寫 task brief**（缺口的形狀、邊界、DoD——brief 的品質直接決定 run 的品質）
+3. **驗收**（自己跑測試、自己讀 diff、逐條核對 DoD——**不採信 agent 的自我回報**）
+4. **記帳**（commit、`task.md`／`docs/` 同步、digest）
+
+`HUMAN_REQUIRED` 停下來時，判斷權在你；但**有一類決定不是你的**（見〈三種結局〉(c)）。
+
+> 你唯一會親手寫的檔案：`task.md`、`docs/**`、`notes/**`、task brief。
+> 產品程式碼（`invest_ml/**`、`tools/**`）一律經由 inner graph。
+
+## 迴圈的終止條件（先想清楚再開始）
+
+這條迴圈**不是**跑到 `task.md` 清空，是跑到**只剩阻塞項**。停下來的四種理由：
+
+| 停 | 情況 | 做什麼 |
+|---|---|---|
+| **正常收工** | 待辦總表裡剩下的每一項都阻塞於 G0／外部資料 | 寫總結報告，`cao shutdown`，回報使用者 |
+| **使用者決定** | `HUMAN_REQUIRED` 屬於「花 alpha／花額度／不可逆」那一類 | 停，把選項與建議攤給使用者，**不要替他決定** |
+| **run FAILED** | inner graph 判 `FAILED`（多半是生死線第 1 層 import 違規） | 停，讀 digest，回報是什麼被擋住 |
+| **額度用完** | `limits.py` 把升級原因標成額度 | 停，**不要重跑**（重跑只是再燒一次），回報重置時間 |
+
+**絕對不要**為了讓迴圈繼續而降低 DoD、跳過測試、或把 `HUMAN_REQUIRED` 當成「換下一項做」。
+
+## 開跑前的 preflight
+
+```bash
+cd /home/willy/code/invest_ml
+curl -s -m 5 localhost:9889/health          # 不通 → 先跑 cao-server（必須從 source tree）
+cao profile list                            # 七個角色都要在
+git status --short                          # 必須乾淨；髒的話先問使用者
+.venv/bin/python -m pytest -q 2>&1 | tail -3   # 記下基線數字，brief 的 DoD 要引用它
+```
+
+同時確認**阻塞源現在的狀態**（現在是 G0 的 broker 回補）：進度、ETA、錯誤性質。
+這決定哪些項目要跳過，也是最後回報給使用者的內容之一。
+
+## 一輪的流程
+
+### 1. 選任務
+
+讀 `task.md` 的〈待辦總表〉。取**第一個**滿足這兩條的項目：
+
+- 狀態不是 ✅
+- 「阻塞於」欄位是 `—`，或所指的前置項**這一趟已經完成**
+
+`阻塞於` 寫著 G0／FinMind／外部資料的 → 跳過，記進最後的報告。
+`⏸️ 刻意不排程` 的 → **永遠跳過**，那是裁示過的，不是待辦。
+
+### 2. 寫 task brief
+
+寫到 scratchpad（不進版控）：`<scratchpad>/brief-<slug>.md`。
+格式與必備條款見 [`references/task-brief.md`](./references/task-brief.md)。
+
+**brief 是這條迴圈裡你唯一能施力的地方。** inner graph 的 planner／developer 看不到
+你腦袋裡的脈絡，只看得到這份檔案。三件事每次都要寫進去，漏一件就會被 agent 用
+「合理但錯誤」的方式補完：
+
+- **缺口的實際形狀**（帶 `file:line`，講清楚現在的行為錯在哪、為什麼危險）
+- **邊界**（不得碰什麼；違反就是失敗）
+- **DoD**（可機器驗證；含 pytest 基線數字與 docs 同步）
+
+### 3. 跑 run
+
+run-id 慣例：`<項目代號小寫><序>-<YYYYMMDD>`，例如 `p1-20260826`。同一天重跑加尾碼 `b`/`c`。
+
+```bash
+.venv/bin/python tools/orchestrator/graph.py \
+    --task <scratchpad>/brief-p1.md \
+    --run-id p1-20260826 2>&1 | tee <scratchpad>/p1.log
+```
+
+用 **`run_in_background: true`** 跑，harness 會在結束時叫醒你——**不要用 sleep 輪詢**。
+真的要中途看進度就讀 log 尾巴：每個 node 結束會印一行 `[<state>] {...}`。
+
+旗標：預設**不要**加 `--no-code-review`（碰 `invest_ml/feature|train` 會自動開 code review，
+那是這個 repo 最該留著的一道）。
+
+### 4. 三種結局
+
+#### (a) `DONE` → 你自己驗收，不採信回報
+
+```bash
+git status --short                     # 只該有預期中的檔案
+git diff --stat
+.venv/bin/python -m pytest -q 2>&1 | tail -3
+```
+
+逐條核對 brief 的 DoD。**特別檢查**（這幾條都被實際踩過）：
+
+- **`AGENTS.md` 有沒有被塞進 CAO memory 區塊** —— 反覆發生。有就 `git checkout -- AGENTS.md`。
+- 測試數字**只增不減**；減少代表有測試被刪或被 skip 掉。
+- docs 有沒有真的同步（改程式碼 → 對應 `docs/`；新未解問題 → `docs/07`＋`docs/README` TODO；
+  **已解決的直接移除、不留存**）。
+- 新測試是不是**真的會失敗**——看它有沒有釘住行為，還是只是 `assert True` 等級的裝飾。
+
+驗收過了才 commit（**直接 commit 到 `main`，不開 feature branch，不 auto-push**），
+然後更新 `task.md`（劃掉該項、補一句話結論＋commit sha＋測試數字）。
+
+驗收沒過 → 不是重跑，是 `--resume` 回 `implementation` 並在 `note` 裡寫清楚差在哪。
+
+#### (b) `HUMAN_REQUIRED` → 先分類，再決定要不要找人
+
+log 尾巴會印完整 escalation payload 與 resume 指令。分三類：
+
+| 類 | 樣子 | 處置 |
+|---|---|---|
+| **(a) 我知道答案** | 資訊不足、agent 沒找到 repo 裡本來就有的事實、路徑選擇有明確前例 | 直接 `--resume`，`note` 寫清楚裁示與理由 |
+| **(b) 需要討論** | 設計取捨、兩個方案都說得通、agent 提的反對意見我判斷不了 | 開／複用**常駐 codex** 討論（見下），得到結論後 `--resume` |
+| **(c) 使用者的決定** | 花 alpha、花額度、動 `universe/*.json`／`ledger.py`、任何不可逆的事 | **停**。攤選項＋建議給使用者，不要替他決定 |
+
+resume：
+
+```bash
+.venv/bin/python tools/orchestrator/graph.py --run-id p1-20260826 \
+    --resume '{"next": "implementation", "note": "裁示：… 理由：…"}'
+```
+
+`next` 只吃 `triage`／`planning`／`implementation`／`code_review`／`done`／`failed`，
+其餘一律當 `failed`——**別打錯字**。
+
+#### (c) `FAILED` → 停，讀 digest，回報
+
+digest 在 `notes/workflow-runs/<run-id>.md`。裡面最有價值的是**被否決過的方案與理由**；
+重跑前一定要讀，否則重建的 planner 會很開心地重新提出剛被拒絕的東西。
+
+### 5. 下一項
+
+回到步驟 1。**每一項獨立一個 run**——不要把兩個待辦塞進同一個 brief，
+那會讓 gate 與 code review 對不上該擋的東西。
+
+## 常駐 codex：討論用，一趟只開一次
+
+**一整趟迴圈共用同一個 session**，不要每次爭議都重開（重開＝重新載入脈絡＝浪費額度與時間）。
+
+```bash
+cao launch --agents plan_reviewer --provider codex \
+    --session-name cao-invest-ml-director-<YYYYMMDD> \
+    --working-directory /home/willy/code/invest_ml \
+    --headless --async --auto-approve "<第一個問題的 brief>"
+```
+
+後續追問與讀回覆的做法見 [`references/codex-consult.md`](./references/codex-consult.md)。
+
+三條規矩：
+
+1. **codex 說的話一律回檔案驗證**，不照抄。實測經驗：它報的問題大多成立，但**嚴重程度
+   常常抓不準**——有一次它說「只上傳兩個 JSON」，實際是 `shutil.copy2` 對目錄直接
+   `IsADirectoryError`，根本上傳不了。驗證是 director 的職責，不是禮貌。
+2. **問題要能被證偽**。把已經裁決過的事情明寫「這條已定案，不要重新討論」，
+   否則它會很認真地把你昨天的結論再吵一遍。
+3. **結論要落地**：寫進 `notes/reviews/<date>-<topic>.md` 或該 run 的 digest。
+   只存在於 tmux pane 裡的結論，下一個 context window 就沒了。
+
+收工時 `cao shutdown --session <session-name>`。
+
+## 收工
+
+1. `cao shutdown --session <director codex session>`
+2. `tmux list-sessions` 檢查 inner graph 留下的 terminal —— **`graph.py` 目前不會拆**
+   （那正是 P7 要修的），沒人拆就會一直留著。手動 `cao shutdown` 掉。
+3. 寫總結報告給使用者：做完哪幾項（各自 commit sha ＋ 測試數字）、
+   停在哪一項／為什麼、剩下的阻塞項與阻塞源現況、**需要使用者決定的事**。
+
+## 紅線（違反就是這趟迴圈失敗）
+
+- **不得**產生 verdict、呼叫 `adjudicate_*`／`book()`、動 online-FDR 帳本。
+- **不得**碰 `universe/*.json`、`invest_ml/train/ledger.py`；生死線第 1 層會攔，
+  但你不該讓它有機會攔。
+- **不得**在本 repo 重寫 outcome／null／metrics——那是 invest_lab 的單一事實來源。
+- **不得** auto-push、不得開 feature branch（本 repo 直接在 `main` 上開發）。
+- **不得**把 `HUMAN_REQUIRED` 自動跳過或降級成「先做下一項」。
+- 產出的 Markdown 一律**繁體中文**、UTF-8 無 BOM。

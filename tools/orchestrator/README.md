@@ -410,6 +410,13 @@ model」為目標的自動迴圈就是一台 multiple testing 機器，所以「
 trial」必須由程式數，不能由 agent 感覺；而「可以上真實環境」的判定永遠不能由任何
 agent 做——`gates.py` 第 0 層已經把那條路封死了。
 
+**在那之前，外圈由人（director）跑**，而那個跑法已經寫下來了：
+[`.claude/skills/director-loop/`](../../.claude/skills/director-loop/SKILL.md)。
+它把「選任務 → 寫 brief → 跑一個 run → 自己驗收 → commit ＋ 同步文件 → 下一項」
+這條迴圈，連同停止條件（只剩阻塞項／使用者才能做的決定／`FAILED`／額度用完）
+與紅線寫成 skill。**它不是 driver 的替代品**——差別正是設計文件講的那件事：
+人數 trial 會漏，程式不會。所以 P4（trial taxonomy）該做的還是要做。
+
 ## 已知邊界
 
 - **上游 `cao_client.py` 已經走在前面**（2026-08-23）：CAO repo 那份新增了

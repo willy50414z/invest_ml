@@ -161,6 +161,13 @@ if (environ.get("REGISTRY_DB_URL") or "").strip():
 第 1、2 步碰的是研究資產（`notes/`、帳本），不是開發工具；第 3 步才回到
 `tools/orchestrator/`。
 
+> **2026-08-26 補記：第 0 步已經落地——由人跑。**
+> [`.claude/skills/director-loop/`](../../.claude/skills/director-loop/SKILL.md)
+> 把 director 的迴圈（選任務 → 寫 brief → 一個 run → 自己驗收 → commit ＋同步文件）
+> 寫成 skill，含停止條件與紅線。這**不是**第 3 步的替代品：人數 trial 會漏，
+> 程式不會——第 1 步（trial 計數，＝ `task.md` 的 P4）該做的還是要做。
+> 現在的價值是**先把流程釘死再自動化**，避免把一條沒驗證過的迴圈直接寫成 driver。
+
 ## 動手前需要人決定的四件事
 
 1. **`task.md` 的完成標記由誰寫？** 建議 **driver 寫**（deterministic），不是

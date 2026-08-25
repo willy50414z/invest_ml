@@ -29,8 +29,14 @@ data/
 # Local env
 .env
 
-# Agent / IDE runtime config (machine-local)
-.claude/
+# Agent / IDE runtime config (machine-local).  The one exception is
+# `.claude/skills/director-loop/`: it is a written-down workflow, not machine
+# state, and a workflow that lives only in an untracked directory is exactly
+# the failure mode this repo already paid for once (see docs/07 A-1/A-2).
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/director-loop/
 .codex/
 
 # Local research output: the trial ledger is append-only local state; the
