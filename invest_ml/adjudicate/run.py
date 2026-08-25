@@ -15,6 +15,7 @@ marks the result non-reproducible and NOT eligible for the FDR ledger.
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
@@ -80,6 +81,7 @@ def adjudicate_masks(
     upload: bool = False,
     b: int = 10_000,
     fee_rate: float = 0.0005,
+    terminal_fill: bool = False,
 ) -> dict[str, Any]:
     """Adjudicate pre-computed masks through invest_lab, with provenance.
 
@@ -87,6 +89,11 @@ def adjudicate_masks(
     verdict, (3) manifest pinning both repo SHAs + model + data, (4) optional
     upload.  The returned invest_lab result is augmented with ``manifest``,
     ``reproducible``, and ``fdr_eligible``.
+
+    ``terminal_fill`` (Q-6) is forwarded to invest_lab and pinned in the
+    manifest params: it settles a delisted name's tail events at the last close
+    on the observed and null side together.  The rule itself lives in the judge
+    — this repo only chooses whether to ask for it, and records that it did.
     """
     states = provenance.gather_repo_states()
     provenance.enforce_gate(states, mode)
@@ -104,6 +111,7 @@ def adjudicate_masks(
         stop_loss=stop_loss,
         b=b,
         fee_rate=fee_rate,
+        terminal_fill=terminal_fill,
     )
 
     manifest = provenance.build_manifest(
@@ -123,6 +131,8 @@ def adjudicate_masks(
             "take_profit": take_profit,
             "stop_loss": stop_loss,
             "exit_managed": result.get("exit_managed"),
+            "terminal_fill": bool(terminal_fill),
+            "terminal_filled": result.get("terminal_filled"),
         },
     )
 
@@ -196,6 +206,7 @@ def adjudicate_masks_pooled(
     upload: bool = False,
     b: int = 10_000,
     fee_rate: float = 0.0005,
+    terminal_fill: bool = False,
 ) -> dict[str, Any]:
     """Pooled matched-N adjudication of a basket — one model, one p-value.
 
@@ -204,6 +215,10 @@ def adjudicate_masks_pooled(
     ``adjudicate_external_signal_pooled`` (events pooled across symbols, one
     universe-wide matched-N null).  The manifest's data hash fingerprints every
     symbol's hold-out (:func:`provenance.hash_holdout_pooled`).
+
+    ``terminal_fill`` (Q-6) is per symbol on invest_lab's side — only names whose
+    frame ends inside the hold-out (delisted) are filled — and the manifest pins
+    both the request and the resulting ``terminal_symbols``.
     """
     states = provenance.gather_repo_states()
     provenance.enforce_gate(states, mode)
@@ -221,7 +236,23 @@ def adjudicate_masks_pooled(
         stop_loss=stop_loss,
         b=b,
         fee_rate=fee_rate,
+        terminal_fill=terminal_fill,
     )
+
+    terminal_symbols = result.get("terminal_symbols") or []
+    if terminal_fill and frames and len(terminal_symbols) == len(frames) > 1:
+        # Every name looking delisted means the frames were pre-sliced to the
+        # hold-out: then terminal_fill is settling the WINDOW EDGE, not
+        # delistings, and it silently changes every number in the basket.
+        warnings.warn(
+            f"terminal_fill: all {len(frames)} symbols were treated as terminal "
+            f"— frames that stop at the hold-out edge make every name look "
+            f"delisted.  Pass frames that extend past {adjudicate_range[1]} "
+            f"(the load window is hold-out + warm-up + horizon tail) so the "
+            f"fill applies to real delistings only.",
+            UserWarning,
+            stacklevel=2,
+        )
 
     manifest = provenance.build_manifest(
         signal_id=signal_id,
@@ -241,6 +272,8 @@ def adjudicate_masks_pooled(
             "stop_loss": stop_loss,
             "exit_managed": result.get("exit_managed"),
             "n_symbols": result.get("n_symbols"),
+            "terminal_fill": bool(terminal_fill),
+            "terminal_symbols": terminal_symbols,
         },
     )
 

@@ -13,6 +13,8 @@
 - ✅ **U1 凍結研究宇宙**：`universe/tw_long_tb_v1.json`（300 檔、雜湊已釘）；量到 31/300 為下市股（~10% 漂移）。
 - ✅ **U2 舊 booked verdict 重驗完成且未翻盤**：凍結宇宙上 `lgbm_pc_modreg_v3` 維持穩健，p=0.00020、
   gross lift +0.33%、net@0.5% +0.25%；帳本不動作。
+- ✅ **Q-6 裁判端 terminal-fill 已落地（2026-08-25，invest_lab）**：opt-in `terminal_fill=`，observed／null 同一開關，
+  預設關閉且預設路徑逐位元不變；既有 booked verdict 未重跑、帳本不動作。
 - ✅ **P-3 結案、Q-6 已裁定（2026-08-21）**：三組籌碼欄位都在 `public.daily_chip`，董監持股/質押依規定
   每月 15 日前提供 → **與其它籌碼欄一樣視為每日盤後資料**，全域 `.shift(1)` 即可，無殘留待辦；
   下市股「用最後一根收盤價平倉」，invest_ml 側已完成零量 hard gate 與 RL sampler 多 segment 修正；
@@ -33,7 +35,7 @@
 
 | 軌 | 內容 | 依賴分點回補？ |
 |---|---|---|
-| **A（現在就做）** | ~~`C1` 程式修正~~（✅ 完成）→ ~~`U3`~~（✅ 完成）→ `Q-6-impl` → `T1-smoke` → `S1` → `A1-enrich`；另有 `A-1` 待裁示 | ❌ 完全不需要 |
+| **A（現在就做）** | ~~`C1` 程式修正~~（✅ 完成）→ ~~`U3`~~（✅ 完成）→ `Q-6-impl`（裁判端 terminal-fill ✅ 2026-08-25、零量 gate ✅；只剩 RL 尾端）→ `T1-smoke` → `S1` → `A1-enrich`；另有 `A-1` 待裁示 | ❌ 完全不需要 |
 | **B（等 G0）** | `G0` 對帳 → `T1` 正式通過 → `T2` select-only → `T3` 單次 hold-out verdict → docs 同步 | ✅ 需要 broker 覆蓋 300/300 |
 
 軌道 A 全部可以在 `finmind_broker_backfill.sh` 跑的同時完成；G0 收斂後直接進軌道 B，不用再等修正。
@@ -100,17 +102,30 @@
 - **測試**：新增 `tests/test_universe_entrypoints.py`，釘住六支預設路徑不走動態 universe、`ALLOW_DATA_DRIFT`
   不會關掉驗證、動態 mode 必須顯式設定，以及吞例外載入迴圈已消失。
 
-## A2 — `Q-6-impl`：下市股 terminal outcome 落地（🟠，三項中僅第 2 項真正完成）
+## A2 — `Q-6-impl`：下市股 terminal outcome 落地（🟡，三項中兩項完成，只剩 RL 尾端）
 
 - **裁定（2026-08-21）**：日線已補到下市日；退場報酬**用最後一根收盤價平倉**。證據與 31 檔 terminal
   outcome 表見 [`notes/q6-下市股terminal-outcome.md`](./notes/q6-下市股terminal-outcome.md)。
 - **既有 booked verdict 不受影響**（已量化）：holdout 內只有 `1507`/`1258` 兩檔下市、受影響 ≤28 根、
   terminal-fill 報酬平均 +0.06% / -0.04% → 不可能翻盤，帳本不動作。
 - **待辦**：
-  1. **裁判端 terminal-fill（invest_lab，不可在 invest_ml 重寫）**：`compute_outcomes` 固定 horizon 路徑
-     （`event_evaluator.py:215,224`）、`_exit_managed_outcomes`（`:353`）、`build_return_pool`
-     （`statistics.py:61-64`）現行都是**丟棄**尾端事件；改為 opt-in 政策「無法走完 horizon → 以序列最後一根
-     close 結算」，且 **observed 與 null 必須同時套用**。預設路徑須維持 byte-identical（frozen replay 依賴）。
+  1. ✅ **裁判端 terminal-fill（2026-08-25 完成，落在 invest_lab）**：`compute_outcomes`／
+     `_exit_managed_outcomes`／`build_return_pool`／`build_exit_managed_pool` 全部加上 opt-in
+     `terminal_fill=`；`adjudicate_external_signal`(_pooled)、`adjudicate_signal_files`、CLI
+     `--terminal-fill` 由**同一個參數**推導 observed 與 null，不可能單邊補。
+     - **觸發條件是「序列真的結束」**：逐檔判準 `_is_terminal_segment`＝該 frame 在裁決窗內就沒有下一根。
+       還在交易的標的（frame 延伸到窗外）完全不受影響，窗尾照舊丟棄——否則等於幫整籃標的無中生有短持有期。
+     - **不補序列中間的日曆洞**（wall-clock horizon 落在非交易日仍丟棄，那是 gap 不是下市）；
+       **最後一根上的進場仍丟棄**（沒有下一根，報酬無從定義）。
+     - **出場管理型**：時間停損那根改成最後一根，走法不變（障礙在截短窗內先觸發仍是障礙贏）。
+     - **預設 `False`、預設路徑逐位元不變**：實測 3600 組 old-vs-new 輸出全等（wall-clock／bar-count、
+       多空、障礙／出場訊號、含中間洞的序列）。invest_lab 新增 `tests/test_adjudicate_terminal_fill.py`（14 條，含檔案層／verdict.json 存證），
+       全套件 2532 綠（既有 11 個失敗與裁判無關、數量未變）。
+     - **invest_ml 側**只做轉發與存證：`adjudicate_masks`／`adjudicate_masks_pooled` 加 `terminal_fill=`，
+       並把 `terminal_fill`／`terminal_filled`／`terminal_symbols` 釘進 provenance manifest params；
+       pooled 若整籃都被判為 terminal 會發 `UserWarning`（代表 frame 被事先切到窗，量到的是窗邊界不是下市）。
+       新增 `tests/test_q6_terminal_fill_seam.py`（6 條）。
+     - **沒有重跑任何裁決、沒有產生任何 verdict**，帳本不動作。
   2. ✅ **`tradability_mask` 加 `volume == 0` hard gate**（2026-08-25 完成）：
      新增 `zero_volume` 具名旗標，定義為「沒有正成交量」（0/NaN/負值皆擋），無條件 AND 進 `tradable`；
      `volume` 缺欄 fail loud。真實資料測試釘住 `1592` 尾端 157 根、`1507` 尾端 5 根、`1258` 尾端 6 根
@@ -121,8 +136,9 @@
      並新增 `segments()` introspection。full-universe 探針：before `total_usable_bars=82134`、after
      `n_segments=1341` / `total_usable_bars=197164`；TRAIN 內真下市 15 檔仍 `0/15` 到最後 in-range bar，
      殘留原因是 `EPISODE_LEN=(40,120)`、特徵 finite 條件與 `max_bar_return` guard，詳見 [`docs/05`](./docs/05-模型.md)。
-- **DoD**：invest_ml 側已完成並測試綠（研究套件 302 綠）；整體 A2 尚未關閉，因裁判端 terminal-fill 仍需在
-  invest_lab 實作並讓 observed/null 對稱套用。terminal-fill 開關寫進 artifact 的 cost/label spec 也隨第 1 項續留。
+- **DoD**：第 1、2 項完成並測試綠（invest_ml 308 綠、invest_lab 2532 綠）；整體 A2 尚未關閉，只剩第 3 項
+  （RL 尾端覆蓋，需設計決策）。terminal-fill 開關目前釘在 provenance manifest；**寫進 artifact 的
+  cost/label spec 留到 T3 產生新 artifact 時一併落**（現在沒有新 artifact 可寫）。
 - **已知偏差留底（依裁定不處理）**：崩跌型下市股（`1807` 末價 0.19、`1606` 0.70）真實清算價常 ≈ 0，
   用最後收盤價平倉會高估退場報酬；影響全在 2020 以前、不在現行 holdout。
 
