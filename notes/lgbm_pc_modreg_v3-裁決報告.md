@@ -176,6 +176,13 @@ p 由 0.0001 略升至 0.0002 純因 n 變小（下市股多在 2022-2023 holdou
 > 重跑 driver 已收進 repo：[`invest_ml/train/reverify_pc_modreg.py`](../invest_ml/train/reverify_pc_modreg.py)
 > —— 載入凍結 `lgbm.joblib` + `load_universe`，同時完成 §13「持久化 driver」follow-up 的裁決端。
 
+**A-1 provenance 補記（2026-08-21 裁決）**：歷史 v3 的 `lgbm.joblib` + `artifact.json` 已確認隨
+scratchpad 遺失，且 repo/registry 只留下 verdict 摘要、`model_sha256`、p 值與 metrics；沒有 hold-out
+展開後的訊號序列。統計欄位不改寫、alpha 不退回，因為 booking 當下 reproducibility gate 確實通過；但
+現在已無法 bit-identical replay，也無法把後續模型與 v3 做 exact Jaccard baseline。任何依
+[`finalist_pc_modreg.py`](../invest_ml/train/finalist_pc_modreg.py) 在 `tw_long_tb_v1` 上重訓出的 artifact
+都是 corrected-universe 的新模型/新 trial，不是歷史 v3 replay。
+
 ## 13. 後續
 
 - ~~**持久化 driver**~~ ✅（2026-08-20）：訓練＋裁決兩端都已收進 repo：
@@ -184,7 +191,8 @@ p 由 0.0001 略升至 0.0002 純因 n 變小（下市股多在 2022-2023 holdou
   - 裁決 driver [`reverify_pc_modreg.py`](../invest_ml/train/reverify_pc_modreg.py)（載入凍結 artifact + 凍結宇宙）。
   - ⚠️ **注意**：recipe 今日重跑會訓在**修正後宇宙**（`tw_long_tb_v1`，含下市股），故 artifact hash
     **與歷史 `12da0c6a…` 不同**——歷史 artifact 的存活者宇宙訓練資料已被 chip 回補覆蓋、無法重現。
-    這是設計上的誠實結果，U2 已證修正後 edge 仍在。歷史 artifact 由其自身 hash 在帳本/本報告釘死不變。
+    這是設計上的誠實結果，U2 已證修正後 edge 仍在。歷史 artifact 由其自身 hash 在帳本/本報告釘死不變；
+    但原 bytes 與 hold-out 訊號序列目前都不可得，因此只能存證、不能 bit replay。
 - **成本模型**：把 `TwCostModel` 的滑價／衝擊接進裁決，看 net edge。
 - **更多模型進同 family**：任何新模型在 `ext::tw_long_tb::2022-2023` 上裁決都會與本判決一起被 online-FDR 控制——這正是共同帳本的目的（防止兩條路徑靜默多重測試）。
 - **特徵擴充**：sector 目前冗餘可能是特徵設計問題（`peer_percentile`、產業輪動時序），值得重做而非放棄該資料源。

@@ -176,14 +176,42 @@ class TrialLedger:
         verdict["fdr_eligible"] = bool(result.get("fdr_eligible"))
         verdict["reproducible"] = bool(result.get("reproducible"))
         manifest = result.get("manifest") or {}
-        verdict["model_sha256"] = (manifest.get("model") or {}).get("sha256")
+        model = manifest.get("model") or {}
+        verdict["model_sha256"] = model.get("sha256")
+        verdict["artifact_path"] = model.get("artifact_path")
+        verdict["repos"] = manifest.get("repos") or []
+        verdict["data_hash"] = (manifest.get("data") or {}).get("sha256")
+        trial = self._require(trial_id)
         trial = replace(
-            self._require(trial_id),
+            trial,
             status="adjudicated",
-            signal_id=self._require(trial_id).signal_id or verdict.get("signal_id") or "",
+            signal_id=trial.signal_id or verdict.get("signal_id") or "",
             verdict=verdict,
         )
         return self._append(trial)
+
+    def annotate_provenance(
+        self, trial_id: str, provenance: dict[str, Any]
+    ) -> Trial:
+        """Append an audit-only provenance snapshot for an existing verdict.
+
+        Statistical verdict fields are left untouched.  The patch is merged
+        into ``verdict["provenance"]`` so the JSONL schema stays append-only and
+        backward compatible with existing :class:`Trial` snapshots.
+        """
+        if not provenance:
+            raise LedgerError("annotate_provenance requires a non-empty patch")
+        trial = self._require(trial_id)
+        if trial.verdict is None:
+            raise LedgerError(f"trial {trial_id!r} has no verdict to annotate")
+        verdict = dict(trial.verdict)
+        existing = verdict.get("provenance") or {}
+        if not isinstance(existing, dict):
+            raise LedgerError(
+                f"trial {trial_id!r} verdict.provenance is not a dict"
+            )
+        verdict["provenance"] = {**existing, **provenance}
+        return self._append(replace(trial, verdict=verdict))
 
     # ── online-FDR booking (thin wrapper over invest_lab) ─────────────────
 
@@ -213,6 +241,17 @@ class TrialLedger:
                 f"trial {trial_id!r} verdict is not fdr_eligible (dry / dirty / "
                 "unfrozen) — it is counted here but must not spend alpha"
             )
+        artifact_path = trial.verdict.get("artifact_path")
+        if not artifact_path:
+            raise LedgerError(
+                f"trial {trial_id!r} verdict has no artifact_path; refusing to "
+                "book a verdict whose frozen artifact cannot be audited"
+            )
+        if not Path(artifact_path).is_file():
+            raise LedgerError(
+                f"trial {trial_id!r} artifact_path is not readable: "
+                f"{artifact_path!r}; refusing to book into online-FDR"
+            )
 
         from research_workflow_v3.external_signal_ledger import (
             book_external_signal,
@@ -220,6 +259,14 @@ class TrialLedger:
         )
 
         research_line = external_research_line(target, holdout)
+        provenance = {
+            "model_sha256": trial.verdict.get("model_sha256"),
+            "artifact_path": artifact_path,
+            "artifact_available": True,
+            "signal_sequence_available": False,
+            "repos": trial.verdict.get("repos") or [],
+            "data_hash": trial.verdict.get("data_hash"),
+        }
         fdr_result = book_external_signal(
             trial.verdict,
             research_line=research_line,
@@ -227,7 +274,7 @@ class TrialLedger:
             timeframe=timeframe,
             alpha=alpha,
             fdr_eligible=True,
-            provenance={"model_sha256": trial.verdict.get("model_sha256")},
+            provenance=provenance,
             b=b,
             seed=seed,
             spec_id=trial.feature_spec_id,

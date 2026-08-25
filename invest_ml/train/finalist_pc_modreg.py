@@ -16,7 +16,8 @@ today trains on the frozen, survivorship-corrected universe
 is expected and honest: U2 already showed the edge survives the correction
 (p 0.0001→0.0002, lift +0.33%≥+0.32%).  The immutable historical artifact stays
 pinned by its own hash in the ledger + 裁決報告; this recipe is the reproducible
-going-forward finalist.
+going-forward finalist.  Its output is not, and must not be described as, a
+bit-identical replay of v3.
 
 Run (writes artifact into a local, git-ignored dir):
     .venv/bin/python -m invest_ml.train.finalist_pc_modreg           # -> runs/finalist_pc_modreg/

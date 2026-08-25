@@ -13,7 +13,22 @@ from invest_ml.train.ledger import (
 )
 
 
-def _eligible_result(signal_id="m1", p=0.01, eligible=True):
+def _eligible_result(
+    signal_id="m1",
+    p=0.01,
+    eligible=True,
+    *,
+    artifact_path=None,
+    repos=None,
+    data_sha256=None,
+):
+    manifest = {"model": {"sha256": "deadbeef"}}
+    if artifact_path is not None:
+        manifest["model"]["artifact_path"] = str(artifact_path)
+    if repos is not None:
+        manifest["repos"] = repos
+    if data_sha256 is not None:
+        manifest["data"] = {"sha256": data_sha256}
     return {
         "signal_id": signal_id,
         "p_value": p,
@@ -27,7 +42,7 @@ def _eligible_result(signal_id="m1", p=0.01, eligible=True):
         "exit_managed": False,
         "fdr_eligible": eligible,
         "reproducible": eligible,
-        "manifest": {"model": {"sha256": "deadbeef"}},
+        "manifest": manifest,
     }
 
 
@@ -59,6 +74,9 @@ def test_promote_then_verdict_is_last_write_wins(tmp_path) -> None:
     t = led.get("t1")
     assert t.status == "adjudicated" and t.signal_id == "sig1"
     assert t.verdict["p_value"] == 0.01 and t.verdict["fdr_eligible"] is True
+    assert t.verdict["artifact_path"] is None
+    assert t.verdict["repos"] == []
+    assert t.verdict["data_hash"] is None
     # Full history stays on disk (3 snapshots for t1) for audit.
     assert len([ln for ln in p.read_text().splitlines() if ln.strip()]) == 3
 
@@ -83,6 +101,77 @@ def test_corrupt_line_fails_loud(tmp_path) -> None:
 def test_unknown_trial_raises(tmp_path) -> None:
     with pytest.raises(LedgerError, match="unknown trial_id"):
         TrialLedger(tmp_path / "l.jsonl").promote("nope", signal_id="x")
+
+
+def test_attach_verdict_records_manifest_provenance_fields(tmp_path) -> None:
+    artifact = tmp_path / "artifact.json"
+    artifact.write_text("{}", encoding="utf-8")
+    repos = [{"name": "invest_ml", "head_sha": "a" * 40, "dirty": False}]
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict(
+        "t1",
+        _eligible_result(
+            artifact_path=artifact,
+            repos=repos,
+            data_sha256="cafebabe",
+        ),
+    )
+
+    verdict = led.get("t1").verdict
+    assert verdict["model_sha256"] == "deadbeef"
+    assert verdict["artifact_path"] == str(artifact)
+    assert verdict["repos"] == repos
+    assert verdict["data_hash"] == "cafebabe"
+
+
+def test_annotate_provenance_appends_snapshot_without_changing_verdict(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led._append(
+        Trial(
+            trial_id="t1",
+            created_at="2026-01-01T00:00:00+00:00",
+            model_class="A",
+            feature_spec_id="s",
+            status="adjudicated",
+            signal_id="sig",
+            verdict={
+                "p_value": 0.01,
+                "model_sha256": "deadbeef",
+                "provenance": {"model_sha256": "deadbeef"},
+            },
+            booked=True,
+            fdr_result={"verdict": "pass", "fdr_reject": True},
+        )
+    )
+
+    out = led.annotate_provenance(
+        "t1",
+        {
+            "provenance_status": "degraded_artifact_missing_after_booking",
+            "artifact_available": False,
+        },
+    )
+
+    assert out.booked is True
+    assert out.fdr_result == {"verdict": "pass", "fdr_reject": True}
+    assert out.verdict["p_value"] == 0.01
+    assert out.verdict["model_sha256"] == "deadbeef"
+    assert out.verdict["provenance"] == {
+        "model_sha256": "deadbeef",
+        "provenance_status": "degraded_artifact_missing_after_booking",
+        "artifact_available": False,
+    }
+    assert len((tmp_path / "l.jsonl").read_text(encoding="utf-8").splitlines()) == 2
+
+
+def test_annotate_provenance_requires_existing_verdict(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+
+    with pytest.raises(LedgerError, match="has no verdict"):
+        led.annotate_provenance("t1", {"artifact_available": False})
 
 
 # ── FDR accounting ──────────────────────────────────────────────────────────
@@ -112,27 +201,69 @@ def test_book_refuses_ineligible_verdict(tmp_path) -> None:
         led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
 
 
+def test_book_refuses_when_artifact_missing(tmp_path, monkeypatch) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict(
+        "t1",
+        _eligible_result(artifact_path=tmp_path / "missing-artifact.json"),
+    )
+
+    with pytest.raises(LedgerError, match="artifact_path"):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert called is False
+
+
 def test_book_routes_to_invest_lab_and_marks_booked(tmp_path, monkeypatch) -> None:
     import research_workflow_v3.external_signal_ledger as esl
 
+    artifact = tmp_path / "artifact.json"
+    artifact.write_text("{}", encoding="utf-8")
     captured = {}
 
     def fake_book(result, *, research_line, target, timeframe, **kw):
         captured["research_line"] = research_line
         captured["p_value"] = result["p_value"]
         captured["fdr_eligible"] = kw.get("fdr_eligible")
+        captured["provenance"] = kw.get("provenance")
         return {"fdr_reject": True, "denominator": 1}
 
     monkeypatch.setattr(esl, "book_external_signal", fake_book)
 
     led = TrialLedger(tmp_path / "l.jsonl")
     led.record(model_class="A", feature_spec="s", trial_id="t1")
-    led.attach_verdict("t1", _eligible_result())
+    led.attach_verdict(
+        "t1",
+        _eligible_result(
+            artifact_path=artifact,
+            repos=[{"name": "invest_ml", "head_sha": "a" * 40}],
+            data_sha256="cafebabe",
+        ),
+    )
     out = led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
 
     assert out["fdr_reject"] is True
     assert captured["research_line"] == "ext::ret10::2021-2022"  # real helper
     assert captured["fdr_eligible"] is True
+    assert captured["provenance"]["model_sha256"] == "deadbeef"
+    assert captured["provenance"]["artifact_path"] == str(artifact)
+    assert captured["provenance"]["artifact_available"] is True
+    assert captured["provenance"]["signal_sequence_available"] is False
+    assert captured["provenance"]["data_hash"] == "cafebabe"
+    assert captured["provenance"]["repos"] == [
+        {"name": "invest_ml", "head_sha": "a" * 40}
+    ]
     t = led.get("t1")
     assert t.booked is True and t.fdr_result["fdr_reject"] is True
     # Now the accounting guard passes.

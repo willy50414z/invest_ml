@@ -50,9 +50,9 @@
   loader fail-closed（新 `train/frames.py`）、成本顯示三分家、all-source manifest＋universe 資料雜湊驗證、
   每日來源缺值語義（零活動 vs 無覆蓋）、broker/lending integration test、scaler 嚴格 JSON。
 - **開發工作流（2026-08-22）**：新增 [`tools/orchestrator/`](../tools/orchestrator/README.md)（LangGraph × CAO，11 個 state、平行 plan review、`interrupt()` escalation）＋三層生死線 gate（環境無 `REGISTRY_DB_URL`／差異掃描／`pytest` 綠）。當時研究套件 `pytest` **258 綠**（新增 `test_dependency_boundary.py`），工具自己的套件 161 綠。**worker 發問由 supervisor 自動回答為預設**（提問上限 10 次，超過改記保守 outcome 走 ADJUDICATION）；另附 LangGraph Studio 設定（`langgraph.json`，`langgraph dev --allow-blocking`）可在瀏覽器看流程與 run；問答階梯 worker → supervisor → **consultant（唯讀，codex read-only 沙箱實測可擋寫入）** → HUMAN_REQUIRED；角色分三個額度池（codex/claude_code 為雙大腦，deepseek 只拿 arbiter＋consultant）；**一輪結束以控制檔為主訊號**（CAO 的畫面狀態退居備位，另給 60s 寬限期讓 agent 收尾），額度用完會被辨識並停下來而不是拿 rate-limit 橫幅當答案。
-- **U3 入口一致化（2026-08-24）**：六支 train/eval driver 已統一讀 `universe/tw_long_tb_v1.json`，啟動即 `verify_data=True`，逐檔載入走 `load_universe_frames(..., min_bars=0).require_complete()`；動態 universe 只剩 `UNIVERSE_DYNAMIC_N` diagnostic mode。U3 後研究套件收集 **288 條**；Q-6 invest_ml 側完成後為 **302 條**；接上裁判端 terminal-fill 的 seam 測試後為 **308 條**；D1 釘住 Q6-RL 短尾段限制後目前為 **309 條**。
-- **⚠ 新發現**：booked finalist 的**凍結 artifact 已隨 scratchpad 消失**（全機 `lgbm.joblib` = 0 筆），
-  U2 無法 replay → [07 §一 A-1](./07-缺料與阻塞問題.md) 待裁示。
+- **U3 入口一致化（2026-08-24）**：六支 train/eval driver 已統一讀 `universe/tw_long_tb_v1.json`，啟動即 `verify_data=True`，逐檔載入走 `load_universe_frames(..., min_bars=0).require_complete()`；動態 universe 只剩 `UNIVERSE_DYNAMIC_N` diagnostic mode。U3 後研究套件收集 **288 條**；Q-6 invest_ml 側完成後為 **302 條**；接上裁判端 terminal-fill 的 seam 測試後為 **308 條**；D1 釘住 Q6-RL 短尾段限制後為 **309 條**；D2a A-1 provenance 修補後目前為 **324 條**。
+- **A-1 已裁決、落地中**：booked finalist 的**凍結 artifact 已隨 scratchpad 消失**（全機 `lgbm.joblib` = 0
+  筆），且 hold-out 訊號序列也不可得；統計欄位與 alpha 維持歷史事實，只補 provenance → [07 §一 A-1](./07-缺料與阻塞問題.md)。
 - **可否續做 ML**：可——見 [07 §能不能開始 ML](./07-缺料與阻塞問題.md)。
 
 ## 待辦 TODO（依重要性排序）
@@ -65,7 +65,7 @@
 
 | # | 待辦 | 為什麼重要 | 出處 |
 |---|------|-----------|------|
-| 1 | **A-1 裁示**：booked finalist 的凍結 artifact 已遺失（全機 0 筆），要「存證了事」還是「同 recipe 重訓成新 trial」 | 會動到 online-FDR 帳本語義，必須人決定；順帶要把 artifact 落到非 scratchpad 的固定路徑 | [07 §一 A-1](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) A-1 |
+| 1 | **A-1 registry 修補**：booked v3 的 artifact 與 hold-out 訊號序列已遺失；本地帳本已補 provenance，registry 修補待 director 執行 | online-FDR 帳本需以 additive provenance 註明「artifact 不可得、alpha 仍花掉、不能 bit replay」；執行需 `REGISTRY_DB_URL`，不能由 worker session 代跑 | [07 §一 A-1](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) A-1 |
 | 2 | **artifact 落地路徑**：改到 repo 內受控路徑（`runs/` 已 gitignore） | A-1 的根因；不論 A-1 裁示選哪個都要做，避免下一個 finalist 再掉進 scratchpad | [`../task.md`](../task.md) |
 | 3 | **T1-smoke**：小樣本 readiness 演練（不碰 hold-out） | 先把 manifest/coverage/NaN/leakage/warm-up 五張表跑通，不必等 G0 | [`../task.md`](../task.md) 軌道 A |
 | 4 | **S1 / A1-enrich**（條件式，但無資料依賴） | S1 阻塞 short 候選進 finalist；A1-enrich 是「finalist 採用新資料源」時的 T3 前置 | [04](./04-特徵.md)、[`../task.md`](../task.md) 軌道 A |

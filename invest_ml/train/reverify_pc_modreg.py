@@ -9,6 +9,12 @@ model FIXED (byte-identical artifact, sha ``12da0c6a…``) and re-pools the
 matched-N verdict over the frozen universe, to check whether the booked edge was
 a survivorship artifact or survives the correction.
 
+2026-08-21 provenance note: the historical v3 ``lgbm.joblib`` +
+``artifact.json`` bytes are currently missing.  This driver can only replay v3
+if those exact bytes are recovered; pointing it at an artifact rebuilt from
+``finalist_pc_modreg.py`` would be a new corrected-universe model/new trial, not
+a bit-identical replay of the booked verdict.
+
 By construction this is a re-verification, not a re-booking: the model is loaded
 from its frozen ``lgbm.joblib`` (no retrain), and the run defaults to
 ``mode="dry"`` (repo may be dirty; the result is NOT FDR-eligible).  Only if the
