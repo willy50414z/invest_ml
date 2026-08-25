@@ -8,7 +8,7 @@
 ## 現在站在哪裡
 
 工具層已可信（A0/C1 八條、U3 六支入口、Q-6 零量 gate 與裁判端 terminal-fill 全部落地，
-invest_ml `pytest` 361 綠、invest_lab 2532 綠）。**唯一 booked verdict 仍是
+invest_ml `pytest` 367 綠、invest_lab 2532 綠）。**唯一 booked verdict 仍是
 `lgbm_pc_modreg_v3`**（U2 在凍結宇宙上重驗未翻盤）。六個新資料源已接上特徵層但
 **尚未進 finalist、尚未裁決**——下一次正式結論必須走完 軌道 A ＋ G0 ＋ T2 ＋ T3。
 
@@ -23,7 +23,7 @@ invest_ml `pytest` 361 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 | 2b | **D2b registry 修補套用**：跑 `--apply` | 🟠 | **人**（憑證） | 腳本已寫好且測過，但 workflow 結構上不能執行 |
 | ~~3~~ | ~~**artifact 落地路徑**：受控路徑＋**訊號序列一起存**~~ | ✅ | — | 2026-08-25 完成：`artifact.py` / `ledger.py` / `rl_train.py` 落地受控 `artifacts/`、hold-out mask 凍結與驗證後 provenance；監督式路徑實際接線留給 T3 |
 | ~~4~~ | ~~**A3 T1-smoke**：小樣本 readiness 演練~~ | ✅ | — | 2026-08-25 完成：`invest_ml.train.t1_smoke` 15 檔確定性子集五張表全綠，`pytest` 361 綠；report `runs/t1_smoke/20260825T102010Z/report.json` |
-| 5 | **A4 S1**：禁空納入 tradability sidecar | 🟡 | 無 | 阻塞任何 short 候選進 finalist |
+| ~~5~~ | ~~**A4 S1**：禁空納入 tradability sidecar~~ | ✅ | — | 2026-08-25 完成：`attach_short_suspension()` 接上禁空區間，short mask 對缺檔未驗證 fail-closed；`pytest` 367 綠 |
 | 6 | **A5 A1-enrich**：單標的 `signals(df)` 支援 enrich | 🟡 | 無 | 「finalist 採用新資料源」時的 T3 前置 |
 | 7 | **G0 對帳**：broker 兩階段回補/materialize | ⏳🔴 | FinMind 回補 | 只擋 T2/T3 正式結論，不擋 1–6 |
 | 8 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0 | 重凍同時解掉 F-1／R-1 兩個指紋缺口 |
@@ -117,11 +117,15 @@ invest_ml `pytest` 361 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 - **帳本**：已寫 TrialLedger readiness entry，`inner_metric.kind="readiness"`、
   `holdout_look=false`、`booked=false`、`report_sha256` 已記錄；這不是 verdict，不花 alpha。
 
-## 5 — A4 S1：禁空納入 tradability sidecar 🟡（非 X）
+## 5 — A4 S1：禁空納入 tradability sidecar ✅（非 X）
 
-- **現況**：`SupervisedSignalModel(direction="short")` 仍套 long-side `tradability_mask()`。
-- **步驟**：用 `short_suspension_mask` 把禁空區間接進 `tradability.py` 的 action mask（空方 gate）。
-- **DoD**：短單可交易性 gate 納入禁空；測試覆蓋；**不進 X 特徵**（是 sidecar）。
+- **完成時間**：2026-08-25。
+- **結果**：`tradability.py` 新增 `attach_short_suspension()`，把 `load_short_suspension()` /
+  `short_suspension_mask()` 展開成 nullable `short_suspended` sidecar；`short_tradability_mask()` 現在要求
+  long 地板、融券資格、禁空資料已驗證、且不在停券區間內。缺禁空資料時標成未驗證並 fail-closed，不進 X 特徵。
+- **監督式入口**：`SupervisedSignalModel(direction="short")` 改走 `short_tradability_mask()`；
+  `direction="long"` 維持 `tradability_mask()` 參考路徑。
+- **證據**：`.venv/bin/python -m pytest -q` = `367 passed`。
 
 ## 6 — A5 A1-enrich：單標的 `signals(df)` 支援 enrich 🟡
 

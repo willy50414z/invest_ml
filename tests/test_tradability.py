@@ -9,7 +9,11 @@ import pandas as pd
 import pytest
 
 from invest_lab.market_data.tw_stock import load_joined
-from invest_ml.feature.tradability import short_tradability_mask, tradability_mask
+from invest_ml.feature.tradability import (
+    attach_short_suspension,
+    short_tradability_mask,
+    tradability_mask,
+)
 from invest_ml.train.cost import TwCostModel
 from invest_ml.train.env import TradingEnv
 
@@ -48,6 +52,27 @@ def _clean_df(volume: list[float], *, value: list[float] | None = None) -> pd.Da
         },
         index=_dates(n),
     )
+
+
+def _write_short_suspension(
+    root: Path,
+    symbol: str,
+    *,
+    start: str = "2021-03-11",
+    end: str = "2021-03-16",
+) -> None:
+    (root / "short_suspension").mkdir(exist_ok=True)
+    periods = pd.DataFrame(
+        {
+            "date": pd.to_datetime([start], utc=True),
+            "timestamp": [0],
+            "symbol": [symbol],
+            "timeframe": ["event"],
+            "end_date": pd.to_datetime([end], utc=True),
+            "reason": ["除息"],
+        }
+    )
+    periods.to_feather(root / "short_suspension" / f"{symbol}.feather")
 
 
 def test_zero_volume_alone_blocks_trading() -> None:
@@ -96,6 +121,78 @@ def test_short_mask_inherits_zero_volume() -> None:
     assert mask.loc[df.index[1], "zero_volume"]
     assert not mask.loc[df.index[1], "tradable"]
     assert not mask.loc[df.index[1], "short_tradable"]
+
+
+def test_attach_short_suspension_window_inclusive_both_ends(tmp_path: Path) -> None:
+    idx = pd.to_datetime(
+        ["2021-03-10", "2021-03-11", "2021-03-16", "2021-03-17"], utc=True
+    )
+    df = _clean_df([100.0] * len(idx))
+    df.index = idx
+    df["short_balance"] = 0.0
+    panel = _panel("TST", df)
+    _write_short_suspension(tmp_path, "TST")
+
+    attached = attach_short_suspension(panel, data_root=tmp_path)
+    suspension = attached["short_suspended"].xs("TST", level="symbol")
+    assert suspension.tolist() == [False, True, True, False]
+
+    mask = short_tradability_mask(attached).xs("TST", level="symbol")
+    assert mask["short_suspension_verified"].tolist() == [True] * len(idx)
+    assert mask["is_short_suspended"].tolist() == [False, True, True, False]
+    assert mask["short_tradable"].tolist() == [True, False, False, True]
+
+
+def test_attach_short_suspension_marks_symbols_independently(tmp_path: Path) -> None:
+    idx = pd.to_datetime(["2021-03-10", "2021-03-11"], utc=True)
+    tradable_df = _clean_df([100.0] * len(idx))
+    tradable_df.index = idx
+    tradable_df["short_balance"] = 0.0
+    missing_df = tradable_df.copy()
+    panel = pd.concat(
+        [_panel("TST", tradable_df), _panel("MISS", missing_df)]
+    ).sort_index()
+    _write_short_suspension(tmp_path, "TST", start="2021-03-11", end="2021-03-11")
+
+    attached = attach_short_suspension(panel, data_root=tmp_path)
+    tst = attached["short_suspended"].xs("TST", level="symbol")
+    miss = attached["short_suspended"].xs("MISS", level="symbol")
+    assert tst.tolist() == [False, True]
+    assert miss.isna().all()
+
+    mask = short_tradability_mask(attached)
+    assert mask["short_tradable"].xs("TST", level="symbol").tolist() == [True, False]
+    assert mask["short_tradable"].xs("MISS", level="symbol").tolist() == [False, False]
+
+
+def test_attach_short_suspension_missing_feather_is_unverified(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "short_suspension").mkdir()
+    df = _clean_df([100.0, 100.0, 100.0])
+    df["short_balance"] = 0.0
+    panel = _panel("MISS", df)
+
+    attached = attach_short_suspension(panel, data_root=tmp_path)
+    suspension = attached["short_suspended"].xs("MISS", level="symbol")
+    assert str(attached["short_suspended"].dtype) == "boolean"
+    assert suspension.isna().all()
+
+    mask = short_tradability_mask(attached).xs("MISS", level="symbol")
+    assert mask["short_suspension_verified"].tolist() == [False, False, False]
+    assert mask["is_short_suspended"].tolist() == [False, False, False]
+    assert mask["no_short_credit"].tolist() == [False, False, False]
+    assert mask["short_tradable"].tolist() == [False, False, False]
+
+
+def test_attach_short_suspension_absent_column_is_unverified() -> None:
+    df = _clean_df([100.0, 100.0, 100.0])
+    df["short_balance"] = 0.0
+    mask = short_tradability_mask(_panel("X", df)).xs("X", level="symbol")
+    assert mask["short_suspension_verified"].tolist() == [False, False, False]
+    assert mask["is_short_suspended"].tolist() == [False, False, False]
+    assert mask["no_short_credit"].tolist() == [False, False, False]
+    assert mask["short_tradable"].tolist() == [False, False, False]
 
 
 def test_mask_is_not_shifted() -> None:

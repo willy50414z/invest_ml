@@ -23,12 +23,14 @@ FDR: short predicts a DIFFERENT target (downside), so its honest home is a NEW
 family ``ext::tw_short_tb::2022-2023`` — never pooled into the long BH.  That is
 a booking-time concern; this driver is ``mode="dry"``, select-only, no booking.
 
-Short-tradability caveat: this select dry run gates only with the long-side
-tradability floor (limit-lock / disposition / full-delivery / liquidity) baked
-into ``SupervisedSignalModel``.  It does NOT yet apply short-specific gates
-(borrow availability, uptick/平盤下 restriction) nor borrow cost — so the
-reported net@0.5% is an OPTIMISTIC lower bound for a real short book.  The
-short-tradability sidecar (separate work) tightens this before any verdict.
+Short-tradability caveat: the historical select dry run was produced before the
+short-specific sidecar was connected.  Current ``SupervisedSignalModel`` uses
+``short_tradability_mask`` for ``direction="short"``; rerunning this driver
+unchanged will fail closed on the suspension axis because its per-symbol
+``signals(df)`` path does not attach ``short_suspended``.  Meaningful new short
+numbers should first attach the suspension sidecar on the full panel and freeze
+the resulting panel mask.  Uptick/平盤下 restriction and borrow cost still cannot
+be gated from daily data, so short net@0.5% remains optimistic.
 
 Run::  /home/willy/code/invest_ml/.venv/bin/python -m invest_ml.train.b2_short_side_v0
 """

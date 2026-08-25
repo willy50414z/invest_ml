@@ -29,7 +29,15 @@ Column encodings (TW daily feathers)
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pandas as pd
+
+from invest_lab.market_data.tw_stock import (
+    MissingSymbolError,
+    load_short_suspension,
+    short_suspension_mask,
+)
 
 PANEL_INDEX_NAMES = ("date", "symbol")
 
@@ -150,13 +158,18 @@ def short_tradability_mask(
 
     Shorting a TW name is NOT the mirror of going long — extra frictions gate it.
     This starts from the long :func:`tradability_mask` floor (limit-lock,
-    disposition, full-delivery, liquidity all block a short too) and adds the one
-    short-specific constraint the daily data *can* speak to:
+    disposition, full-delivery, liquidity all block a short too) and adds the
+    short-specific constraints the daily data *can* speak to:
 
     - ``no_short_credit``: the name carries no 融券 (margin-short) balance/quota
       (``short_balance``/``short_balance_amt`` NaN) → it is effectively outside
       the borrow system, so it cannot be shorted via the retail margin route.
       A positive/zero-but-present balance means the name IS in the 融券 system.
+    - ``is_short_suspended`` / ``short_suspension_verified``: forced-cover
+      suspension windows (rights/dividend, AGM book-closure) expanded from the
+      ``short_suspended`` sidecar column.  These periods are scheduled ahead and
+      are therefore known at bar *t* without shifting.  Missing suspension data
+      is reported as unverified and fails closed.
 
     What the daily data CANNOT gate — surfaced as caveats, never silently assumed
     tradable (see ``notes/.../short-tradability-notes.md``):
@@ -164,8 +177,6 @@ def short_tradability_mask(
     - **平盤下不得放空 (uptick rule)**: a per-security intraday regulatory state,
       not derivable from daily bars.  Historically blocked most names below the
       prior close — a real, unmodelled short constraint.
-    - **停券期** (rights/dividend, AGM book-closure): 融券 forced-cover windows,
-      not flagged in the daily feed.
     - **借券成本 / 券源稀缺**: borrow fees and hard-to-borrow scarcity are not in
       the data and are NOT in the flat 0.5% cost → any short ``net@0.5%`` is an
       OPTIMISTIC lower bound.
@@ -173,20 +184,29 @@ def short_tradability_mask(
     Timing is causal exactly as the long mask: every flag is end-of-bar-*t*
     status; gate a t→t+1 order with ``mask.loc[t]`` — do NOT shift forward.
 
-    Returns the long flags plus ``no_short_credit`` and ``short_tradable`` (the
-    long ``tradable`` AND has short credit).
+    Returns the long flags plus ``no_short_credit``, ``short_suspension_verified``,
+    ``is_short_suspended``, and ``short_tradable`` (the long ``tradable`` AND has
+    short credit AND verified not suspended).
     """
-    base = tradability_mask(panel, min_value=min_value, block_full_delivery=block_full_delivery)
+    base = tradability_mask(
+        panel,
+        min_value=min_value,
+        block_full_delivery=block_full_delivery,
+    )
 
     idx = panel.index
     # Eligibility proxy: the name is in the 融券 system if it carries a
     # short-balance row at all (a *present* balance, even zero — zero means
     # "eligible, no current short interest", still shortable).  NaN means outside
-    # the margin/short system → not shortable via the retail route.  ``short_usage_ratio``
-    # (balance / quota) is a fallback signal that a quota exists.
+    # the margin/short system → not shortable via the retail route.
+    # ``short_usage_ratio`` (balance / quota) is a fallback signal that a quota
+    # exists.
     credit_col = next(
-        (c for c in ("short_balance", "short_balance_amt", "short_usage_ratio")
-         if c in panel.columns),
+        (
+            c
+            for c in ("short_balance", "short_balance_amt", "short_usage_ratio")
+            if c in panel.columns
+        ),
         None,
     )
     if credit_col is not None:
@@ -197,10 +217,69 @@ def short_tradability_mask(
         # (fail-open here, but the caveat stands that credit is unverified).
         no_short_credit = pd.Series(False, index=idx)
 
+    if "short_suspended" in panel.columns:
+        short_suspended = panel["short_suspended"].astype("boolean")
+        short_suspension_verified = short_suspended.notna()
+        is_short_suspended = short_suspended.fillna(False).astype(bool)
+    else:
+        short_suspension_verified = pd.Series(False, index=idx)
+        is_short_suspended = pd.Series(False, index=idx)
+
     out = base.copy()
     out["no_short_credit"] = no_short_credit.astype(bool)
-    out["short_tradable"] = (base["tradable"] & ~no_short_credit.reindex(idx).fillna(True)).astype(bool)
+    out["short_suspension_verified"] = short_suspension_verified.astype(bool)
+    out["is_short_suspended"] = is_short_suspended.astype(bool)
+    out["short_tradable"] = (
+        base["tradable"]
+        & ~no_short_credit.reindex(idx).fillna(True)
+        & short_suspension_verified
+        & ~is_short_suspended
+    ).astype(bool)
     return out
 
 
-__all__ = ["tradability_mask", "short_tradability_mask"]
+def attach_short_suspension(
+    panel: pd.DataFrame,
+    *,
+    data_root: str | Path | None = None,
+) -> pd.DataFrame:
+    """Attach nullable ``short_suspended`` sidecar flags to a price/chip panel.
+
+    The returned frame is a copy of ``panel`` with ``short_suspended`` using
+    pandas' nullable boolean dtype:
+
+    - ``True``: this bar is inside a known forced-cover suspension interval.
+    - ``False``: suspension data exists for the symbol and this bar is outside
+      all known intervals.
+    - ``pd.NA``: no short-suspension source file exists for the symbol, so this
+      axis is unverified and :func:`short_tradability_mask` will fail closed.
+
+    Suspension intervals are scheduled ahead of time, so the expanded flag is
+    the bar-*t* state and is not shifted.
+    """
+    if list(panel.index.names) != list(PANEL_INDEX_NAMES):
+        raise ValueError(
+            f"attach_short_suspension expects a {PANEL_INDEX_NAMES} "
+            "MultiIndex panel"
+        )
+
+    short_suspended = pd.Series(pd.NA, index=panel.index, dtype="boolean")
+    for symbol, group in panel.groupby(level="symbol", sort=False):
+        price_index = pd.DatetimeIndex(group.index.get_level_values("date"))
+        try:
+            periods = load_short_suspension(str(symbol), data_root=data_root)
+        except MissingSymbolError:
+            continue
+        mask = short_suspension_mask(periods, price_index)
+        short_suspended.loc[group.index] = pd.array(mask.to_numpy(), dtype="boolean")
+
+    out = panel.copy()
+    out["short_suspended"] = short_suspended
+    return out
+
+
+__all__ = [
+    "attach_short_suspension",
+    "tradability_mask",
+    "short_tradability_mask",
+]

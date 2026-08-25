@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from invest_ml.feature.build import default_feature_spec
+from invest_ml.feature.build import Feature, FeatureSpec, default_feature_spec
+from invest_ml.feature.tradability import tradability_mask
 from invest_ml.train.supervised import (
     PrecomputedSignalModel,
     SupervisedSignalModel,
@@ -29,6 +30,17 @@ def _ohlcv(n=200, seed=0) -> pd.DataFrame:
             "volume": rng.uniform(1e6, 5e6, n),
         },
         index=idx,
+    )
+
+
+def _close_feature(df: pd.DataFrame) -> pd.Series:
+    return df["close"]
+
+
+def _unshifted_close_spec() -> FeatureSpec:
+    return FeatureSpec(
+        features=(Feature("close_raw", _close_feature, ("close",)),),
+        shift=0,
     )
 
 
@@ -96,6 +108,58 @@ def test_required_columns_allow_nan_in_other_features() -> None:
     # ret_1 warms up in 1 bar, so far more bars are scoreable than the ~60-bar
     # warm-up of bias_60 that a full-dropna would have required.
     assert mask.sum() > 150
+
+
+def test_short_direction_uses_short_tradability_mask() -> None:
+    df = _ohlcv(n=5)
+    df["short_balance"] = 0.0
+    df["short_suspended"] = pd.array(
+        [False, True, False, False, False],
+        dtype="boolean",
+    )
+    panel = SupervisedSignalModel(
+        lambda x: np.ones(len(x)),
+        _unshifted_close_spec(),
+    )._as_panel(df)
+
+    long_model = SupervisedSignalModel(
+        lambda x: np.ones(len(x)),
+        _unshifted_close_spec(),
+        direction="long",
+    )
+    short_model = SupervisedSignalModel(
+        lambda x: np.ones(len(x)),
+        _unshifted_close_spec(),
+        direction="short",
+    )
+
+    long_entry = long_model.panel_entry_mask(panel).droplevel("symbol")
+    short_entry = short_model.panel_entry_mask(panel).droplevel("symbol")
+    assert long_entry.tolist() == [True, True, True, True, True]
+    assert short_entry.tolist() == [True, False, True, True, True]
+
+
+def test_long_direction_matches_tradability_mask_reference() -> None:
+    df = _ohlcv(n=5)
+    df.loc[df.index[2], "volume"] = 0.0
+    df["short_balance"] = 0.0
+    df["short_suspended"] = pd.array(
+        [True, False, True, False, True],
+        dtype="boolean",
+    )
+    panel = SupervisedSignalModel(
+        lambda x: np.ones(len(x)),
+        _unshifted_close_spec(),
+    )._as_panel(df)
+    model = SupervisedSignalModel(
+        lambda x: np.ones(len(x)),
+        _unshifted_close_spec(),
+        direction="long",
+    )
+
+    actual = model.panel_entry_mask(panel)
+    expected = tradability_mask(panel)["tradable"].astype(bool)
+    pd.testing.assert_series_equal(actual, expected, check_names=False)
 
 
 def test_precomputed_model_slices_panel_mask() -> None:

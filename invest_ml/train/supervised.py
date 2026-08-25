@@ -26,7 +26,7 @@ import pandas as pd
 
 from ..feature.build import FeatureSpec, build_features
 from ..feature.normalize import TrainFitScaler
-from ..feature.tradability import tradability_mask
+from ..feature.tradability import short_tradability_mask, tradability_mask
 
 _SYMBOL = "_"  # placeholder single-symbol label for the panel wrapper
 
@@ -147,12 +147,22 @@ class SupervisedSignalModel:
         scores = np.asarray(self.scorer(x[cols].to_numpy()), dtype=float)
         fires = pd.Series(scores >= self.threshold, index=x.index)
 
-        tradable = (
-            tradability_mask(panel, min_value=self.min_value)["tradable"]
-            .reindex(x.index)
-            .fillna(False)
-            .astype(bool)
-        )
+        if self.direction == "short":
+            tradable = (
+                short_tradability_mask(panel, min_value=self.min_value)[
+                    "short_tradable"
+                ]
+                .reindex(x.index)
+                .fillna(False)
+                .astype(bool)
+            )
+        else:
+            tradable = (
+                tradability_mask(panel, min_value=self.min_value)["tradable"]
+                .reindex(x.index)
+                .fillna(False)
+                .astype(bool)
+            )
         out.loc[x.index] = (fires & tradable).to_numpy()
         return out
 
