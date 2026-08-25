@@ -18,8 +18,9 @@ invest_ml `pytest` 308 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 
 | # | 項目 | 狀態 | 阻塞於 | 一句話 |
 |---|------|------|--------|--------|
-| 1 | **D1 裁決落地**：Q6-RL 限制入 docs＋sampler 契約測試 | 🟡 | 無 | 裁決已下（①維持現狀），剩把它變成機器看得見的東西 |
-| 2 | **D2 帳本 provenance 修補**：v3 標記 degraded | 🟠 | 無 | 裁決已下，但會寫到 online-FDR registry，gate 會擋、由我 resume |
+| ~~1~~ | ~~D1 裁決落地~~ | ✅ | — | 2026-08-25 `e902756`，309 綠 |
+| ~~2a~~ | ~~D2a 帳本 provenance（本地）~~ | ✅ | — | 2026-08-25 `07adc51`，324 綠 |
+| 2b | **D2b registry 修補套用**：跑 `--apply` | 🟠 | **人**（憑證） | 腳本已寫好且測過，但 workflow 結構上不能執行 |
 | 3 | **artifact 落地路徑**：受控路徑＋**訊號序列一起存** | 🟡 | 無 | A-1 的真正代價是 mask 沒存，下一個 finalist 不能重蹈 |
 | 4 | **A3 T1-smoke**：小樣本 readiness 演練 | 🟡 | 無 | 五張表先跑通、不碰 hold-out、不等 G0 |
 | 5 | **A4 S1**：禁空納入 tradability sidecar | 🟡 | 無 | 阻塞任何 short 候選進 finalist |
@@ -30,7 +31,7 @@ invest_ml `pytest` 308 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 | 10 | **T3 單次 hold-out verdict** | 🔴 | T2 | 凍結在先、裁決在後，只跑一次 |
 | 11 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
 
-**兩軌**：#1–#6 是軌道 A，完全不等分點回補，可與 `finmind_broker_backfill.sh` 併行；
+**兩軌**：#2b–#6 是軌道 A，完全不等分點回補，可與 `finmind_broker_backfill.sh` 併行；
 #7–#10 是軌道 B，G0 收斂後直接接上，不用再等修正。
 
 ---
@@ -53,7 +54,7 @@ invest_ml `pytest` 308 綠、invest_lab 2532 綠）。**唯一 booked verdict �
   **一律不動**——v3 在 booking 當下確實通過 reproducibility gate，那是歷史事實。
   只補 provenance。alpha 已花掉、不退回。後續 online-FDR 的 merged-BH 計算**不受影響**
   （`fetch_denominator()` 只讀 p 值/reject/verdict/family_size）。
-- **落地工作 → #2（D2）**。
+- **落地工作**：本地帳本與程式碼已完成（`07adc51`）；**registry 那一半剩 #2b**。
 
 ## Q6-RL — RL 要不要覆蓋下市尾端 → **決定：①（維持現狀，寫成限制）**
 
@@ -66,42 +67,29 @@ invest_ml `pytest` 308 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 - **投報率**：RL 支線沒有任何 booked verdict（`rl_maskppo_v0` dry p=0.00030、net@0.5% 僅 +0.12%），
   為 15 檔下市股動 PPO 訓練分布不合理。
 - **明確不做（不變）**：在 invest_ml 尾端補合成 `exit_mask=True`。
-- **落地工作 → #1（D1）**。關鍵是 codex 改口的那一點：**光寫 docs 擋不住半年後有人把它當 bug 修掉**
+- **落地工作已完成**（`e902756`）。關鍵是 codex 改口的那一點：**光寫 docs 擋不住半年後有人把它當 bug 修掉**
   （修掉之後 sampler 仍然全綠、什麼都不會失敗），所以要有一條測試把裁決釘成機器可見。
 
 ---
 
 # 軌道 A · 不等分點回補，現在就能做
 
-## 1 — D1：把 Q6-RL 裁決變成機器看得見的東西 🟡
+## 2b — D2b：把 registry 的 provenance 修補真的套用上去 🟠（只有人能做）
 
-- **改 `docs/05-模型.md` §Q-6**：把「未來若要強制覆蓋 terminal tails，需另開設計決策」改寫成
-  **已裁決限制**——sampler 只保留同時通過三道閘門的自然 segments；TRAIN 真下市 15 檔
-  coverage 0/15 是**已知研究限制、不是 sampler bug**；要放寬必須另開新 RL trial 並明列
-  sampling bias、PPO 副作用與測試。
-- **改 `docs/07`**：Q-6-impl／P-2 殘留的「只剩 RL 尾端覆蓋」從未解阻塞移除（`docs/07` 只放未解問題），
-  改由 `docs/05` 承載為已接受限制。`docs/README` TODO 同步。
-- **加測試**（`tests/test_panel_sampler.py`）：斷言「尾端 run 短於 RL 訓練下限時會被刻意丟棄」。
-  不跑真 universe、不依賴 15 檔名單、不測抽樣比例，只測 sampler 契約 —— 未來要放寬得先改測試，
-  改測試就會被迫同步改 docs 並登記成新 trial。
-- **DoD**：測試綠；`docs/05` 有裁決句；`docs/07` 不再把它列為未解。
-
-## 2 — D2：A-1 的帳本 provenance 修補 🟠（gate 會擋，由 director resume）
-
-- **`runs/trials.jsonl`**：對 `trial_id=bb5bd7cb5b11` **append 一筆新 snapshot**（不得就地改舊行，
-  `TrialLedger` 是 last-write-wins），最終狀態仍是 `booked=true`／同一 `fdr_result`／同一
-  `model_sha256=12da0c6a…`，但帶 `provenance_status="degraded_artifact_missing_after_booking"`、
-  `artifact_available=false`、`bit_identical_replay_available=false`、
-  `artifact_loss_discovered_at="2026-08-21"`、`signal_sequence_available=false`、`evidence_refs`。
-- **registry DB**：不新增統計欄，用既有 schema —— `test_batches.spec_json.provenance`、
-  `test_batches.decision_reasons`（append 一條說明句）、`test_results.metrics.provenance`。
-  `book_external_signal()` 本來就會把 caller 的 `provenance` 同步寫進那兩處，問題是
-  `invest_ml/train/ledger.py:230` 目前只傳 `{"model_sha256": ...}` → 順手把 provenance 通道加寬。
-- **判準**：半年後有人只查 family、不讀 `docs/06`，**也要能從帳本本身**看到這筆 pass 拿不到 artifact。
-- **注意**：碰 `invest_ml/train/ledger.py` 會命中第 1 層 gate → HUMAN_REQUIRED，這是設計好的路徑，
-  由 director 檢查後 `--resume`，不是失敗。
-- **DoD**：docs/06 的 U2 表與 `notes/lgbm_pc_modreg_v3-裁決報告.md` 加可重現性警語；
-  `reverify_pc_modreg.py`／`finalist_pc_modreg.py` docstring 講清楚「這不是 v3 replay」。
+- **為什麼不能委派**：`gates.assert_booking_unreachable` 在 run 啟動時就檢查
+  `REGISTRY_DB_URL` **沒有**被設定（含 repo 根目錄每一個 `.env*`）。這是 layer-0 生死線——
+  記帳花 alpha 是人的動作。所以 workflow 只能產出腳本，不能執行它。
+- **腳本**：[`invest_ml/train/repair_v3_provenance.py`](./invest_ml/train/repair_v3_provenance.py)
+  （`tests/test_repair_v3_provenance.py` 已覆蓋邏輯，全程 monkeypatch、沒連過真 DB）。
+  additive-only：`||` 做 JSONB merge 保住既有 `model_sha256`；`rowcount != 1` 就 rollback；
+  預設 dry-run；`decision_reasons` 冪等（跑第二次不疊第二條）。
+- **怎麼跑**：
+  ```bash
+  REGISTRY_DB_URL=... .venv/bin/python -m invest_ml.train.repair_v3_provenance          # dry-run，先看 SQL
+  REGISTRY_DB_URL=... .venv/bin/python -m invest_ml.train.repair_v3_provenance --apply   # 真的寫
+  ```
+- **DoD**：`test_batches.spec_json.provenance`、`test_batches.decision_reasons`、
+  `test_results.metrics.provenance` 三處都帶著 degraded 標記，且統計欄位一格未動。
 
 ## 3 — artifact 輸出路徑改到 repo 內、**並存訊號序列** 🟡
 
@@ -111,8 +99,11 @@ invest_ml `pytest` 308 綠、invest_lab 2532 綠）。**唯一 booked verdict �
   per-symbol entry/exit mask**（或其 content-addressed path + hash），並把它寫進 artifact
   metadata、`runs/trials.jsonl` 與 registry provenance。否則下一次 artifact 遺失，
   **overlap／Jaccard 基準會再毀一次**——這正是 A-1 已經發生的事。
+- **D2a 留下的尾巴（必須在這一項收掉）**：`ledger.book()` 組出來的 provenance 目前把
+  `signal_sequence_available` **寫死成 `False`**。今天是誠實的（mask 根本沒存），但等 mask
+  一起存進 artifact 之後，這個值必須改成**推導**而非寫死，否則新 finalist 會被自己的帳本低報。
 - **DoD**：新 artifact 一律落在受控路徑；路徑與 mask hash 寫進 artifact metadata；
-  測試釘住預設不落 `/tmp`。
+  `signal_sequence_available` 由實際有沒有存 mask 推導；測試釘住預設不落 `/tmp`。
 
 ## 4 — A3 T1-smoke：小樣本 readiness 演練 🟡（不碰 hold-out）
 
