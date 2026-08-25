@@ -142,11 +142,16 @@ invest_ml `pytest` 382 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 ## 7 — G0：broker 兩階段回補/materialize 對帳閘門 ⏳🔴
 
 - **狀態（實測 2026-08-25 12:05）**：
-  - ① **FinMind 原始回補：仍在跑但停滯**（`finmind_to_db.py --datasets trading_daily_report`，workers=4）。
-    2026-08-25 20:35 複查：進度**仍是 `done=2539, todo=291/2830`**（與 12:05 完全相同，八小時沒動），
-    log 尾端連續是 `[rate-limit] backing off 60s`——**卡在 FinMind 的 API 速率限制，不是在推進**。
-    原估「ETA 約 2026-08-27」**不再成立**；在 rate-limit 解除或改用其它取數路徑之前，
-    剩下的 291 檔不會自己完成。**這是目前唯一真正的外部阻塞。**
+  - ① **FinMind 原始回補：正常推進中，但慢**（`finmind_to_db.py --datasets trading_daily_report`，workers=4，
+    PID 149157，2026-08-25 12:05 起跑）。2026-08-25 21:33 複查：**`progress 40/291 done_this_run=40 err=0`**
+    ——9h28m 完成 40 檔、**零錯誤**，速率約 4.2 檔/小時（受 FinMind 速率限制，log 裡的
+    `[rate-limit] backing off 60s` 是**節流不是卡死**）。剩 251 檔 → 約 59 小時 → **ETA 約 2026-08-28**。
+    **讀進度要看 `progress N/291`，不要看啟動橫幅的 `done=2539, todo=291/2830`**——後者只在啟動時印一次，
+    不會更新，誤讀會以為停滯。
+    上一輪對照：765 檔但 `err=286`；這一輪慢得多卻 `err=0`，是刻意用節流換乾淨資料。
+  - ⚠️ `scripts/finmind_broker_backfill.sh` 有 `flock` 守衛，每小時 cron 會印
+    `another instance running, exit` —— **那是守衛正常運作，不是錯誤**。不要為此去 kill 既有行程：
+    `--resume` 讓重跑不會掉資料，但瓶頸是 FinMind 的速率限制，重啟一次都不會變快。
   - ② **feather materialize：停在上一輪**。`data/tw_stock/1d/broker/` 共 1996 檔、最新 mtime
     仍是 2026-08-20 19:19；與 `universe/tw_long_tb_v1.json` 成員**交集 200/300、缺 100 檔**（未變動）。
 - **流程**：① 完成後**必須重跑一次 materialize**，否則新回補的標的不會出現在 feather；
