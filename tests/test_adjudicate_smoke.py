@@ -7,12 +7,16 @@ pulling langgraph into the ML process.
 
 from __future__ import annotations
 
+from pathlib import Path
 import sys
 
 import numpy as np
 import pandas as pd
 
-from invest_ml.adjudicate import SignalModel, adjudicate_masks, run
+from invest_ml.adjudicate import SignalModel, adjudicate_masks, run, run_pooled
+from invest_ml.feature.build import Feature, FeatureSpec
+from invest_ml.feature.enrich import fund_roe
+from invest_ml.train.supervised import SupervisedSignalModel
 
 HORIZON = "4h"
 ADJ_RANGE = ("2024-01-05", "2024-01-25")
@@ -33,6 +37,51 @@ def _holdout_ohlcv(periods: int = 700, seed: int = 3) -> pd.DataFrame:
             "volume": 1.0,
         }
     )
+
+
+def _fund_roe_spec() -> FeatureSpec:
+    return FeatureSpec(
+        features=(Feature("fund_roe", fund_roe, ("roe",)),),
+        shift=0,
+    )
+
+
+def _financial_frame(
+    periods: list[str],
+    announces: list[str],
+    roes: list[float],
+    *,
+    symbol: str = "TST",
+) -> pd.DataFrame:
+    idx = pd.to_datetime(periods, utc=True)
+    n = len(idx)
+    return pd.DataFrame(
+        {
+            "date": idx,
+            "symbol": [symbol] * n,
+            "timeframe": ["1q"] * n,
+            "announce_date": pd.to_datetime(announces, utc=True),
+            "quarter": list(range(1, n + 1)),
+            "eps": np.arange(n, dtype=float),
+            "roe": roes,
+            "net_margin": np.asarray(roes, dtype=float) + 1.0,
+            "revenue_growth": np.asarray(roes, dtype=float) + 2.0,
+            "debt_to_equity": np.asarray(roes, dtype=float) + 3.0,
+        }
+    )
+
+
+def _write_financial_sources(root: Path, symbol: str = "TST") -> None:
+    for source in ("financial_statements", "financial_ratios"):
+        (root / source).mkdir(parents=True, exist_ok=True)
+    frame = _financial_frame(
+        ["2023-09-30", "2023-12-31", "2024-03-31"],
+        ["2023-12-30", "2024-01-05", "2024-01-26"],
+        [10.0, 20.0, 99.0],
+        symbol=symbol,
+    )
+    frame.to_feather(root / "financial_statements" / f"{symbol}.feather")
+    frame.to_feather(root / "financial_ratios" / f"{symbol}.feather")
 
 
 class EveryNthModel:
@@ -88,6 +137,69 @@ def test_adjudicate_masks_matches_run() -> None:
     )
     assert via_masks["p_value"] == via_run["p_value"]
     assert via_masks["observed_mean"] == via_run["observed_mean"]
+
+
+def test_run_passes_symbol_to_single_symbol_enrich_model(tmp_path: Path) -> None:
+    _write_financial_sources(tmp_path)
+    df = _holdout_ohlcv()
+    model = SupervisedSignalModel(
+        lambda x: np.ones(len(x)),
+        _fund_roe_spec(),
+        feature_columns=["fund_roe"],
+        required_columns=["fund_roe"],
+        enrich_window=("2024-01-01", "2024-01-20"),
+        enrich_data_root=tmp_path,
+    )
+
+    result = run(
+        model,
+        df,
+        horizon=HORIZON,
+        adjudicate_range=ADJ_RANGE,
+        seed=7,
+        direction="long",
+        mode="dry",
+        symbol="TST",
+    )
+
+    assert result["evaluated"] is True
+    assert result["n"] >= 1
+
+
+def test_run_pooled_passes_symbol_attrs_without_mutating_inputs() -> None:
+    class SpyModel:
+        def __init__(self) -> None:
+            self.seen: list[str | None] = []
+
+        def signals(
+            self, df: pd.DataFrame
+        ) -> tuple[pd.Series, pd.Series | None]:
+            self.seen.append(df.attrs.get("symbol"))
+            entry = pd.Series(False, index=df.index)
+            entry.iloc[::17] = True
+            return entry, None
+
+    frames = {
+        "AAA": _holdout_ohlcv(seed=11),
+        "BBB": _holdout_ohlcv(seed=12),
+    }
+    frames["AAA"].attrs["symbol"] = "ORIGINAL"
+    before_attrs = {symbol: dict(df.attrs) for symbol, df in frames.items()}
+    model = SpyModel()
+
+    result = run_pooled(
+        model,
+        frames,
+        horizon=HORIZON,
+        adjudicate_range=ADJ_RANGE,
+        seed=7,
+        direction="long",
+        mode="dry",
+    )
+
+    assert result["evaluated"] is True
+    assert set(model.seen) == set(frames)
+    assert {symbol: dict(df.attrs) for symbol, df in frames.items()} == before_attrs
 
 
 def test_ml_process_stays_langgraph_free() -> None:

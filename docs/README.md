@@ -52,7 +52,7 @@
   loader fail-closed（新 `train/frames.py`）、成本顯示三分家、all-source manifest＋universe 資料雜湊驗證、
   每日來源缺值語義（零活動 vs 無覆蓋）、broker/lending integration test、scaler 嚴格 JSON。
 - **開發工作流（2026-08-22）**：新增 [`tools/orchestrator/`](../tools/orchestrator/README.md)（LangGraph × CAO，11 個 state、平行 plan review、`interrupt()` escalation）＋三層生死線 gate（環境無 `REGISTRY_DB_URL`／差異掃描／`pytest` 綠）。當時研究套件 `pytest` **258 綠**（新增 `test_dependency_boundary.py`），工具自己的套件 161 綠。**worker 發問由 supervisor 自動回答為預設**（提問上限 10 次，超過改記保守 outcome 走 ADJUDICATION）；另附 LangGraph Studio 設定（`langgraph.json`，`langgraph dev --allow-blocking`）可在瀏覽器看流程與 run；問答階梯 worker → supervisor → **consultant（唯讀，codex read-only 沙箱實測可擋寫入）** → HUMAN_REQUIRED；角色分三個額度池（codex/claude_code 為雙大腦，deepseek 只拿 arbiter＋consultant）；**一輪結束以控制檔為主訊號**（CAO 的畫面狀態退居備位，另給 60s 寬限期讓 agent 收尾），額度用完會被辨識並停下來而不是拿 rate-limit 橫幅當答案。
-- **U3 入口一致化（2026-08-24）**：六支 train/eval driver 已統一讀 `universe/tw_long_tb_v1.json`，啟動即 `verify_data=True`，逐檔載入走 `load_universe_frames(..., min_bars=0).require_complete()`；動態 universe 只剩 `UNIVERSE_DYNAMIC_N` diagnostic mode。U3 後研究套件收集 **288 條**；Q-6 invest_ml 側完成後為 **302 條**；接上裁判端 terminal-fill 的 seam 測試後為 **308 條**；D1 釘住 Q6-RL 短尾段限制後為 **309 條**；D2a A-1 provenance 修補後為 **324 條**；artifact/mask 落地後為 **348 條**；A3 T1-smoke 後目前為 **361 條**；S1 短單禁空 sidecar 後為 **367 條**。
+- **U3 入口一致化（2026-08-24）**：六支 train/eval driver 已統一讀 `universe/tw_long_tb_v1.json`，啟動即 `verify_data=True`，逐檔載入走 `load_universe_frames(..., min_bars=0).require_complete()`；動態 universe 只剩 `UNIVERSE_DYNAMIC_N` diagnostic mode。U3 後研究套件收集 **288 條**；Q-6 invest_ml 側完成後為 **302 條**；接上裁判端 terminal-fill 的 seam 測試後為 **308 條**；D1 釘住 Q6-RL 短尾段限制後為 **309 條**；D2a A-1 provenance 修補後為 **324 條**；artifact/mask 落地後為 **348 條**；A3 T1-smoke 後目前為 **361 條**；S1 短單禁空 sidecar 後為 **367 條**；A6 單標的 enrich/capability 接線後為 **382 條**。
 - **A-1 已裁決、落地中**：booked finalist 的**凍結 artifact 已隨 scratchpad 消失**（全機 `lgbm.joblib` = 0
   筆），且 hold-out 訊號序列也不可得；統計欄位與 alpha 維持歷史事實，只補 provenance → [07 §一 A-1](./07-缺料與阻塞問題.md)。
 - **可否續做 ML**：可——見 [07 §能不能開始 ML](./07-缺料與阻塞問題.md)。
@@ -60,18 +60,18 @@
 ## 待辦 TODO（依重要性排序）
 
 > 未解問題的權威在 [07](./07-缺料與阻塞問題.md)；本表是跨檔的行動排序。已完成即移除。
-> **#1~#4 是軌道 A（不等分點回補，現在就能做）**；#5 起是軌道 B（等 G0）。
+> 目前只剩 #1 是軌道 A（不等分點回補，現在就能做）；#5 起是軌道 B（等 G0）。
 > 執行順序對齊 [`../task.md`](../task.md)（兩軌排序）；未解項目列於 [07](./07-缺料與阻塞問題.md)。
 > ✅ 原 #1「C1 程式修正」已於 2026-08-21 完成（八條全數落地、`pytest` 219 綠），移除。
 > ✅ 原 #1「U3 入口一致化」已於 2026-08-24 完成（六支 driver 接上 frozen universe、資料雜湊驗證與 fail-closed frames），移除。
 > ✅ 原 #4「S1 短單禁空 sidecar」已於 2026-08-25 完成（`attach_short_suspension` + short mask fail-closed，`pytest` 367 綠），移除。
+> ✅ 原 #6「A1-enrich 單標的 `signals(df)`」已於 2026-08-25 完成（缺 symbol/panel-only/source 全 NaN/no-scoreable fail-closed、可驗證 symbol 時走 `enrich_panel(window=...)`、artifact 能力聲明，`pytest` 382 綠），移除。
 
 | # | 待辦 | 為什麼重要 | 出處 |
 |---|------|-----------|------|
 | 1 | **A-1 registry 修補**：booked v3 的 artifact 與 hold-out 訊號序列已遺失；本地帳本已補 provenance，registry 修補待 director 執行 | online-FDR 帳本需以 additive provenance 註明「artifact 不可得、alpha 仍花掉、不能 bit replay」；執行需 `REGISTRY_DB_URL`，不能由 worker session 代跑 | [07 §一 A-1](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) A-1 |
 | ~~2~~ | ~~**artifact 落地路徑**：改到 repo 內受控路徑（`artifacts/` 已 gitignore，`runs/` 保留舊產物不搬；RL hold-out 路徑已接線，監督式 T3 driver 待補）~~ | ✅ 2026-08-25 完成：`artifact.py` 新增受控路徑與 hold-out mask 凍結，`ledger.py` 驗證後推導 `signal_sequence_available`，`rl_train.py` hold-out 評估先凍 mask 再裁決 | [`../task.md`](../task.md) |
 | ~~3~~ | ~~**T1-smoke**：小樣本 readiness 演練（不碰 hold-out）~~ | ✅ 2026-08-25 完成：確定性 15 檔子集產出 manifest/coverage/NaN/leakage/boundary warm-up 五張表，全部 `ok=true`；`report.json` 確定性重跑逐位元相同，TrialLedger readiness entry `holdout_look=false`/`booked=false` | [`../task.md`](../task.md) 軌道 A |
-| 4 | **A1-enrich**（條件式，但無資料依賴） | 「finalist 採用新資料源」時的 T3 前置 | [04](./04-特徵.md)、[`../task.md`](../task.md) 軌道 A |
 | 5 | **G0 對帳**：broker 兩階段收尾（① raw 回補 2539/2830（2026-08-25 實測，仍在跑），ETA 約 2026-08-27、信心中等；② materialize 仍停在 2026-08-20 19:19、frozen universe 只覆蓋 200/300，raw 完成後須重跑） | broker coverage 需以 `universe/tw_long_tb_v1.json` 交集 300/300 判定，不能用 `broker/` 檔數穩定判定 | [02](./02-資料源與資料現況.md)、[07 G0](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) 軌道 B |
 | 6 | **T1 正式通過**：先用 `manifest_sources=ALL_SOURCES` 重凍 universe，再產全宇宙 all-source manifest、coverage、NaN、leakage、boundary warm-up、TrialLedger | 讓 `full_feature_spec()` 成為可稽核資料/特徵閘門，不碰 hold-out；重凍要跟 G0 同一時點 | [`../task.md`](../task.md) 軌道 B |
 | 7 | **T2 select-only A/B**：baseline、新 feature blocks、exit-managed / 成本校準 variant | 用 train/select 或內部 rolling validation 產出唯一 finalist 候選，不用 hold-out 選特徵 | [`../task.md`](../task.md) 軌道 B |

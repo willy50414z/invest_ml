@@ -80,6 +80,50 @@ BROKER_OBSERVED = "broker_observed"
 OBSERVED_COLS = (LENDING_OBSERVED, BROKER_OBSERVED)
 """Coverage sidecar columns — diagnostics, never features (see module docstring)."""
 
+_SOURCE_COLS = {
+    "financials": _FIN_COLS,
+    "dividends": _DIV_COLS,
+    "lending": _LEND_COLS,
+    "holding": _HOLD_COLS,
+    "broker": _BROKER_COLS,
+}
+ENRICH_RAW_COLUMNS = frozenset(
+    col for cols in _SOURCE_COLS.values() for col in cols
+)
+
+SINGLE_SYMBOL_NATIVE = "single_symbol_native"
+SINGLE_SYMBOL_ENRICH = "single_symbol_enrich"
+PANEL_ONLY = "panel_only"
+SINGLE_SYMBOL_CAPABILITIES = frozenset(
+    {SINGLE_SYMBOL_NATIVE, SINGLE_SYMBOL_ENRICH, PANEL_ONLY}
+)
+
+
+def _spec_raw_columns(spec: FeatureSpec) -> set[str]:
+    return {col for feature in spec.features for col in feature.columns}
+
+
+def enrich_sources_for(spec: FeatureSpec) -> dict[str, bool]:
+    """Return the ``enrich_panel`` source flags required by ``spec``."""
+    used = _spec_raw_columns(spec)
+    return {
+        source: bool(used.intersection(cols))
+        for source, cols in _SOURCE_COLS.items()
+    }
+
+
+def spec_capability(spec: FeatureSpec) -> str:
+    """Classify how a ``FeatureSpec`` can be scored on ``signals(df)``.
+
+    Any cross-sectional feature requires the real panel and is therefore
+    panel-only, even if the same spec also uses per-symbol enrich sources.
+    """
+    if any(feature.kind == "panel" for feature in spec.features):
+        return PANEL_ONLY
+    if _spec_raw_columns(spec).intersection(ENRICH_RAW_COLUMNS):
+        return SINGLE_SYMBOL_ENRICH
+    return SINGLE_SYMBOL_NATIVE
+
 
 def _safe_load(loader, symbol: str, data_root):
     """Load one source for one symbol, or ``None`` if that feather is absent.
@@ -407,15 +451,21 @@ def full_feature_spec() -> FeatureSpec:
 __all__ = [
     "ALL_ENRICH_SOURCES",
     "BROKER_OBSERVED",
+    "ENRICH_RAW_COLUMNS",
     "LENDING_OBSERVED",
     "OBSERVED_COLS",
+    "PANEL_ONLY",
     "CHIP_EXT_SOURCES",
     "FUNDAMENTAL_SOURCES",
+    "SINGLE_SYMBOL_CAPABILITIES",
+    "SINGLE_SYMBOL_ENRICH",
+    "SINGLE_SYMBOL_NATIVE",
     "big_holder_chg_20",
     "big_holder_pct",
     "broker_net_norm",
     "div_cash_yield",
     "enrich_panel",
+    "enrich_sources_for",
     "full_feature_spec",
     "fund_debt_to_equity",
     "fund_net_margin",
@@ -423,4 +473,5 @@ __all__ = [
     "fund_roe",
     "lending_fee",
     "lending_intensity",
+    "spec_capability",
 ]

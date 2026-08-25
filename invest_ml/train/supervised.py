@@ -19,14 +19,27 @@ the booster.
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from ..feature.build import FeatureSpec, build_features
+from ..feature.enrich import (
+    ENRICH_RAW_COLUMNS,
+    OBSERVED_COLS,
+    PANEL_ONLY,
+    enrich_panel,
+    enrich_sources_for,
+    spec_capability,
+)
 from ..feature.normalize import TrainFitScaler
-from ..feature.tradability import short_tradability_mask, tradability_mask
+from ..feature.tradability import (
+    attach_short_suspension,
+    short_tradability_mask,
+    tradability_mask,
+)
 
 _SYMBOL = "_"  # placeholder single-symbol label for the panel wrapper
 
@@ -34,6 +47,10 @@ _SYMBOL = "_"  # placeholder single-symbol label for the panel wrapper
 # P(favorable move) in [0, 1].  An sklearn/lightgbm classifier is adapted to
 # this by :func:`proba_scorer`.
 Scorer = Callable[[np.ndarray], np.ndarray]
+
+
+class SingleSymbolPathError(ValueError):
+    """The single-symbol ``signals(df)`` path cannot rebuild this model safely."""
 
 
 def proba_scorer(estimator: Any, *, positive_label: int = 1) -> Scorer:
@@ -83,14 +100,16 @@ class SupervisedSignalModel:
         features (e.g. ``sector_rs``) legitimately go missing for small peer
         groups.  ``None`` requires every feature column (right for a dense
         price-only model).
+    enrich_window / enrich_data_root:
+        PIT window and data root forwarded to :func:`enrich_panel` when the
+        single-symbol path needs out-of-band source columns.
 
     Cross-sectional models
     ----------------------
-    ``signals(df)`` scores a single symbol via a placeholder panel, so a
-    cross-sectional feature (sector relative strength) cannot be reconstructed
-    from one name and will be NaN — routed by the tree.  To score such features
-    honestly, use :meth:`panel_entry_mask` on the multi-symbol panel and
-    adjudicate the frozen per-symbol slice with :class:`PrecomputedSignalModel`.
+    ``signals(df)`` fails closed for ``kind="panel"`` features.  To score such
+    features honestly, use :meth:`panel_entry_mask` on the multi-symbol panel
+    and adjudicate the frozen per-symbol slice with
+    :class:`PrecomputedSignalModel`.
     """
 
     def __init__(
@@ -104,6 +123,8 @@ class SupervisedSignalModel:
         min_value: float | None = None,
         scaler: TrainFitScaler | None = None,
         required_columns: list[str] | None = None,
+        enrich_window: tuple[str, str] | None = None,
+        enrich_data_root: str | Path | None = None,
     ) -> None:
         if direction not in ("long", "short"):
             raise ValueError(f"direction must be 'long'|'short', got {direction!r}")
@@ -117,11 +138,39 @@ class SupervisedSignalModel:
         self.min_value = min_value
         self.scaler = scaler
         self.required_columns = required_columns
+        self.enrich_window = enrich_window
+        self.enrich_data_root = enrich_data_root
 
     # ── SignalModel protocol ─────────────────────────────────────────────
 
     def signals(self, df: pd.DataFrame) -> tuple[pd.Series, pd.Series | None]:
-        panel = self._as_panel(df)
+        capability = spec_capability(self.spec)
+        if capability == PANEL_ONLY:
+            raise SingleSymbolPathError(
+                f"{type(self).__name__}.signals(df) cannot score this spec on a "
+                "single symbol: it contains cross-sectional kind='panel' "
+                "features that require the real multi-symbol universe. Score "
+                "with panel_entry_mask() on an enrich_panel()'d panel, freeze "
+                "the per-symbol mask, and adjudicate it with "
+                "PrecomputedSignalModel; route by the artifact "
+                "single_symbol_capability before calling signals()."
+            )
+
+        symbol = self._symbol_from_attrs(df)
+        needed_enrich = self._needed_enrich_columns()
+        missing_enrich = sorted(needed_enrich.difference(df.columns))
+        short_gap = self.direction == "short" and "short_suspended" not in df.columns
+        if (missing_enrich or short_gap) and symbol is None:
+            raise SingleSymbolPathError(
+                self._missing_single_symbol_message(missing_enrich, short_gap)
+            )
+
+        panel = self._as_panel(df, symbol=symbol or _SYMBOL)
+        if missing_enrich and symbol is not None:
+            panel = self._with_enrich(panel, missing_enrich)
+        if short_gap and symbol is not None:
+            panel = attach_short_suspension(panel, data_root=self.enrich_data_root)
+        self._require_single_symbol_scoreable_rows(panel)
         entry = self.panel_entry_mask(panel).droplevel("symbol")
         return entry.reindex(df.index).fillna(False).astype(bool), None
 
@@ -168,10 +217,98 @@ class SupervisedSignalModel:
 
     # ── internals ─────────────────────────────────────────────────────────
 
-    def _as_panel(self, df: pd.DataFrame) -> pd.DataFrame:
+    @staticmethod
+    def _symbol_from_attrs(df: pd.DataFrame) -> str | None:
+        symbol = df.attrs.get("symbol")
+        if isinstance(symbol, str) and symbol.strip():
+            return symbol.strip()
+        return None
+
+    def _needed_enrich_columns(self) -> set[str]:
+        return {
+            col
+            for feature in self.spec.features
+            for col in feature.columns
+            if col in ENRICH_RAW_COLUMNS
+        }
+
+    def _missing_single_symbol_message(
+        self, missing_enrich: list[str], short_gap: bool
+    ) -> str:
+        missing: list[str] = list(missing_enrich)
+        if short_gap:
+            missing.append("short_suspended")
+        return (
+            f"{type(self).__name__}.signals(df) cannot rebuild required "
+            f"single-symbol inputs without a verified df.attrs['symbol']; "
+            f"missing columns: {missing}. The spec needs enrich_panel sources "
+            "and/or the short-suspension sidecar, but this entry point has no "
+            "real ticker to load. Provide df.attrs['symbol'] through the "
+            "adjudicate run/run_pooled wrapper, or score the real panel with "
+            "panel_entry_mask(), freeze the per-symbol mask, and adjudicate "
+            "with PrecomputedSignalModel if this artifact only supports the "
+            "panel path."
+        )
+
+    def _with_enrich(
+        self, panel: pd.DataFrame, missing_enrich: list[str]
+    ) -> pd.DataFrame:
+        # Preserve any source columns the caller already supplied; enrich only
+        # contributes columns absent from the original single-symbol frame.
+        overlap = [c for c in (*ENRICH_RAW_COLUMNS, *OBSERVED_COLS) if c in panel.columns]
+        base = panel.drop(columns=overlap) if overlap else panel
+        enriched = enrich_panel(
+            base,
+            window=self.enrich_window,
+            data_root=self.enrich_data_root,
+            **enrich_sources_for(self.spec),
+        )
+        additions = [c for c in enriched.columns if c not in panel.columns]
+        out = panel.join(enriched[additions]) if additions else panel
+        still_missing = sorted(set(missing_enrich).difference(out.columns))
+        if still_missing:
+            raise SingleSymbolPathError(
+                f"enrich_panel did not provide required columns {still_missing}; "
+                "check the feature spec/source mapping and data_root."
+            )
+        all_nan = [
+            col
+            for col in missing_enrich
+            if col in out.columns and out[col].isna().all()
+        ]
+        if all_nan:
+            symbols = out.index.get_level_values("symbol").unique().tolist()
+            symbol = symbols[0] if len(symbols) == 1 else symbols
+            raise SingleSymbolPathError(
+                "enrich_panel produced all-NaN required enrich columns for "
+                f"symbol={symbol!r}: {all_nan}; data_root={self.enrich_data_root!r}. "
+                "This means the symbol has no usable rows for the requested "
+                "source/window, not a model that simply emitted zero signals."
+            )
+        return out
+
+    def _require_single_symbol_scoreable_rows(self, panel: pd.DataFrame) -> None:
+        x = build_features(panel, self.spec)
+        cols = self.feature_columns or list(x.columns)
+        need = self.required_columns or cols
+        scoreable = x[need].notna().all(axis=1)
+        if scoreable.any():
+            return
+        symbols = panel.index.get_level_values("symbol").unique().tolist()
+        symbol = symbols[0] if len(symbols) == 1 else symbols
+        raise SingleSymbolPathError(
+            f"{type(self).__name__}.signals(df) built features for "
+            f"symbol={symbol!r}, but no row is scoreable after the required "
+            f"feature gate {list(need)}. This is a data/feature-coverage "
+            "problem, not a valid zero-signal model output; provide enough "
+            "warm-up/source coverage or route this artifact through the panel "
+            "mask path."
+        )
+
+    def _as_panel(self, df: pd.DataFrame, *, symbol: str = _SYMBOL) -> pd.DataFrame:
         d = df.copy()
         d.index = d.index.rename("date")
-        panel = pd.concat({_SYMBOL: d}, names=["symbol"]).swaplevel(0, 1).sort_index()
+        panel = pd.concat({symbol: d}, names=["symbol"]).swaplevel(0, 1).sort_index()
         panel.index.names = ["date", "symbol"]
         return panel
 
@@ -232,6 +369,7 @@ class PrecomputedSignalModel:
 __all__ = [
     "PrecomputedSignalModel",
     "Scorer",
+    "SingleSymbolPathError",
     "SupervisedSignalModel",
     "proba_scorer",
 ]

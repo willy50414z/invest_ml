@@ -12,15 +12,24 @@ import pytest
 from invest_ml.adjudicate import SignalModel
 from invest_ml.adjudicate.provenance import sha256_file
 from invest_ml.feature.build import Feature, FeatureSpec
+from invest_ml.feature.enrich import (
+    PANEL_ONLY,
+    SINGLE_SYMBOL_ENRICH,
+    SINGLE_SYMBOL_NATIVE,
+    fund_roe,
+)
+from invest_ml.feature.enriched import enriched_feature_spec
 from invest_ml.feature.normalize import TrainFitScaler
 from invest_ml.train.artifact import (
     artifact_root,
     attach_holdout_mask,
     freeze_artifact,
+    read_single_symbol_capability,
     resolve_artifact_dir,
 )
 from invest_ml.train.cost import TwCostModel
 from invest_ml.train.policy_mask import PolicyToMask
+from invest_ml.train.supervised import SingleSymbolPathError, SupervisedSignalModel
 
 
 def _spec() -> FeatureSpec:
@@ -34,6 +43,13 @@ def _spec() -> FeatureSpec:
             ),
         ),
         shift=1,
+    )
+
+
+def _fund_roe_spec() -> FeatureSpec:
+    return FeatureSpec(
+        features=(Feature("fund_roe", fund_roe, ("roe",)),),
+        shift=0,
     )
 
 
@@ -143,11 +159,12 @@ def _freeze(tmp_path, name="run", **kw):
     policy_file = tmp_path / "policy.bin"
     policy_file.write_bytes(b"fake-policy-weights")
     scaler = TrainFitScaler().fit(pd.DataFrame({"ma_bias": [0.0, 0.1, -0.1]}))
+    spec = kw.pop("spec", _spec())
     kw.setdefault("allow_ephemeral", True)
     return freeze_artifact(
         tmp_path / name,
         policy_path=policy_file,
-        spec=_spec(),
+        spec=spec,
         train_range=("2015-01-01", "2019-12-31"),
         select_range=("2020-04-01", "2020-12-31"),
         holdout_range=("2021-04-01", "2022-12-31"),
@@ -184,6 +201,58 @@ def test_freeze_writes_components_and_embeds_policy_hash(tmp_path) -> None:
     assert m["cost_model"]["broker_discount"] == 0.6
     # The policy SHA is embedded, so hashing artifact.json pins the policy too.
     assert m["policy"]["sha256"] == sha256_file(fa.policy_path)
+
+
+def test_freeze_records_single_symbol_capability(tmp_path) -> None:
+    native = _freeze(tmp_path, name="native")
+    enrich = _freeze(
+        tmp_path,
+        name="enrich",
+        spec=_fund_roe_spec(),
+        enrich_window=("2021-01-01", "2022-01-01"),
+    )
+    panel = _freeze(tmp_path, name="panel", spec=enriched_feature_spec())
+
+    assert native.manifest["single_symbol_capability"] == SINGLE_SYMBOL_NATIVE
+    assert native.manifest["single_symbol_enrich_window"] is None
+    assert enrich.manifest["single_symbol_capability"] == SINGLE_SYMBOL_ENRICH
+    assert enrich.manifest["single_symbol_enrich_window"] == [
+        "2021-01-01",
+        "2022-01-01",
+    ]
+    assert panel.manifest["single_symbol_capability"] == PANEL_ONLY
+    assert "single_symbol_enrich_window" in panel.manifest
+
+
+def test_single_symbol_capability_reader_matches_live_model_behavior(
+    tmp_path,
+) -> None:
+    panel_art = _freeze(tmp_path, name="panel", spec=enriched_feature_spec())
+    enrich_art = _freeze(tmp_path, name="enrich", spec=_fund_roe_spec())
+
+    assert read_single_symbol_capability(panel_art.manifest) == PANEL_ONLY
+    assert read_single_symbol_capability(enrich_art.manifest) == SINGLE_SYMBOL_ENRICH
+
+    df = _df([10, 11, 12, 13, 14])
+    df.attrs["symbol"] = "TST"
+    with pytest.raises(SingleSymbolPathError, match="panel_entry_mask"):
+        SupervisedSignalModel(lambda x: np.ones(len(x)), enriched_feature_spec()).signals(df)
+
+    enrich_df = df.copy()
+    enrich_df["roe"] = 1.0
+    SupervisedSignalModel(
+        lambda x: np.ones(len(x)),
+        _fund_roe_spec(),
+        feature_columns=["fund_roe"],
+        required_columns=["fund_roe"],
+    ).signals(enrich_df)
+
+
+def test_single_symbol_capability_reader_fails_closed() -> None:
+    with pytest.raises(ValueError, match="single_symbol_capability"):
+        read_single_symbol_capability({})
+    with pytest.raises(ValueError, match="single_symbol_capability"):
+        read_single_symbol_capability({"single_symbol_capability": "unknown"})
 
 
 def test_artifact_json_is_deterministic(tmp_path) -> None:

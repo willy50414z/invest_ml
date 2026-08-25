@@ -47,6 +47,14 @@ class SignalModel(Protocol):
     ) -> tuple[pd.Series, pd.Series | None]: ...
 
 
+def _copy_with_symbol_attr(df: pd.DataFrame, symbol: str | None) -> pd.DataFrame:
+    out = df.copy()
+    out.attrs = dict(df.attrs)
+    if symbol is not None:
+        out.attrs["symbol"] = symbol
+    return out
+
+
 def assert_fdr_eligible(result: dict[str, Any]) -> None:
     """Guard the FDR ledger: only reproducible verdicts may spend alpha.
 
@@ -160,6 +168,7 @@ def run(
     model_artifact_path: str | Path | None = None,
     mode: str = "verdict",
     upload: bool = False,
+    symbol: str | None = None,
     **kwargs: Any,
 ) -> dict[str, Any]:
     """Resolve a model to masks on the hold-out, then adjudicate.
@@ -169,8 +178,11 @@ def run(
     (default ``mode="verdict"``) both repos must be committed clean and
     ``model_artifact_path`` must point at the frozen finalist so it can be
     hashed; otherwise use ``mode="dry"`` for a provisional result.
+    ``symbol`` is stamped only on the frame copy passed to ``model.signals`` so
+    single-symbol models can join enrich sources without mutating ``holdout_df``.
     """
-    entry_mask, exit_mask = model.signals(holdout_df)
+    signal_df = _copy_with_symbol_attr(holdout_df, symbol)
+    entry_mask, exit_mask = model.signals(signal_df)
     return adjudicate_masks(
         holdout_df,
         entry_mask,
@@ -313,7 +325,8 @@ def run_pooled(
     entry_masks: dict[str, pd.Series] = {}
     exit_masks: dict[str, pd.Series] = {}
     for sym, df in holdout_frames.items():
-        entry_masks[sym], exit_mask = model.signals(df)
+        signal_df = _copy_with_symbol_attr(df, sym)
+        entry_masks[sym], exit_mask = model.signals(signal_df)
         if exit_mask is not None:
             exit_masks[sym] = exit_mask
     return adjudicate_masks_pooled(

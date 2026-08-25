@@ -32,6 +32,7 @@ from typing import Any
 import pandas as pd
 
 from ..feature.build import FeatureSpec
+from ..feature.enrich import SINGLE_SYMBOL_CAPABILITIES, spec_capability
 from ..feature.normalize import TrainFitScaler
 from .cost import TwCostModel
 
@@ -100,6 +101,25 @@ def _spec_description(spec: FeatureSpec) -> dict[str, Any]:
             for f in spec.features
         ],
     }
+
+
+def _encode_enrich_window(window: Range | None) -> list[str] | None:
+    return list(window) if window is not None else None
+
+
+def read_single_symbol_capability(manifest: dict[str, Any]) -> str:
+    """Read the single-symbol path capability from an artifact manifest.
+
+    Old or hand-written manifests without this key fail closed instead of being
+    guessed as native single-symbol artifacts.
+    """
+    value = manifest.get("single_symbol_capability")
+    if value not in SINGLE_SYMBOL_CAPABILITIES:
+        raise ValueError(
+            "artifact manifest is missing a valid single_symbol_capability; "
+            "refuse to route it through SupervisedSignalModel.signals(df)"
+        )
+    return str(value)
 
 
 def _encode_mask_series(
@@ -224,6 +244,7 @@ def freeze_artifact(
     extra: dict[str, Any] | None = None,
     allow_ephemeral: bool = False,
     holdout_masks: dict[str, tuple[pd.Series, pd.Series | None]] | None = None,
+    enrich_window: Range | None = None,
 ) -> FrozenArtifact:
     """Bundle a finalist into ``out_dir`` and return the hashable artifact.
 
@@ -270,6 +291,8 @@ def freeze_artifact(
             "holdout": list(holdout_range),
         },
         "feature_spec": _spec_description(spec),
+        "single_symbol_capability": spec_capability(spec),
+        "single_symbol_enrich_window": _encode_enrich_window(enrich_window),
         "scaler": scaler_ref,
         "cost_model": asdict(cost_model or TwCostModel()),
         "policy": {"path": policy_dst.name, "sha256": _sha256(policy_dst)},
@@ -339,5 +362,6 @@ __all__ = [
     "artifact_root",
     "attach_holdout_mask",
     "freeze_artifact",
+    "read_single_symbol_capability",
     "resolve_artifact_dir",
 ]
