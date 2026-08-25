@@ -67,10 +67,11 @@
 | # | 待辦 | 為什麼重要 | 出處 |
 |---|------|-----------|------|
 | 1 | **A-1 裁示**：booked finalist 的凍結 artifact 已遺失（全機 0 筆），要「存證了事」還是「同 recipe 重訓成新 trial」 | 會動到 online-FDR 帳本語義，必須人決定；順帶要把 artifact 落到非 scratchpad 的固定路徑 | [07 §一 A-1](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) A-1 |
-| 2 | **Q-6-impl 殘留**：只剩 RL 尾端覆蓋（下市股 0/15 保留到最後一根 in-range bar） | 裁判端 terminal-fill 已於 2026-08-25 落地（`terminal_fill=` opt-in，observed/null 同一開關，預設路徑逐位元不變）；`zero_volume` hard gate 亦已完成。剩下的是 RL episode 取樣卡在 `EPISODE_LEN` 下限、特徵 finite 條件與 `max_bar_return` guard，需設計決策 | [07](./07-缺料與阻塞問題.md)、[05 §Q-6](./05-模型.md)、[`../notes/q6-下市股terminal-outcome.md`](../notes/q6-下市股terminal-outcome.md) |
+| 2 | **Q6-RL 裁示**：RL 要不要強制覆蓋下市尾端（現況 0/15） | 裁判端 terminal-fill 與 `zero_volume` gate 都已落地；剩下的卡點是 `EPISODE_LEN` 下限 40、特徵 finite 條件與 `max_bar_return` guard——三個都是刻意的品質閘門，放寬它們是研究決策不是 bug 修 | [07](./07-缺料與阻塞問題.md)、[05 §Q-6](./05-模型.md)、[`../task.md`](../task.md) |
+| 2.5 | **artifact 落地路徑**：改到 repo 內受控路徑（`runs/` 已 gitignore） | A-1 的根因；不論 A-1 裁示選哪個都要做，避免下一個 finalist 再掉進 scratchpad | [`../task.md`](../task.md) |
 | 3 | **T1-smoke**：小樣本 readiness 演練（不碰 hold-out） | 先把 manifest/coverage/NaN/leakage/warm-up 五張表跑通，不必等 G0 | [`../task.md`](../task.md) 軌道 A |
 | 4 | **S1 / A1-enrich**（條件式，但無資料依賴） | S1 阻塞 short 候選進 finalist；A1-enrich 是「finalist 採用新資料源」時的 T3 前置 | [04](./04-特徵.md)、[`../task.md`](../task.md) 軌道 A |
-| 5 | **G0 對帳**：broker 兩階段收尾（① raw 回補 1840/2647，ETA 估計約 2026-08-27、信心中等；② materialize 上一輪已結束但 frozen universe 只覆蓋 200/300，raw 完成後須重跑） | broker coverage 需以 `universe/tw_long_tb_v1.json` 交集 300/300 判定，不能用 `broker/` 檔數穩定判定 | [02](./02-資料源與資料現況.md)、[07 G0](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) 軌道 B |
+| 5 | **G0 對帳**：broker 兩階段收尾（① raw 回補 2539/2830（2026-08-25 實測，仍在跑），ETA 約 2026-08-27、信心中等；② materialize 仍停在 2026-08-20 19:19、frozen universe 只覆蓋 200/300，raw 完成後須重跑） | broker coverage 需以 `universe/tw_long_tb_v1.json` 交集 300/300 判定，不能用 `broker/` 檔數穩定判定 | [02](./02-資料源與資料現況.md)、[07 G0](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) 軌道 B |
 | 6 | **T1 正式通過**：先用 `manifest_sources=ALL_SOURCES` 重凍 universe，再產全宇宙 all-source manifest、coverage、NaN、leakage、boundary warm-up、TrialLedger | 讓 `full_feature_spec()` 成為可稽核資料/特徵閘門，不碰 hold-out；重凍要跟 G0 同一時點 | [`../task.md`](../task.md) 軌道 B |
 | 7 | **T2 select-only A/B**：baseline、新 feature blocks、exit-managed / 成本校準 variant | 用 train/select 或內部 rolling validation 產出唯一 finalist 候選，不用 hold-out 選特徵 | [`../task.md`](../task.md) 軌道 B |
 | 8 | **T3 單次 hold-out verdict**：唯一 finalist freeze 後裁決，輸出 p 值、matched-N null、成本敏感度與 overlap | hold-out 只用於凍結後的單次正式 verdict | [`../task.md`](../task.md) 軌道 B |
