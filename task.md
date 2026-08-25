@@ -20,7 +20,7 @@ invest_ml `pytest` 382 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 |---|------|------|--------|--------|
 | ~~1~~ | ~~D1 裁決落地~~ | ✅ | — | 2026-08-25 `e902756`，309 綠 |
 | ~~2a~~ | ~~D2a 帳本 provenance（本地）~~ | ✅ | — | 2026-08-25 `07adc51`，324 綠 |
-| 2b | **D2b registry 修補套用**：跑 `--apply` | 🟠 | **人**（憑證） | 腳本已寫好且測過，但 workflow 結構上不能執行 |
+| ~~2b~~ | ~~D2b registry 修補套用~~ | ✅ | — | 2026-08-25 已由人授權執行並驗證：統計欄逐欄未變、provenance 三處落地、重跑冪等 |
 | ~~3~~ | ~~**artifact 落地路徑**：受控路徑＋**訊號序列一起存**~~ | ✅ | — | 2026-08-25 完成：`artifact.py` / `ledger.py` / `rl_train.py` 落地受控 `artifacts/`、hold-out mask 凍結與驗證後 provenance；監督式路徑實際接線留給 T3 |
 | ~~4~~ | ~~**A3 T1-smoke**：小樣本 readiness 演練~~ | ✅ | — | 2026-08-25 完成：`invest_ml.train.t1_smoke` 15 檔確定性子集五張表全綠，`pytest` 361 綠；report `runs/t1_smoke/20260825T102010Z/report.json` |
 | ~~5~~ | ~~**A4 S1**：禁空納入 tradability sidecar~~ | ✅ | — | 2026-08-25 完成：`attach_short_suspension()` 接上禁空區間，short mask 對缺檔未驗證 fail-closed；`pytest` 367 綠 |
@@ -74,22 +74,22 @@ invest_ml `pytest` 382 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 
 # 軌道 A · 不等分點回補，現在就能做
 
-## 2b — D2b：把 registry 的 provenance 修補真的套用上去 🟠（只有人能做）
+## 2b — D2b：registry provenance 修補 ✅（2026-08-25 完成）
 
-- **為什麼不能委派**：`gates.assert_booking_unreachable` 在 run 啟動時就檢查
-  `REGISTRY_DB_URL` **沒有**被設定（含 repo 根目錄每一個 `.env*`）。這是 layer-0 生死線——
-  記帳花 alpha 是人的動作。所以 workflow 只能產出腳本，不能執行它。
-- **腳本**：[`invest_ml/train/repair_v3_provenance.py`](./invest_ml/train/repair_v3_provenance.py)
-  （`tests/test_repair_v3_provenance.py` 已覆蓋邏輯，全程 monkeypatch、沒連過真 DB）。
-  additive-only：`||` 做 JSONB merge 保住既有 `model_sha256`；`rowcount != 1` 就 rollback；
-  預設 dry-run；`decision_reasons` 冪等（跑第二次不疊第二條）。
-- **怎麼跑**：
-  ```bash
-  REGISTRY_DB_URL=... .venv/bin/python -m invest_ml.train.repair_v3_provenance          # dry-run，先看 SQL
-  REGISTRY_DB_URL=... .venv/bin/python -m invest_ml.train.repair_v3_provenance --apply   # 真的寫
-  ```
-- **DoD**：`test_batches.spec_json.provenance`、`test_batches.decision_reasons`、
-  `test_results.metrics.provenance` 三處都帶著 degraded 標記，且統計欄位一格未動。
+使用者提供憑證並授權執行（layer-0 gate 只擋 agent 自主取得憑證，不擋人明示授權）。
+
+- **連線更正**：帳本不是獨立資料庫。表在 `invest_lab` 資料庫的 **`research_registry` schema**
+  底下（`registry_db.connect()` 會自己 `SET search_path`），所以 URL 是
+  `postgresql://…@127.0.0.1:7500/invest_lab`，不是 `/research_registry`；
+  JDBC 前綴 `jdbc:` 也要拿掉，psycopg 不吃。
+- **結果**：`test_batches` 與 `test_results` 各 1 列，rowcount 檢查通過、已 commit。
+  - `spec_json.provenance` 與 `metrics.provenance` 都帶 `provenance_status=
+    degraded_artifact_missing_after_booking`，且**既有 `model_sha256` 被 `||` merge 保留**。
+  - `decision_reasons` 由 1 條變 2 條：原本的 merged-BH 那條原封不動，degraded 那條**追加**在後。
+- **驗證**：套用前後對 `verdict`／`fdr_alpha`／`family_size`／`merge_with`／`statistics_method`／
+  `bootstrap_b`／`seed`／`trades`／`observed_mean`／`p_value`／`null_mean`／`null_std`／`fdr_reject`
+  逐欄比對 **完全相同**（`pass` / 0.05 / n=2209 / p=9.999e-05 / reject=true）。
+  再跑一次 `--apply`，`decision_reasons` 仍是 2 條 —— **冪等成立**。
 
 ## 3 — artifact 輸出路徑改到 repo 內、**並存訊號序列** 🟡
 
