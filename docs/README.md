@@ -15,13 +15,13 @@
 
 | # | 文件 | 內容（用戶關注點對應） |
 |---|------|------|
-| 01 | [提案與邊界](./01-提案與邊界.md) | **提案/propose**：目標、雙路徑分工、生成/裁決契約、**生死線**、成本慣例、裁決入口 |
-| 02 | [資料源與資料現況](./02-資料源與資料現況.md) | 資料流、主資料源、**FinMind 分點回補現況**（2026-08 基礎工程） |
-| 03 | [指標](./03-指標.md) | **indicators**：市場原語、放哪裡（invest_lab vs 本 repo）、因果安全 |
-| 04 | [特徵](./04-特徵.md) | **features**：`feature/` 11 模組地圖、三條洩漏紀律、tradability sidecar |
-| 05 | [模型](./05-模型.md) | **ml models**：`train/` 模組地圖、B1/B2/B3 戰績表、核心教訓 |
-| 06 | [測試與裁決摘要](./06-測試與裁決摘要.md) | **test summaries**：16 個 pytest 分類、唯一 booked verdict、支線 verdict |
-| 07 | [缺料與阻塞問題](./07-缺料與阻塞問題.md) | **缺少的資料 + blocking issues**（未解問題的**唯一權威來源**；舊 notes 檔已整併轉址） |
+| 1 | [提案與邊界](./01-提案與邊界.md) | **提案/propose**：目標、雙路徑分工、生成/裁決契約、**生死線**、成本慣例、裁決入口 |
+| 2 | [資料源與資料現況](./02-資料源與資料現況.md) | 資料流、主資料源、**FinMind 分點回補現況**（2026-08 基礎工程） |
+| 3 | [指標](./03-指標.md) | **indicators**：市場原語、放哪裡（invest_lab vs 本 repo）、因果安全 |
+| 4 | [特徵](./04-特徵.md) | **features**：`feature/` 11 模組地圖、三條洩漏紀律、tradability sidecar |
+| 5 | [模型](./05-模型.md) | **ml models**：`train/` 模組地圖、B1/B2/B3 戰績表、核心教訓 |
+| 6 | [測試與裁決摘要](./06-測試與裁決摘要.md) | **test summaries**：16 個 pytest 分類、唯一 booked verdict、支線 verdict |
+| 7 | [缺料與阻塞問題](./07-缺料與阻塞問題.md) | **缺少的資料 + blocking issues**（未解問題的**唯一權威來源**；舊 notes 檔已整併轉址） |
 
 ## 補充項目（能說明本專案，但不在用戶明列的 7 項內）
 
@@ -59,25 +59,26 @@
 
 ## 待辦 TODO（依重要性排序）
 
-> 未解問題的權威在 [07](./07-缺料與阻塞問題.md)；本表是跨檔的行動排序。已完成即移除。
-> 目前只剩 #1 是軌道 A（不等分點回補，現在就能做）；#5 起是軌道 B（等 G0）。
-> 執行順序對齊 [`../task.md`](../task.md)（兩軌排序）；未解項目列於 [07](./07-缺料與阻塞問題.md)。
-> ✅ 原 #1「C1 程式修正」已於 2026-08-21 完成（八條全數落地、`pytest` 219 綠），移除。
-> ✅ 原 #1「U3 入口一致化」已於 2026-08-24 完成（六支 driver 接上 frozen universe、資料雜湊驗證與 fail-closed frames），移除。
-> ✅ 原 #4「S1 短單禁空 sidecar」已於 2026-08-25 完成（`attach_short_suspension` + short mask fail-closed，`pytest` 367 綠），移除。
-> ✅ 原 #6「A1-enrich 單標的 `signals(df)`」已於 2026-08-25 完成（缺 symbol/panel-only/source 全 NaN/no-scoreable fail-closed、可驗證 symbol 時走 `enrich_panel(window=...)`、artifact 能力聲明，`pytest` 382 綠），移除。
+> 未解問題的權威在 [07](./07-缺料與阻塞問題.md)；本表是跨檔的行動排序。**已完成即移除，不留存**（歷史見 git log）。
+> #1–#8 是**軌道 A2**（不等分點回補，G0 這兩天就能做）；#9 起是**軌道 B**（等 G0）。
+> 執行順序對齊 [`../task.md`](../task.md) 的待辦總表（P1–P8 → G0 → T1 → T2 → T3）。
 
 | # | 待辦 | 為什麼重要 | 出處 |
 |---|------|-----------|------|
-| 1 | **A-1 registry 修補**：booked v3 的 artifact 與 hold-out 訊號序列已遺失；本地帳本已補 provenance，registry 修補待 director 執行 | online-FDR 帳本需以 additive provenance 註明「artifact 不可得、alpha 仍花掉、不能 bit replay」；執行需 `REGISTRY_DB_URL`，不能由 worker session 代跑 | [07 §一 A-1](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) A-1 |
-| ~~2~~ | ~~**artifact 落地路徑**：改到 repo 內受控路徑（`artifacts/` 已 gitignore，`runs/` 保留舊產物不搬；RL hold-out 路徑已接線，監督式 T3 driver 待補）~~ | ✅ 2026-08-25 完成：`artifact.py` 新增受控路徑與 hold-out mask 凍結，`ledger.py` 驗證後推導 `signal_sequence_available`，`rl_train.py` hold-out 評估先凍 mask 再裁決 | [`../task.md`](../task.md) |
-| ~~3~~ | ~~**T1-smoke**：小樣本 readiness 演練（不碰 hold-out）~~ | ✅ 2026-08-25 完成：確定性 15 檔子集產出 manifest/coverage/NaN/leakage/boundary warm-up 五張表，全部 `ok=true`；`report.json` 確定性重跑逐位元相同，TrialLedger readiness entry `holdout_look=false`/`booked=false` | [`../task.md`](../task.md) 軌道 A |
-| 5 | **G0 對帳**：broker 兩階段收尾（① raw 回補 2539/2830（2026-08-25 實測，仍在跑），ETA 約 2026-08-27、信心中等；② materialize 仍停在 2026-08-20 19:19、frozen universe 只覆蓋 200/300，raw 完成後須重跑） | broker coverage 需以 `universe/tw_long_tb_v1.json` 交集 300/300 判定，不能用 `broker/` 檔數穩定判定 | [02](./02-資料源與資料現況.md)、[07 G0](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) 軌道 B |
-| 6 | **T1 正式通過**：先用 `manifest_sources=ALL_SOURCES` 重凍 universe，再產全宇宙 all-source manifest、coverage、NaN、leakage、boundary warm-up、TrialLedger | 讓 `full_feature_spec()` 成為可稽核資料/特徵閘門，不碰 hold-out；重凍要跟 G0 同一時點 | [`../task.md`](../task.md) 軌道 B |
-| 7 | **T2 select-only A/B**：baseline、新 feature blocks、exit-managed / 成本校準 variant | 用 train/select 或內部 rolling validation 產出唯一 finalist 候選，不用 hold-out 選特徵 | [`../task.md`](../task.md) 軌道 B |
-| 8 | **T3 單次 hold-out verdict**：唯一 finalist freeze 後裁決，輸出 p 值、matched-N null、成本敏感度與 overlap | hold-out 只用於凍結後的單次正式 verdict | [`../task.md`](../task.md) 軌道 B |
-| 9 | **docs 同步**：T3 後同步 `docs/05`、`docs/06`、`docs/07`、`task.md` 與本 TODO | 維持文件與程式碼/notes 一致 | [`../CLAUDE.md`](../CLAUDE.md) |
-| 10 | 盤中/分鐘資料、停牌明確時間軸 | 高難度、低優先 | [07 §一](./07-缺料與阻塞問題.md) |
+| 1 | **A-2 artifact bytes 不耐久**（A-1 第二版）：`artifacts/` 被 `.gitignore` 忽略，且 `upload_manifest()` 用 `shutil.copy2` 只吃單檔、傳目錄會 `IsADirectoryError` | **T3 記帳前的 blocker**——不修就是 A-1 在**產生 booked verdict 的那條路徑上**重演 | [07 §一 A-2](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) P1 |
+| 2 | **hold-out mask 對新 verdict 硬性要求**＋監督式/panel 自動附掛 | 已裁決：mask 是 reproducibility gate 不是政策選項；缺它會毀掉 overlap／正交性／bit replay | [`../task.md`](../task.md) P2 |
+| 3 | **三處 fail-open 收口**（S-2 融券資格軸／N-1 panel 靜默全 False／dry-run 仍跑 migration） | 標準要跟已修好的禁空軸與單標的路徑一致 | [07 §一 S-2/N-1](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) P3 |
+| 4 | **L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數 | T2 前置＋外圈記帳第一塊地基；現在 `summary()["tried"]` 把 readiness 也算成 trial | [07 §一 L-1](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) P4 |
+| 5 | **正式 T1 spec**：coverage 每源門檻、broker 300/300 hard gate、`enrich_window` 語義（load/warm-up window，非 hold-out window） | `t1_smoke` 的 `coverage_table()` 恆 `ok=True`，「五張表 all_ok」不能當正式 coverage gate | [`../task.md`](../task.md) P5 |
+| 6 | **T2 trial matrix 預註冊**：feature blocks、label horizon 對齊、exit/cost variant、每條 kill criteria、唯一 finalist 選法 | pre-registration 是 FDR 誠實的前提，必須在看到任何結果之前寫完 | [`../task.md`](../task.md) P6 |
+| 7 | **外圈 ①：inner run 結束後拆 terminal** | `CaoAgent.close()` 有 `DELETE /terminals/{id}` 但沒被呼叫；必須早於任何 loop driver 實作 | [`../tools/orchestrator/outer-loop-design.md`](../tools/orchestrator/outer-loop-design.md)、[`../task.md`](../task.md) P7 |
+| 8 | **外圈 ③：B1/B2/B3 kill criteria** 寫進 `notes/research-branches/` | 「都在 flat 0.5% 成本關前停住」已是一條規則，只是沒被寫下來 | [`../task.md`](../task.md) P8 |
+| 9 | **G0 對帳**：broker 兩階段收尾（① raw 回補 **`progress 60/291`**（2026-08-25 22:5x 實測，約 5.7 檔/小時），ETA 約 **2026-08-27 下半天**；`err=11` 全是本機 DNS 暫斷、`--resume` 會補；② materialize 仍停在 2026-08-20 19:19、frozen universe 只覆蓋 200/300，raw 完成後須重跑） | broker coverage 需以 `universe/tw_long_tb_v1.json` 交集 300/300 判定，不能用 `broker/` 檔數穩定判定 | [02](./02-資料源與資料現況.md)、[07 G0](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) 軌道 B |
+| 10 | **T1 正式通過**：先用 `manifest_sources=ALL_SOURCES` 重凍 universe，再產全宇宙 all-source manifest、coverage、NaN、leakage、boundary warm-up、TrialLedger | 讓 `full_feature_spec()` 成為可稽核資料/特徵閘門，不碰 hold-out；重凍要跟 G0 同一時點 | [`../task.md`](../task.md) 軌道 B |
+| 11 | **T2 select-only A/B**：baseline、新 feature blocks、exit-managed / 成本校準 variant | 用 train/select 或內部 rolling validation 產出唯一 finalist 候選，不用 hold-out 選特徵 | [`../task.md`](../task.md) 軌道 B |
+| 12 | **T3 單次 hold-out verdict**：唯一 finalist freeze 後裁決，輸出 p 值、matched-N null、成本敏感度與 overlap | hold-out 只用於凍結後的單次正式 verdict | [`../task.md`](../task.md) 軌道 B |
+| 13 | **docs 同步**：T3 後同步 `docs/05`、`docs/06`、`docs/07`、`task.md` 與本 TODO | 維持文件與程式碼/notes 一致 | [`../CLAUDE.md`](../CLAUDE.md) |
+| 14 | 盤中/分鐘資料、停牌明確時間軸 | 高難度、低優先 | [07 §一](./07-缺料與阻塞問題.md) |
 
 ## 慣例
 

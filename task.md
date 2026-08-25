@@ -10,7 +10,11 @@
 工具層已可信（A0/C1 八條、U3 六支入口、Q-6 零量 gate 與裁判端 terminal-fill 全部落地，
 invest_ml `pytest` 382 綠、invest_lab 2532 綠）。**唯一 booked verdict 仍是
 `lgbm_pc_modreg_v3`**（U2 在凍結宇宙上重驗未翻盤）。六個新資料源已接上特徵層但
-**尚未進 finalist、尚未裁決**——下一次正式結論必須走完 軌道 A ＋ G0 ＋ T2 ＋ T3。
+**尚未進 finalist、尚未裁決**——下一次正式結論必須走完 **軌道 A2（P1–P8）＋ G0 ＋ T1 ＋ T2 ＋ T3**。
+
+2026-08-25 晚間經 codex 外部 review（`cao-invest-ml-review-20260825`）後，發現 **A-1 有第二版**：
+artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、對外上傳又只吃單檔，
+**bytes 其實只活在這台機器的未追蹤目錄**。這是 T3 記帳前必須關掉的 blocker（P1）。
 
 ---
 
@@ -25,14 +29,25 @@ invest_ml `pytest` 382 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 | ~~4~~ | ~~**A3 T1-smoke**：小樣本 readiness 演練~~ | ✅ | — | 2026-08-25 完成：`invest_ml.train.t1_smoke` 15 檔確定性子集五張表全綠，`pytest` 361 綠；report `runs/t1_smoke/20260825T102010Z/report.json` |
 | ~~5~~ | ~~**A4 S1**：禁空納入 tradability sidecar~~ | ✅ | — | 2026-08-25 完成：`attach_short_suspension()` 接上禁空區間，short mask 對缺檔未驗證 fail-closed；`pytest` 367 綠 |
 | ~~6~~ | ~~**A5 A1-enrich**：單標的 `signals(df)` 支援 enrich~~ | ✅ | — | 2026-08-25 `2dad7c8`，382 綠；三道 fail-closed，零訊號不再是靜默失敗 |
-| 7 | **G0 對帳**：broker 兩階段回補/materialize | ⏳🔴 | FinMind 回補 | 只擋 T2/T3 正式結論，不擋 1–6 |
-| 8 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0 | 重凍同時解掉 F-1／R-1 兩個指紋缺口 |
-| 9 | **T2 select-only A/B** | 🔴 | T1 | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
-| 10 | **T3 單次 hold-out verdict** | 🔴 | T2 | 凍結在先、裁決在後，只跑一次 |
-| 11 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
+| ~~7~~ | ~~docs 狀態對齊（D2b 已完成但 `docs/07`／`docs/README` 仍寫待執行）~~ | ✅ | — | 2026-08-25 修正，並新增 A-2／S-2／N-1／L-1 四筆未解問題 |
+| **P1** | **A-2 artifact 耐久性**：bytes 真的存得住 | 🔴 | — | **T3 記帳前的 blocker**；不做就是 A-1 在產生 verdict 的路徑上重演 |
+| **P2** | **hold-out mask 硬性要求**＋監督式/panel 自動附掛 | 🔴 | P1 | 新 verdict 沒有 mask 就**拒絕記帳**（已裁決，不再另開一輪） |
+| **P3** | **兩處 fail-open 收口**：S-2 融券資格軸、N-1 panel 靜默全 False | 🟡 | — | 標準要跟已修好的禁空軸／單標的路徑一致 |
+| **P4** | **L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數 | 🟡 | — | 同時是 T2 前置與外圈記帳的第 1 塊地基 |
+| **P5** | **正式 T1 spec**（coverage 門檻、300/300 gate、`enrich_window` 語義） | 🟡 | — | 只寫規格，G0 後直接跑，不用當場設計 |
+| **P6** | **T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria） | 🟡 | P4 | pre-registration 是 FDR 誠實的前提，必須在看到結果前寫 |
+| **P7** | **外圈 ①**：inner run 結束後拆 terminal | 🟡 | — | `graph.py` 目前只 `aclose()` HTTP client，terminal 全留著 |
+| **P8** | **外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/` | 🟡 | — | 「在 flat 0.5% 成本關前停住」其實已是一條規則，只是沒寫下來 |
+| 8 | **G0 對帳**：broker 兩階段回補/materialize | ⏳🔴 | FinMind 回補 | 只擋 T1/T2/T3，不擋 P1–P8 |
+| 9 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0＋P5 | 重凍同時解掉 F-1／R-1 兩個指紋缺口 |
+| 10 | **T2 select-only A/B** | 🔴 | T1＋P4＋P6 | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
+| 11 | **T3 單次 hold-out verdict** | 🔴 | T2＋P1＋P2 | 凍結在先、裁決在後，只跑一次 |
+| 12 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
+| — | 外圈 `research_director` | ⏸️ | — | **刻意不排程**：現在需要的是確定性記帳，不是更聰明的 agent |
 
-**兩軌**：#2b、#5–#6 是軌道 A，完全不等分點回補，可與 `finmind_broker_backfill.sh` 併行；
-#7–#10 是軌道 B，G0 收斂後直接接上，不用再等修正。
+**兩軌**：**P1–P8 完全不等分點回補**，是 G0 這兩天的工作面；#9–#11 等 G0 收斂後接上。
+`outer-loop-design.md` 的第 1／2／3 步已經拆成 P7／P4／P8 **排進 G0 之前**；第 4 步
+（`research_director`）判定為過度設計，**不做**（理由見下方「外圈的裁示」）。
 
 ---
 
@@ -137,15 +152,146 @@ invest_ml `pytest` 382 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 
 ---
 
+# 軌道 A2 · G0 完成前的執行計畫（2026-08-25 codex review 後制定）
+
+> 來源：`cao-invest-ml-review-20260825`（plan_reviewer on codex，gpt-5.5 xhigh，7m38s）
+> 逐項 review 今天的 12 個 commit ＋ `task.md` 未來計畫 ＋ `tools/orchestrator/outer-loop-design.md`。
+> **本節只是計畫，尚未動任何程式碼。**director 已逐條回檔案覆核，採納與否見下。
+
+## director 對 review 的覆核結論
+
+**採納且加重**（codex 的判斷成立，實際情況比它報的更嚴重）：
+
+- **A-2 artifact 耐久性**。codex 說 `upload_manifest()` 只上傳兩個 JSON。實際更糟：
+  `invest_ml/adjudicate/provenance.py:281` 是 `shutil.copy2(src, run_dir / src.name)`——
+  **傳入 artifact 目錄會直接 `IsADirectoryError`**，不是「只上傳部分」而是「根本不能上傳」。
+  另一邊 invest_lab 的 `upload_run_artifacts(run_dir, ...)` 其實會 `rglob("*")` 遞迴上傳整個目錄，
+  **能力是有的，缺口在 invest_ml 這一側只餵了單一檔案**。配上 `.gitignore:20` 忽略 `artifacts/`
+  與 fail-open 的上傳開關 → 新 finalist 的 bytes 只活在這台機器的未追蹤目錄。→ **P1**
+
+**採納**（已回檔案確認）：
+
+- `feature/tradability.py:212-218` 融券資格軸欄位全缺時 fail-open（禁空軸已 fail-closed，兩軸不一致）→ **P3**
+- `train/supervised.py:188-191` panel 路徑仍會靜默回傳全 False（單標的已修、panel 沒修）→ **P3**
+- `train/ledger.py:380-391` `summary()["tried"]` 把 readiness 算成 trial → **P4**
+- `t1_smoke.py` 的 `coverage_table()` 恆 `ok=True`，正式 T1 不能拿「五張表 all_ok」當 coverage gate → **P5**
+- `repair_v3_provenance.py:244` dry-run 仍會跑 `apply_migrations()`，不是純 dry-run → 併入 **P3** 的小修
+- `enrich_window` 的語義風險：clip 是 load-then-clip，防漏成立，但**過度保守**——
+  window 若設成 adjudicate range，range 之前已公告、當下仍有效的 PIT 事件會被丟掉。
+  T3 必須明定 `enrich_window` 是 **load/warm-up window，不是 hold-out window** → **P5**
+- **docs 狀態衝突**（`task.md` 說 D2b 完成、`docs/07`／`docs/README` 仍說待執行）→ 已修（#7）
+
+**採納但修正順序**：codex 主張 terminal teardown 排第一。**director 改排 P7**。
+理由：teardown 是資源洩漏，在外圈 driver 真的開始跑之前**不造成任何正確性損失**；
+P1/P2 漏掉的代價是**下一份 alpha 花在無法重現的 verdict 上**，那是不可逆的。
+先修不可逆的。teardown 仍必須**早於任何 loop driver 實作**。
+
+**不採納**：無。codex 這輪沒有需要反駁的條目。
+
+## 已裁決事項（不再另開一輪）
+
+**hold-out mask 對新 verdict 是 reproducibility gate，不是政策選項。**
+原 #10 寫「要不要更硬（沒有 mask 就拒絕記帳）是政策決定，需要另開一輪裁決」——**撤銷這個拖延**。
+codex 的論證是決定性的：A-1 已經證明只有 p 值與 manifest 不夠，訊號序列丟了會直接毀掉
+overlap／正交性／bit replay；允許 `signal_sequence_available=False` 仍 book 成功，
+只是把「靜默失敗」升級成「有紀錄的失敗」，**沒有解決任何東西**，而保存成本近乎零。
+- **新** booking：無 mask → `book()` 拒絕。
+- **歷史** v3 那一列：維持 `degraded`，不追溯（A-1 裁決已定，統計欄不動）。
+
+---
+
+## P1 — A-2：artifact 的 bytes 真的存得住 🔴（T3 記帳前 blocker）
+
+- **DoD**：
+  - `upload_manifest()` 能接受 artifact **目錄**（不是單檔），把整個目錄餵給 `upload_run_artifacts()`；
+  - `book()` 之前驗 artifact.json 內 `policy`／`scaler`／`holdout_mask` 三者的**檔案存在且 sha256 相符**
+    （現在只驗 artifact.json 與 holdout_mask）；
+  - 明確決定 `artifacts/` 的耐久策略：要嘛強制上傳（記帳前 fail-closed 檢查上傳結果），
+    要嘛改存 git 追蹤得到的位置。**「在 repo 目錄裡」不等於「存得住」，`.gitignore:20` 就忽略它。**
+  - 測試釘住：artifact 目錄可上傳；缺任一檔的 artifact 不能 book。
+
+## P2 — hold-out mask 硬性要求 ＋ 監督式/panel 自動附掛 🔴
+
+- **DoD**：
+  - `book()` 對新 verdict 在 `signal_sequence_available=False` 時**拒絕**（歷史 degraded 列不受影響）；
+  - 監督式／panel 的 T3 裁決路徑自動呼叫 `attach_holdout_mask()`（目前只有 RL 路徑接線）；
+  - **不得**改動 `reverify_pc_modreg.py` 的既有行為（已記帳 verdict 的重驗路徑）。
+
+## P3 — 三處 fail-open／靜默降級收口 🟡
+
+- **S-2**：`short_tradability_mask()` 加 `short_credit_verified`，融券欄位全缺時 `short_tradable=False`。
+- **N-1**：`panel_entry_mask()` 在零 scoreable row 時**大聲失敗**（或 `require_scoreable=True`），
+  至少 T3 driver 必須拒絕 no-scoreable panel。
+- **小修**：`repair_v3_provenance.py` 的 `apply_migrations()` 移到 `--apply` 分支，或 dry-run 明印它會動 schema。
+
+## P4 — L-1：trial taxonomy 🟡（外圈第 1 塊地基）
+
+- **DoD**：trial 事件至少帶 `trial_kind`（readiness／select／holdout／booked）、`data_window`、
+  `holdout_touched`、`feature_blocks`、`ledger_trial_id`、`run_id`；`summary()` 分開計數，
+  readiness **不算**進花額度的 trial。
+- **為什麼現在做**：T2 一開跑就會爭「這輪算不算一次 trial」，而外圈 driver 也不能靠文字猜。
+  這一項同時服務 #10 與 `outer-loop-design.md` 的第 1 步。
+
+## P5 — 正式 T1 spec（只寫規格，不跑資料）🟡
+
+- coverage **每源門檻**與 broker **300/300 hard gate**——不能拿 `coverage_table()` 恆 `ok=True` 當 gate。
+- `enrich_window` 語義寫進 spec：**load/warm-up window，必須往前涵蓋 PIT 事件的有效期**，
+  不是把 window 設成 adjudicate range。
+- all-source manifest／NaN／strict leakage／boundary warm-up 的預期輸出與 fail-closed 條件。
+
+## P6 — T2 trial matrix 預註冊 🟡
+
+- **在看到任何結果之前**寫下：feature blocks 清單、label horizon 對齊方案、exit/cost variant、
+  每條的 kill criteria、以及「唯一 finalist 怎麼選」的規則。
+- **label horizon 必須在 T2 內定案**：`10 bars train / 21D adjudicate` 可以是「早期訊號＋21D
+  first-passage 裁決」的刻意設計，但**不能預設它合理**。T2 要同列 `21D-equivalent train / 21D
+  adjudicate`，用 select-only 決定；若保留不對齊，理由寫進 artifact 的 label spec，
+  **embargo 按較長的 horizon 設**。
+- **看過結果後改計畫＝一次新 trial**（`outer-loop-design.md` 的核心規則）。
+
+## P7 — 外圈 ①：inner run 結束後拆 terminal 🟡
+
+- `graph.py::_finish()` 只寫 digest、`graph.py` 收尾只 `aclose()` HTTP client；
+  `CaoAgent.close()` 已經有 `DELETE /terminals/{id}`，是沒被呼叫。
+- **必須早於任何 loop driver 實作**；在那之前不影響正確性，所以排在 P1–P6 之後。
+
+## P8 — 外圈 ③：B1/B2/B3 kill criteria 🟡
+
+- `notes/research-branches/` 目前**一個字都沒有寫 kill criteria**（已 grep 確認）。
+- 「B1/B2/B3 實測都在 flat 0.5% 成本關前面停住」其實已經是一條 kill criteria，只是沒被寫成規則。
+- 每支線寫出 stop／pivot／go 的判準。
+
+## 外圈的裁示：`research_director` **不做**
+
+`outer-loop-design.md` 的第 4 步（`research_director` agent）判定為**過度設計，刻意不排程**。
+現在 G0→T1→T2→T3 的路徑是明確的，需要的是**確定性記帳**（P4 的 trial taxonomy、P8 的 kill
+criteria、P1/P2 的 artifact gate），不是一個更聰明的 agent 來「感覺方向對不對」。
+先把帳本、kill criteria、terminal lifecycle 做硬，再談 director。
+
+### 設計文件裡「動手前需要人決定的四件事」——director 的建議
+
+| 問題 | 建議 | 誰決定 |
+|---|---|---|
+| `task.md` 完成標記誰寫 | driver 只寫**機器可驗**的狀態；涉及語義/裁決的完成仍停給人 | director（已定） |
+| 每輪要不要自動 commit | inner run `DONE` 且測試/gate 通過才自動 commit，**不 auto-push**；`FAILED`／`HUMAN_REQUIRED` 不 commit | director（已定） |
+| 迴圈上限與額度預算 | 保守起步：每次最多 3 個 queue item、**0 holdout look、0 registry booking**、固定 token/時間上限 | **需使用者定額度數字** |
+| `HUMAN_REQUIRED` | **一定停，不跳過、不自動選下一項**，寫死不給選項 | director（已定） |
+
+---
+
 # 軌道 B · 需等分點回補收斂（G0）
 
 ## 7 — G0：broker 兩階段回補/materialize 對帳閘門 ⏳🔴
 
 - **狀態（實測 2026-08-25 12:05）**：
   - ① **FinMind 原始回補：正常推進中，但慢**（`finmind_to_db.py --datasets trading_daily_report`，workers=4，
-    PID 149157，2026-08-25 12:05 起跑）。2026-08-25 21:33 複查：**`progress 40/291 done_this_run=40 err=0`**
-    ——9h28m 完成 40 檔、**零錯誤**，速率約 4.2 檔/小時（受 FinMind 速率限制，log 裡的
-    `[rate-limit] backing off 60s` 是**節流不是卡死**）。剩 251 檔 → 約 59 小時 → **ETA 約 2026-08-28**。
+    PID 149157，2026-08-25 12:05 起跑）。2026-08-25 22:5x 複查：**`progress 60/291 done_this_run=49 err=11`**
+    ——10h33m 完成 60 檔，速率約 5.7 檔/小時（比 21:33 那次的 4.2 檔/小時更快），
+    剩 231 檔 → 約 40 小時 → **ETA 修正為 2026-08-27 下半天**。
+    **`err` 由 0 變 11**：逐筆看是 `<urlopen error [Errno -3] Temporary failure in name resolution>`
+    ＋1 筆 connection timeout ——**本機 DNS 斷了一陣子，不是 FinMind 節流也不是資料問題**；
+    `--resume` 下一輪會補回來，其中 `00636K`／`00842B`／`00732` 是 ETF、本來就不在凍結宇宙內。
+    log 裡的 `[rate-limit] backing off 60s` 仍是**節流不是卡死**。
     **讀進度要看 `progress N/291`，不要看啟動橫幅的 `done=2539, todo=291/2830`**——後者只在啟動時印一次，
     不會更新，誤讀會以為停滯。
     上一輪對照：765 檔但 `err=286`；這一輪慢得多卻 `err=0`，是刻意用節流換乾淨資料。
@@ -171,7 +317,9 @@ invest_ml `pytest` 382 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 
 ## 8 — T1：資料/特徵 readiness gate（正式通過）🔴
 
-- **依賴**：軌道 A ＋ G0（全宇宙 coverage）。A3 已把流程跑通，這裡只是換成全宇宙、全來源。
+- **依賴**：G0（全宇宙 coverage）＋ **P5 正式 T1 spec**。A3 已把流程跑通，這裡換成全宇宙、全來源。
+- **不能用 A3 的 gate**：`t1_smoke` 的 `coverage_table()` 恆回 `ok=True`，**「五張表 all_ok」不是 coverage gate**；
+  正式版要有每源門檻與 broker 300/300 hard gate（P5 定義）。
 - **第一步（G0 收斂後立刻做）**：用
   `freeze_universe(..., manifest_sources=ALL_SOURCES, manifest_global_files=GLOBAL_FILES)` **重凍一版
   universe**（成員仍由 price∩chip 決定，只把指紋範圍擴到 10 個來源＋industry 兩檔）。
@@ -188,7 +336,10 @@ invest_ml `pytest` 382 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 
 ## 9 — T2：select-only A/B（新來源與 exit/cost 候選比較）🔴
 
-- **依賴**：G0＋T1。
+- **依賴**：G0＋T1＋**P4 trial taxonomy**＋**P6 預註冊 matrix**（matrix 必須在看到任何結果**之前**寫完）。
+- **label horizon 在這裡定案**：`10 bars train / 21D adjudicate` **不預設合理**，必須與
+  `21D-equivalent train / 21D adjudicate` 同列比較，用 select-only 決定；若保留不對齊，
+  理由寫進 artifact 的 label spec，且 **embargo 按較長 horizon 設**。
 - **步驟**：同宇宙/同列/同超參，只用 train/select 或內部 rolling validation 比較：`price_chip` baseline、
   新 feature blocks（含 `director_*`，比照日頻籌碼欄處理）、exit-managed／成本校準 variant、
   label horizon 對齊 variant（`10 bars train / 21D adjudicate` vs `21D-equivalent train / 21D adjudicate`；
@@ -196,12 +347,17 @@ invest_ml `pytest` 382 綠、invest_lab 2532 綠）。**唯一 booked verdict �
 - **DoD**：A/B 表（勝率、換手、成本敏感度、feature block 貢獻）；每個 trial 記錄七個 hash/旗標；
   產出**唯一** finalist 候選；必須寫入 TrialLedger。
 - **生死線**：T2 是 select-only；hold-out 只留給 T3 的單次 finalist verdict。
-- **若 G0 嚴重落後**：可先跑「不含 broker block」的 T2，但每個 trial 必須在 ledger 標明 feature block 集合，
-  broker 到齊後的重跑**算新 trial、不得覆蓋舊紀錄**（否則是靜默 multiple testing）。
+- **若 G0 嚴重落後**：可先跑「不含 broker block」的 T2，但每個 trial 必須在 ledger 標明
+  `no_broker_ablation` 與 feature block 集合，broker 到齊後的重跑**算新 trial、不得覆蓋舊紀錄**
+  （否則是靜默 multiple testing）。
+  **但現在不建議動用**（codex review 採納）：G0 ETA 只剩約兩天，先跑 no-broker 只會製造一批
+  低價值 trial 去佔 multiple-testing 額度。**只有 G0 明顯滑期或 materialize 失敗時才啟用。**
 
 ## 10 — T3：finalist 凍結 + 單次 hold-out verdict 🔴
 
-- **依賴**：T2 產出唯一 finalist；若用到新資料源，先完成 A1-enrich（#6）或改用 precomputed panel masks。
+- **依賴**：T2 產出唯一 finalist；A1-enrich（#6）已完成。
+- **另外兩道硬 gate（不通過不得裁決/記帳）**：**P1** artifact bytes 耐久（整個目錄可上傳、
+  policy/scaler/mask 三檔 sha256 驗證）、**P2** hold-out mask 自動附掛且無 mask 拒絕記帳。
 - **步驟**：候選定案 → 凍結 artifact → `adjudicate_external_signal_pooled` 在 hold-out 做單次裁決。
 - **DoD**：
   - artifact 含 model/scaler/threshold/feature spec/universe/data manifest/split/label/cost/trial id，
@@ -213,14 +369,18 @@ invest_ml `pytest` 382 綠、invest_lab 2532 綠）。**唯一 booked verdict �
     `finalist_pc_modreg.py` 只做訓練、裁決在別處。T3 跑監督式 finalist 時若沒人呼叫它，
     A-1 的第二層根因會在**產出 booked verdict 的那條路徑上**重演。差別是現在看得見——
     `book()` 會如實把 `signal_sequence_available` 記成 `False` 進 registry，不會靜默。
-    要不要更硬（沒有 mask 就拒絕記帳）是政策決定，需要另開一輪裁決。
+    **已裁決（2026-08-25，撤銷原本的「另開一輪」）：新 verdict 沒有 mask 就拒絕記帳** ——
+    這是 reproducibility gate，不是政策選項。落地在 **P2**。
   - **orthogonality 降級規則（A-1 裁決帶來的）**：v3 的 hold-out 訊號序列已遺失 → **不得宣稱
     「已對 historical v3 做 exact overlap」**，必須標 `orthogonality_baseline_status=
     "degraded_exact_v3_unavailable"`。可用 `finalist_pc_modreg.py` 在凍結宇宙上重建一條
     `v3_recipe_proxy` 當保守 proxy baseline，報告要同時列出 proxy Jaccard 並明寫它不是 exact。
     **若新 finalist 是 price+chip 同 recipe、v3 子集、或高度依賴 v3 mask 的變體，在 exact
     baseline 缺失時一律保守視為非正交**，除非用新的 pre-registered design ＋ proxy／報酬相關
-    證據明確證明足夠不同。
+    證據明確證明足夠不同。**反向也要成立**（codex review 採納）：新資料源／新 target／
+    exit-managed 的 finalist，只要有**預註冊**的 proxy Jaccard ＋ 報酬相關 ＋ feature-block
+    ablation 證據，**可以判為正交**——proxy 不能當 exact，但可以當保守證據。
+    這條規則的用意是防自欺，不是讓任何新 finalist 都過不了。
   - 若過且正交 → 進 online-FDR family `ext::tw_long_tb::2022-2023` 記帳；更新 `docs/05`、`docs/06`。
   - 必須寫入 TrialLedger，無 ledger entry 不產 artifact。
 - **生死線**：凍結在先、hold-out 裁決在後；只能跑唯一 finalist 的單次 hold-out verdict。
