@@ -58,6 +58,7 @@ TRAIN_LOAD_WINDOW = ("2014-06-01", "2024-01-01")
 TP, SL = 0.06, 0.03
 SEED = 7
 EPISODE_LEN = (40, 120)  # ~2–6 trading months per episode
+MAX_BAR_RETURN = 0.25  # 2013-gap guard
 DEFAULT_TIMESTEPS = 300_000
 
 # Model SELECTION happens on the select segment; the hold-out is reserved for a
@@ -130,7 +131,7 @@ def train(
         x_scaled, fill, tradable,
         episode_length=EPISODE_LEN,
         valid_range=TRAIN,            # 生死線: episodes are train-only
-        max_bar_return=0.25,          # 2013-gap guard
+        max_bar_return=MAX_BAR_RETURN,
         assume_survivorship_ok=True,  # B6: survivor-only universe, acknowledged
         weighting="by_windows",
         seed=SEED,

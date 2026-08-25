@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from invest_ml.train import rl_train
 from invest_ml.train.cost import TwCostModel
 from invest_ml.train.env import TradingEnv
 from invest_ml.train.sampler import Episode, PanelEpisodeSampler, SamplerError
@@ -84,6 +85,38 @@ def test_terminal_run_is_kept_even_when_shorter() -> None:
         (idx[51], idx[-1], 19),
     ]
     assert any(si.end == idx[-1] for si in segs)
+
+
+def test_rl_short_terminal_tail_is_intentionally_excluded() -> None:
+    """Q6-RL decision: short terminal tails are a known limit, not a bug.
+
+    Change this only with a new RL trial decision that updates the sampling-bias,
+    PPO-training-side-effect, and test plan.  A silent "sampler bug fix" must
+    fail here first.
+    """
+    assert rl_train.EPISODE_LEN == (40, 120)
+    assert rl_train.MAX_BAR_RETURN == 0.25
+
+    # Final usable run is 30 bars: below the adjudicated RL training floor (40),
+    # but long enough to become eligible if someone quietly lowers it to 20.
+    x, fill, trad = _panel({"A": 80}, hole_at={"A": 49})
+    s = PanelEpisodeSampler(
+        x,
+        fill,
+        trad,
+        episode_length=rl_train.EPISODE_LEN,
+        max_bar_return=rl_train.MAX_BAR_RETURN,
+        seed=0,
+    )
+    idx = x.xs("A", level="symbol").index
+    terminal_run_start = idx[50]
+    segs = s.segments()
+
+    assert [(si.start, si.end, si.n_bars) for si in segs] == [
+        (idx[0], idx[48], 49),
+    ]
+    assert not any(si.start == terminal_run_start and si.end == idx[-1] for si in segs)
+    assert not any(si.end == idx[-1] for si in segs)
 
 
 def test_short_symbols_are_ineligible() -> None:
