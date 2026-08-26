@@ -90,10 +90,24 @@ _REPORTING_TOOLS = ("fs_read", "fs_list", "execute_bash", "@cao-mcp-server")
 # The three providers bill against three separate quota pools, so one exhausted
 # quota stalls part of the pipeline rather than the run.
 #
-# The override table is EMPTY today: every workflow role happens to agree with
-# upstream.  It is kept (rather than deleted) because this is the one place to
-# change an assignment, and the reasoning above is what a future reader needs.
-PROVIDER_OVERRIDES: Dict[Role, str] = {}
+# 2026-08-26: the developer moves to deepseek by the user's instruction.  The
+# reason it matters is quota, not capability: codex carries plan_reviewer AND
+# reviewer AND developer, and the developer's turns are by far the longest, so
+# it exhausted the 5-hour window twice in one day (P1 and P4 both stalled mid-
+# run).  Moving the single heaviest consumer off that pool leaves the two
+# judgement roles — both reviews — on the brain they were chosen for.
+#
+# The cost, stated plainly: the consultant is also on deepseek, so the two now
+# share a pool.  That is exactly what `test_the_consultant_is_not_on_the_
+# developers_pool` used to forbid; that test is rewritten (not deleted) to pin
+# the collision as a known, deliberate tradeoff.  The consultant is called only
+# from the Q&A ladder and rarely, so the collision is cheap — but if it starts
+# blocking, the better fix is CONSULTANT_PROVIDER="codex" with the read-only
+# sandbox profile, which is a STRONGER read-only guarantee than deepseek's CLI
+# permission layer anyway (see the CONSULTANT_PROVIDER note below).
+PROVIDER_OVERRIDES: Dict[Role, str] = {
+    Role.DEVELOPER: "deepseek",
+}
 
 
 def provider_for_role(role: Role) -> str:
