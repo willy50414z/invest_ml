@@ -123,6 +123,42 @@ def test_short_mask_inherits_zero_volume() -> None:
     assert not mask.loc[df.index[1], "short_tradable"]
 
 
+def test_short_credit_missing_columns_fail_closed() -> None:
+    df = _clean_df([100.0, 100.0])
+    df["short_suspended"] = pd.array([False, False], dtype="boolean")
+
+    mask = short_tradability_mask(_panel("X", df)).xs("X", level="symbol")
+
+    assert mask["short_credit_verified"].tolist() == [False, False]
+    assert mask["no_short_credit"].tolist() == [False, False]
+    assert mask["short_suspension_verified"].tolist() == [True, True]
+    assert mask["short_tradable"].tolist() == [False, False]
+
+
+def test_short_balance_zero_is_verified_shortable_credit() -> None:
+    df = _clean_df([100.0, 100.0])
+    df["short_balance"] = 0.0
+    df["short_suspended"] = pd.array([False, False], dtype="boolean")
+
+    mask = short_tradability_mask(_panel("X", df)).xs("X", level="symbol")
+
+    assert mask["short_credit_verified"].tolist() == [True, True]
+    assert mask["no_short_credit"].tolist() == [False, False]
+    assert mask["short_tradable"].tolist() == [True, True]
+
+
+def test_tradability_mask_ignores_short_side_columns_bitwise() -> None:
+    df = _clean_df([100.0, 0.0, 100.0], value=[1_000_000.0, 0.0, 10.0])
+    baseline = tradability_mask(_panel("X", df), min_value=100.0)
+
+    with_short = df.copy()
+    with_short["short_balance"] = [np.nan, 0.0, 1.0]
+    with_short["short_suspended"] = pd.array([True, False, False], dtype="boolean")
+    actual = tradability_mask(_panel("X", with_short), min_value=100.0)
+
+    pd.testing.assert_frame_equal(actual, baseline)
+
+
 def test_attach_short_suspension_window_inclusive_both_ends(tmp_path: Path) -> None:
     idx = pd.to_datetime(
         ["2021-03-10", "2021-03-11", "2021-03-16", "2021-03-17"], utc=True

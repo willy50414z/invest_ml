@@ -37,6 +37,11 @@ PROVENANCE_PATCH: dict[str, Any] = {
     ],
 }
 
+_SCHEMA_MIGRATION_SQLSTATES = frozenset({"3F000", "42P01", "42703"})
+_SCHEMA_MIGRATION_ERROR_NAMES = frozenset(
+    {"InvalidSchemaName", "UndefinedColumn", "UndefinedTable"}
+)
+
 DECISION_REASON = (
     "provenance-degraded after booking: historical artifact "
     "lgbm.joblib/artifact.json for model_sha256 12da0c6a... is unavailable "
@@ -91,6 +96,18 @@ def _jsonb(value: Any) -> Any:
 
 def _json_dumps(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True)
+
+
+def _is_schema_migration_error(exc: BaseException) -> bool:
+    current: BaseException | None = exc
+    while current is not None:
+        sqlstate = getattr(current, "sqlstate", None)
+        if sqlstate in _SCHEMA_MIGRATION_SQLSTATES:
+            return True
+        if type(current).__name__ in _SCHEMA_MIGRATION_ERROR_NAMES:
+            return True
+        current = current.__cause__ or current.__context__
+    return False
 
 
 def _validate_batch(batch: dict[str, Any] | None) -> dict[str, Any]:
@@ -241,7 +258,8 @@ def run(
     conn = None
     try:
         conn = registry_db.connect(cfg)
-        registry_db.apply_migrations(conn)
+        if apply:
+            registry_db.apply_migrations(conn)
         batch = _validate_batch(registry_db.fetch_batch(conn, BATCH_ID))
         result_count = registry_db.count_results(conn, BATCH_ID)
         if result_count != 1:
@@ -271,6 +289,19 @@ def run(
             _rollback(conn)
         print(f"ERROR: {exc}", file=err)
         return 2
+    except Exception as exc:
+        if (not apply) and _is_schema_migration_error(exc):
+            if conn is not None:
+                _rollback(conn)
+            print(
+                "ERROR: registry schema needs migration before dry-run can "
+                "inspect the target rows; rerun with --apply in a "
+                "human-controlled session. Underlying error: "
+                f"{exc}",
+                file=err,
+            )
+            return 2
+        raise
     finally:
         if conn is not None:
             _close(conn)

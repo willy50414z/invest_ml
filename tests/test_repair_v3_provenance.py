@@ -166,6 +166,49 @@ def test_dry_run_prints_payload_without_update(
     assert conn.closed is True
 
 
+def test_dry_run_does_not_apply_migrations(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    conn = _patch_registry(monkeypatch)
+
+    def fail_migration(conn: _Conn) -> None:
+        raise AssertionError("dry-run must not apply migrations")
+
+    monkeypatch.setattr(repair.registry_db, "apply_migrations", fail_migration)
+
+    assert repair.run(apply=False) == 0
+    captured = capsys.readouterr()
+    assert "DRY RUN" in captured.out
+    assert conn.rolled_back is True
+    assert conn.closed is True
+
+
+def test_dry_run_reports_schema_migration_need_without_migrating(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    class UndefinedTable(Exception):
+        sqlstate = "42P01"
+
+    conn = _patch_registry(monkeypatch)
+
+    def fail_migration(conn: _Conn) -> None:
+        raise AssertionError("dry-run must not apply migrations")
+
+    def fail_fetch(conn: _Conn, batch_id: str) -> dict[str, Any] | None:
+        raise UndefinedTable("relation test_batches does not exist")
+
+    monkeypatch.setattr(repair.registry_db, "apply_migrations", fail_migration)
+    monkeypatch.setattr(repair.registry_db, "fetch_batch", fail_fetch)
+
+    assert repair.run(apply=False) != 0
+    captured = capsys.readouterr()
+    assert "schema needs migration" in captured.err
+    assert "--apply" in captured.err
+    assert "test_batches" in captured.err
+    assert conn.rolled_back is True
+    assert conn.closed is True
+
+
 def test_apply_updates_both_rows_in_one_transaction(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

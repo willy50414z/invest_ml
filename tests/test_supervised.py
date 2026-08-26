@@ -292,6 +292,39 @@ def test_single_symbol_scoreable_but_no_model_fires_returns_all_false() -> None:
     assert not entry.any()
 
 
+def test_panel_no_scoreable_rows_raises_data_error() -> None:
+    df = _ohlcv(n=5)
+    df["close"] = np.nan
+    model = SupervisedSignalModel(
+        lambda x: np.ones(len(x)),
+        _unshifted_close_spec(),
+        feature_columns=["close_raw"],
+        required_columns=["close_raw"],
+    )
+
+    with pytest.raises(
+        ValueError,
+        match=r"panel_entry_mask.*close_raw.*all NaN.*enrich_panel.*warm-up.*spec",
+    ):
+        model.panel_entry_mask(model._as_panel(df))
+
+
+def test_panel_scoreable_but_no_model_fires_returns_all_false() -> None:
+    df = _ohlcv(n=5)
+    model = SupervisedSignalModel(
+        lambda x: np.zeros(len(x)),
+        _unshifted_close_spec(),
+        threshold=0.5,
+    )
+    panel = model._as_panel(df)
+
+    mask = model.panel_entry_mask(panel)
+
+    assert mask.index.equals(panel.index)
+    assert mask.dtype == bool
+    assert not mask.any()
+
+
 def test_price_chip_single_symbol_path_matches_existing_panel_reference() -> None:
     df = _chip_ohlcv(n=90)
     model = SupervisedSignalModel(

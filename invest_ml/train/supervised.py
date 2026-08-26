@@ -185,11 +185,30 @@ class SupervisedSignalModel:
         x = build_features(panel, self.spec)
         cols = self.feature_columns or list(x.columns)
         need = self.required_columns or cols
-        scoreable = x[need].notna().all(axis=1)
+        missing_required = [col for col in need if col not in x.columns]
+        if missing_required:
+            raise ValueError(
+                f"{type(self).__name__}.panel_entry_mask(panel) cannot score: "
+                f"required_columns were not built: {missing_required}. This "
+                "usually means enrich_panel was not attached, warm-up/source "
+                "coverage is insufficient, or the feature spec does not match "
+                "the supplied panel."
+            )
+        required = x[need]
+        scoreable = required.notna().all(axis=1)
         x = x[scoreable]
         out = pd.Series(False, index=panel.index)
         if x.empty:
-            return out
+            all_nan = [col for col in need if required[col].isna().all()]
+            raise ValueError(
+                f"{type(self).__name__}.panel_entry_mask(panel) built features "
+                "but no row is scoreable after the required feature gate "
+                f"{list(need)}; required_columns that are all NaN: {all_nan}. "
+                "This is a data/feature-coverage problem, not a valid "
+                "zero-signal model output. Check that enrich_panel was attached, "
+                "warm-up coverage is sufficient, and the feature spec matches "
+                "the supplied panel."
+            )
         if self.scaler is not None:
             x = x.copy()
             x[self.scaler.columns_] = self.scaler.transform(x[self.scaler.columns_])

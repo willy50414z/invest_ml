@@ -184,9 +184,10 @@ def short_tradability_mask(
     Timing is causal exactly as the long mask: every flag is end-of-bar-*t*
     status; gate a t→t+1 order with ``mask.loc[t]`` — do NOT shift forward.
 
-    Returns the long flags plus ``no_short_credit``, ``short_suspension_verified``,
-    ``is_short_suspended``, and ``short_tradable`` (the long ``tradable`` AND has
-    short credit AND verified not suspended).
+    Returns the long flags plus ``short_credit_verified``, ``no_short_credit``,
+    ``short_suspension_verified``, ``is_short_suspended``, and
+    ``short_tradable`` (the long ``tradable`` AND has verified short credit AND
+    verified not suspended).
     """
     base = tradability_mask(
         panel,
@@ -212,10 +213,13 @@ def short_tradability_mask(
     if credit_col is not None:
         bal = pd.to_numeric(panel[credit_col], errors="coerce")
         no_short_credit = bal.isna()
+        short_credit_verified = pd.Series(True, index=idx)
     else:
-        # No 融券 columns at all → cannot assert credit; do not block on this axis
-        # (fail-open here, but the caveat stands that credit is unverified).
+        # No 融券 columns at all → cannot assert credit, so fail closed through
+        # ``short_credit_verified`` without conflating that with observed
+        # ``no_short_credit`` rows.
         no_short_credit = pd.Series(False, index=idx)
+        short_credit_verified = pd.Series(False, index=idx)
 
     if "short_suspended" in panel.columns:
         short_suspended = panel["short_suspended"].astype("boolean")
@@ -226,11 +230,13 @@ def short_tradability_mask(
         is_short_suspended = pd.Series(False, index=idx)
 
     out = base.copy()
+    out["short_credit_verified"] = short_credit_verified.astype(bool)
     out["no_short_credit"] = no_short_credit.astype(bool)
     out["short_suspension_verified"] = short_suspension_verified.astype(bool)
     out["is_short_suspended"] = is_short_suspended.astype(bool)
     out["short_tradable"] = (
         base["tradable"]
+        & short_credit_verified
         & ~no_short_credit.reindex(idx).fillna(True)
         & short_suspension_verified
         & ~is_short_suspended

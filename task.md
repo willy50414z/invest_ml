@@ -32,7 +32,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~7~~ | ~~docs 狀態對齊（D2b 已完成但 `docs/07`／`docs/README` 仍寫待執行）~~ | ✅ | — | 2026-08-25 修正，並新增 A-2／S-2／N-1／L-1 四筆未解問題 |
 | ~~**P1**~~ | ~~**A-2 artifact 耐久性**：bytes 真的存得住~~ | ✅ | — | 2026-08-26 `f8a9532`，391 綠；codex 獨立覆核「可以簽核」，兩條殘留記在 `docs/07` A-2 |
 | ~~**P2**~~ | ~~**hold-out mask 硬性要求**＋監督式/panel 自動附掛~~ | ✅ | — | 2026-08-26 run `p2-20260826`，400 綠；plan review 三輪收斂，附掛排在 manifest 取雜湊之前 |
-| **P3** | **兩處 fail-open 收口**：S-2 融券資格軸、N-1 panel 靜默全 False | 🟡 | — | 標準要跟已修好的禁空軸／單標的路徑一致 |
+| ~~**P3**~~ | ~~**三處 fail-open 收口**：S-2 融券資格軸、N-1 panel 靜默全 False、dry-run migration~~ | ✅ | — | 2026-08-26 run `p3-20260826`，407 綠；S-2 用獨立的 `short_credit_verified` 軸，不與 `no_short_credit` 混為一談 |
 | **P4** | **L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數 | 🟡 | — | 同時是 T2 前置與外圈記帳的第 1 塊地基 |
 | **P5** | **正式 T1 spec**（coverage 門檻、300/300 gate、`enrich_window` 語義） | 🟡 | — | 只寫規格，G0 後直接跑，不用當場設計 |
 | **P6** | **T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria） | 🟡 | P4 | pre-registration 是 FDR 誠實的前提，必須在看到結果前寫 |
@@ -252,7 +252,20 @@ overlap／正交性／bit replay；允許 `signal_sequence_available=False` 仍 
   以及**規格寫了順序但測試觀察不到**——ENG-101 要求的 `after_hash != before_hash` ＋
   `manifest["model"]["sha256"] == after_hash` 兩條斷言，才讓順序放錯會紅。
 
-## P3 — 三處 fail-open／靜默降級收口 🟡
+## P3 — 三處 fail-open／靜默降級收口 ✅（run `p3-20260826`）
+
+- **結果（2026-08-26）**：pytest **400 → 407**，三處各自獨立測試，既有斷言一條未刪。
+  - **S-2**：新增獨立的 `short_credit_verified` 軸——欄位全缺時 `short_tradable=False`，
+    但**不把「未驗證」寫進 `no_short_credit`**（那是「觀察到不在融券系統內」，兩件事不能混）。
+    現在與禁空軸完全對稱。`short_balance == 0` 仍可做空（沒有修過頭），
+    `tradability_mask()`（long）一行未動、並有測試釘住逐位元不受 short 欄位影響。
+  - **N-1**：分兩層——required 欄位**沒被建出來** → raise 並點名欄位；欄位在但**無一列可評分**
+    → raise 並列出整欄 NaN 的是哪幾個。「特徵齊全但模型不發訊號」仍合法回傳全 False，有守門測試。
+  - **dry-run**：不再 `apply_migrations`；且會辨識 schema 類例外（sqlstate `3F000`／`42P01`／`42703`，
+    沿 `__cause__` 鏈找）並回報「需要 migration，請用 `--apply` 在人控制的 session 跑」。
+- **triage 判 SMALL**，所以**沒有經過 plan review**（P1/P2 的四個 MAJOR 都是那一關抓到的）。
+  code review 仍照常開（diff 觸及 `feature/` 與 `train/`），director 另做了逐條驗收。
+
 
 - **S-2**：`short_tradability_mask()` 加 `short_credit_verified`，融券欄位全缺時 `short_tradable=False`。
 - **N-1**：`panel_entry_mask()` 在零 scoreable row 時**大聲失敗**（或 `require_scoreable=True`），
