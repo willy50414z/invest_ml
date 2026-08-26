@@ -115,11 +115,31 @@ git diff --stat
 - docs 有沒有真的同步（改程式碼 → 對應 `docs/`；新未解問題 → `docs/07`＋`docs/README` TODO；
   **已解決的直接移除、不留存**）。
 - 新測試是不是**真的會失敗**——看它有沒有釘住行為，還是只是 `assert True` 等級的裝飾。
+- **如果這一輪做的是「加一道 gate」，去看那道 gate 的判準輸入是怎麼來的。**
+  P5 踩過：`coverage_table()` 的 `ok` 從寫死的 `True` 改成真的評估器了，但五個 daily 來源
+  裡有三個的判準欄位 `missing_bars_in_span` **在上游被寫死成 0**——gate 換了一層皮，
+  結構上依然不可能 fail。code review 不但沒抓到，還在 Residual Risk 裡把它描述成
+  「能抓長期 NaN」。**便宜的驗法**：拿真實輸出，找一個「應該要有問題」的 row，
+  看它的判準欄位是不是常數；或直接問「什麼樣的輸入會讓這道 gate 判 fail？」，
+  答不出具體輸入就是假 gate。
 
 驗收過了才 commit（**直接 commit 到 `main`，不開 feature branch，不 auto-push**），
 然後更新 `task.md`（劃掉該項、補一句話結論＋commit sha＋測試數字）。
 
-驗收沒過 → 不是重跑，是 `--resume` 回 `implementation` 並在 `note` 裡寫清楚差在哪。
+驗收沒過怎麼辦，**取決於這個 run 現在停在哪裡**——這一點踩過坑：
+
+- run **停在 `HUMAN_REQUIRED`**（graph 卡在 `interrupt()`）→ `--resume` 回 `implementation`，
+  `note` 寫清楚差在哪。
+- run **已經走到 `DONE`** → **`--resume` 對它無效**。`--resume` 只吃 escalation 的決定
+  （`graph.py:1282`：「JSON decision for a HUMAN_REQUIRED interrupt」），checkpoint 裡沒有
+  待決的 `interrupt()` 時，`Command(resume=...)` 會**什麼都不做、靜默 exit 0**——
+  看起來像成功，實際上一個 node 都沒跑。這種情況要**開新 run**（`<代號>b-<日期>`），
+  brief 只寫要補的那幾條，並在開頭明講「前一輪已 commit `<sha>`，不要重做」。
+
+已經 `DONE` 但驗收沒過的那一輪要不要先 commit？**看它有沒有讓 main 變好。**
+只要測試綠、且缺口是「還不夠嚴」而不是「比原本更糟」，就 commit 並在 message 裡
+**逐條寫出你發現但還沒補的東西**，然後開修正輪；把已知缺口寫進 commit message，
+比讓它躺在未追蹤的工作區裡安全。反之若它讓既有行為退步，不要 commit。
 
 #### (b) `HUMAN_REQUIRED` → 先分類，再決定要不要找人
 
