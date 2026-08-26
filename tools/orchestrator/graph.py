@@ -661,6 +661,19 @@ class Workflow:
         )
         self.facts.record("reconciled", summary=report.summary(), orphans=report.orphans)
         update: Dict[str, Any] = {"handles": report.handles}
+        if report.ok and (state.get("escalation") or {}).get("roles"):
+            # A reconciliation escalation that reconciliation itself has just
+            # resolved.  LangGraph merges node output into state, so NOT
+            # writing the key leaves the stale payload in place — and
+            # `route_after_reconcile` reads `escalation["roles"]` before
+            # anything else.  The run would then latch: every resume re-enters
+            # through reconcile, reconcile comes back clean, and the graph
+            # bounces straight back to ESCALATE quoting a summary that is no
+            # longer true.  Observed on p5b-20260826, where the facts log has
+            # `needs_decision: []` and an `escalated` event 3ms apart.
+            # Only `roles`-bearing payloads are cleared: a gate escalation is
+            # not reconciliation's to resolve.
+            update["escalation"] = {}
         if not report.ok:
             update["escalation"] = {
                 "reason": "reconciliation needs a decision",

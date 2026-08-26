@@ -155,7 +155,7 @@ TRIAGE ──────────────────┤                
 
 | node | 誰做 | 職責 | 出口 |
 |---|---|---|---|
-| `reconcile` | — | 每次啟動與 resume 的入口。盤點七個 terminal 還在不在、是不是還是原來那個角色，不在的重建。**只蒐集事實，不做決定** | 有 `NEEDS_DECISION` → escalate；否則 → `triage` |
+| `reconcile` | — | 每次啟動與 resume 的入口。盤點七個 terminal 還在不在、是不是還是原來那個角色，不在的重建。**只蒐集事實，不做決定**。乾淨收場時會**清掉自己上一輪留下的 escalation**——不清會閂鎖（`route_after_reconcile` 先讀 `escalation.roles`，任何 `--resume` 都會被彈回 escalate；2026-08-26 p5b 實際踩到） | 有 `NEEDS_DECISION` → escalate；否則 → `triage` |
 | `triage` | supervisor | 判 `SMALL/MEDIUM/LARGE` ＋ `TECHNICAL/BUSINESS/BOTH`。後者同時決定 planner 的技能軌**和**要跑幾份 review | SMALL → 直接 `implementation`；其餘 → `planning` |
 | `planning` | planner | 寫 `plan.md` | `PLAN_READY` → `plan_review` |
 | `review_eng` | plan_reviewer | 工程角度的 plan review | → `plan_review`（join） |

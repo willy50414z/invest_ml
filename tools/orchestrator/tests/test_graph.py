@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import gates  # noqa: E402
 import graph  # noqa: E402
+import reconcile as reconcile_mod  # noqa: E402
 from config import WorkflowConfig  # noqa: E402
 from contract import Role, State  # noqa: E402
 
@@ -228,6 +229,64 @@ def test_needs_decision_escalates_rather_than_guessing() -> None:
 
 def test_a_clean_reconcile_starts_the_pipeline() -> None:
     assert _wf().route_after_reconcile({}) == graph.N_TRIAGE
+
+
+@pytest.mark.asyncio
+async def test_a_clean_reconcile_clears_the_escalation_it_resolved(monkeypatch) -> None:
+    """Otherwise the run latches and NO resume value can free it.
+
+    LangGraph merges node output into state, so a key the node does not write
+    keeps its previous value.  `route_after_reconcile` reads
+    `escalation["roles"]` first, so a reconciliation escalation left behind
+    after reconciliation succeeded sends every single resume straight back to
+    ESCALATE — quoting a summary that is no longer true.  Seen for real on
+    p5b-20260826.
+    """
+    wf = _wf()
+
+    async def fake_ensure() -> str:
+        return "boot1234"
+
+    async def clean_reconcile(_session, **_kwargs):
+        return reconcile_mod.ReconcileReport(
+            handles={"developer": "d00d"},
+            verdicts=[
+                reconcile_mod.RoleVerdict(
+                    "developer", reconcile_mod.Verdict.FRESH, "d00d"
+                )
+            ],
+        )
+
+    monkeypatch.setattr(wf, "_ensure_session_exists", fake_ensure)
+    monkeypatch.setattr(graph, "reconcile", clean_reconcile)
+
+    stale = {"reason": "reconciliation needs a decision", "roles": ["developer"]}
+    out = await wf.reconcile_node({"handles": {}, "escalation": stale})
+
+    assert out["escalation"] == {}, "a resolved escalation must not survive"
+    assert wf.route_after_reconcile({"escalation": stale, **out}) != graph.N_ESCALATE
+
+
+@pytest.mark.asyncio
+async def test_a_clean_reconcile_leaves_a_gate_escalation_alone(monkeypatch) -> None:
+    # Reconciliation only owns escalations it raised — the `roles` ones.  A
+    # deterministic-gate escalation is still the human's to answer, and
+    # clearing it here would drop the payload the escalate node reports.
+    wf = _wf()
+
+    async def fake_ensure() -> str:
+        return "boot1234"
+
+    async def clean_reconcile(_session, **_kwargs):
+        return reconcile_mod.ReconcileReport(handles={}, verdicts=[])
+
+    monkeypatch.setattr(wf, "_ensure_session_exists", fake_ensure)
+    monkeypatch.setattr(graph, "reconcile", clean_reconcile)
+
+    gate = {"reason": "deterministic gate", "hits": ["ledger.py"]}
+    out = await wf.reconcile_node({"handles": {}, "escalation": gate})
+
+    assert "escalation" not in out
 
 
 # ── human decision ───────────────────────────────────────────────────
