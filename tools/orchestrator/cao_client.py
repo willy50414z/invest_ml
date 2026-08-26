@@ -488,6 +488,55 @@ class CaoSession:
     async def aclose(self) -> None:
         await self._http.aclose()
 
+    async def teardown(self) -> Dict[str, Any]:
+        """Close every terminal this process owns; drop the session if empty.
+
+        Two steps rather than one `DELETE /sessions/{name}` on purpose, and the
+        reason is the same one `ReconcileReport.orphans` documents: a terminal
+        this run never opened and one a PERSON opened by hand in the same tmux
+        session are indistinguishable from here.  Deleting the session outright
+        would take the second with it.
+
+        So: close what we hold a handle for, re-read the roster, and only drop
+        the session when nothing is left.  A session left standing because
+        something unknown is still in it is reported, not forced — the caller
+        prints it and a human decides.
+
+        Never raises.  Teardown runs after the work is done and its digest is
+        written; a failure here must not turn a finished run into a failed one.
+        """
+        closed: List[str] = []
+        for role, agent in list(self.agents.items()):
+            await agent.close()  # best-effort by contract
+            closed.append(role)
+            self.agents.pop(role, None)
+
+        remaining: List[str] = []
+        session_deleted = False
+        try:
+            remaining = [str(row.get("id")) for row in await self.roster()]
+        except (httpx.HTTPError, CaoError):
+            # Could not establish that the session is empty, so do not delete
+            # it.  Leaking a tmux session is recoverable; killing someone's
+            # live pane is not.
+            remaining = ["<roster unreadable>"]
+
+        if not remaining:
+            try:
+                r = await self._http.delete(f"/sessions/{self.session_name}")
+                session_deleted = r.status_code < 400
+            except (httpx.HTTPError, CaoError):
+                session_deleted = False
+
+        report = {
+            "closed": closed,
+            "remaining": remaining,
+            "session_deleted": session_deleted,
+        }
+        if self.facts:
+            self.facts.record("teardown", **report)
+        return report
+
     async def open_first(
         self, role: str, provider: str, cwd: str, allowed_tools: Optional[List[str]] = None
     ) -> CaoAgent:

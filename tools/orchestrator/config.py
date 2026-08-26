@@ -204,6 +204,17 @@ class WorkflowConfig:
     enable_consultant: bool = True
     max_consultations: int = 10
 
+    #: Tear the run's terminals (and its tmux session, if it ends up empty)
+    #: down when the run reaches DONE.  Only DONE: a FAILED run's panes are
+    #: the evidence a human needs, and a HUMAN_REQUIRED run is going to be
+    #: resumed — reusing a live terminal keeps the agent's own memory of its
+    #: earlier reasoning, which a rebuild throws away.
+    #:
+    #: Default on because the alternative is what actually happened: six runs
+    #: in one day left 41 tmux windows and 28 provider processes standing.
+    #: ``--keep-terminals`` opts out for debugging a DONE run.
+    teardown_on_done: bool = True
+
     #: Roles whose absence at reconcile time is fatal.
     roles: Tuple[Role, ...] = tuple(Role)
 

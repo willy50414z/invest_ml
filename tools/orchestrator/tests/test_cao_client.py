@@ -532,3 +532,126 @@ async def test_facts_record_observations_not_claims(tmp_path):
 def test_fact_log_never_raises_on_an_unwritable_path():
     """Losing a log line must never take down a run that is otherwise fine."""
     FactLog(Path("/proc/nonexistent-dir")).record("turn_start", role="planner")
+
+
+# ── teardown (P7) ────────────────────────────────────────────────────
+#
+# The leak this closes was measured, not theorised: six runs in one day left 41
+# tmux windows and 28 provider processes standing, plus a 1.2 GB server log.
+
+
+def _teardown_session(*, roster_after, delete_status=200):
+    """A fake CAO that records what teardown actually asked it to do."""
+    calls = {"deleted_terminals": [], "deleted_sessions": [], "roster_reads": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if request.method == "DELETE" and path.startswith("/terminals/"):
+            calls["deleted_terminals"].append(path.rsplit("/", 1)[-1])
+            return httpx.Response(200, json={})
+        if request.method == "GET" and path.endswith("/terminals"):
+            calls["roster_reads"] += 1
+            return httpx.Response(200, json=roster_after)
+        if request.method == "DELETE" and path.startswith("/sessions/"):
+            calls["deleted_sessions"].append(path.rsplit("/", 1)[-1])
+            return httpx.Response(delete_status, json={})
+        return httpx.Response(404, text=f"unexpected {request.method} {path}")
+
+    http = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="http://cao"
+    )
+    session = CaoSession(session_name="cao-run-1", _http=http)
+    for role, tid in (("planner", "aaaa1111"), ("developer", "bbbb2222")):
+        session.agents[role] = CaoAgent(
+            role=role,
+            terminal_id=tid,
+            provider="codex",
+            session_name="cao-run-1",
+            _http=http,
+        )
+    return session, calls
+
+
+@pytest.mark.asyncio
+async def test_teardown_closes_every_terminal_it_owns_and_drops_an_empty_session():
+    session, calls = _teardown_session(roster_after=[])
+
+    report = await session.teardown()
+
+    assert sorted(calls["deleted_terminals"]) == ["aaaa1111", "bbbb2222"]
+    assert calls["deleted_sessions"] == ["cao-run-1"]
+    assert report["session_deleted"] is True
+    assert sorted(report["closed"]) == ["developer", "planner"]
+    assert session.agents == {}, "a closed terminal must not stay adoptable"
+
+
+@pytest.mark.asyncio
+async def test_teardown_leaves_a_session_that_still_holds_something_unknown():
+    """The orphan doctrine, enforced.
+
+    `ReconcileReport.orphans` reports and never deletes, because a leftover
+    from a previous generation and a pane a PERSON opened by hand look
+    identical from here. `DELETE /sessions/{name}` would take the second one
+    with it, so teardown may only drop a session it has emptied itself.
+    """
+    session, calls = _teardown_session(roster_after=[{"id": "cccc3333"}])
+
+    report = await session.teardown()
+
+    assert sorted(calls["deleted_terminals"]) == ["aaaa1111", "bbbb2222"]
+    assert calls["deleted_sessions"] == [], "someone else's pane is not ours to kill"
+    assert report["session_deleted"] is False
+    assert report["remaining"] == ["cccc3333"]
+
+
+@pytest.mark.asyncio
+async def test_an_unreadable_roster_keeps_the_session_rather_than_guessing():
+    # Not being able to prove the session is empty is not evidence that it is.
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "DELETE" and request.url.path.startswith("/terminals/"):
+            return httpx.Response(200, json={})
+        if request.method == "GET":
+            return httpx.Response(500, text="cao is having a moment")
+        raise AssertionError(f"must not reach {request.method} {request.url.path}")
+
+    http = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="http://cao"
+    )
+    session = CaoSession(session_name="cao-run-1", _http=http)
+    session.agents["planner"] = CaoAgent(
+        role="planner",
+        terminal_id="aaaa1111",
+        provider="codex",
+        session_name="cao-run-1",
+        _http=http,
+    )
+
+    report = await session.teardown()
+
+    assert report["session_deleted"] is False
+    assert report["remaining"] == ["<roster unreadable>"]
+
+
+@pytest.mark.asyncio
+async def test_teardown_never_raises_so_a_finished_run_stays_finished():
+    # It runs after the digest is written. A teardown failure must not turn a
+    # DONE run into a traceback on the operator's terminal.
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("cao-server went away")
+
+    http = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="http://cao"
+    )
+    session = CaoSession(session_name="cao-run-1", _http=http)
+    session.agents["planner"] = CaoAgent(
+        role="planner",
+        terminal_id="aaaa1111",
+        provider="codex",
+        session_name="cao-run-1",
+        _http=http,
+    )
+
+    report = await session.teardown()
+
+    assert report["closed"] == ["planner"]
+    assert report["session_deleted"] is False

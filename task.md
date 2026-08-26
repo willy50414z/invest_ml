@@ -38,7 +38,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P4**~~ | ~~**L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數~~ | ✅ | — | 2026-08-26 run `p4-20260826`，413 綠；`multiple_testing_spent()` 對 unclassified fail-closed |
 | ~~**P5**~~ | ~~**正式 T1 spec**（coverage 門檻、300/300 gate、`enrich_window` 語義）~~ | ✅（code review 待補） | — | 2026-08-26 兩輪：`69783f9`（gate 落地，434 綠）＋`b36304f`（補兩條 fail-open，436 綠）；**P5b 的 reviewer turn 因 codex 額度用盡未跑**，run `p5b-20260826` checkpoint 完整，重置後 `--resume '{"next":"code_review"}'` |
 | **P6** | **T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria） | 🟡 | P4 | pre-registration 是 FDR 誠實的前提，必須在看到結果前寫 |
-| **P7** | **外圈 ①**：inner run 結束後拆 terminal | 🟡 | — | `graph.py` 目前只 `aclose()` HTTP client，terminal 全留著 |
+| ~~**P7**~~ | ~~**外圈 ①**：inner run 結束後拆 terminal~~ | ✅ | — | 2026-08-27 `a604c8a`，工具套件 174 → 183 綠；只在 `DONE` 拆，`FAILED`／`HUMAN_REQUIRED` 刻意留著 |
 | **P8** | **外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/` | 🟡 | — | 「在 flat 0.5% 成本關前停住」其實已是一條規則，只是沒寫下來 |
 | 8 | **G0 對帳**：broker 兩階段回補/materialize | ⏳🔴 | FinMind 回補 | 只擋 T1/T2/T3，不擋 P1–P8 |
 | 9 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0＋P5 | 重凍同時解掉 F-1／R-1 兩個指紋缺口 |
@@ -343,11 +343,24 @@ fail？**」，答不出具體輸入就是假 gate。
   **embargo 按較長的 horizon 設**。
 - **看過結果後改計畫＝一次新 trial**（`outer-loop-design.md` 的核心規則）。
 
-## P7 — 外圈 ①：inner run 結束後拆 terminal 🟡
+## P7 — 外圈 ①：inner run 結束後拆 terminal ✅
 
-- `graph.py::_finish()` 只寫 digest、`graph.py` 收尾只 `aclose()` HTTP client；
-  `CaoAgent.close()` 已經有 `DELETE /terminals/{id}`，是沒被呼叫。
-- **必須早於任何 loop driver 實作**；在那之前不影響正確性，所以排在 P1–P6 之後。
+2026-08-27 完成。`CaoSession.teardown()` 兩段式：先關**自己擁有的** terminal，
+re-read roster，**空了才** `DELETE /sessions/{name}`。不一次 delete session 的理由
+與 `ReconcileReport.orphans` 同一條——這個 run 沒開過的 terminal，跟**人手動開的**
+pane 從外面看長得一樣，整個 session 砍下去會把第二種一起帶走。
+
+**只在 `DONE` 拆，這兩個排除比拆本身重要**：
+- `FAILED` → pane 就是證據。digest 記的是 graph 的結論，scrollback 記的是 agent 真的看到什麼。
+- `HUMAN_REQUIRED`（`final_state` 是 None）→ 要 resume，而 reconcile 只有對**還活著**的
+  terminal 才能回 `REUSED`；重建會丟掉 agent 對自己先前推理的記憶。今天 P5b 的 code review
+  就是靠這條留著等額度重置。
+
+`--keep-terminals` 對 `DONE` 關掉。四條測試釘住排除條件，已用變異測試確認
+（把條件放寬成無條件拆 → `FAILED` 與 interrupted 兩條立刻紅）。
+
+**修之前的實測代價**：一天六個 run 留下 41 個 tmux window、28 個 provider 行程、
+1.2 GB server log，需要人工清。
 
 ## P8 — 外圈 ③：B1/B2/B3 kill criteria 🟡
 

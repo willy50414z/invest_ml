@@ -1377,3 +1377,82 @@ async def test_no_control_file_lets_the_real_failure_surface(run_dir, monkeypatc
     wf = _wf(control_poll=0.01, settle_grace=1.0, turn_timeout=0.02)
     with pytest.raises(graph.CaoError, match="did not settle"):
         await _drive(wf, monkeypatch, fake_ask)
+
+
+# ── terminal lifecycle (P7) ──────────────────────────────────────────
+#
+# graph.py used to close only its HTTP client, so every finished run left its
+# seven terminals standing. Measured cost before this: six runs in one day =
+# 41 tmux windows, 28 provider processes, a 1.2 GB server log, and a manual
+# sweep. What follows pins WHEN it is safe to release them, which is the part
+# that can silently destroy work.
+
+
+class _RecordingSession:
+    def __init__(self, remaining=None):
+        self.torn_down = 0
+        self._remaining = remaining or []
+
+    async def teardown(self):
+        self.torn_down += 1
+        return {
+            "closed": ["planner", "developer"],
+            "remaining": self._remaining,
+            "session_deleted": not self._remaining,
+        }
+
+
+@pytest.mark.asyncio
+async def test_a_done_run_releases_its_terminals() -> None:
+    session = _RecordingSession()
+    report = await graph._tear_down_if_finished(session, "DONE", WorkflowConfig(run_id="r"))
+    assert session.torn_down == 1
+    assert report["session_deleted"] is True
+
+
+@pytest.mark.asyncio
+async def test_a_failed_run_keeps_its_panes_as_evidence() -> None:
+    # The digest says what the graph concluded; the scrollback says what the
+    # agent actually saw. Deleting the second to save a tmux window is a bad
+    # trade on the one run where someone needs to look.
+    session = _RecordingSession()
+    assert await graph._tear_down_if_finished(session, "FAILED", WorkflowConfig(run_id="r")) is None
+    assert session.torn_down == 0
+
+
+@pytest.mark.asyncio
+async def test_an_interrupted_run_keeps_terminals_for_the_resume() -> None:
+    """HUMAN_REQUIRED leaves `final_state` unset, and that must not tear down.
+
+    reconcile can only return REUSED for a terminal that is still alive; a
+    rebuild costs the agent's memory of its own earlier reasoning. Tearing down
+    here would silently downgrade every resume.
+    """
+    session = _RecordingSession()
+    assert await graph._tear_down_if_finished(session, None, WorkflowConfig(run_id="r")) is None
+    assert session.torn_down == 0
+
+
+@pytest.mark.asyncio
+async def test_keep_terminals_opts_out_of_teardown_on_a_done_run() -> None:
+    session = _RecordingSession()
+    cfg = WorkflowConfig(run_id="r", teardown_on_done=False)
+    assert await graph._tear_down_if_finished(session, "DONE", cfg) is None
+    assert session.torn_down == 0
+
+
+def test_keep_terminals_is_reachable_from_the_command_line(monkeypatch) -> None:
+    # A flag that never reaches the config is a flag that does nothing.
+    seen: Dict[str, Any] = {}
+
+    def fake_run(cfg, *, resume=None):
+        seen["teardown_on_done"] = cfg.teardown_on_done
+
+    monkeypatch.setattr(graph.asyncio, "run", lambda coro: coro)
+    monkeypatch.setattr(graph, "run", fake_run)
+
+    graph.main(["--task", "t", "--run-id", "r"])
+    assert seen["teardown_on_done"] is True
+
+    graph.main(["--task", "t", "--run-id", "r", "--keep-terminals"])
+    assert seen["teardown_on_done"] is False

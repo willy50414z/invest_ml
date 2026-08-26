@@ -240,9 +240,13 @@ goal 狀態檔屬於第 1 步（記帳）的一部分，應該早於 `research_d
 
 ## 現況的相關事實（寫這份時量到的）
 
-- inner graph 一次跑一個任務，`DONE`／`FAILED` 後**不會拆任何 terminal**
-  （`graph.py` 只 `aclose()` httpx client）。實測 run `u3-20260824d` 結束一小時後，
-  七個 terminal 全部還活著。外圈迴圈化之前，這個洩漏要先處理。
+- ~~inner graph `DONE`／`FAILED` 後不會拆任何 terminal~~ → **2026-08-27 P7 已修**。
+  `DONE` 時 `CaoSession.teardown()` 關掉自己擁有的 terminal，roster 空了才刪 tmux session
+  （**不空就不刪**——orphan 只回報不刪除，手動開的 pane 和上一代殘留從外面分不出來）。
+  **`FAILED` 與 `HUMAN_REQUIRED` 刻意不拆**：前者的 pane 就是證據，後者要 resume，
+  而 reconcile 只有在 terminal 還活著時才能回 `REUSED`——重建會丟掉 agent 對自己先前推理的記憶。
+  `--keep-terminals` 可對 `DONE` 關掉。
+  修之前實測代價：一天六個 run 留下 41 個 tmux window、28 個 provider 行程、1.2 GB server log。
 - 每個 run 用自己的 session 名（`cao-invest-ml-<run_id>`），所以 terminal **不跨 run
   重用**，context 累積上限就是「一個 run ＋ 它的 resume」。實測跑完七個 turn，
   supervisor 的 context 是 **7–8%**。

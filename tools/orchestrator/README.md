@@ -155,6 +155,7 @@ TRIAGE ──────────────────┤                
 
 | node | 誰做 | 職責 | 出口 |
 |---|---|---|---|
+| `done` / `failed` | — | 寫 digest。**`DONE` 會拆掉這個 run 的 terminal**（`CaoSession.teardown()`：先關自己擁有的，roster 空了才刪 tmux session）；`FAILED` 與 `HUMAN_REQUIRED` **刻意不拆**——前者的 pane 是證據，後者要 resume 且 reconcile 只能對活著的 terminal 回 `REUSED`。`--keep-terminals` 可對 `DONE` 關掉 | → `__end__` |
 | `reconcile` | — | 每次啟動與 resume 的入口。盤點七個 terminal 還在不在、是不是還是原來那個角色，不在的重建。**只蒐集事實，不做決定**。乾淨收場時會**清掉自己上一輪留下的 escalation**——不清會閂鎖（`route_after_reconcile` 先讀 `escalation.roles`，任何 `--resume` 都會被彈回 escalate；2026-08-26 p5b 實際踩到） | 有 `NEEDS_DECISION` → escalate；否則 → `triage` |
 | `triage` | supervisor | 判 `SMALL/MEDIUM/LARGE` ＋ `TECHNICAL/BUSINESS/BOTH`。後者同時決定 planner 的技能軌**和**要跑幾份 review | SMALL → 直接 `implementation`；其餘 → `planning` |
 | `planning` | planner | 寫 `plan.md` | `PLAN_READY` → `plan_review` |

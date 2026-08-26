@@ -1253,8 +1253,11 @@ async def run(cfg: WorkflowConfig, *, resume: Optional[Dict[str, Any]] = None) -
             facts.record("run_start", run_id=cfg.run_id, base_ref=base_ref, task=cfg.task[:200])
             stream = app.astream(initial, thread)
 
+        final_state: Optional[str] = None
         async for chunk in stream:
             for node, update in chunk.items():
+                if isinstance(update, dict) and update.get("final_state"):
+                    final_state = str(update["final_state"])
                 if node == "__interrupt__":
                     print("\n=== HUMAN_REQUIRED ===")
                     print(json.dumps(update[0].value, ensure_ascii=False, indent=2))
@@ -1269,7 +1272,42 @@ async def run(cfg: WorkflowConfig, *, resume: Optional[Dict[str, Any]] = None) -
                     continue
                 print(f"[{node}] {_brief(update)}")
 
+    await _tear_down_if_finished(session, final_state, cfg)
     await session.aclose()
+
+
+
+async def _tear_down_if_finished(
+    session: CaoSession, final_state: Optional[str], cfg: WorkflowConfig
+) -> Optional[Dict[str, Any]]:
+    """Release the run's terminals — but ONLY on DONE.
+
+    Three cases, and the two exclusions matter more than the inclusion:
+
+    * ``DONE`` — the work is committed to a digest and nobody is coming back.
+      Tear down.  Leaving them is what left 41 tmux windows and 28 provider
+      processes standing after six runs in one day.
+    * ``FAILED`` — the panes ARE the evidence.  A digest records what the graph
+      concluded; the scrollback records what the agent actually saw.
+    * interrupted (``final_state`` is None) — a HUMAN_REQUIRED run is going to
+      be resumed, and reconcile can only return ``REUSED`` for a terminal that
+      is still alive.  Rebuilding one costs its conversational memory: the
+      agent no longer recalls its own earlier reasoning, only what artifacts
+      on disk can tell it.
+
+    Returns the teardown report, or None when nothing was torn down.
+    """
+    if final_state != "DONE" or not cfg.teardown_on_done:
+        return None
+    report = await session.teardown()
+    if report["session_deleted"]:
+        tail = "; tmux session removed"
+    elif report["remaining"]:
+        tail = f"; session kept — not ours to empty: {report['remaining']}"
+    else:
+        tail = "; session kept"
+    print(f"torn down {len(report['closed'])} terminal(s){tail}")
+    return report
 
 
 def _brief(update: Any) -> str:
@@ -1304,6 +1342,10 @@ def main(argv: Optional[List[str]] = None) -> int:
                              "research layer. The layer-1 diff scan and the "
                              "layer-2 suite still run — this drops the human-"
                              "grade read, not the gates")
+    parser.add_argument("--keep-terminals", action="store_true",
+                        help="leave the run's terminals and tmux session "
+                             "standing after DONE. They are normally torn "
+                             "down; keep them to inspect what an agent did")
     args = parser.parse_args(argv)
 
     task = args.task or ""
@@ -1317,6 +1359,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         interactive=not args.no_interactive,
         enable_code_review=args.code_review,
         code_review_on_research_diff=not args.no_code_review,
+        teardown_on_done=not args.keep_terminals,
     )
     resume = json.loads(args.resume) if args.resume else None
     if resume is None and not task:
