@@ -7,15 +7,20 @@ pulling langgraph into the ML process.
 
 from __future__ import annotations
 
+import importlib
+import json
 from pathlib import Path
 import sys
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from invest_ml.adjudicate import SignalModel, adjudicate_masks, run, run_pooled
+from invest_ml.adjudicate.provenance import sha256_file
 from invest_ml.feature.build import Feature, FeatureSpec
 from invest_ml.feature.enrich import fund_roe
+from invest_ml.train.artifact import freeze_artifact
 from invest_ml.train.supervised import SupervisedSignalModel
 
 HORIZON = "4h"
@@ -96,6 +101,95 @@ class EveryNthModel:
         entry = pd.Series(False, index=df.index)
         entry.iloc[:: self.every] = True
         return entry, None
+
+
+class PerSymbolEntryExitModel:
+    """Synthetic panel model whose masks are easy to compare after freezing."""
+
+    def signals(
+        self, df: pd.DataFrame
+    ) -> tuple[pd.Series, pd.Series | None]:
+        symbol = df.attrs.get("symbol")
+        entry = pd.Series(False, index=df.index)
+        exit_ = pd.Series(False, index=df.index)
+        step = 17 if symbol == "AAA" else 19
+        entry.iloc[::step] = True
+        exit_.iloc[5::step] = True
+        return entry, exit_
+
+
+class AllFalseModel:
+    """A legitimate model that emits a non-empty all-False entry sequence."""
+
+    def signals(
+        self, df: pd.DataFrame
+    ) -> tuple[pd.Series, pd.Series | None]:
+        return pd.Series(False, index=df.index), None
+
+
+def _freeze_smoke_artifact(tmp_path: Path, name: str = "artifact"):
+    policy_file = tmp_path / f"{name}.bin"
+    policy_file.write_bytes(b"fake-supervised-policy-weights")
+    return freeze_artifact(
+        tmp_path / name,
+        policy_path=policy_file,
+        spec=_fund_roe_spec(),
+        train_range=("2020-01-01", "2021-12-31"),
+        select_range=("2022-01-01", "2022-12-31"),
+        holdout_range=ADJ_RANGE,
+        signal_id=name,
+        allow_ephemeral=True,
+    )
+
+
+def _encoded_mask_payload(series: pd.Series) -> dict[str, object]:
+    sorted_series = series.sort_index().astype(bool)
+    return {
+        "index_ns": [int(ts.value) for ts in sorted_series.index],
+        "values": [bool(v) for v in sorted_series.to_numpy(dtype=bool)],
+    }
+
+
+def _stub_pooled_adjudicator(captured: dict[str, object]):
+    def fake_adjudicate_external_signal_pooled(
+        frames,
+        entry_masks,
+        *,
+        horizon,
+        adjudicate_range,
+        seed,
+        direction="long",
+        signal_id="",
+        exit_masks=None,
+        take_profit=None,
+        stop_loss=None,
+        b=10_000,
+        fee_rate=0.0005,
+        terminal_fill=False,
+    ):
+        captured["entry_masks"] = {
+            sym: mask.copy() for sym, mask in entry_masks.items()
+        }
+        captured["exit_masks"] = {
+            sym: mask.copy() for sym, mask in (exit_masks or {}).items()
+        }
+        return {
+            "evaluated": True,
+            "signal_id": signal_id,
+            "p_value": 0.5,
+            "horizon": horizon,
+            "direction": direction,
+            "n": int(sum(mask.astype(bool).sum() for mask in entry_masks.values())),
+            "observed_mean": 0.0,
+            "null_mean": 0.0,
+            "null_std": 0.0,
+            "metrics": {},
+            "exit_managed": bool(exit_masks),
+            "n_symbols": len(frames),
+            "terminal_symbols": [],
+        }
+
+    return fake_adjudicate_external_signal_pooled
 
 
 def test_model_conforms_to_protocol() -> None:
@@ -200,6 +294,183 @@ def test_run_pooled_passes_symbol_attrs_without_mutating_inputs() -> None:
     assert result["evaluated"] is True
     assert set(model.seen) == set(frames)
     assert {symbol: dict(df.attrs) for symbol, df in frames.items()} == before_attrs
+
+
+def test_run_pooled_new_finalist_attaches_masks_before_manifest_hash(
+    tmp_path: Path, monkeypatch
+) -> None:
+    adjudicate_run = importlib.import_module("invest_ml.adjudicate.run")
+    captured: dict[str, object] = {}
+    monkeypatch.setattr(
+        adjudicate_run,
+        "adjudicate_external_signal_pooled",
+        _stub_pooled_adjudicator(captured),
+    )
+    frames = {
+        "AAA": _holdout_ohlcv(seed=21),
+        "BBB": _holdout_ohlcv(seed=22),
+    }
+    art = _freeze_smoke_artifact(tmp_path, name="new-finalist")
+    before_hash = sha256_file(art.manifest_path)
+
+    result = run_pooled(
+        PerSymbolEntryExitModel(),
+        frames,
+        horizon=HORIZON,
+        adjudicate_range=ADJ_RANGE,
+        seed=7,
+        direction="long",
+        mode="dry",
+        model_artifact_path=art.manifest_path,
+        is_new_finalist_holdout=True,
+        allow_ephemeral=True,
+    )
+
+    after_hash = sha256_file(art.manifest_path)
+    manifest = json.loads(art.manifest_path.read_text(encoding="utf-8"))
+    ref = manifest["holdout_mask"]
+    mask_path = art.dir / ref["path"]
+    payload = json.loads(mask_path.read_text(encoding="utf-8"))
+
+    assert after_hash != before_hash
+    assert result["manifest"]["model"]["sha256"] == after_hash
+    assert ref["sha256"] == sha256_file(mask_path)
+    assert ref["symbols"] == sorted(frames)
+    assert ref["has_exit"] is True
+    assert payload["format"] == "invest_ml.holdout_mask.v1"
+    entry_masks = captured["entry_masks"]
+    exit_masks = captured["exit_masks"]
+    assert isinstance(entry_masks, dict)
+    assert isinstance(exit_masks, dict)
+    for symbol in frames:
+        assert payload["entry"][symbol] == _encoded_mask_payload(entry_masks[symbol])
+        assert payload["exit"][symbol] == _encoded_mask_payload(exit_masks[symbol])
+
+
+def test_run_pooled_default_does_not_write_existing_artifact(
+    tmp_path: Path, monkeypatch
+) -> None:
+    adjudicate_run = importlib.import_module("invest_ml.adjudicate.run")
+    captured: dict[str, object] = {}
+    monkeypatch.setattr(
+        adjudicate_run,
+        "adjudicate_external_signal_pooled",
+        _stub_pooled_adjudicator(captured),
+    )
+    frames = {
+        "AAA": _holdout_ohlcv(seed=31),
+        "BBB": _holdout_ohlcv(seed=32),
+    }
+    art = _freeze_smoke_artifact(tmp_path, name="existing-artifact")
+    before_hash = sha256_file(art.manifest_path)
+
+    result = run_pooled(
+        PerSymbolEntryExitModel(),
+        frames,
+        horizon=HORIZON,
+        adjudicate_range=ADJ_RANGE,
+        seed=7,
+        direction="long",
+        mode="dry",
+        model_artifact_path=art.manifest_path,
+    )
+
+    manifest = json.loads(art.manifest_path.read_text(encoding="utf-8"))
+    assert result["evaluated"] is True
+    assert "holdout_mask" not in manifest
+    assert sha256_file(art.manifest_path) == before_hash
+
+
+def test_run_pooled_new_finalist_attach_failures_raise_before_adjudication(
+    tmp_path: Path, monkeypatch
+) -> None:
+    adjudicate_run = importlib.import_module("invest_ml.adjudicate.run")
+
+    def fail_if_adjudicated(*args, **kwargs):
+        raise AssertionError("adjudication should not run after attach failure")
+
+    monkeypatch.setattr(
+        adjudicate_run,
+        "adjudicate_external_signal_pooled",
+        fail_if_adjudicated,
+    )
+    frames = {"AAA": _holdout_ohlcv(seed=41)}
+    art = _freeze_smoke_artifact(tmp_path, name="attach-failures")
+
+    with pytest.raises(ValueError, match="model_artifact_path"):
+        run_pooled(
+            EveryNthModel(),
+            frames,
+            horizon=HORIZON,
+            adjudicate_range=ADJ_RANGE,
+            seed=7,
+            mode="dry",
+            is_new_finalist_holdout=True,
+            allow_ephemeral=True,
+        )
+
+    with pytest.raises(ValueError, match="at least one mask"):
+        run_pooled(
+            EveryNthModel(),
+            {},
+            horizon=HORIZON,
+            adjudicate_range=ADJ_RANGE,
+            seed=7,
+            mode="dry",
+            model_artifact_path=art.manifest_path,
+            is_new_finalist_holdout=True,
+            allow_ephemeral=True,
+        )
+
+    with pytest.raises(
+        ValueError, match="temporary/scratchpad|allow_ephemeral|resolve_artifact_dir"
+    ):
+        run_pooled(
+            EveryNthModel(),
+            frames,
+            horizon=HORIZON,
+            adjudicate_range=ADJ_RANGE,
+            seed=7,
+            mode="dry",
+            model_artifact_path=art.manifest_path,
+            is_new_finalist_holdout=True,
+        )
+
+
+def test_run_pooled_new_finalist_accepts_all_false_entry_mask(
+    tmp_path: Path, monkeypatch
+) -> None:
+    adjudicate_run = importlib.import_module("invest_ml.adjudicate.run")
+    captured: dict[str, object] = {}
+    monkeypatch.setattr(
+        adjudicate_run,
+        "adjudicate_external_signal_pooled",
+        _stub_pooled_adjudicator(captured),
+    )
+    frames = {"AAA": _holdout_ohlcv(seed=51)}
+    art = _freeze_smoke_artifact(tmp_path, name="all-false")
+
+    result = run_pooled(
+        AllFalseModel(),
+        frames,
+        horizon=HORIZON,
+        adjudicate_range=ADJ_RANGE,
+        seed=7,
+        direction="long",
+        mode="dry",
+        model_artifact_path=art.manifest_path,
+        is_new_finalist_holdout=True,
+        allow_ephemeral=True,
+    )
+
+    manifest = json.loads(art.manifest_path.read_text(encoding="utf-8"))
+    payload = json.loads((art.dir / manifest["holdout_mask"]["path"]).read_text(
+        encoding="utf-8"
+    ))
+    assert result["evaluated"] is True
+    assert manifest["holdout_mask"]["has_exit"] is False
+    assert payload["entry"]["AAA"]["values"]
+    assert not any(payload["entry"]["AAA"]["values"])
 
 
 def test_ml_process_stays_langgraph_free() -> None:

@@ -4,7 +4,7 @@
 > 索引全部。權威流水帳仍在 [`../notes/`](../notes/)，本文件集負責**橫向彙整 + 對照程式碼實況**。
 >
 > 快速上手另見 [`../README.md`](../README.md)；架構與硬約束見 [`../CLAUDE.md`](../CLAUDE.md)。
-> 最後整理：2026-08-25。
+> 最後整理：2026-08-26。
 
 ## 一句話
 
@@ -52,9 +52,9 @@
   loader fail-closed（新 `train/frames.py`）、成本顯示三分家、all-source manifest＋universe 資料雜湊驗證、
   每日來源缺值語義（零活動 vs 無覆蓋）、broker/lending integration test、scaler 嚴格 JSON。
 - **開發工作流（2026-08-22）**：新增 [`tools/orchestrator/`](../tools/orchestrator/README.md)（LangGraph × CAO，11 個 state、平行 plan review、`interrupt()` escalation）＋三層生死線 gate（環境無 `REGISTRY_DB_URL`／差異掃描／`pytest` 綠）。當時研究套件 `pytest` **258 綠**（新增 `test_dependency_boundary.py`），工具自己的套件 161 綠。**worker 發問由 supervisor 自動回答為預設**（提問上限 10 次，超過改記保守 outcome 走 ADJUDICATION）；另附 LangGraph Studio 設定（`langgraph.json`，`langgraph dev --allow-blocking`）可在瀏覽器看流程與 run；問答階梯 worker → supervisor → **consultant（唯讀，codex read-only 沙箱實測可擋寫入）** → HUMAN_REQUIRED；角色分三個額度池（codex/claude_code 為雙大腦，deepseek 只拿 arbiter＋consultant）；**一輪結束以控制檔為主訊號**（CAO 的畫面狀態退居備位，另給 60s 寬限期讓 agent 收尾），額度用完會被辨識並停下來而不是拿 rate-limit 橫幅當答案。
-- **U3 入口一致化（2026-08-24）**：六支 train/eval driver 已統一讀 `universe/tw_long_tb_v1.json`，啟動即 `verify_data=True`，逐檔載入走 `load_universe_frames(..., min_bars=0).require_complete()`；動態 universe 只剩 `UNIVERSE_DYNAMIC_N` diagnostic mode。U3 後研究套件收集 **288 條**；Q-6 invest_ml 側完成後為 **302 條**；接上裁判端 terminal-fill 的 seam 測試後為 **308 條**；D1 釘住 Q6-RL 短尾段限制後為 **309 條**；D2a A-1 provenance 修補後為 **324 條**；artifact/mask 落地後為 **348 條**；A3 T1-smoke 後目前為 **361 條**；S1 短單禁空 sidecar 後為 **367 條**；A6 單標的 enrich/capability 接線後為 **382 條**；artifact 耐久性 gate 後為 **391 條**。
+- **U3 入口一致化（2026-08-24）**：六支 train/eval driver 已統一讀 `universe/tw_long_tb_v1.json`，啟動即 `verify_data=True`，逐檔載入走 `load_universe_frames(..., min_bars=0).require_complete()`；動態 universe 只剩 `UNIVERSE_DYNAMIC_N` diagnostic mode。U3 後研究套件收集 **288 條**；Q-6 invest_ml 側完成後為 **302 條**；接上裁判端 terminal-fill 的 seam 測試後為 **308 條**；D1 釘住 Q6-RL 短尾段限制後為 **309 條**；D2a A-1 provenance 修補後為 **324 條**；artifact/mask 落地後為 **348 條**；A3 T1-smoke 後目前為 **361 條**；S1 短單禁空 sidecar 後為 **367 條**；A6 單標的 enrich/capability 接線後為 **382 條**；artifact 耐久性 gate 後為 **391 條**；P2 hold-out mask hard gate 與 `run_pooled()` 顯式附掛能力後為 **400 條**。
 - **A-1 已裁決、落地中**：booked finalist 的**凍結 artifact 已隨 scratchpad 消失**（全機 `lgbm.joblib` = 0
-  筆），且 hold-out 訊號序列也不可得；統計欄位與 alpha 維持歷史事實，只補 provenance → [07 §一 A-1](./07-缺料與阻塞問題.md)。
+  筆），且 hold-out 訊號序列也不可得；統計欄位與 alpha 維持歷史事實，只補 provenance。新 verdict 已由 `TrialLedger.book()` 硬性要求 `holdout_mask`，`run_pooled(is_new_finalist_holdout=True)` 也能把監督式/panel 實際送判 masks 附掛進 artifact；正式 T3 driver 尚未寫 → [07 §一 A-1](./07-缺料與阻塞問題.md)。
 - **可否續做 ML**：可——見 [07 §能不能開始 ML](./07-缺料與阻塞問題.md)。
 
 ## 待辦 TODO（依重要性排序）
@@ -65,8 +65,8 @@
 
 | # | 待辦 | 為什麼重要 | 出處 |
 |---|------|-----------|------|
-| 1 | **hold-out mask 對新 verdict 硬性要求**＋監督式/panel 自動附掛 | 已裁決：mask 是 reproducibility gate 不是政策選項；缺它會毀掉 overlap／正交性／bit replay | [`../task.md`](../task.md) P2 |
-| 2 | **三處 fail-open 收口**（S-2 融券資格軸／N-1 panel 靜默全 False／dry-run 仍跑 migration） | 標準要跟已修好的禁空軸與單標的路徑一致 | [07 §一 S-2/N-1](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) P3 |
+| 1 | **三處 fail-open 收口**（S-2 融券資格軸／N-1 panel 靜默全 False／dry-run 仍跑 migration） | 標準要跟已修好的禁空軸與單標的路徑一致 | [07 §一 S-2/N-1](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) P3 |
+| 2 | **M-1**：`book()` 不重驗 verdict 記的 `model_sha256` 與現地 artifact 是否相符 | artifact.json 在裁決後被改動時，verdict 會指向一個已不存在的 identity 而 `book()` 不會發現；P2 只在測試層擋住這個情境 | [07 §一 M-1](./07-缺料與阻塞問題.md) |
 | 3 | **L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數 | T2 前置＋外圈記帳第一塊地基；現在 `summary()["tried"]` 把 readiness 也算成 trial | [07 §一 L-1](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) P4 |
 | 4 | **正式 T1 spec**：coverage 每源門檻、broker 300/300 hard gate、`enrich_window` 語義（load/warm-up window，非 hold-out window） | `t1_smoke` 的 `coverage_table()` 恆 `ok=True`，「五張表 all_ok」不能當正式 coverage gate | [`../task.md`](../task.md) P5 |
 | 5 | **T2 trial matrix 預註冊**：feature blocks、label horizon 對齊、exit/cost variant、每條 kill criteria、唯一 finalist 選法 | pre-registration 是 FDR 誠實的前提，必須在看到任何結果之前寫完 | [`../task.md`](../task.md) P6 |

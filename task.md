@@ -31,7 +31,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~6~~ | ~~**A5 A1-enrich**：單標的 `signals(df)` 支援 enrich~~ | ✅ | — | 2026-08-25 `2dad7c8`，382 綠；三道 fail-closed，零訊號不再是靜默失敗 |
 | ~~7~~ | ~~docs 狀態對齊（D2b 已完成但 `docs/07`／`docs/README` 仍寫待執行）~~ | ✅ | — | 2026-08-25 修正，並新增 A-2／S-2／N-1／L-1 四筆未解問題 |
 | ~~**P1**~~ | ~~**A-2 artifact 耐久性**：bytes 真的存得住~~ | ✅ | — | 2026-08-26 `f8a9532`，391 綠；codex 獨立覆核「可以簽核」，兩條殘留記在 `docs/07` A-2 |
-| **P2** | **hold-out mask 硬性要求**＋監督式/panel 自動附掛 | 🔴 | P1 | 新 verdict 沒有 mask 就**拒絕記帳**（已裁決，不再另開一輪） |
+| ~~**P2**~~ | ~~**hold-out mask 硬性要求**＋監督式/panel 自動附掛~~ | ✅ | — | 2026-08-26 run `p2-20260826`，400 綠；plan review 三輪收斂，附掛排在 manifest 取雜湊之前 |
 | **P3** | **兩處 fail-open 收口**：S-2 融券資格軸、N-1 panel 靜默全 False | 🟡 | — | 標準要跟已修好的禁空軸／單標的路徑一致 |
 | **P4** | **L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數 | 🟡 | — | 同時是 T2 前置與外圈記帳的第 1 塊地基 |
 | **P5** | **正式 T1 spec**（coverage 門檻、300/300 gate、`enrich_window` 語義） | 🟡 | — | 只寫規格，G0 後直接跑，不用當場設計 |
@@ -231,12 +231,26 @@ overlap／正交性／bit replay；允許 `signal_sequence_available=False` 仍 
     要嘛改存 git 追蹤得到的位置。**「在 repo 目錄裡」不等於「存得住」，`.gitignore:20` 就忽略它。**
   - 測試釘住：artifact 目錄可上傳；缺任一檔的 artifact 不能 book。
 
-## P2 — hold-out mask 硬性要求 ＋ 監督式/panel 自動附掛 🔴
+## P2 — hold-out mask 硬性要求 ＋ 監督式/panel 自動附掛 ✅（run `p2-20260826`）
 
 - **DoD**：
   - `book()` 對新 verdict 在 `signal_sequence_available=False` 時**拒絕**（歷史 degraded 列不受影響）；
   - 監督式／panel 的 T3 裁決路徑自動呼叫 `attach_holdout_mask()`（目前只有 RL 路徑接線）；
   - **不得**改動 `reverify_pc_modreg.py` 的既有行為（已記帳 verdict 的重驗路徑）。
+- **結果（2026-08-26）**：`book()` 對新 FDR-eligible verdict **缺 mask 就拒絕**（拒絕發生在
+  `book_external_signal()` 之前）；mask 驗證改成複用 P1 的 `_component_ref`／`_verify_component_file`，
+  gate 順序未動（mask → policy → scaler → storage）。`run_pooled()` 新增顯式 `is_new_finalist_holdout=True`
+  才附掛，**預設 `False`**，`run()`／`reverify_pc_modreg.py`／`finalist_pc_modreg.py` 一行未改。
+  新增 `holdout_mask_available()` 供 book 前查詢。pytest **391 → 400**。
+- **沒做完、刻意留下的兩件**：① 正式監督式 T3 driver 尚未呼叫這個能力（等 G0＋T2）；
+  ② 單標的 `run()` 的 mask symbol key 語義未定義，本輪把 `run()` 移出範圍（plan review ENG-003）。
+  兩者都已寫進 `docs/07` A-1 列。
+- **plan review 三輪抓到的四件事**（值得記著，因為都是「會讓實作走歪」而不是格式問題）：
+  測試若用 `tmp_path` 會誘使實作者弱化 `_reject_ephemeral()`（＝直接回到 A-1）；
+  新 gate 排序會讓 P1 的六條錯誤分支測試變成空殼；
+  「全 False 非空 mask」不是附掛失敗、不能跟「這段期間有沒有事件」混為一談；
+  以及**規格寫了順序但測試觀察不到**——ENG-101 要求的 `after_hash != before_hash` ＋
+  `manifest["model"]["sha256"] == after_hash` 兩條斷言，才讓順序放錯會紅。
 
 ## P3 — 三處 fail-open／靜默降級收口 🟡
 

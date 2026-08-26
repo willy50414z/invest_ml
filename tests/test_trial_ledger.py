@@ -13,6 +13,7 @@ from invest_ml.train.ledger import (
     Trial,
     TrialLedger,
     feature_spec_id,
+    holdout_mask_available,
 )
 
 
@@ -305,7 +306,9 @@ def test_book_refuses_when_artifact_missing(tmp_path, monkeypatch) -> None:
 def test_book_routes_to_invest_lab_and_marks_booked(tmp_path, monkeypatch) -> None:
     import research_workflow_v3.external_signal_ledger as esl
 
-    artifact, storage, refs, _paths = _artifact_with_policy(tmp_path)
+    artifact, storage, refs, _paths = _artifact_with_policy(
+        tmp_path, holdout_mask=True
+    )
     captured = {}
 
     def fake_book(result, *, research_line, target, timeframe, **kw):
@@ -336,11 +339,15 @@ def test_book_routes_to_invest_lab_and_marks_booked(tmp_path, monkeypatch) -> No
     assert captured["provenance"]["model_sha256"] == "deadbeef"
     assert captured["provenance"]["artifact_path"] == str(artifact)
     assert captured["provenance"]["artifact_available"] is True
-    assert captured["provenance"]["signal_sequence_available"] is False
+    assert captured["provenance"]["signal_sequence_available"] is True
     assert captured["provenance"]["artifact_storage"]["policy"]["path"] == refs["policy"]["path"]
     assert (
         captured["provenance"]["artifact_storage"]["policy"]["sha256"]
         == refs["policy"]["sha256"]
+    )
+    assert (
+        captured["provenance"]["artifact_storage"]["holdout_mask"]["sha256"]
+        == refs["holdout_mask"]["sha256"]
     )
     assert captured["provenance"]["data_hash"] == "cafebabe"
     assert captured["provenance"]["repos"] == [
@@ -351,6 +358,33 @@ def test_book_routes_to_invest_lab_and_marks_booked(tmp_path, monkeypatch) -> No
     # Now the accounting guard passes.
     led.assert_fdr_accounted()
     assert led.summary()["booked"] == 1 and led.summary()["eligible_unbooked"] == 0
+
+
+def test_book_rejects_fdr_eligible_verdict_without_holdout_mask_before_booking(
+    tmp_path, monkeypatch
+) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+    artifact, storage, _refs, _paths = _artifact_with_policy(tmp_path)
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict("t1", _eligible_result(artifact_path=artifact, storage=storage))
+
+    with pytest.raises(
+        LedgerError,
+        match="holdout_mask signal sequence|freeze_artifact\\(holdout_masks=|attach_holdout_mask",
+    ):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert called is False
 
 
 def test_book_derives_signal_sequence_available_true_when_holdout_mask_verified(
@@ -511,8 +545,12 @@ def test_book_rejects_policy_file_missing(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(esl, "book_external_signal", fake_book)
     artifact = tmp_path / "artifact.json"
     policy_ref = {"path": "policy.bin", "sha256": "0" * 64}
+    mask_ref = _write_component(tmp_path / "holdout_mask.json", b"[]")
     artifact.write_text(
-        json.dumps({"policy": policy_ref, "scaler": None}), encoding="utf-8"
+        json.dumps(
+            {"policy": policy_ref, "scaler": None, "holdout_mask": mask_ref}
+        ),
+        encoding="utf-8",
     )
 
     led = TrialLedger(tmp_path / "l.jsonl")
@@ -521,7 +559,9 @@ def test_book_rejects_policy_file_missing(tmp_path, monkeypatch) -> None:
         "t1",
         _eligible_result(
             artifact_path=artifact,
-            storage=_storage_for_refs({"policy": policy_ref}),
+            storage=_storage_for_refs(
+                {"policy": policy_ref, "holdout_mask": mask_ref}
+            ),
         ),
     )
 
@@ -545,9 +585,12 @@ def test_book_rejects_scaler_file_missing(tmp_path, monkeypatch) -> None:
     artifact_dir.mkdir()
     policy_ref = _write_component(artifact_dir / "policy.bin", b"policy-bytes")
     scaler_ref = {"path": "scaler.json", "sha256": "0" * 64}
+    mask_ref = _write_component(artifact_dir / "holdout_mask.json", b"[]")
     artifact = artifact_dir / "artifact.json"
     artifact.write_text(
-        json.dumps({"policy": policy_ref, "scaler": scaler_ref}),
+        json.dumps(
+            {"policy": policy_ref, "scaler": scaler_ref, "holdout_mask": mask_ref}
+        ),
         encoding="utf-8",
     )
 
@@ -557,7 +600,13 @@ def test_book_rejects_scaler_file_missing(tmp_path, monkeypatch) -> None:
         "t1",
         _eligible_result(
             artifact_path=artifact,
-            storage=_storage_for_refs({"policy": policy_ref, "scaler": scaler_ref}),
+            storage=_storage_for_refs(
+                {
+                    "policy": policy_ref,
+                    "scaler": scaler_ref,
+                    "holdout_mask": mask_ref,
+                }
+            ),
         ),
     )
 
@@ -577,9 +626,20 @@ def test_book_rejects_policy_sha256_mismatch(tmp_path, monkeypatch) -> None:
         return {}
 
     monkeypatch.setattr(esl, "book_external_signal", fake_book)
-    artifact, storage, refs, _paths = _artifact_with_policy(tmp_path)
+    artifact, storage, refs, _paths = _artifact_with_policy(
+        tmp_path, holdout_mask=True
+    )
     refs["policy"]["sha256"] = "0" * 64
-    artifact.write_text(json.dumps({"policy": refs["policy"], "scaler": None}), encoding="utf-8")
+    artifact.write_text(
+        json.dumps(
+            {
+                "policy": refs["policy"],
+                "scaler": None,
+                "holdout_mask": refs["holdout_mask"],
+            }
+        ),
+        encoding="utf-8",
+    )
 
     led = TrialLedger(tmp_path / "l.jsonl")
     led.record(model_class="A", feature_spec="s", trial_id="t1")
@@ -601,10 +661,18 @@ def test_book_rejects_scaler_sha256_mismatch(tmp_path, monkeypatch) -> None:
         return {}
 
     monkeypatch.setattr(esl, "book_external_signal", fake_book)
-    artifact, storage, refs, _paths = _artifact_with_policy(tmp_path, scaler=True)
+    artifact, storage, refs, _paths = _artifact_with_policy(
+        tmp_path, scaler=True, holdout_mask=True
+    )
     refs["scaler"]["sha256"] = "0" * 64
     artifact.write_text(
-        json.dumps({"policy": refs["policy"], "scaler": refs["scaler"]}),
+        json.dumps(
+            {
+                "policy": refs["policy"],
+                "scaler": refs["scaler"],
+                "holdout_mask": refs["holdout_mask"],
+            }
+        ),
         encoding="utf-8",
     )
 
@@ -654,7 +722,9 @@ def test_book_rejects_durability_evidence_sha256_mismatch(
         return {}
 
     monkeypatch.setattr(esl, "book_external_signal", fake_book)
-    artifact, storage, refs, _paths = _artifact_with_policy(tmp_path)
+    artifact, storage, refs, _paths = _artifact_with_policy(
+        tmp_path, holdout_mask=True
+    )
     storage["objects"][0]["sha256"] = "0" * 64
 
     led = TrialLedger(tmp_path / "l.jsonl")
@@ -749,6 +819,48 @@ def test_book_raises_when_holdout_mask_entry_malformed(tmp_path, monkeypatch) ->
     with pytest.raises(LedgerError, match="malformed"):
         led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
     assert called is False
+
+
+def test_holdout_mask_available_false_when_manifest_has_no_mask(tmp_path) -> None:
+    artifact, _storage, _refs, _paths = _artifact_with_policy(tmp_path)
+
+    assert holdout_mask_available(artifact) is False
+
+
+def test_holdout_mask_available_true_when_mask_verifies(tmp_path) -> None:
+    artifact, _storage, _refs, _paths = _artifact_with_policy(
+        tmp_path, holdout_mask=True
+    )
+
+    assert holdout_mask_available(artifact) is True
+
+
+def test_holdout_mask_available_raises_for_missing_mask_file(tmp_path) -> None:
+    artifact = tmp_path / "artifact.json"
+    artifact.write_text(
+        json.dumps(
+            {"holdout_mask": {"path": "holdout_mask.json", "sha256": "0" * 64}}
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(LedgerError, match="missing"):
+        holdout_mask_available(artifact)
+
+
+def test_holdout_mask_available_raises_for_hash_mismatch(tmp_path) -> None:
+    mask = tmp_path / "holdout_mask.json"
+    mask.write_bytes(b"[]")
+    artifact = tmp_path / "artifact.json"
+    artifact.write_text(
+        json.dumps(
+            {"holdout_mask": {"path": mask.name, "sha256": "0" * 64}}
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(LedgerError, match="mismatch"):
+        holdout_mask_available(artifact)
 
 
 def test_book_raises_on_corrupt_artifact_json(tmp_path, monkeypatch) -> None:

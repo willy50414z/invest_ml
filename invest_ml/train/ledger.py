@@ -149,6 +149,69 @@ def _verify_component_file(
     }
 
 
+def _load_artifact_manifest(artifact_file: Path, *, trial_id: str) -> dict[str, Any]:
+    if not artifact_file.is_file():
+        raise LedgerError(
+            f"trial {trial_id!r} artifact_path is not readable: "
+            f"{str(artifact_file)!r}; refusing to book into online-FDR"
+        )
+    try:
+        artifact_manifest = json.loads(artifact_file.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise LedgerError(
+            f"trial {trial_id!r} artifact manifest is not valid JSON: "
+            f"{artifact_file}"
+        ) from exc
+    if not isinstance(artifact_manifest, dict):
+        raise LedgerError(
+            f"trial {trial_id!r} artifact manifest must be a JSON object: "
+            f"{artifact_file}"
+        )
+    return artifact_manifest
+
+
+def _missing_holdout_mask_error(trial_id: str) -> LedgerError:
+    return LedgerError(
+        f"trial {trial_id!r} artifact manifest is missing the required "
+        "holdout_mask signal sequence. New FDR-eligible verdicts must freeze "
+        "the exact entry/exit masks that were sent to the adjudicator; otherwise "
+        "the verdict cannot be replayed bar-by-bar or audited for overlap. "
+        "Freeze the finalist with freeze_artifact(holdout_masks=...) or attach "
+        "the adjudicated masks afterward with attach_holdout_mask() before "
+        "calling TrialLedger.book(). This is a reproducibility gate, not an "
+        "optional metadata field."
+    )
+
+
+def holdout_mask_available(artifact_path: str | Path) -> bool:
+    """Return whether an artifact declares a present, hash-verified hold-out mask.
+
+    Missing ``holdout_mask`` is a clean ``False`` so callers can inspect a
+    finalist before booking. A declared-but-broken mask still raises
+    :class:`LedgerError`, matching :meth:`TrialLedger.book`'s fail-closed audit
+    semantics.
+    """
+    artifact_file = Path(artifact_path)
+    artifact_manifest = _load_artifact_manifest(
+        artifact_file, trial_id=str(artifact_file)
+    )
+    mask_ref = _component_ref(
+        artifact_manifest,
+        "holdout_mask",
+        required=False,
+        trial_id=str(artifact_file),
+    )
+    if mask_ref is None:
+        return False
+    _verify_component_file(
+        trial_id=str(artifact_file),
+        artifact_file=artifact_file,
+        component="holdout_mask",
+        ref=mask_ref,
+    )
+    return True
+
+
 def _storage_objects(storage: Any, *, trial_id: str) -> tuple[str, dict[str, dict[str, str]]]:
     if not isinstance(storage, dict):
         raise LedgerError(
@@ -408,81 +471,24 @@ class TrialLedger:
                 "book a verdict whose frozen artifact cannot be audited"
             )
         artifact_file = Path(artifact_path)
-        if not artifact_file.is_file():
-            raise LedgerError(
-                f"trial {trial_id!r} artifact_path is not readable: "
-                f"{artifact_path!r}; refusing to book into online-FDR"
-            )
-        try:
-            artifact_manifest = json.loads(
-                artifact_file.read_text(encoding="utf-8")
-            )
-        except json.JSONDecodeError as exc:
-            raise LedgerError(
-                f"trial {trial_id!r} artifact manifest is not valid JSON: "
-                f"{artifact_file}"
-            ) from exc
-        if not isinstance(artifact_manifest, dict):
-            raise LedgerError(
-                f"trial {trial_id!r} artifact manifest must be a JSON object: "
-                f"{artifact_file}"
-            )
+        artifact_manifest = _load_artifact_manifest(
+            artifact_file, trial_id=trial_id
+        )
 
-        mask_ref = artifact_manifest.get("holdout_mask")
-        mask_path: str | None = None
-        mask_sha256: str | None = None
-        signal_sequence_available = False
-        if mask_ref is not None:
-            if (
-                not isinstance(mask_ref, dict)
-                or not isinstance(mask_ref.get("path"), str)
-                or not mask_ref["path"]
-                or not isinstance(mask_ref.get("sha256"), str)
-                or not mask_ref["sha256"]
-            ):
-                raise LedgerError(
-                    f"trial {trial_id!r} artifact manifest holdout_mask entry "
-                    f"is malformed: {mask_ref!r} — expected a dict with "
-                    "non-empty 'path'/'sha256'"
-                )
-            mask_ref_path = Path(mask_ref["path"])
-            if mask_ref_path.is_absolute():
-                raise LedgerError(
-                    f"trial {trial_id!r} holdout_mask path is absolute: "
-                    f"{mask_ref['path']!r}. The signal sequence must live "
-                    "inside the artifact directory so artifact availability "
-                    "means the mask travels with it; refusing an A-1-style "
-                    "uncontained reference."
-                )
-            artifact_dir = artifact_file.parent.resolve()
-            mask_file = (artifact_file.parent / mask_ref_path).resolve()
-            try:
-                mask_file.relative_to(artifact_dir)
-            except ValueError as exc:
-                raise LedgerError(
-                    f"trial {trial_id!r} holdout_mask path escapes the artifact "
-                    f"directory: {mask_ref['path']!r} resolves to {mask_file}, "
-                    f"outside {artifact_dir}. The signal sequence must be "
-                    "contained in the artifact directory or A-1 can repeat."
-                ) from exc
-            if not mask_file.is_file():
-                raise LedgerError(
-                    f"trial {trial_id!r} manifest claims holdout_mask at "
-                    f"{mask_file} but the file is missing — refusing to report "
-                    "signal_sequence_available=True for an unverifiable claim "
-                    "(this is exactly the failure mode A-1 must not repeat)"
-                )
-            actual_sha256 = sha256_file(mask_file)
-            if actual_sha256 != mask_ref["sha256"]:
-                raise LedgerError(
-                    f"trial {trial_id!r} holdout_mask sha256 mismatch: "
-                    f"manifest says {mask_ref['sha256']!r}, file is "
-                    f"{actual_sha256!r} — artifact directory may be corrupted "
-                    "or tampered; refusing to book a claim that doesn't match"
-                )
-            mask_path = str(mask_file)
-            mask_sha256 = mask_ref["sha256"]
-            signal_sequence_available = True
+        mask_ref = _component_ref(
+            artifact_manifest, "holdout_mask", required=False, trial_id=trial_id
+        )
+        if mask_ref is None:
+            raise _missing_holdout_mask_error(trial_id)
+        verified_mask = _verify_component_file(
+            trial_id=trial_id,
+            artifact_file=artifact_file,
+            component="holdout_mask",
+            ref=mask_ref,
+        )
+        mask_path = verified_mask["file"]
+        mask_sha256 = verified_mask["sha256"]
+        signal_sequence_available = True
 
         policy_ref = _component_ref(
             artifact_manifest, "policy", required=True, trial_id=trial_id
@@ -506,12 +512,7 @@ class TrialLedger:
                 component="scaler",
                 ref=scaler_ref,
             )
-        if mask_ref is not None:
-            verified_components["holdout_mask"] = {
-                "path": mask_ref["path"],
-                "sha256": mask_ref["sha256"],
-                "file": mask_path or "",
-            }
+        verified_components["holdout_mask"] = verified_mask
         artifact_storage = _verify_durability_evidence(
             trial_id=trial_id,
             storage=trial.verdict.get("storage"),
@@ -605,4 +606,10 @@ class TrialLedger:
             )
 
 
-__all__ = ["LedgerError", "Trial", "TrialLedger", "feature_spec_id"]
+__all__ = [
+    "LedgerError",
+    "Trial",
+    "TrialLedger",
+    "feature_spec_id",
+    "holdout_mask_available",
+]

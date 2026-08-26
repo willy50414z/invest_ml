@@ -313,6 +313,8 @@ def run_pooled(
     model_artifact_path: str | Path | None = None,
     mode: str = "verdict",
     upload: bool = False,
+    is_new_finalist_holdout: bool = False,
+    allow_ephemeral: bool = False,
     **kwargs: Any,
 ) -> dict[str, Any]:
     """Resolve one model to per-symbol masks across a basket, then pool-adjudicate.
@@ -329,6 +331,24 @@ def run_pooled(
         entry_masks[sym], exit_mask = model.signals(signal_df)
         if exit_mask is not None:
             exit_masks[sym] = exit_mask
+    if is_new_finalist_holdout:
+        if model_artifact_path is None:
+            raise ValueError(
+                "run_pooled(is_new_finalist_holdout=True) requires "
+                "model_artifact_path so the adjudicated hold-out masks can be "
+                "attached to the frozen finalist artifact before provenance is "
+                "hashed"
+            )
+        from ..train.artifact import attach_holdout_mask
+
+        attach_holdout_mask(
+            model_artifact_path,
+            {
+                sym: (entry_masks[sym], exit_masks.get(sym))
+                for sym in entry_masks
+            },
+            allow_ephemeral=allow_ephemeral,
+        )
     return adjudicate_masks_pooled(
         holdout_frames,
         entry_masks,
