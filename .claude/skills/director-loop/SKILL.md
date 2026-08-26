@@ -183,8 +183,11 @@ cao launch --agents plan_reviewer --provider codex \
 ## 紅線（違反就是這趟迴圈失敗）
 
 - **不得**產生 verdict、呼叫 `adjudicate_*`／`book()`、動 online-FDR 帳本。
-- **不得**碰 `universe/*.json`、`invest_ml/train/ledger.py`；生死線第 1 層會攔，
-  但你不該讓它有機會攔。
+- **不得**碰 `universe/*.json`。
+- `invest_ml/train/ledger.py` **可以改，但一定會命中生死線第 1 層**——那道 gate 的作用是
+  讓「帳本被改了」這件事無法悄悄發生。照上面的常設指示走：問 codex、回檔案驗證、
+  把裁決與理由寫進 commit message 與 `task.md`。**不要為了閃 gate 把邏輯搬去別的檔案**，
+  那會讓保護跟被保護的東西分家。
 - **不得**在本 repo 重寫 outcome／null／metrics——那是 invest_lab 的單一事實來源。
 - **不得** auto-push、不得開 feature branch（本 repo 直接在 `main` 上開發）。
 - **不得**把 `HUMAN_REQUIRED` 自動跳過或降級成「先做下一項」。
