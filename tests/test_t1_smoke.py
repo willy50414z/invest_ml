@@ -250,6 +250,8 @@ def test_coverage_table_reports_daily_rates_and_pit_events() -> None:
     assert holding["coverage_denominator"] == 4
     assert holding["observed_bars"] == 2
     assert holding["missing_bars"] == 2
+    assert holding["missing_bars_in_span"] == 0
+    assert holding["out_of_coverage_bars"] == 2
 
     suspension = rows[("1111", "short_suspension")]
     assert suspension["source_kind"] == "event"
@@ -290,6 +292,48 @@ def test_coverage_table_marks_unwired_daily_source_unknown() -> None:
     assert lending["observed_bars"] is None
     assert lending["coverage_status"] == "unknown_no_representative_column_or_observed_flag"
     assert table["violations"][0]["reason"] == "unknown_in_span_coverage"
+
+
+def test_coverage_table_fails_holding_in_span_nan_without_sidecar() -> None:
+    idx = pd.MultiIndex.from_product(
+        [pd.date_range("2021-12-27", periods=6, tz="UTC"), ["1111"]],
+        names=["date", "symbol"],
+    )
+    enriched = pd.DataFrame(
+        {
+            "big_holder_pct": [60.0, 61.0, np.nan, np.nan, 62.0, 63.0],
+        },
+        index=idx,
+    )
+    manifest = {
+        "symbols": {
+            "1111": {
+                "holding": {"rows": 4, "first": "2021-12-28", "last": "2021-12-31"},
+            }
+        }
+    }
+
+    table = t1.coverage_table(manifest, enriched)
+    row = table["rows"][0]
+
+    assert table["ok"] is False
+    assert row["source"] == "holding"
+    assert row["coverage_status"] == "in_span_missing"
+    assert row["missing_bars"] == 2
+    assert row["missing_bars_in_span"] == 2
+    assert row["out_of_coverage_bars"] == 0
+    assert table["violations"] == [
+        {
+            "symbol": "1111",
+            "source": "holding",
+            "gate": True,
+            "ok": False,
+            "reason": "in_span_missing_bars",
+            "coverage_status": "in_span_missing",
+            "missing_bars_in_span": 2,
+            "max_missing_bars_in_span": 0,
+        }
+    ]
 
 
 class _FakeLoad:

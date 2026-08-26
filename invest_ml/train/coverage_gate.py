@@ -185,10 +185,17 @@ def evaluate_pit_financial_density(
                 "symbol": symbol,
                 "source": source,
                 "gate": True,
-                "ok": None,
+                "ok": False,
                 "pit_status": PIT_STATUS_LISTING_AGE_UNKNOWN,
                 "listing_age_days": None,
             }
+            violations.append(
+                {
+                    **result,
+                    "reason": "pit_listing_age_unknown",
+                    "pit_event_count": int(row.get("pit_event_count") or 0),
+                }
+            )
             row_results.append(result)
             continue
 

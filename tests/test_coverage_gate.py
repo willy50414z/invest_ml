@@ -226,7 +226,7 @@ def test_pit_zero_events_within_listing_age_floor_does_not_fail() -> None:
     )
 
 
-def test_pit_density_skips_symbol_with_no_price_row() -> None:
+def test_pit_density_unknown_listing_age_fails_closed() -> None:
     rows = [
         {"symbol": "1111", "source": "price", "first": "2021-01-01"},
         _pit_row("financial_statements", symbol="1111", events=1),
@@ -235,6 +235,36 @@ def test_pit_density_skips_symbol_with_no_price_row() -> None:
 
     result = gate.evaluate_pit_financial_density(rows, window=WINDOW)
 
-    assert result["ok"] is True
+    assert result["ok"] is False
     assert result["row_results"][-1]["symbol"] == "2222"
     assert result["row_results"][-1]["pit_status"] == gate.PIT_STATUS_LISTING_AGE_UNKNOWN
+    assert result["violations"][-1]["reason"] == "pit_listing_age_unknown"
+
+
+def test_coverage_table_fails_when_pit_price_first_is_unknown() -> None:
+    rows = [
+        {
+            "symbol": "1111",
+            "source": "price",
+            "source_kind": "daily",
+            "first": None,
+            "missing_bars_in_span": 0,
+        },
+        _pit_row("financial_statements", symbol="1111", events=1),
+    ]
+
+    result = gate.evaluate_coverage_table(rows, window=WINDOW)
+
+    assert result["ok"] is False
+    assert result["violations"] == [
+        {
+            "symbol": "1111",
+            "source": "financial_statements",
+            "gate": True,
+            "ok": False,
+            "pit_status": gate.PIT_STATUS_LISTING_AGE_UNKNOWN,
+            "listing_age_days": None,
+            "reason": "pit_listing_age_unknown",
+            "pit_event_count": 1,
+        },
+    ]

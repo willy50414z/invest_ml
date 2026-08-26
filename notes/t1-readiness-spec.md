@@ -72,9 +72,10 @@
 
 ## 五、已知簡化與殘留
 
-- `holding` 目前用代表欄 `big_holder_pct` 估覆蓋，沒有 `holding_observed` sidecar；這能抓長期 NaN，
-  但抓不到「週頻來源 span 內跳週、仍被 14 天 tolerance 補到」的細洞。後續若要加固，應補
-  `holding_observed` sidecar。
+- `holding` 目前用代表欄 `big_holder_pct` 估覆蓋，沒有 `holding_observed` sidecar；實算後，
+  in-span 缺列偵測抓得到的是超過 14 天 asof tolerance 的真實斷檔。tolerance 內的跳週會被 backward
+  asof 補值，不會在代表欄留下 NaN；這是 join 設計本身的容忍範圍，不是 coverage gate 的量測缺陷。
+  P5b 重跑 15 檔 smoke 子集後，`holding` 的實際 in-span 缺列已列入 `docs/07` 的 L-2。
 - PIT 財報密度 gate 只做最低限度 `pit_event_count > 0`，尚未檢查事件數是否符合完整季頻節奏。
 - 2026-08-26 以新 gate 重跑 15 檔 smoke 子集，`lending` 有 14 檔 in-span 缺列
-  （502 至 1770 根），已列入 `docs/07`；這是 gate 發現問題，不是門檻要放寬的理由。
+  （502 至 1770 根），已列入 `docs/07` 的 L-2；這是 gate 發現問題，不是門檻要放寬的理由。

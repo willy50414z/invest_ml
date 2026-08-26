@@ -349,27 +349,51 @@ def coverage_table(
     *,
     window: tuple[str, str] = (PANEL_START, PANEL_END_EXCLUSIVE),
 ) -> dict[str, Any]:
-    daily_stats: dict[tuple[str, str], dict[str, int]] = {}
+    daily_stats: dict[tuple[str, str], dict[str, Any]] = {}
     for sym, group in enriched.groupby(level="symbol", sort=False):
+        symbol = str(sym)
         denominator = int(len(group))
         for source, column in _DAILY_COVERAGE_COLUMNS.items():
             if column not in group.columns:
                 continue
             observed = int(group[column].notna().sum())
-            daily_stats[(str(sym), source)] = {
+            missing = denominator - observed
+            entry = windowed_manifest["symbols"].get(symbol, {}).get(source)
+            stats: dict[str, Any] = {
                 "denominator": denominator,
                 "observed_bars": observed,
-                "missing_bars": denominator - observed,
-                "missing_bars_in_span": 0,
-                "out_of_coverage_bars": denominator - observed,
+                "missing_bars": missing,
             }
+            if entry is None or entry.get("first") is None or entry.get("last") is None:
+                stats.update(
+                    {
+                        "coverage_status": UNKNOWN_DAILY_COVERAGE_STATUS,
+                        "missing_bars_in_span": None,
+                        "out_of_coverage_bars": None,
+                    }
+                )
+            else:
+                dates = group.index.get_level_values("date")
+                first = _tz(entry["first"])
+                last = _tz(entry["last"])
+                missing_mask = group[column].isna()
+                in_span = (dates >= first) & (dates <= last)
+                in_span_missing = int((missing_mask & in_span).sum())
+                out_of_coverage = missing - in_span_missing
+                stats.update(
+                    {
+                        "missing_bars_in_span": in_span_missing,
+                        "out_of_coverage_bars": out_of_coverage,
+                    }
+                )
+            daily_stats[(symbol, source)] = stats
         for source, flag in (("lending", LENDING_OBSERVED), ("broker", BROKER_OBSERVED)):
             if flag not in group.columns:
                 continue
             in_span_missing = int((group[flag] == 0.0).sum())
             out_of_coverage = int(group[flag].isna().sum())
             observed = int((group[flag] == 1.0).sum())
-            daily_stats[(str(sym), source)] = {
+            daily_stats[(symbol, source)] = {
                 "denominator": denominator,
                 "observed_bars": observed,
                 "missing_bars": in_span_missing + out_of_coverage,
@@ -425,6 +449,8 @@ def coverage_table(
                 stats = daily_stats.get((sym, source))
                 if stats is None and row["source_kind"] == "daily":
                     row["coverage_status"] = UNKNOWN_DAILY_COVERAGE_STATUS
+                elif stats is not None and "coverage_status" in stats:
+                    row["coverage_status"] = stats["coverage_status"]
                 denominator = stats["denominator"] if stats else None
                 observed = stats["observed_bars"] if stats else None
                 row.update(
