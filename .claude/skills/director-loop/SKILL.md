@@ -87,6 +87,17 @@ run-id 慣例：`<項目代號小寫><序>-<YYYYMMDD>`，例如 `p1-20260826`。
 旗標：預設**不要**加 `--no-code-review`（碰 `invest_ml/feature|train` 會自動開 code review，
 那是這個 repo 最該留著的一道）。
 
+**啟動後把角色對照表印給使用者**（`graph.py` 目前不印，這是 director 補的）：
+
+```bash
+tmux list-windows -t cao-invest-ml-<run-id> -F '#{window_index}  #{window_name}'
+```
+
+七個視窗的順序是固定的：`0 code_supervisor`／`1 planner`／`2 plan_reviewer`／`3 arbiter`／
+`4 developer`／`5 reviewer`／`6 consultant`。使用者要即時看某個角色就
+`tmux attach -t cao-invest-ml-<run-id>` 再 `Ctrl-b <視窗號>`；
+只想看一眼不進去就 `tmux capture-pane -p -t cao-invest-ml-<run-id>:4 | tail -20`。
+
 ### 4. 三種結局
 
 #### (a) `DONE` → 你自己驗收，不採信回報
@@ -171,6 +182,20 @@ cao launch --agents plan_reviewer --provider codex \
    只存在於 tmux pane 裡的結論，下一個 context window 就沒了。
 
 收工時 `cao shutdown --session <session-name>`。
+
+## 紀錄紀律：讓 md 不要無限長大
+
+四個地方各有各的職責，**不要重複**：
+
+| 檔 | 放什麼 | 大小怎麼控 |
+|---|---|---|
+| `task.md` | 待辦總表 ＋ **最近 5 筆**完成項的結果摘要 | 第 6 筆起把結果段刪掉，總表那一行留 commit sha ＋ digest 連結 |
+| `notes/workflow-runs/<run-id>.md` | graph.py 自動寫的 digest（進版控） | 不用管，一 run 一檔 |
+| commit message | **為什麼這樣改、否決了什麼、殘留什麼** | 天然不會膨脹 |
+| `docs/07` | 未解問題（唯一權威） | **已解決直接移除**，歷史見 git log |
+
+判準是：**同一件事只寫在資訊密度最高的那個地方。** 詳細理由寫 commit message
+（它天生綁在 diff 上，且永遠不需要清理）；`task.md` 只回答「現在該做什麼、上一批做完了什麼」。
 
 ## 收工
 

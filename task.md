@@ -4,6 +4,8 @@
 > 權威文件：未解問題見 [`docs/07`](./docs/07-缺料與阻塞問題.md)、跨檔 TODO 排序見 [`docs/README`](./docs/README.md)。
 > **本檔只列「還沒做完的事」**；已完成的壓成一行指路，細節在 git log 與各 docs。
 > 狀態：🔴 阻塞下游｜🟠 需人裁示｜🟡 可做、不阻塞｜⏳ 等外部資料收斂
+> **結果只留最近 5 筆**：第 6 筆起刪掉該項的結果段落，總表那一行保留 commit sha 與
+> `notes/workflow-runs/<run-id>.md` 連結；完整理由本來就在 commit message 裡，不必在此重述。
 
 ## 現在站在哪裡
 
