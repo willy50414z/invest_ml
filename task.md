@@ -36,7 +36,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P2**~~ | ~~**hold-out mask 硬性要求**＋監督式/panel 自動附掛~~ | ✅ | — | 2026-08-26 run `p2-20260826`，400 綠；plan review 三輪收斂，附掛排在 manifest 取雜湊之前 |
 | ~~**P3**~~ | ~~**三處 fail-open 收口**：S-2 融券資格軸、N-1 panel 靜默全 False、dry-run migration~~ | ✅ | — | 2026-08-26 run `p3-20260826`，407 綠；S-2 用獨立的 `short_credit_verified` 軸，不與 `no_short_credit` 混為一談 |
 | ~~**P4**~~ | ~~**L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數~~ | ✅ | — | 2026-08-26 run `p4-20260826`，413 綠；`multiple_testing_spent()` 對 unclassified fail-closed |
-| **P5** | **正式 T1 spec**（coverage 門檻、300/300 gate、`enrich_window` 語義） | 🟡 | — | 只寫規格，G0 後直接跑，不用當場設計 |
+| ~~**P5**~~ | ~~**正式 T1 spec**（coverage 門檻、300/300 gate、`enrich_window` 語義）~~ | ✅（code review 待補） | — | 2026-08-26 兩輪：`69783f9`（gate 落地，434 綠）＋`b36304f`（補兩條 fail-open，436 綠）；**P5b 的 reviewer turn 因 codex 額度用盡未跑**，run `p5b-20260826` checkpoint 完整，重置後 `--resume '{"next":"code_review"}'` |
 | **P6** | **T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria） | 🟡 | P4 | pre-registration 是 FDR 誠實的前提，必須在看到結果前寫 |
 | **P7** | **外圈 ①**：inner run 結束後拆 terminal | 🟡 | — | `graph.py` 目前只 `aclose()` HTTP client，terminal 全留著 |
 | **P8** | **外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/` | 🟡 | — | 「在 flat 0.5% 成本關前停住」其實已是一條規則，只是沒寫下來 |
@@ -300,12 +300,38 @@ overlap／正交性／bit replay；允許 `signal_sequence_available=False` 仍 
 - **為什麼現在做**：T2 一開跑就會爭「這輪算不算一次 trial」，而外圈 driver 也不能靠文字猜。
   這一項同時服務 #10 與 `outer-loop-design.md` 的第 1 步。
 
-## P5 — 正式 T1 spec（只寫規格，不跑資料）🟡
+## P5 — 正式 T1 spec ✅（code review 待補）
 
-- coverage **每源門檻**與 broker **300/300 hard gate**——不能拿 `coverage_table()` 恆 `ok=True` 當 gate。
-- `enrich_window` 語義寫進 spec：**load/warm-up window，必須往前涵蓋 PIT 事件的有效期**，
-  不是把 window 設成 adjudicate range。
-- all-source manifest／NaN／strict leakage／boundary warm-up 的預期輸出與 fail-closed 條件。
+規格在 [`notes/t1-readiness-spec.md`](./notes/t1-readiness-spec.md)，且**是可執行的**——
+門檻是 `invest_ml/train/coverage_gate.py` 的模組常數，測試直接讀常數斷言，
+不是只有散文（散文會在 T1 當天被重新詮釋一次，那正是 P5 要避免的事）。
+
+**判準改成 in-span，不是 raw coverage rate。** 這是這一項最重要的結論：實測
+broker 的 raw rate 只有 0.07（分點 2021-06-30 才開始）但 span 內完整，rate 門檻
+會把它判死；lending raw rate 高達 0.73 卻在 span 內有大洞，rate 門檻會把它放過。
+
+三種 source kind 各有各的判準：daily continuous（in-span 缺列須為 0）、
+event（`short_suspension` 純資訊性——ingest script 對零事件 symbol 不寫檔，
+`ingest_tw_stock_data.py:578-579`，全庫 980/3403、凍結宇宙 272/300 有檔，
+所以「缺檔」是常態，硬套存在性門檻只會做出另一個假 gate）、
+PIT（事件數 ＋ 上市天數地板）。
+
+**gate 一上線就抓到兩個真問題**（都記在 `docs/07` 的 **L-2**，沒有調門檻放行）：
+`lending` 14 檔 in-span 缺 502–1770 根、`holding` 15 檔全部缺 103–108 根。
+**這兩個擋住 T1 正式通過。**
+
+`enrich_window` 語義已寫進 spec 並有 caller-side `validate_enrich_window()`：
+`hi` 必須等於 segment 的 end-exclusive，`hi_before` 與 `hi_after` 分開報錯——
+`hi` 太晚是 leakage，`hi` 太早會靜默把 segment 內本來可見的財報/股利 clip 掉。
+
+**兩輪的原因值得記住**：第一輪 code review 給了 APPROVED，但 director 驗收發現
+`coverage_table()` 的 `ok` 雖然不再寫死，五個 daily 來源裡卻有三個的判準欄位
+`missing_bars_in_span` **在上游被寫死成 0**——gate 換了一層皮，結構上依然不可能
+fail。第二輪（`b36304f`）改成用 windowed manifest 的 `first`/`last` 實算。
+教訓已寫進 director-loop skill：驗收一道新 gate 時要問「**什麼樣的輸入會讓它判
+fail？**」，答不出具體輸入就是假 gate。
+
+**未完成**：P5b 的 code review 因 codex 額度用盡沒跑（run `p5b-20260826`）。
 
 ## P6 — T2 trial matrix 預註冊 🟡
 
