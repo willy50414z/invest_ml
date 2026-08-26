@@ -38,7 +38,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P4**~~ | ~~**L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數~~ | ✅ | — | 2026-08-26 run `p4-20260826`，413 綠；`multiple_testing_spent()` 對 unclassified fail-closed |
 | ~~**P5**~~ | ~~**正式 T1 spec**（coverage 門檻、300/300 gate、`enrich_window` 語義）~~ | ✅（code review 待補） | — | 2026-08-26 兩輪：`69783f9`（gate 落地，434 綠）＋`b36304f`（補兩條 fail-open，436 綠）；**P5b 的 reviewer turn 因 codex 額度用盡未跑**，run `p5b-20260826` checkpoint 完整，重置後 `--resume '{"next":"code_review"}'` |
 | **P6** | **T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria） | 🟡 | P4 | pre-registration 是 FDR 誠實的前提，必須在看到結果前寫 |
-| ~~**P7**~~ | ~~**外圈 ①**：inner run 結束後拆 terminal~~ | ✅ | — | 2026-08-27 `a604c8a`，工具套件 174 → 183 綠；只在 `DONE` 拆，`FAILED`／`HUMAN_REQUIRED` 刻意留著 |
+| ~~**P7**~~ | ~~**外圈 ①**：inner run 結束後拆 terminal~~ | ✅ | — | 2026-08-27 `ec2c189`，工具套件 174 → 183 綠；只在 `DONE` 拆，`FAILED`／`HUMAN_REQUIRED` 刻意留著 |
 | **P8** | **外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/` | 🟡 | — | 「在 flat 0.5% 成本關前停住」其實已是一條規則，只是沒寫下來 |
 | 8 | **G0 對帳**：broker 兩階段回補/materialize | ⏳🔴 | FinMind 回補 | 只擋 T1/T2/T3，不擋 P1–P8 |
 | 9 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0＋P5 | 重凍同時解掉 F-1／R-1 兩個指紋缺口 |
