@@ -14,6 +14,7 @@ from invest_ml.train.ledger import (
     TrialLedger,
     feature_spec_id,
     holdout_mask_available,
+    trial_kind,
 )
 
 
@@ -128,6 +129,144 @@ def test_record_counts_every_trial(tmp_path) -> None:
     assert led.summary()["tried"] == 3
     assert len(led.all()) == 3
     assert set(led.to_frame().columns) >= {"model_class", "status", "booked"}
+
+
+def test_summary_tried_stays_legacy_entry_count_with_readiness(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    led.record(
+        model_class="readiness-gate",
+        feature_spec="specA",
+        inner_metric={"kind": "readiness", "holdout_look": False},
+    )
+    led.record(model_class="legacy-model", feature_spec="specA")
+
+    summary = led.summary()
+
+    assert summary["tried"] == 2
+    assert len(led.all()) == 2
+    assert summary["readiness_trials"] == 1
+    assert summary["unclassified_trials"] == 1
+
+
+def test_summary_classifies_trial_taxonomy(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    led.record(
+        model_class="readiness-gate",
+        feature_spec="specA",
+        trial_id="readiness",
+        inner_metric={"kind": "readiness", "holdout_look": False},
+    )
+    led.record(
+        model_class="selector",
+        feature_spec="specA",
+        trial_id="select",
+        inner_metric={"kind": "select", "select_lift": 0.01},
+    )
+    led.record(
+        model_class="holdout-check",
+        feature_spec="specA",
+        trial_id="holdout",
+        inner_metric={"kind": "holdout", "holdout_look": True},
+    )
+    led._append(
+        Trial(
+            trial_id="booked",
+            created_at="2026-01-01T00:00:00+00:00",
+            model_class="finalist",
+            feature_spec_id="specA",
+            status="adjudicated",
+            signal_id="sig",
+            verdict={"fdr_eligible": True},
+            booked=True,
+            fdr_result={"verdict": "pass"},
+        )
+    )
+
+    kinds = {trial.trial_id: trial_kind(trial) for trial in led.all()}
+    summary = led.summary()
+
+    assert kinds == {
+        "readiness": "readiness",
+        "select": "select",
+        "holdout": "holdout",
+        "booked": "booked",
+    }
+    assert summary["readiness_trials"] == 1
+    assert summary["select_trials"] == 1
+    assert summary["holdout_trials"] == 1
+    assert summary["booked"] == 1
+    assert summary["unclassified_trials"] == 0
+
+
+def test_unmarked_entries_are_unclassified_not_guessed(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    led.record(
+        model_class="legacy-selector",
+        feature_spec="specA",
+        inner_metric={"select_fired": 777, "select_lift": 0.0045},
+    )
+
+    trial = led.all()[0]
+    summary = led.summary()
+
+    assert trial_kind(trial) == "unclassified"
+    assert summary["unclassified_trials"] == 1
+    assert summary["readiness_trials"] == 0
+    assert summary["select_trials"] == 0
+    assert summary["holdout_trials"] == 0
+    assert summary["booked"] == 0
+    assert summary["multiple_testing_spent_lower_bound"] == 0
+    assert summary["multiple_testing_unknown_trials"] == 1
+
+
+def test_multiple_testing_spent_raises_on_unclassified_trials(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    led.record(
+        model_class="readiness-gate",
+        feature_spec="specA",
+        trial_id="readiness",
+        inner_metric={"kind": "readiness", "holdout_look": False},
+    )
+    led.record(
+        model_class="selector",
+        feature_spec="specA",
+        trial_id="select",
+        inner_metric={"kind": "select", "select_lift": 0.01},
+    )
+    led.record(model_class="legacy-model", feature_spec="specA", trial_id="legacy")
+
+    summary = led.summary()
+
+    assert summary["multiple_testing_spent_lower_bound"] == 1
+    assert summary["multiple_testing_unknown_trials"] == 1
+    with pytest.raises(
+        LedgerError,
+        match="legacy.*inner_metric\\.kind",
+    ):
+        led.multiple_testing_spent()
+
+
+def test_multiple_testing_spent_counts_select_when_fully_classified(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    led.record(
+        model_class="readiness-gate",
+        feature_spec="specA",
+        inner_metric={"kind": "readiness", "holdout_look": False},
+    )
+    led.record(
+        model_class="selector",
+        feature_spec="specA",
+        inner_metric={"kind": "select", "select_lift": 0.01},
+    )
+    led.record(
+        model_class="holdout-check",
+        feature_spec="specA",
+        inner_metric={"kind": "holdout", "holdout_look": True},
+    )
+
+    assert led.multiple_testing_spent() == 1
+    assert led.summary()["multiple_testing_spent_lower_bound"] == 1
+    assert led.summary()["multiple_testing_unknown_trials"] == 0
 
 
 def test_persistence_across_instances(tmp_path) -> None:
@@ -260,6 +399,27 @@ def test_assert_fdr_accounted_flags_unbooked_eligible(tmp_path) -> None:
     led.record(model_class="A", feature_spec="s", trial_id="t1")
     led.attach_verdict("t1", _eligible_result())
     # An eligible verdict left unbooked is silent multiple testing.
+    with pytest.raises(LedgerError, match="not booked into"):
+        led.assert_fdr_accounted()
+
+
+def test_assert_fdr_accounted_still_uses_fdr_flags_with_taxonomy(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(
+        model_class="readiness-gate",
+        feature_spec="s",
+        trial_id="r1",
+        inner_metric={"kind": "readiness", "holdout_look": False},
+    )
+    led.record(model_class="legacy-finalist", feature_spec="s", trial_id="h1")
+    led.attach_verdict("h1", _eligible_result())
+
+    summary = led.summary()
+
+    assert summary["readiness_trials"] == 1
+    assert summary["holdout_trials"] == 1
+    assert summary["multiple_testing_spent_lower_bound"] == 0
+    assert summary["multiple_testing_unknown_trials"] == 0
     with pytest.raises(LedgerError, match="not booked into"):
         led.assert_fdr_accounted()
 

@@ -35,7 +35,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P1**~~ | ~~**A-2 artifact 耐久性**：bytes 真的存得住~~ | ✅ | — | 2026-08-26 `f8a9532`，391 綠；codex 獨立覆核「可以簽核」，兩條殘留記在 `docs/07` A-2 |
 | ~~**P2**~~ | ~~**hold-out mask 硬性要求**＋監督式/panel 自動附掛~~ | ✅ | — | 2026-08-26 run `p2-20260826`，400 綠；plan review 三輪收斂，附掛排在 manifest 取雜湊之前 |
 | ~~**P3**~~ | ~~**三處 fail-open 收口**：S-2 融券資格軸、N-1 panel 靜默全 False、dry-run migration~~ | ✅ | — | 2026-08-26 run `p3-20260826`，407 綠；S-2 用獨立的 `short_credit_verified` 軸，不與 `no_short_credit` 混為一談 |
-| **P4** | **L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數 | 🟡 | — | 同時是 T2 前置與外圈記帳的第 1 塊地基 |
+| ~~**P4**~~ | ~~**L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數~~ | ✅ | — | 2026-08-26 run `p4-20260826`，413 綠；`multiple_testing_spent()` 對 unclassified fail-closed |
 | **P5** | **正式 T1 spec**（coverage 門檻、300/300 gate、`enrich_window` 語義） | 🟡 | — | 只寫規格，G0 後直接跑，不用當場設計 |
 | **P6** | **T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria） | 🟡 | P4 | pre-registration 是 FDR 誠實的前提，必須在看到結果前寫 |
 | **P7** | **外圈 ①**：inner run 結束後拆 terminal | 🟡 | — | `graph.py` 目前只 `aclose()` HTTP client，terminal 全留著 |
@@ -274,7 +274,25 @@ overlap／正交性／bit replay；允許 `signal_sequence_available=False` 仍 
   至少 T3 driver 必須拒絕 no-scoreable panel。
 - **小修**：`repair_v3_provenance.py` 的 `apply_migrations()` 移到 `--apply` 分支，或 dry-run 明印它會動 schema。
 
-## P4 — L-1：trial taxonomy 🟡（外圈第 1 塊地基）
+## P4 — L-1：trial taxonomy ✅（run `p4-20260826`）
+
+- **裁決（2026-08-26 codex，選項 c）**：「`tried` 改名不改義可保歷史可讀性，
+  **額度判斷只能看 `trial_kind` 分出的 `select_trials` / `holdout_trials` / `booked`**。」
+  已驗證 `book()` 不呼叫 `summary()`，所以這一項**不影響 online-FDR 正確性**，是報表與預註冊語義。
+- **結果**：`trial_kind()` 只用明確 marker 分類，未標記的進 `unclassified`（不猜）；
+  `summary()` 新增 taxonomy 五欄；`tried`／`booked`／`assert_fdr_accounted()` 行為未變。pytest **407 → 413**。
+- **code review 抓到、director 也懷疑的那一條（已修）**：`multiple_testing_spent()` 原本只數 select、
+  完全排除 unclassified，卻回傳一個看起來精確的 int。reviewer 在**真實帳本**上演示：
+  `unclassified_trials=2, select_trials=0, multiple_testing_spent=0`——呼叫端會拿「花費 0」去做額度判斷，
+  而事實是「已知 0，另有 2 筆未知」。已改成：`multiple_testing_spent()` 在有 unclassified 時
+  **raise 並列出 trial_id**；`summary()` 不 raise，改曝露 `multiple_testing_spent_lower_bound`
+  與 `multiple_testing_unknown_trials`。
+- **實際後果（要記著）**：帳本現在**拒絕回答**「花掉多少 multiple-testing 額度」，
+  因為 `f5ec4d7770c3`、`dde917bf5209` 兩筆歷史 entry 沒有 `inner_metric.kind`。
+  **T2 開跑前必須明確標記這兩筆**，不得用猜的。
+- **殘留（reviewer 提）**：生產寫入點目前只有 T1 readiness 會寫 `inner_metric.kind`；
+  T2 select driver 落地時**必須**每筆都寫 `kind="select"`，否則精確 quota 查詢會照設計 fail-closed。
+
 
 - **DoD**：trial 事件至少帶 `trial_kind`（readiness／select／holdout／booked）、`data_window`、
   `holdout_touched`、`feature_blocks`、`ledger_trial_id`、`run_id`；`summary()` 分開計數，

@@ -53,6 +53,14 @@ _VERDICT_KEYS = (
     "exit_managed",
 )
 
+_TRIAL_TAXONOMY = (
+    "readiness",
+    "select",
+    "holdout",
+    "booked",
+    "unclassified",
+)
+
 
 class LedgerError(RuntimeError):
     """The ledger is inconsistent or misused.  Fail-closed."""
@@ -309,6 +317,28 @@ class Trial:
     booked: bool = False
     fdr_result: dict[str, Any] | None = None
     notes: str = ""
+
+
+def trial_kind(trial: Trial) -> str:
+    """Return the authoritative taxonomy bucket for one current trial snapshot.
+
+    The taxonomy is intentionally conservative: only explicit markers classify
+    an entry. Historical records with select-looking metric names but no
+    ``inner_metric.kind`` stay ``unclassified`` instead of being guessed into a
+    budget bucket.
+    """
+    if trial.booked:
+        return "booked"
+    if trial.status == "adjudicated" and (trial.verdict or {}).get("fdr_eligible"):
+        return "holdout"
+
+    metric = trial.inner_metric or {}
+    kind = metric.get("kind")
+    if kind in {"readiness", "select", "holdout"}:
+        return str(kind)
+    if metric.get("holdout_look") is True:
+        return "holdout"
+    return "unclassified"
 
 
 class TrialLedger:
@@ -574,17 +604,55 @@ class TrialLedger:
         return pd.DataFrame(rows).set_index("trial_id") if rows else pd.DataFrame()
 
     def summary(self) -> dict[str, int]:
+        """Return current ledger counts, including the trial taxonomy.
+
+        ``tried`` is a legacy compatibility field: it remains the number of
+        current ledger entries and includes readiness gates plus unclassified
+        historical records. It must not be used as a budget semantic. The
+        taxonomy fields show known lower bounds plus unknowns; use
+        :meth:`multiple_testing_spent` for quota accounting only after every
+        entry has an explicit ``inner_metric.kind``.
+        """
         trials = self.all()
         adjudicated = [t for t in trials if t.status == "adjudicated"]
         eligible = [t for t in adjudicated if (t.verdict or {}).get("fdr_eligible")]
+        taxonomy = {kind: 0 for kind in _TRIAL_TAXONOMY}
+        for trial in trials:
+            taxonomy[trial_kind(trial)] += 1
         return {
             "tried": len(trials),
             "promoted": sum(t.status in ("promoted", "adjudicated") for t in trials),
             "adjudicated": len(adjudicated),
             "fdr_eligible": len(eligible),
-            "booked": sum(t.booked for t in trials),
+            "readiness_trials": taxonomy["readiness"],
+            "select_trials": taxonomy["select"],
+            "holdout_trials": taxonomy["holdout"],
+            "booked": taxonomy["booked"],
+            "unclassified_trials": taxonomy["unclassified"],
+            "multiple_testing_spent_lower_bound": taxonomy["select"],
+            "multiple_testing_unknown_trials": taxonomy["unclassified"],
             "eligible_unbooked": sum(not t.booked for t in eligible),
         }
+
+    def multiple_testing_spent(self) -> int:
+        """Return classified select trials that spend inner-loop MT budget.
+
+        Do not use ``summary()["tried"]`` for this: ``tried`` is a compatibility
+        count of ledger entries, including readiness gates that spend nothing
+        and unclassified records whose budget semantics are unknown. This query
+        raises while any trial is unclassified; callers need an exact budget
+        answer, not a lower bound that hides unknown historical entries.
+        """
+        trials = self.all()
+        unclassified = [t.trial_id for t in trials if trial_kind(t) == "unclassified"]
+        if unclassified:
+            raise LedgerError(
+                "cannot compute multiple_testing_spent with unclassified "
+                f"trial(s): {unclassified}. Mark each entry explicitly with "
+                "inner_metric.kind='readiness', 'select', or 'holdout' before "
+                "using this budget query."
+            )
+        return sum(trial_kind(t) == "select" for t in trials)
 
     def assert_fdr_accounted(self) -> None:
         """Fail-closed if any FDR-eligible verdict was left unbooked.
@@ -612,4 +680,5 @@ __all__ = [
     "TrialLedger",
     "feature_spec_id",
     "holdout_mask_available",
+    "trial_kind",
 ]
