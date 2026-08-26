@@ -24,6 +24,7 @@ def _eligible_result(
     artifact_path=None,
     repos=None,
     data_sha256=None,
+    storage=None,
 ):
     manifest = {"model": {"sha256": "deadbeef"}}
     if artifact_path is not None:
@@ -32,6 +33,8 @@ def _eligible_result(
         manifest["repos"] = repos
     if data_sha256 is not None:
         manifest["data"] = {"sha256": data_sha256}
+    if storage is not None:
+        manifest["storage"] = storage
     return {
         "signal_id": signal_id,
         "p_value": p,
@@ -47,6 +50,71 @@ def _eligible_result(
         "reproducible": eligible,
         "manifest": manifest,
     }
+
+
+def _sha256(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _write_component(path, payload: bytes) -> dict[str, str]:
+    path.write_bytes(payload)
+    return {"path": path.name, "sha256": _sha256(payload)}
+
+
+def _storage_for_refs(refs: dict[str, dict[str, str]]) -> dict:
+    objects = [
+        {
+            "path": ref["path"],
+            "key": f"durable-prefix/{ref['path']}",
+            "sha256": ref["sha256"],
+        }
+        for ref in refs.values()
+        if ref is not None
+    ]
+    return {
+        "bucket": "test-bucket",
+        "prefix": "durable-prefix",
+        "s3_uri": "s3://test-bucket/durable-prefix/",
+        "console_url": "http://minio.test/browser/test-bucket/durable-prefix/",
+        "object_count": len(objects),
+        "objects": objects,
+        "uploaded_at": "2026-08-26T00:00:00+00:00",
+    }
+
+
+def _artifact_with_policy(
+    tmp_path,
+    *,
+    scaler: bool = False,
+    holdout_mask: bool = False,
+    storage: bool = True,
+) -> tuple:
+    artifact_dir = tmp_path / "artifact"
+    artifact_dir.mkdir()
+
+    refs: dict[str, dict[str, str] | None] = {
+        "policy": _write_component(artifact_dir / "policy.bin", b"policy-bytes"),
+        "scaler": None,
+    }
+    paths = {"policy": artifact_dir / "policy.bin"}
+    if scaler:
+        refs["scaler"] = _write_component(
+            artifact_dir / "scaler.json", b'{"mean": 0.0}'
+        )
+        paths["scaler"] = artifact_dir / "scaler.json"
+    if holdout_mask:
+        refs["holdout_mask"] = _write_component(
+            artifact_dir / "holdout_mask.json", b"[]"
+        )
+        paths["holdout_mask"] = artifact_dir / "holdout_mask.json"
+
+    manifest = {k: v for k, v in refs.items() if v is not None}
+    if "scaler" not in manifest:
+        manifest["scaler"] = None
+    artifact = artifact_dir / "artifact.json"
+    artifact.write_text(json.dumps(manifest), encoding="utf-8")
+    evidence = _storage_for_refs(refs) if storage else None
+    return artifact, evidence, refs, paths
 
 
 # ── local counting ──────────────────────────────────────────────────────────
@@ -110,6 +178,10 @@ def test_attach_verdict_records_manifest_provenance_fields(tmp_path) -> None:
     artifact = tmp_path / "artifact.json"
     artifact.write_text("{}", encoding="utf-8")
     repos = [{"name": "invest_ml", "head_sha": "a" * 40, "dirty": False}]
+    storage = {
+        "bucket": "test-bucket",
+        "objects": [{"path": "policy.bin", "key": "r/policy.bin", "sha256": "a"}],
+    }
 
     led = TrialLedger(tmp_path / "l.jsonl")
     led.record(model_class="A", feature_spec="s", trial_id="t1")
@@ -119,6 +191,7 @@ def test_attach_verdict_records_manifest_provenance_fields(tmp_path) -> None:
             artifact_path=artifact,
             repos=repos,
             data_sha256="cafebabe",
+            storage=storage,
         ),
     )
 
@@ -127,6 +200,7 @@ def test_attach_verdict_records_manifest_provenance_fields(tmp_path) -> None:
     assert verdict["artifact_path"] == str(artifact)
     assert verdict["repos"] == repos
     assert verdict["data_hash"] == "cafebabe"
+    assert verdict["storage"] == storage
 
 
 def test_annotate_provenance_appends_snapshot_without_changing_verdict(tmp_path) -> None:
@@ -231,8 +305,7 @@ def test_book_refuses_when_artifact_missing(tmp_path, monkeypatch) -> None:
 def test_book_routes_to_invest_lab_and_marks_booked(tmp_path, monkeypatch) -> None:
     import research_workflow_v3.external_signal_ledger as esl
 
-    artifact = tmp_path / "artifact.json"
-    artifact.write_text("{}", encoding="utf-8")
+    artifact, storage, refs, _paths = _artifact_with_policy(tmp_path)
     captured = {}
 
     def fake_book(result, *, research_line, target, timeframe, **kw):
@@ -252,6 +325,7 @@ def test_book_routes_to_invest_lab_and_marks_booked(tmp_path, monkeypatch) -> No
             artifact_path=artifact,
             repos=[{"name": "invest_ml", "head_sha": "a" * 40}],
             data_sha256="cafebabe",
+            storage=storage,
         ),
     )
     out = led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
@@ -263,6 +337,11 @@ def test_book_routes_to_invest_lab_and_marks_booked(tmp_path, monkeypatch) -> No
     assert captured["provenance"]["artifact_path"] == str(artifact)
     assert captured["provenance"]["artifact_available"] is True
     assert captured["provenance"]["signal_sequence_available"] is False
+    assert captured["provenance"]["artifact_storage"]["policy"]["path"] == refs["policy"]["path"]
+    assert (
+        captured["provenance"]["artifact_storage"]["policy"]["sha256"]
+        == refs["policy"]["sha256"]
+    )
     assert captured["provenance"]["data_hash"] == "cafebabe"
     assert captured["provenance"]["repos"] == [
         {"name": "invest_ml", "head_sha": "a" * 40}
@@ -279,15 +358,11 @@ def test_book_derives_signal_sequence_available_true_when_holdout_mask_verified(
 ) -> None:
     import research_workflow_v3.external_signal_ledger as esl
 
-    mask = tmp_path / "holdout_mask.json"
-    payload = b"[]"
-    mask.write_bytes(payload)
-    mask_sha = hashlib.sha256(payload).hexdigest()
-    artifact = tmp_path / "artifact.json"
-    artifact.write_text(
-        json.dumps({"holdout_mask": {"path": mask.name, "sha256": mask_sha}}),
-        encoding="utf-8",
+    artifact, storage, refs, paths = _artifact_with_policy(
+        tmp_path, holdout_mask=True
     )
+    mask = paths["holdout_mask"]
+    mask_sha = refs["holdout_mask"]["sha256"]
     captured = {}
 
     def fake_book(result, *, research_line, target, timeframe, **kw):
@@ -299,12 +374,18 @@ def test_book_derives_signal_sequence_available_true_when_holdout_mask_verified(
 
     led = TrialLedger(tmp_path / "l.jsonl")
     led.record(model_class="A", feature_spec="s", trial_id="t1")
-    led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
+    led.attach_verdict(
+        "t1", _eligible_result(artifact_path=artifact, storage=storage)
+    )
     led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
 
     assert captured["provenance"]["signal_sequence_available"] is True
     assert captured["provenance"]["mask_sha256"] == mask_sha
     assert captured["provenance"]["mask_path"] == str(mask)
+    assert (
+        captured["provenance"]["artifact_storage"]["holdout_mask"]["sha256"]
+        == mask_sha
+    )
     assert captured["result"]["signal_sequence_available"] is True
     assert captured["result"]["mask_sha256"] == mask_sha
     assert led.get("t1").verdict["signal_sequence_available"] is True
@@ -394,23 +475,10 @@ def test_book_accepts_same_dir_relative_holdout_mask_path(
 ) -> None:
     import research_workflow_v3.external_signal_ledger as esl
 
-    artifact_dir = tmp_path / "artifact"
-    artifact_dir.mkdir()
-    mask = artifact_dir / "holdout_mask.json"
-    payload = b"[]"
-    mask.write_bytes(payload)
-    artifact = artifact_dir / "artifact.json"
-    artifact.write_text(
-        json.dumps(
-            {
-                "holdout_mask": {
-                    "path": mask.name,
-                    "sha256": hashlib.sha256(payload).hexdigest(),
-                }
-            }
-        ),
-        encoding="utf-8",
+    artifact, storage, _refs, paths = _artifact_with_policy(
+        tmp_path, holdout_mask=True
     )
+    mask = paths["holdout_mask"]
     captured = {}
 
     def fake_book(result, *, research_line, target, timeframe, **kw):
@@ -421,11 +489,182 @@ def test_book_accepts_same_dir_relative_holdout_mask_path(
 
     led = TrialLedger(tmp_path / "l.jsonl")
     led.record(model_class="A", feature_spec="s", trial_id="t1")
-    led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
+    led.attach_verdict(
+        "t1", _eligible_result(artifact_path=artifact, storage=storage)
+    )
     led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
 
     assert captured["provenance"]["signal_sequence_available"] is True
     assert captured["provenance"]["mask_path"] == str(mask.resolve())
+
+
+def test_book_rejects_policy_file_missing(tmp_path, monkeypatch) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+    artifact = tmp_path / "artifact.json"
+    policy_ref = {"path": "policy.bin", "sha256": "0" * 64}
+    artifact.write_text(
+        json.dumps({"policy": policy_ref, "scaler": None}), encoding="utf-8"
+    )
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict(
+        "t1",
+        _eligible_result(
+            artifact_path=artifact,
+            storage=_storage_for_refs({"policy": policy_ref}),
+        ),
+    )
+
+    with pytest.raises(LedgerError, match="policy.*missing"):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert called is False
+
+
+def test_book_rejects_scaler_file_missing(tmp_path, monkeypatch) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+    artifact_dir = tmp_path / "artifact"
+    artifact_dir.mkdir()
+    policy_ref = _write_component(artifact_dir / "policy.bin", b"policy-bytes")
+    scaler_ref = {"path": "scaler.json", "sha256": "0" * 64}
+    artifact = artifact_dir / "artifact.json"
+    artifact.write_text(
+        json.dumps({"policy": policy_ref, "scaler": scaler_ref}),
+        encoding="utf-8",
+    )
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict(
+        "t1",
+        _eligible_result(
+            artifact_path=artifact,
+            storage=_storage_for_refs({"policy": policy_ref, "scaler": scaler_ref}),
+        ),
+    )
+
+    with pytest.raises(LedgerError, match="scaler.*missing"):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert called is False
+
+
+def test_book_rejects_policy_sha256_mismatch(tmp_path, monkeypatch) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+    artifact, storage, refs, _paths = _artifact_with_policy(tmp_path)
+    refs["policy"]["sha256"] = "0" * 64
+    artifact.write_text(json.dumps({"policy": refs["policy"], "scaler": None}), encoding="utf-8")
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict("t1", _eligible_result(artifact_path=artifact, storage=storage))
+
+    with pytest.raises(LedgerError, match="policy sha256 mismatch"):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert called is False
+
+
+def test_book_rejects_scaler_sha256_mismatch(tmp_path, monkeypatch) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+    artifact, storage, refs, _paths = _artifact_with_policy(tmp_path, scaler=True)
+    refs["scaler"]["sha256"] = "0" * 64
+    artifact.write_text(
+        json.dumps({"policy": refs["policy"], "scaler": refs["scaler"]}),
+        encoding="utf-8",
+    )
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict("t1", _eligible_result(artifact_path=artifact, storage=storage))
+
+    with pytest.raises(LedgerError, match="scaler sha256 mismatch"):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert called is False
+
+
+def test_book_rejects_missing_durability_evidence(tmp_path, monkeypatch) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+    artifact, _storage, _refs, _paths = _artifact_with_policy(
+        tmp_path, scaler=True, holdout_mask=True, storage=False
+    )
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
+
+    with pytest.raises(LedgerError, match="durability evidence|storage"):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert called is False
+
+
+def test_book_rejects_durability_evidence_sha256_mismatch(
+    tmp_path, monkeypatch
+) -> None:
+    import research_workflow_v3.external_signal_ledger as esl
+
+    called = False
+
+    def fake_book(*args, **kwargs):
+        nonlocal called
+        called = True
+        return {}
+
+    monkeypatch.setattr(esl, "book_external_signal", fake_book)
+    artifact, storage, refs, _paths = _artifact_with_policy(tmp_path)
+    storage["objects"][0]["sha256"] = "0" * 64
+
+    led = TrialLedger(tmp_path / "l.jsonl")
+    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    led.attach_verdict("t1", _eligible_result(artifact_path=artifact, storage=storage))
+
+    with pytest.raises(LedgerError, match="durability evidence.*sha256"):
+        led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
+    assert refs["policy"]["path"] == storage["objects"][0]["path"]
+    assert called is False
 
 
 def test_book_raises_when_holdout_mask_file_missing(tmp_path, monkeypatch) -> None:

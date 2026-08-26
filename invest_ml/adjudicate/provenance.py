@@ -18,7 +18,6 @@ import hashlib
 import json
 import shutil
 import subprocess
-import sys
 import tempfile
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -98,6 +97,46 @@ def sha256_file(path: str | Path) -> str:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def _upload_source_dir(model_artifact_path: str | Path | None) -> Path | None:
+    if model_artifact_path is None:
+        return None
+    src = Path(model_artifact_path)
+    if src.is_dir():
+        return src
+    if src.is_file():
+        return src.parent
+    raise ReproducibilityError(
+        f"upload=True but model_artifact_path is not readable: {src}"
+    )
+
+
+def _copy_dir_contents(src_dir: Path, dst_dir: Path) -> None:
+    for child in src_dir.iterdir():
+        target = dst_dir / child.name
+        if child.is_dir():
+            shutil.copytree(child, target, dirs_exist_ok=True)
+        elif child.is_file():
+            shutil.copy2(child, target)
+
+
+def _local_upload_objects(run_dir: Path, run_id: str) -> list[dict[str, str]]:
+    objects: list[dict[str, str]] = []
+    for path in sorted(
+        p
+        for p in run_dir.rglob("*")
+        if p.is_file() and p.name != "artifact_upload.json"
+    ):
+        rel = path.relative_to(run_dir).as_posix()
+        objects.append(
+            {
+                "path": rel,
+                "key": f"{run_id}/{rel}",
+                "sha256": sha256_file(path),
+            }
+        )
+    return objects
 
 
 def hash_holdout(
@@ -253,13 +292,16 @@ def build_manifest(
 def upload_manifest(
     manifest: AdjudicationManifest,
     model_artifact_path: str | Path | None,
+    *,
+    client: Any = None,
 ) -> dict[str, Any] | None:
     """Persist manifest (+ model artifact) to the invest_lab MinIO bucket.
 
-    Lazy-imports the invest_lab uploader (minio is not an invest_ml dependency),
-    which is fail-open: returns None when V3_ARTIFACT_UPLOAD/creds are unset or
-    under pytest.  Raises only if the uploader package itself is unavailable, so
-    a requested upload never silently no-ops for the wrong reason.
+    Lazy-imports the invest_lab uploader (minio is not an invest_ml dependency).
+    The uploader itself is fail-open, but a caller that asks this repo to upload
+    a verdict-grade artifact needs hard evidence that the bytes left the local
+    ignored artifact directory.  So ``None`` or an incomplete upload report is
+    promoted to :class:`ReproducibilityError`.
     """
     try:
         from research_workflow_v3.artifact_uploader import upload_run_artifacts
@@ -271,21 +313,44 @@ def upload_manifest(
         ) from exc
 
     run_id = f"{manifest.signal_id or 'signal'}-{manifest.manifest_hash()[:12]}"
+    src_dir = _upload_source_dir(model_artifact_path)
     with tempfile.TemporaryDirectory(prefix="invest_ml_adj_") as tmp:
         run_dir = Path(tmp)
+        if src_dir is not None:
+            _copy_dir_contents(src_dir, run_dir)
         (run_dir / "adjudication_manifest.json").write_text(
             json.dumps(asdict(manifest), indent=2, sort_keys=True),
             encoding="utf-8",
         )
-        if model_artifact_path is not None:
-            src = Path(model_artifact_path)
-            shutil.copy2(src, run_dir / src.name)
-        result = upload_run_artifacts(run_dir, run_id)
+        objects = _local_upload_objects(run_dir, run_id)
+        result = upload_run_artifacts(run_dir, run_id, client=client)
     if result is None:
-        print(
-            "WARNING: upload=True but artifact storage is not configured "
-            "(V3_ARTIFACT_UPLOAD/MINIO_* unset or under pytest) — manifest "
-            "kept local only",
-            file=sys.stderr,
+        raise ReproducibilityError(
+            "upload=True but artifact storage is not configured or did not "
+            "succeed (V3_ARTIFACT_UPLOAD/MINIO_* may be unset, pytest upload "
+            "guard may be active, or the uploader failed). Configure artifact "
+            "storage and rerun so AdjudicationManifest.storage contains "
+            "per-file path/key/sha256 evidence before booking."
         )
-    return result
+    if not isinstance(result, dict) or not isinstance(result.get("objects"), list):
+        raise ReproducibilityError(
+            f"upload=True returned an invalid artifact upload manifest: {result!r}"
+        )
+    uploaded_keys = set(result["objects"])
+    expected_keys = {obj["key"] for obj in objects}
+    missing = sorted(expected_keys - uploaded_keys)
+    if missing:
+        raise ReproducibilityError(
+            "upload=True returned an incomplete artifact upload manifest; "
+            f"missing uploaded keys: {missing}"
+        )
+    return {
+        "bucket": result.get("bucket"),
+        "prefix": result.get("prefix"),
+        "s3_uri": result.get("s3_uri"),
+        "console_url": result.get("console_url"),
+        "object_count": len(objects),
+        "objects": objects,
+        "uploaded_at": result.get("uploaded_at"),
+        "raw_upload_manifest": result,
+    }

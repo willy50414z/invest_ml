@@ -30,7 +30,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~5~~ | ~~**A4 S1**：禁空納入 tradability sidecar~~ | ✅ | — | 2026-08-25 完成：`attach_short_suspension()` 接上禁空區間，short mask 對缺檔未驗證 fail-closed；`pytest` 367 綠 |
 | ~~6~~ | ~~**A5 A1-enrich**：單標的 `signals(df)` 支援 enrich~~ | ✅ | — | 2026-08-25 `2dad7c8`，382 綠；三道 fail-closed，零訊號不再是靜默失敗 |
 | ~~7~~ | ~~docs 狀態對齊（D2b 已完成但 `docs/07`／`docs/README` 仍寫待執行）~~ | ✅ | — | 2026-08-25 修正，並新增 A-2／S-2／N-1／L-1 四筆未解問題 |
-| **P1** | **A-2 artifact 耐久性**：bytes 真的存得住 | 🔴 | — | **T3 記帳前的 blocker**；不做就是 A-1 在產生 verdict 的路徑上重演 |
+| ~~**P1**~~ | ~~**A-2 artifact 耐久性**：bytes 真的存得住~~ | ✅ | — | 2026-08-26 `f8a9532`，391 綠；codex 獨立覆核「可以簽核」，兩條殘留記在 `docs/07` A-2 |
 | **P2** | **hold-out mask 硬性要求**＋監督式/panel 自動附掛 | 🔴 | P1 | 新 verdict 沒有 mask 就**拒絕記帳**（已裁決，不再另開一輪） |
 | **P3** | **兩處 fail-open 收口**：S-2 融券資格軸、N-1 panel 靜默全 False | 🟡 | — | 標準要跟已修好的禁空軸／單標的路徑一致 |
 | **P4** | **L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數 | 🟡 | — | 同時是 T2 前置與外圈記帳的第 1 塊地基 |
@@ -200,7 +200,28 @@ overlap／正交性／bit replay；允許 `signal_sequence_available=False` 仍 
 
 ---
 
-## P1 — A-2：artifact 的 bytes 真的存得住 🔴（T3 記帳前 blocker）
+## P1 — A-2：artifact 的 bytes 真的存得住 ✅（`f8a9532`，run `p1-20260826`）
+
+- **結果（2026-08-26）**：`upload_manifest()` 改成接受 artifact 目錄或 `artifact.json`，整包交給
+  invest_lab 的遞迴 uploader，回傳逐檔 `path`／`key`／`sha256`；要求上傳但未設定或不完整改為 raise。
+  `book()` 在呼叫 `book_external_signal()` **之前**驗 `policy`（必填）／`scaler`（宣告即驗）／
+  `holdout_mask`（維持既有驗證），並要求三者中存在的檔案都有對得上的 storage evidence。
+  pytest **382 → 391**，六個新拒絕測試都斷言拒絕發生在 booking 之前；code review APPROVED、0 findings。
+- **卡在哪**：改動觸及 `invest_ml/train/ledger.py` → 生死線第 1 層 `HUMAN_REQUIRED`。
+  director 已覆核（未動 trial 計數／`summary()`／歷史列），但**簽核不是 director 的權限**，
+  commit 前停在使用者。**P2 與 P4 也會改 `ledger.py`**，同一道 gate 會再觸發。
+- **順帶查到的事**：耐久性 gate 現在會擋住一切——本機 `minio server /data` 行程存在但
+  9000／9001／9090 **都沒有在 listen**（`ss -ltn` 實測），`invest_ml/` 也沒有自己的 `.env`。
+  所以現況 `upload=True` 會 raise、**新 verdict 記不了帳**。這是 gate 在說實話，
+  不擋 P2–P8，但 **T3 之前必須恢復**。已記進 `docs/07` A-2 與 `docs/README` TODO #8。
+- **獨立覆核（2026-08-26，codex，4m09s）**：結論「可以簽核」。它自己重跑全量 391 綠，並更正了一處
+  措辭——**online-FDR 數學與 trial summary 沒變，但「哪些 eligible verdict 進得去花 alpha」變嚴了**，
+  這是刻意的。兩條殘留已記入 `docs/07` A-2：(a) storage evidence 不是遠端 attestation、擋事故不擋造假；
+  (b) 整包上傳會跟隨 symlink。兩者都不擋 P1，加固方向：`book()` 時對 bucket 做 stat/HEAD、上傳前拒絕 symlink。
+- **授權範圍（codex 建議，director 採納）**：**P2 可同批放行**（同一種 booking 前 admission gate），
+  但仍逐份看 diff；**P4 必須單獨再停一次**——它要改的正是 `summary()` 的計數語義，
+  不能搭 P1／P2 的 fail-closed 授權便車。
+
 
 - **DoD**：
   - `upload_manifest()` 能接受 artifact **目錄**（不是單檔），把整個目錄餵給 `upload_run_artifacts()`；

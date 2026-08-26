@@ -72,6 +72,164 @@ def feature_spec_id(spec: Any) -> str:
     return hashlib.sha256(blob).hexdigest()[:12]
 
 
+def _component_ref(
+    artifact_manifest: dict[str, Any],
+    component: str,
+    *,
+    required: bool,
+    trial_id: str,
+) -> dict[str, str] | None:
+    ref = artifact_manifest.get(component)
+    if ref is None:
+        if required:
+            raise LedgerError(
+                f"trial {trial_id!r} artifact manifest is missing required "
+                f"{component!r} entry — freeze the finalist with "
+                "invest_ml.train.artifact.freeze_artifact() so the bytes "
+                "needed to reconstruct the model are declared before booking"
+            )
+        return None
+    if (
+        not isinstance(ref, dict)
+        or not isinstance(ref.get("path"), str)
+        or not ref["path"]
+        or not isinstance(ref.get("sha256"), str)
+        or not ref["sha256"]
+    ):
+        raise LedgerError(
+            f"trial {trial_id!r} artifact manifest {component} entry is "
+            f"malformed: {ref!r} — expected a dict with non-empty "
+            "'path'/'sha256'"
+        )
+    return {"path": ref["path"], "sha256": ref["sha256"]}
+
+
+def _verify_component_file(
+    *,
+    trial_id: str,
+    artifact_file: Path,
+    component: str,
+    ref: dict[str, str],
+) -> dict[str, str]:
+    ref_path = Path(ref["path"])
+    if ref_path.is_absolute():
+        raise LedgerError(
+            f"trial {trial_id!r} {component} path is absolute: "
+            f"{ref['path']!r}. Frozen artifact components must live inside "
+            "the artifact directory so the directory is self-contained."
+        )
+    artifact_dir = artifact_file.parent.resolve()
+    component_file = (artifact_file.parent / ref_path).resolve()
+    try:
+        component_file.relative_to(artifact_dir)
+    except ValueError as exc:
+        raise LedgerError(
+            f"trial {trial_id!r} {component} path escapes the artifact "
+            f"directory: {ref['path']!r} resolves to {component_file}, "
+            f"outside {artifact_dir}. Frozen artifact components must be "
+            "contained in the artifact directory."
+        ) from exc
+    if not component_file.is_file():
+        raise LedgerError(
+            f"trial {trial_id!r} manifest claims {component} at "
+            f"{component_file} but the file is missing — refusing to book a "
+            "verdict whose model bytes cannot be reconstructed"
+        )
+    actual_sha256 = sha256_file(component_file)
+    if actual_sha256 != ref["sha256"]:
+        raise LedgerError(
+            f"trial {trial_id!r} {component} sha256 mismatch: manifest says "
+            f"{ref['sha256']!r}, file is {actual_sha256!r} — artifact "
+            "directory may be corrupted or tampered; refusing to book"
+        )
+    return {
+        "path": ref["path"],
+        "sha256": ref["sha256"],
+        "file": str(component_file),
+    }
+
+
+def _storage_objects(storage: Any, *, trial_id: str) -> tuple[str, dict[str, dict[str, str]]]:
+    if not isinstance(storage, dict):
+        raise LedgerError(
+            f"trial {trial_id!r} is missing artifact storage durability "
+            "evidence. Run adjudication with upload=True and configured "
+            "artifact storage so AdjudicationManifest.storage records "
+            "per-file path/key/sha256 before booking."
+        )
+    bucket = storage.get("bucket")
+    if not isinstance(bucket, str) or not bucket:
+        raise LedgerError(
+            f"trial {trial_id!r} artifact storage evidence is missing a "
+            "non-empty bucket"
+        )
+    objects = storage.get("objects")
+    if not isinstance(objects, list):
+        raise LedgerError(
+            f"trial {trial_id!r} artifact storage evidence is malformed: "
+            "expected an 'objects' list with per-file path/key/sha256"
+        )
+    by_path: dict[str, dict[str, str]] = {}
+    for obj in objects:
+        if (
+            not isinstance(obj, dict)
+            or not isinstance(obj.get("path"), str)
+            or not obj["path"]
+            or not isinstance(obj.get("key"), str)
+            or not obj["key"]
+            or not isinstance(obj.get("sha256"), str)
+            or not obj["sha256"]
+        ):
+            raise LedgerError(
+                f"trial {trial_id!r} artifact storage evidence object is "
+                f"malformed: {obj!r} — expected path/key/sha256"
+            )
+        by_path[obj["path"]] = {
+            "path": obj["path"],
+            "key": obj["key"],
+            "sha256": obj["sha256"],
+        }
+    return bucket, by_path
+
+
+def _verify_durability_evidence(
+    *,
+    trial_id: str,
+    storage: Any,
+    required: dict[str, dict[str, str]],
+) -> dict[str, dict[str, str]]:
+    bucket, by_path = _storage_objects(storage, trial_id=trial_id)
+    verified: dict[str, dict[str, str]] = {}
+    missing: list[str] = []
+    for component, ref in required.items():
+        obj = by_path.get(ref["path"])
+        if obj is None:
+            missing.append(f"{component} ({ref['path']})")
+            continue
+        if obj["sha256"] != ref["sha256"]:
+            raise LedgerError(
+                f"trial {trial_id!r} durability evidence sha256 mismatch for "
+                f"{component} ({ref['path']}): storage says "
+                f"{obj['sha256']!r}, artifact manifest says "
+                f"{ref['sha256']!r}"
+            )
+        verified[component] = {
+            "bucket": bucket,
+            "path": obj["path"],
+            "key": obj["key"],
+            "sha256": obj["sha256"],
+        }
+    if missing:
+        raise LedgerError(
+            f"trial {trial_id!r} is missing durability evidence for "
+            f"{', '.join(missing)}. Run adjudication with upload=True and "
+            "configured artifact storage so the artifact directory is uploaded "
+            "and AdjudicationManifest.storage records each file's path/key/"
+            "sha256 before booking."
+        )
+    return verified
+
+
 @dataclass(frozen=True)
 class Trial:
     trial_id: str
@@ -182,6 +340,7 @@ class TrialLedger:
         verdict["artifact_path"] = model.get("artifact_path")
         verdict["repos"] = manifest.get("repos") or []
         verdict["data_hash"] = (manifest.get("data") or {}).get("sha256")
+        verdict["storage"] = manifest.get("storage")
         trial = self._require(trial_id)
         trial = replace(
             trial,
@@ -325,6 +484,40 @@ class TrialLedger:
             mask_sha256 = mask_ref["sha256"]
             signal_sequence_available = True
 
+        policy_ref = _component_ref(
+            artifact_manifest, "policy", required=True, trial_id=trial_id
+        )
+        assert policy_ref is not None
+        verified_components = {
+            "policy": _verify_component_file(
+                trial_id=trial_id,
+                artifact_file=artifact_file,
+                component="policy",
+                ref=policy_ref,
+            )
+        }
+        scaler_ref = _component_ref(
+            artifact_manifest, "scaler", required=False, trial_id=trial_id
+        )
+        if scaler_ref is not None:
+            verified_components["scaler"] = _verify_component_file(
+                trial_id=trial_id,
+                artifact_file=artifact_file,
+                component="scaler",
+                ref=scaler_ref,
+            )
+        if mask_ref is not None:
+            verified_components["holdout_mask"] = {
+                "path": mask_ref["path"],
+                "sha256": mask_ref["sha256"],
+                "file": mask_path or "",
+            }
+        artifact_storage = _verify_durability_evidence(
+            trial_id=trial_id,
+            storage=trial.verdict.get("storage"),
+            required=verified_components,
+        )
+
         from research_workflow_v3.external_signal_ledger import (
             book_external_signal,
             external_research_line,
@@ -336,6 +529,7 @@ class TrialLedger:
             "signal_sequence_available": signal_sequence_available,
             "mask_path": mask_path,
             "mask_sha256": mask_sha256,
+            "artifact_storage": artifact_storage,
         }
         provenance = {
             "model_sha256": verdict.get("model_sha256"),
@@ -346,6 +540,7 @@ class TrialLedger:
             "mask_sha256": mask_sha256,
             "repos": verdict.get("repos") or [],
             "data_hash": verdict.get("data_hash"),
+            "artifact_storage": artifact_storage,
         }
         fdr_result = book_external_signal(
             verdict,
