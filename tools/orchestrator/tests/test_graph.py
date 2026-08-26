@@ -1089,51 +1089,36 @@ def test_roles_are_spread_across_three_quota_pools() -> None:
     # low-threshold, high-labour work.  Review is judgement, not labour, so both
     # reviewers stay on a brain.  arbiter is on deepseek because its own profile
     # says so, and consultant because search-and-cite is exactly labour.
-    #
-    # 2026-08-26: the developer joined deepseek too — not because writing code
-    # is labour, but because it was the single heaviest consumer of the pool
-    # that also carries BOTH reviews, and it exhausted that 5-hour window twice
-    # in one day.  The property this test actually protects is unchanged: no
-    # pool holds every role, so one exhausted quota stalls part of the pipeline
-    # rather than the whole run.
     assert pools["claude_code"] == {"code_supervisor", "planner"}
-    assert pools["codex"] == {"plan_reviewer", "reviewer"}
-    assert pools["deepseek"] == {"arbiter", "consultant", "developer"}
+    assert pools["codex"] == {"plan_reviewer", "reviewer", "developer"}
+    assert pools["deepseek"] == {"arbiter", "consultant"}
+    # The property the exact assignment above exists to serve: no pool holds
+    # every role, so one pool running out of quota stalls part of a run, never
+    # all of it.
     assert len(pools) == 3, "a role must never be the only thing on its pool"
 
 
-def test_only_declared_roles_differ_from_the_shared_contract() -> None:
+def test_workflow_roles_follow_the_shared_contract_verbatim() -> None:
     # contract.py is copied byte-identical from CAO; per-project assignment
-    # belongs in config.py or the two files become two sources of truth. Every
-    # role must match upstream EXCEPT the ones config.py declares an override
-    # for — so a silent drift still fails here, while a deliberate, documented
-    # reassignment does not.
+    # belongs in config.py or the two files become two sources of truth. The
+    # override table is empty today — this pins that no role has silently
+    # drifted from upstream.
     from config import PROVIDER_OVERRIDES, provider_for_role
     from contract import PROVIDER
 
-    assert PROVIDER_OVERRIDES == {Role.DEVELOPER: "deepseek"}
+    assert PROVIDER_OVERRIDES == {}
     for role in Role:
-        expected = PROVIDER_OVERRIDES.get(role, PROVIDER[role])
-        assert provider_for_role(role) == expected, role
+        assert provider_for_role(role) == PROVIDER[role], role
 
 
-def test_the_consultant_shares_the_developers_pool_deliberately() -> None:
-    # This used to assert the opposite. The developer moved to deepseek on
-    # 2026-08-26 to stop it exhausting codex's 5-hour window (it stalled two
-    # runs in one day), which puts it on the consultant's pool. Pinned as a
-    # KNOWN tradeoff rather than deleted: the consultant is only reached from
-    # the Q&A ladder and rarely, so the collision is cheap — but if a consultant
-    # call ever blocks on developer quota, this test is where the reasoning is,
-    # and CONSULTANT_PROVIDER="codex" (read-only sandbox) is the way out.
+def test_the_consultant_is_not_on_the_developers_pool() -> None:
+    # It is the labour role; leaving it on codex would have it competing for
+    # quota with the longest turns in the pipeline.
     from config import CONSULTANT_PROVIDER, WorkflowConfig
 
     assert CONSULTANT_PROVIDER == "deepseek"
     providers = WorkflowConfig(run_id="r").providers
-    assert providers["developer"] == "deepseek"
-    assert providers["consultant"] == providers["developer"]
-    # The two judgement roles stay on the brain they were chosen for.
-    assert providers["plan_reviewer"] == "codex"
-    assert providers["reviewer"] == "codex"
+    assert providers["consultant"] != providers["developer"]
 
 
 def test_every_provider_used_is_installed_in_cao() -> None:
