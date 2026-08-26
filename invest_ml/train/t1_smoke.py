@@ -33,6 +33,12 @@ from invest_ml.feature.leakage import leakage_audit
 from invest_ml.feature.labels import make_labels
 from invest_ml.feature.panel import available_symbols
 from invest_ml.feature.enrich import full_feature_spec
+from invest_ml.train.coverage_gate import (
+    DAILY_CONTINUOUS_SOURCES,
+    UNKNOWN_DAILY_COVERAGE_STATUS,
+    evaluate_coverage_table,
+    source_kind,
+)
 from invest_ml.train.frames import load_universe_frames
 from invest_ml.train.ledger import TrialLedger, feature_spec_id
 from invest_ml.train.supervised import SupervisedSignalModel, proba_scorer
@@ -108,20 +114,6 @@ _SIDECAREDS = {
     "lending_fee": LENDING_OBSERVED,
     "lending_intensity": LENDING_OBSERVED,
     "broker_net_norm": BROKER_OBSERVED,
-}
-_DAILY_COVERAGE_SOURCES = {
-    "price",
-    "chip",
-    "lending",
-    "holding",
-    "short_suspension",
-    "broker",
-}
-_PIT_COVERAGE_SOURCES = {
-    "revenue",
-    "financial_statements",
-    "financial_ratios",
-    "dividends",
 }
 _DAILY_COVERAGE_COLUMNS = {
     "price": "close",
@@ -354,6 +346,8 @@ def boundary_warmup_table(
 def coverage_table(
     windowed_manifest: dict[str, Any],
     enriched: pd.DataFrame,
+    *,
+    window: tuple[str, str] = (PANEL_START, PANEL_END_EXCLUSIVE),
 ) -> dict[str, Any]:
     daily_stats: dict[tuple[str, str], dict[str, int]] = {}
     for sym, group in enriched.groupby(level="symbol", sort=False):
@@ -388,6 +382,7 @@ def coverage_table(
         for source, entry in by_source.items():
             present = entry is not None
             source_rows = int(entry["rows"]) if entry else 0
+            kind = source_kind(source)
             row = {
                 "symbol": sym,
                 "source": source,
@@ -395,13 +390,8 @@ def coverage_table(
                 "rows": source_rows,
                 "first": entry["first"] if entry else None,
                 "last": entry["last"] if entry else None,
-                "source_kind": (
-                    "pit"
-                    if source in _PIT_COVERAGE_SOURCES
-                    else "daily"
-                    if source in _DAILY_COVERAGE_SOURCES
-                    else "file"
-                ),
+                "source_kind": kind,
+                "gate": source in DAILY_CONTINUOUS_SOURCES,
             }
             if row["source_kind"] == "pit":
                 row.update(
@@ -417,18 +407,24 @@ def coverage_table(
                         "last_pit_date": entry["last"] if entry else None,
                     }
                 )
+            elif row["source_kind"] == "event":
+                row.update(
+                    {
+                        "coverage_denominator": None,
+                        "observed_bars": None,
+                        "coverage_rate": None,
+                        "missing_bars": None,
+                        "missing_bars_in_span": None,
+                        "out_of_coverage_bars": None,
+                        "pit_event_count": None,
+                        "first_pit_date": None,
+                        "last_pit_date": None,
+                    }
+                )
             else:
                 stats = daily_stats.get((sym, source))
                 if stats is None and row["source_kind"] == "daily":
-                    denominator = int(len(enriched.xs(sym, level="symbol")))
-                    observed = min(source_rows, denominator)
-                    stats = {
-                        "denominator": denominator,
-                        "observed_bars": observed,
-                        "missing_bars": denominator - observed,
-                        "missing_bars_in_span": None,
-                        "out_of_coverage_bars": denominator - observed,
-                    }
+                    row["coverage_status"] = UNKNOWN_DAILY_COVERAGE_STATUS
                 denominator = stats["denominator"] if stats else None
                 observed = stats["observed_bars"] if stats else None
                 row.update(
@@ -453,7 +449,21 @@ def coverage_table(
                     }
                 )
             rows.append(row)
-    return {"ok": True, "rows": rows}
+    evaluation = evaluate_coverage_table(rows, window=window)
+    updates = {
+        (result["symbol"], result["source"]): result
+        for result in evaluation["row_results"]
+    }
+    for row in rows:
+        update = updates.get((row["symbol"], row["source"]))
+        if update is not None:
+            row.update({k: v for k, v in update.items() if k not in {"symbol", "source"}})
+    return {
+        "ok": evaluation["ok"],
+        "rows": rows,
+        "violations": evaluation["violations"],
+        "event_status_by_symbol": evaluation["event_status_by_symbol"],
+    }
 
 
 def nan_table(
@@ -737,7 +747,6 @@ def run_t1_smoke(
     )
     repos = [asdict(s) for s in gather_repo_states()]
     manifest = {
-        "ok": True,
         "universe_verification": {
             "source": selection.source,
             "name": selection.name,
@@ -752,7 +761,11 @@ def run_t1_smoke(
         "repos": repos,
         **subset_meta,
     }
-    coverage = coverage_table(windowed, enriched)
+    coverage = coverage_table(
+        windowed,
+        enriched,
+        window=(PANEL_START, PANEL_END_EXCLUSIVE),
+    )
     boundary = boundary_warmup_table(x, enriched, spec, budgets)
     nans = nan_table(x, enriched, spec, budgets, boundary)
     leakage = leakage_table(x, spec)
@@ -763,8 +776,16 @@ def run_t1_smoke(
         / "report.json"
     )
     report: dict[str, Any] = {
-        "schema": "invest_ml.t1_smoke/v1",
+        "schema": "invest_ml.t1_smoke/v2",
         "all_ok": False,
+        "gate_tables": [
+            "coverage",
+            "nan",
+            "leakage",
+            "boundary_warmup",
+            "training",
+        ],
+        "informational_tables": ["manifest"],
         "panel_window": [PANEL_START, PANEL_END_EXCLUSIVE],
         "train_range": list(TRAIN_RANGE),
         "select_range": list(SELECT_RANGE),
@@ -787,15 +808,8 @@ def run_t1_smoke(
 
     report["training"] = training
     report["all_ok"] = all(
-        table["ok"]
-        for table in (
-            report["manifest"],
-            report["coverage"],
-            report["nan"],
-            report["leakage"],
-            report["boundary_warmup"],
-            report["training"],
-        )
+        bool(report[name]["ok"])
+        for name in report["gate_tables"]
     )
     write_report(report, report_path)
     record_readiness_trial(report_path, spec=spec, all_ok=report["all_ok"], ledger_path=ledger_path)

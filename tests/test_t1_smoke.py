@@ -252,9 +252,11 @@ def test_coverage_table_reports_daily_rates_and_pit_events() -> None:
     assert holding["missing_bars"] == 2
 
     suspension = rows[("1111", "short_suspension")]
-    assert suspension["source_kind"] == "daily"
-    assert suspension["coverage_rate"] == 0.25
-    assert suspension["missing_bars"] == 3
+    assert suspension["source_kind"] == "event"
+    assert suspension["gate"] is False
+    assert suspension["coverage_rate"] is None
+    assert suspension["missing_bars"] is None
+    assert suspension["event_status"] == "present"
 
     pit = rows[("1111", "financial_statements")]
     assert pit["source_kind"] == "pit"
@@ -262,6 +264,32 @@ def test_coverage_table_reports_daily_rates_and_pit_events() -> None:
     assert pit["missing_bars"] is None
     assert pit["pit_event_count"] == 2
     assert pit["last_pit_date"] == "2021-11-12"
+
+
+def test_coverage_table_marks_unwired_daily_source_unknown() -> None:
+    idx = pd.MultiIndex.from_product(
+        [pd.date_range("2021-12-27", periods=4, tz="UTC"), ["1111"]],
+        names=["date", "symbol"],
+    )
+    enriched = pd.DataFrame({"close": [10.0, 10.1, 10.2, 10.3]}, index=idx)
+    manifest = {
+        "symbols": {
+            "1111": {
+                "price": {"rows": 4, "first": "2021-12-27", "last": "2021-12-30"},
+                "lending": {"rows": 2, "first": "2021-12-27", "last": "2021-12-30"},
+            }
+        }
+    }
+
+    table = t1.coverage_table(manifest, enriched)
+    rows = {(row["symbol"], row["source"]): row for row in table["rows"]}
+    lending = rows[("1111", "lending")]
+
+    assert table["ok"] is False
+    assert lending["coverage_rate"] is None
+    assert lending["observed_bars"] is None
+    assert lending["coverage_status"] == "unknown_no_representative_column_or_observed_flag"
+    assert table["violations"][0]["reason"] == "unknown_in_span_coverage"
 
 
 class _FakeLoad:
@@ -401,6 +429,15 @@ def test_training_failure_writes_fail_closed_report_without_ledger(
         )
 
     report = json.loads((tmp_path / "runs" / "r" / "report.json").read_text(encoding="utf-8"))
+    assert report["schema"] == "invest_ml.t1_smoke/v2"
+    assert report["gate_tables"] == [
+        "coverage",
+        "nan",
+        "leakage",
+        "boundary_warmup",
+        "training",
+    ]
+    assert report["informational_tables"] == ["manifest"]
     assert report["all_ok"] is False
     assert report["blocked_at"] == "training"
     assert report["training"]["ok"] is False
@@ -430,6 +467,16 @@ def test_successful_run_records_readiness_ledger_entry(
     )
 
     assert report["all_ok"] is True
+    assert report["schema"] == "invest_ml.t1_smoke/v2"
+    assert "ok" not in report["manifest"]
+    assert report["gate_tables"] == [
+        "coverage",
+        "nan",
+        "leakage",
+        "boundary_warmup",
+        "training",
+    ]
+    assert report["informational_tables"] == ["manifest"]
     assert report["manifest"]["subset_selection_method"] == "fixed"
     trial = TrialLedger(tmp_path / "trials.jsonl").all()[0]
     assert trial.booked is False

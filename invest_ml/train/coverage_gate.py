@@ -1,0 +1,296 @@
+"""Executable T1 coverage gate rules.
+
+The tables in this module are the formal T1 readiness thresholds.  They are
+kept as data so the smoke driver, the future all-universe T1 driver, and tests
+all consume the same rules instead of re-interpreting prose.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pandas as pd
+
+Window = tuple[str, str]
+
+DAILY_CONTINUOUS_SOURCES = ("price", "chip", "holding", "lending", "broker")
+EVENT_SOURCES = ("short_suspension",)
+PIT_SOURCES = ("revenue", "financial_statements", "financial_ratios", "dividends")
+
+DAILY_IN_SPAN_MISSING_LIMITS = {
+    source: {
+        "max_missing_bars_in_span": 0,
+        "reason": "daily continuous sources must have zero in-span missing bars",
+    }
+    for source in DAILY_CONTINUOUS_SOURCES
+}
+
+PIT_MIN_LISTING_AGE_DAYS = {
+    "financial_statements": 500,
+    "financial_ratios": 500,
+}
+
+EVENT_STATUS_NO_SOURCE_FILE = "no_source_file_assumed_zero_events"
+EVENT_STATUS_PRESENT = "present"
+EVENT_STATUS_WINDOW_BOUNDS_VIOLATION = "window_bounds_violation"
+
+PIT_STATUS_OK = "ok"
+PIT_STATUS_LISTING_AGE_BELOW_FLOOR = "listing_age_below_floor"
+PIT_STATUS_LISTING_AGE_UNKNOWN = "listing_age_unknown"
+PIT_STATUS_ZERO_EVENTS_AFTER_LISTING_AGE_FLOOR = (
+    "zero_events_after_listing_age_floor"
+)
+
+UNKNOWN_DAILY_COVERAGE_STATUS = (
+    "unknown_no_representative_column_or_observed_flag"
+)
+
+
+def _window_bounds(window: Window) -> tuple[pd.Timestamp, pd.Timestamp]:
+    lo = pd.Timestamp(window[0], tz="UTC")
+    hi = pd.Timestamp(window[1], tz="UTC")
+    if hi <= lo:
+        raise ValueError(f"window start must precede end, got {window!r}")
+    return lo, hi
+
+
+def _parse_date(value: Any) -> pd.Timestamp | None:
+    if value is None:
+        return None
+    ts = pd.Timestamp(value)
+    if pd.isna(ts):
+        return None
+    return ts.tz_localize("UTC") if ts.tzinfo is None else ts.tz_convert("UTC")
+
+
+def source_kind(source: str) -> str:
+    """Return the T1 coverage class for ``source``."""
+    if source in DAILY_CONTINUOUS_SOURCES:
+        return "daily"
+    if source in EVENT_SOURCES:
+        return "event"
+    if source in PIT_SOURCES:
+        return "pit"
+    return "file"
+
+
+def evaluate_coverage_row(row: dict[str, Any]) -> dict[str, Any]:
+    """Evaluate one daily-continuous coverage row."""
+    source = str(row["source"])
+    symbol = str(row["symbol"])
+    if source not in DAILY_CONTINUOUS_SOURCES:
+        return {
+            "symbol": symbol,
+            "source": source,
+            "gate": False,
+            "ok": None,
+            "coverage_status": "not_daily_continuous",
+        }
+
+    missing = row.get("missing_bars_in_span")
+    if (
+        row.get("coverage_status") == UNKNOWN_DAILY_COVERAGE_STATUS
+        or missing is None
+    ):
+        return {
+            "symbol": symbol,
+            "source": source,
+            "gate": True,
+            "ok": False,
+            "reason": "unknown_in_span_coverage",
+            "coverage_status": UNKNOWN_DAILY_COVERAGE_STATUS,
+        }
+
+    missing_int = int(missing)
+    limit = int(DAILY_IN_SPAN_MISSING_LIMITS[source]["max_missing_bars_in_span"])
+    if missing_int > limit:
+        return {
+            "symbol": symbol,
+            "source": source,
+            "gate": True,
+            "ok": False,
+            "reason": "in_span_missing_bars",
+            "coverage_status": "in_span_missing",
+            "missing_bars_in_span": missing_int,
+            "max_missing_bars_in_span": limit,
+        }
+
+    return {
+        "symbol": symbol,
+        "source": source,
+        "gate": True,
+        "ok": True,
+        "reason": "in_span_complete",
+        "coverage_status": "in_span_complete",
+        "missing_bars_in_span": missing_int,
+        "max_missing_bars_in_span": limit,
+    }
+
+
+def evaluate_event_row(row: dict[str, Any], *, window: Window) -> dict[str, Any]:
+    """Classify an event-source row.
+
+    Event source sparsity is informational.  Missing files are distinct from
+    present-but-empty files, but neither participates in the coverage gate.
+    """
+    symbol = str(row["symbol"])
+    source = str(row["source"])
+    if not bool(row.get("present")):
+        return {
+            "symbol": symbol,
+            "source": source,
+            "gate": False,
+            "ok": None,
+            "event_status": EVENT_STATUS_NO_SOURCE_FILE,
+        }
+
+    lo, hi = _window_bounds(window)
+    first = _parse_date(row.get("first"))
+    last = _parse_date(row.get("last"))
+    if first is not None and (first < lo or first >= hi):
+        status = EVENT_STATUS_WINDOW_BOUNDS_VIOLATION
+    elif last is not None and (last < lo or last >= hi):
+        status = EVENT_STATUS_WINDOW_BOUNDS_VIOLATION
+    else:
+        status = EVENT_STATUS_PRESENT
+    return {
+        "symbol": symbol,
+        "source": source,
+        "gate": False,
+        "ok": None,
+        "event_status": status,
+    }
+
+
+def evaluate_pit_financial_density(
+    rows: list[dict[str, Any]], *, window: Window
+) -> dict[str, Any]:
+    """Evaluate the minimum financial PIT event-density gate."""
+    _, hi = _window_bounds(window)
+    price_first_by_symbol: dict[str, pd.Timestamp | None] = {}
+    for row in rows:
+        if row.get("source") == "price":
+            price_first_by_symbol[str(row["symbol"])] = _parse_date(row.get("first"))
+
+    row_results = []
+    violations = []
+    for row in rows:
+        source = str(row.get("source"))
+        if source not in PIT_MIN_LISTING_AGE_DAYS:
+            continue
+        symbol = str(row["symbol"])
+        price_first = price_first_by_symbol.get(symbol)
+        if price_first is None:
+            result = {
+                "symbol": symbol,
+                "source": source,
+                "gate": True,
+                "ok": None,
+                "pit_status": PIT_STATUS_LISTING_AGE_UNKNOWN,
+                "listing_age_days": None,
+            }
+            row_results.append(result)
+            continue
+
+        listing_age_days = int((hi - price_first).days)
+        floor = int(PIT_MIN_LISTING_AGE_DAYS[source])
+        event_count = int(row.get("pit_event_count") or 0)
+        result = {
+            "symbol": symbol,
+            "source": source,
+            "gate": True,
+            "ok": True,
+            "pit_status": PIT_STATUS_OK,
+            "listing_age_days": listing_age_days,
+            "min_listing_age_days": floor,
+        }
+        if listing_age_days < floor:
+            result["pit_status"] = PIT_STATUS_LISTING_AGE_BELOW_FLOOR
+        elif event_count <= 0:
+            result["pit_status"] = PIT_STATUS_ZERO_EVENTS_AFTER_LISTING_AGE_FLOOR
+            result["ok"] = False
+            violation = {
+                **result,
+                "reason": "pit_zero_events_after_listing_age_floor",
+                "pit_event_count": event_count,
+            }
+            violations.append(violation)
+        row_results.append(result)
+
+    return {"ok": not violations, "violations": violations, "row_results": row_results}
+
+
+def evaluate_coverage_table(
+    rows: list[dict[str, Any]], *, window: Window
+) -> dict[str, Any]:
+    """Evaluate all gate-bearing coverage rows and return machine-readable detail."""
+    row_results = []
+    violations = []
+    event_status_by_symbol: dict[str, dict[str, str]] = {}
+
+    for row in rows:
+        source = str(row.get("source"))
+        if source in DAILY_CONTINUOUS_SOURCES:
+            result = evaluate_coverage_row(row)
+            row_results.append(result)
+            if result["ok"] is False:
+                violations.append(result)
+        elif source in EVENT_SOURCES:
+            result = evaluate_event_row(row, window=window)
+            row_results.append(result)
+            event_status_by_symbol.setdefault(str(row["symbol"]), {})[source] = str(
+                result["event_status"]
+            )
+
+    pit_density = evaluate_pit_financial_density(rows, window=window)
+    row_results.extend(pit_density["row_results"])
+    violations.extend(pit_density["violations"])
+    return {
+        "ok": not violations,
+        "violations": violations,
+        "row_results": row_results,
+        "event_status_by_symbol": event_status_by_symbol,
+    }
+
+
+def evaluate_broker_hard_gate(
+    universe_members: list[str] | tuple[str, ...],
+    available_members: list[str] | tuple[str, ...],
+) -> dict[str, Any]:
+    """Require broker coverage for every frozen-universe member."""
+    available = set(map(str, available_members))
+    missing = [str(symbol) for symbol in universe_members if str(symbol) not in available]
+    return {
+        "ok": not missing,
+        "required": len(universe_members),
+        "available": len(universe_members) - len(missing),
+        "missing_symbols": missing,
+        "message": (
+            "broker coverage is complete"
+            if not missing
+            else f"broker coverage missing {len(missing)} symbols: {', '.join(missing)}"
+        ),
+    }
+
+
+__all__ = [
+    "DAILY_CONTINUOUS_SOURCES",
+    "DAILY_IN_SPAN_MISSING_LIMITS",
+    "EVENT_SOURCES",
+    "EVENT_STATUS_NO_SOURCE_FILE",
+    "EVENT_STATUS_PRESENT",
+    "EVENT_STATUS_WINDOW_BOUNDS_VIOLATION",
+    "PIT_MIN_LISTING_AGE_DAYS",
+    "PIT_SOURCES",
+    "PIT_STATUS_LISTING_AGE_BELOW_FLOOR",
+    "PIT_STATUS_LISTING_AGE_UNKNOWN",
+    "PIT_STATUS_OK",
+    "PIT_STATUS_ZERO_EVENTS_AFTER_LISTING_AGE_FLOOR",
+    "UNKNOWN_DAILY_COVERAGE_STATUS",
+    "evaluate_broker_hard_gate",
+    "evaluate_coverage_row",
+    "evaluate_coverage_table",
+    "evaluate_event_row",
+    "evaluate_pit_financial_density",
+    "source_kind",
+]

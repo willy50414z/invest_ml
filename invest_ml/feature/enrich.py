@@ -87,6 +87,21 @@ _SOURCE_COLS = {
     "holding": _HOLD_COLS,
     "broker": _BROKER_COLS,
 }
+PIT_WARMUP_FLOOR_DAYS = {
+    "financials": 500,
+    "dividends": 400,
+}
+"""Minimum load-window warm-up, keyed by ``enrich_sources_for`` vocabulary."""
+
+ENRICH_SOURCE_TO_MANIFEST_SOURCES = {
+    "financials": ("financial_statements", "financial_ratios"),
+    "dividends": ("dividends",),
+    "lending": ("lending",),
+    "holding": ("holding",),
+    "broker": ("broker",),
+}
+"""Vocabulary bridge from enrich source keys to coverage manifest sources."""
+
 ENRICH_RAW_COLUMNS = frozenset(
     col for cols in _SOURCE_COLS.values() for col in cols
 )
@@ -145,6 +160,101 @@ def _window_bounds(window: Window | None) -> tuple[pd.Timestamp, pd.Timestamp] |
     if hi <= lo:
         raise ValueError(f"window start must precede end, got {window!r}")
     return lo, hi
+
+
+class EnrichWindowBoundaryError(ValueError):
+    """``enrich_window`` right edge does not match the segment boundary."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        reason: str,
+        window: Window,
+        segment_end_exclusive: str,
+    ) -> None:
+        super().__init__(message)
+        self.reason = reason
+        self.window = window
+        self.segment_end_exclusive = segment_end_exclusive
+
+
+class EnrichWindowTooShortError(ValueError):
+    """``enrich_window`` does not include enough PIT warm-up history."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        violations: list[dict[str, int | str]],
+    ) -> None:
+        super().__init__(message)
+        self.violations = violations
+
+
+def validate_enrich_window(
+    window: Window,
+    *,
+    segment_start: str,
+    segment_end_exclusive: str,
+    sources: dict[str, bool],
+) -> None:
+    """Validate caller-chosen ``enrich_window`` semantics.
+
+    ``hi`` must equal the segment end-exclusive boundary exactly.  ``lo`` may
+    be earlier than required, but for enabled PIT enrich sources it must be at
+    least the floor in :data:`PIT_WARMUP_FLOOR_DAYS` before ``segment_start``.
+    """
+    bounds = _window_bounds(window)
+    assert bounds is not None
+    lo, hi = bounds
+    segment_start_ts = pd.Timestamp(segment_start, tz="UTC")
+    segment_end_ts = pd.Timestamp(segment_end_exclusive, tz="UTC")
+
+    if hi > segment_end_ts:
+        raise EnrichWindowBoundaryError(
+            (
+                f"enrich_window hi {window[1]} is after segment end "
+                f"{segment_end_exclusive}"
+            ),
+            reason="hi_after_segment_end",
+            window=window,
+            segment_end_exclusive=segment_end_exclusive,
+        )
+    if hi < segment_end_ts:
+        raise EnrichWindowBoundaryError(
+            (
+                f"enrich_window hi {window[1]} is before segment end "
+                f"{segment_end_exclusive}"
+            ),
+            reason="hi_before_segment_end",
+            window=window,
+            segment_end_exclusive=segment_end_exclusive,
+        )
+
+    actual_warmup_days = int((segment_start_ts - lo).days)
+    violations = []
+    for source, enabled in sources.items():
+        if not enabled or source not in PIT_WARMUP_FLOOR_DAYS:
+            continue
+        floor = int(PIT_WARMUP_FLOOR_DAYS[source])
+        if actual_warmup_days < floor:
+            violations.append(
+                {
+                    "source": source,
+                    "required_warmup_days": floor,
+                    "actual_warmup_days": actual_warmup_days,
+                    "days_short": floor - actual_warmup_days,
+                }
+            )
+    if violations:
+        sources_text = ", ".join(
+            f"{v['source']} short by {v['days_short']}d" for v in violations
+        )
+        raise EnrichWindowTooShortError(
+            f"enrich_window lo {window[0]} lacks PIT warm-up: {sources_text}",
+            violations=violations,
+        )
 
 
 def _date_values(frame: pd.DataFrame, column: str) -> pd.Series | pd.DatetimeIndex:
@@ -451,10 +561,14 @@ def full_feature_spec() -> FeatureSpec:
 __all__ = [
     "ALL_ENRICH_SOURCES",
     "BROKER_OBSERVED",
+    "ENRICH_SOURCE_TO_MANIFEST_SOURCES",
     "ENRICH_RAW_COLUMNS",
+    "EnrichWindowBoundaryError",
+    "EnrichWindowTooShortError",
     "LENDING_OBSERVED",
     "OBSERVED_COLS",
     "PANEL_ONLY",
+    "PIT_WARMUP_FLOOR_DAYS",
     "CHIP_EXT_SOURCES",
     "FUNDAMENTAL_SOURCES",
     "SINGLE_SYMBOL_CAPABILITIES",
@@ -474,4 +588,5 @@ __all__ = [
     "lending_fee",
     "lending_intensity",
     "spec_capability",
+    "validate_enrich_window",
 ]

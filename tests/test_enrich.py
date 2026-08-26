@@ -9,19 +9,26 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from invest_ml.feature import audit as audit_mod
+from invest_ml.feature import enrich as enrich_mod
 from invest_ml.feature.build import build_features
 from invest_ml.feature.enrich import (
     BROKER_OBSERVED,
+    ENRICH_SOURCE_TO_MANIFEST_SOURCES,
     LENDING_OBSERVED,
+    PIT_WARMUP_FLOOR_DAYS,
     _align_daily,
     big_holder_chg_20,
     broker_net_norm,
     div_cash_yield,
     enrich_panel,
+    enrich_sources_for,
     full_feature_spec,
     fund_roe,
     lending_intensity,
+    validate_enrich_window,
 )
+from invest_ml.train import coverage_gate
 from invest_ml.train.artifact import _spec_description
 
 UTC = "UTC"
@@ -135,6 +142,91 @@ def test_absent_source_is_all_nan_including_the_flag() -> None:
     out = _align_daily(idx, None, ("broker_top15_net",), BROKER_OBSERVED)
     assert out["broker_top15_net"].isna().all()
     assert out[BROKER_OBSERVED].isna().all()  # never "no activity" — just unknown
+
+
+# ── enrich_window caller-side validation ─────────────────────────────
+
+
+def test_enrich_source_to_manifest_sources_covers_every_enrich_key() -> None:
+    assert set(ENRICH_SOURCE_TO_MANIFEST_SOURCES) == set(enrich_mod._SOURCE_COLS)
+    manifest_sources = {
+        source
+        for sources in ENRICH_SOURCE_TO_MANIFEST_SOURCES.values()
+        for source in sources
+    }
+    assert manifest_sources <= set(audit_mod.ALL_SOURCES)
+    assert "revenue" not in manifest_sources
+
+
+def test_pit_warmup_floor_matches_coverage_gate_listing_age_floor() -> None:
+    assert PIT_WARMUP_FLOOR_DAYS["financials"] == 500
+    assert coverage_gate.PIT_MIN_LISTING_AGE_DAYS["financial_statements"] == 500
+    assert coverage_gate.PIT_MIN_LISTING_AGE_DAYS["financial_ratios"] == 500
+
+
+def test_enrich_window_equal_to_adjudicate_range_is_rejected() -> None:
+    sources = enrich_sources_for(full_feature_spec())
+
+    with pytest.raises(enrich_mod.EnrichWindowTooShortError) as exc:
+        validate_enrich_window(
+            ("2024-06-01", "2024-12-31"),
+            segment_start="2024-06-01",
+            segment_end_exclusive="2024-12-31",
+            sources=sources,
+        )
+
+    assert {v["source"] for v in exc.value.violations} == {"financials", "dividends"}
+
+
+def test_validate_enrich_window_accepts_enrich_sources_for_shape_directly() -> None:
+    sources = enrich_sources_for(full_feature_spec())
+
+    with pytest.raises(enrich_mod.EnrichWindowTooShortError) as exc:
+        validate_enrich_window(
+            ("2023-12-01", "2024-12-31"),
+            segment_start="2024-01-01",
+            segment_end_exclusive="2024-12-31",
+            sources=sources,
+        )
+
+    assert exc.value.violations[0]["source"] == "financials"
+
+
+def test_enrich_window_hi_before_segment_end_is_rejected() -> None:
+    sources = enrich_sources_for(full_feature_spec())
+
+    with pytest.raises(enrich_mod.EnrichWindowBoundaryError) as exc:
+        validate_enrich_window(
+            ("2022-01-01", "2024-06-01"),
+            segment_start="2024-01-01",
+            segment_end_exclusive="2024-12-31",
+            sources=sources,
+        )
+
+    assert exc.value.reason == "hi_before_segment_end"
+
+
+def test_enrich_window_hi_equal_to_segment_end_passes_boundary_check() -> None:
+    validate_enrich_window(
+        ("2022-01-01", "2024-12-31"),
+        segment_start="2024-01-01",
+        segment_end_exclusive="2024-12-31",
+        sources=enrich_sources_for(full_feature_spec()),
+    )
+
+
+def test_enrich_window_hi_after_segment_end_is_rejected() -> None:
+    sources = enrich_sources_for(full_feature_spec())
+
+    with pytest.raises(enrich_mod.EnrichWindowBoundaryError) as exc:
+        validate_enrich_window(
+            ("2022-01-01", "2025-01-01"),
+            segment_start="2024-01-01",
+            segment_end_exclusive="2024-12-31",
+            sources=sources,
+        )
+
+    assert exc.value.reason == "hi_after_segment_end"
 
 
 # ── spec shape + provenance safety ───────────────────────────────────
