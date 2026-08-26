@@ -168,6 +168,66 @@ if (environ.get("REGISTRY_DB_URL") or "").strip():
 > 程式不會——第 1 步（trial 計數，＝ `task.md` 的 P4）該做的還是要做。
 > 現在的價值是**先把流程釘死再自動化**，避免把一條沒驗證過的迴圈直接寫成 driver。
 
+## goal 工作區與可重啟（2026-08-26 使用者指示）
+
+> 原話：「每次啟動新的 director，都可以建立一個資料夾 `/cao_plan_director/{goal}/task.md`，
+> 並將 director 的 tmux tag 設定跟 goal 一樣，且一個 goal 關閉在 server 後要能重新啟動。」
+
+三件事拆開看，成熟度不一樣。
+
+### ① 每個 goal 一個工作區
+
+```
+cao_plan_director/<goal>/task.md      該 goal 的 checklist ＋ 最近 5 筆執行結果
+```
+
+**與現況的張力（必須先解，否則會有兩份事實）**：repo 根目錄的 `task.md` 現在是**唯一**的
+計畫權威，`docs/07` 是**未解問題**的唯一權威。改成 per-goal 之後：
+
+- per-goal `task.md` 只放**該 goal 的執行清單與最近 5 筆結果**；
+- **跨 goal 的未解問題仍然只寫 `docs/07`**——那條規則不因為多了資料夾而鬆動；
+- 根目錄 `task.md` 要嘛降級成 goal 索引，要嘛留給「沒有 goal 的長期計畫」。二選一，還沒定。
+
+**落點建議：進版控的 repo 內路徑**（`cao_plan_director/`），不是 `/cao_plan_director`
+這種絕對路徑，也不是 `~/.aws/cli-agent-orchestrator/` 下的機器本地目錄。
+理由就是這個 repo 已經付過兩次代價的那條：**未追蹤目錄裡的東西會消失**（A-1／A-2）。
+「關掉還能重啟」的前提是狀態找得回來。
+
+### ② director 的 tmux tag ＝ goal
+
+**現在的 director 不是 CAO terminal**——它是 Claude Code session，沒有 tmux window 可以命名。
+所以這條要分兩段落實：
+
+- **現在就能做**：常駐 codex session 與 inner run session 一律用 `<goal>` 當前綴
+  （今天是 `cao-invest-ml-director-<date>` 與 `cao-invest-ml-<run-id>`，改成
+  `cao-<goal>-director` 與 `cao-<goal>-<run-id>`），`tmux list-sessions | grep <goal>`
+  就能收斂出這個 goal 的全部 terminal。
+- **要等程式化 director**：那時 director 自己是一個 CAO terminal，session name 直接用 goal。
+
+### ③ server 關閉後能重新啟動同一個 goal
+
+**已經有的**：每個 run 的 `checkpoint.sqlite`（LangGraph）、`claims.jsonl`／`facts.jsonl`、
+以及 `reconcile` node——它是每次啟動與 resume 的入口，terminal 不在就重建。
+所以**單一 run 的續跑今天就成立**（`--resume` 已實測多次，含跨額度中斷）。
+
+**缺的是 goal 層**：
+
+1. **goal 狀態檔**：這個 goal 有哪些待辦、做到第幾項、每一項對應哪個 `run-id`。
+   現在這份資訊只活在 director 的對話脈絡裡——**session 一關就沒了**，這正是要補的洞。
+2. **run 索引**：`cao_plan_director/<goal>/` 要記下該 goal 產生過的所有 run-id，
+   才能從 goal 反查到 `notes/workflow-runs/<run-id>.md` 與 run 目錄。
+3. **重啟語義**：重新啟動一個 goal ＝ 讀狀態檔 → 找到「第一個未完成項」→ 若它有未結束的 run
+   就 `--resume`，否則開新 run。**不得**把「上次做到哪」交給 agent 回憶。
+
+### 為什麼這三件事其實是同一件事的三面
+
+外圈的第一職責是**記帳**（本文件開頭那條）。goal 工作區是記帳的**載體**，
+tmux tag 是記帳的**索引**，可重啟是記帳**有沒有真的落地**的驗收條件——
+如果關掉 server 之後接不回來，那就證明狀態當時只存在於某個 agent 的腦袋裡。
+
+**這一節是設計，尚未實作。** 與既有的〈建議的實作順序〉合併看：
+goal 狀態檔屬於第 1 步（記帳）的一部分，應該早於 `research_director`。
+
 ## 動手前需要人決定的四件事
 
 1. **`task.md` 的完成標記由誰寫？** 建議 **driver 寫**（deterministic），不是
