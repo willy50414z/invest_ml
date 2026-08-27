@@ -1,0 +1,172 @@
+{
+  "schema_version": "invest_ml.t2_preregistration/v1",
+  "status": "preregistered_not_executed",
+  "created_date": "2026-08-27",
+  "document": "notes/t2-preregistration.md",
+  "universe": {
+    "universe_file": "universe/tw_long_tb_v1.json",
+    "member_count": 300,
+    "members_sha256": "4827d34defdf8f60235afeb49645e1f6c28825c87977a8aa5d38f9319d95647f",
+    "combined_sha256": "a7c2cda6ad3d091a6ebd274c1669c7edae96c57413a1671bfc96c34c7d59965b"
+  },
+  "ranges": {
+    "train": ["2015-01-01", "2020-12-31"],
+    "select": ["2021-02-01", "2021-12-31"],
+    "holdout_reserved_for_t3": ["2022-02-01", "2023-12-31"]
+  },
+  "global_constraints": {
+    "holdout_touched": false,
+    "embargo_policy": "use the longer horizon; current 30D embargo is retained",
+    "cost_policy": "flat round-trip 0.5%; net@0.5 = observed - 0.005; independent gate, not in p-value",
+    "all_cells_inner_metric_kind": "select"
+  },
+  "gates": {
+    "select_p_lt": 0.05,
+    "select_n_gte": 1000,
+    "select_net_at_0.5_gt": 0.0,
+    "select_net_lift_gte_pp": 0.10
+  },
+  "label_states": {
+    "L0_10bar_train_21d_adjudicate": {
+      "train_label": {"horizon_bars": 10, "take_profit": 0.06, "stop_loss": 0.03},
+      "adjudicate_horizon": "21D",
+      "status": "status_quo"
+    },
+    "L1_21d_equivalent_train_21d_adjudicate": {
+      "train_label": {
+        "horizon_bars": "pending_pre_t2_calendar_calculation",
+        "take_profit": 0.06,
+        "stop_loss": 0.03,
+        "calculation_method": "Median per-symbol TRAIN bar count from each trade date to the following 21st calendar day, rounded to integer."
+      },
+      "adjudicate_horizon": "21D",
+      "calculation_is_trial": false,
+      "required_calculation_evidence": [
+        "universe_file",
+        "members_sha256",
+        "combined_sha256",
+        "train_range",
+        "calculated_at",
+        "commit_sha",
+        "verify_universe_data_passed"
+      ]
+    }
+  },
+  "exit_states": {
+    "C0_tp_sl": {"take_profit": 0.06, "stop_loss": 0.03, "exit_mask": null},
+    "C1_timeout": {"take_profit": null, "stop_loss": null, "exit_mask": null}
+  },
+  "feature_states": {
+    "pc": {"feature_spec_name": "price_chip_feature_spec", "feature_spec_id": "8a0fe70383c6", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days"]},
+    "pc_sector": {"feature_spec_name": "price_chip_feature_spec + sector", "feature_spec_id": "b68ce0055ca1", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "sector_rs_20", "sector_mom_rank_20"]},
+    "pc_div": {"feature_spec_name": "price_chip_feature_spec + dividends", "feature_spec_id": "af0d614631d9", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "div_cash_yield"]},
+    "pc_sector_div": {"feature_spec_name": "price_chip_feature_spec + sector + dividends", "feature_spec_id": "a4753e39b1bb", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "sector_rs_20", "sector_mom_rank_20", "div_cash_yield"]},
+    "pc_fund": {"feature_spec_name": "price_chip_feature_spec + fundamentals", "feature_spec_id": "83f367334150", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "fund_roe", "fund_net_margin", "fund_revenue_growth", "fund_debt_to_equity"]},
+    "pc_sector_fund": {"feature_spec_name": "price_chip_feature_spec + sector + fundamentals", "feature_spec_id": "ca7d46c8fb6d", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "sector_rs_20", "sector_mom_rank_20", "fund_roe", "fund_net_margin", "fund_revenue_growth", "fund_debt_to_equity"]},
+    "pc_div_fund": {"feature_spec_name": "price_chip_feature_spec + dividends + fundamentals", "feature_spec_id": "8febffc04362", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "div_cash_yield", "fund_roe", "fund_net_margin", "fund_revenue_growth", "fund_debt_to_equity"]},
+    "pc_sector_div_fund": {"feature_spec_name": "price_chip_feature_spec + sector + dividends + fundamentals", "feature_spec_id": "d3623a656fe5", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "sector_rs_20", "sector_mom_rank_20", "div_cash_yield", "fund_roe", "fund_net_margin", "fund_revenue_growth", "fund_debt_to_equity"]},
+    "pc_chip_ext": {"feature_spec_name": "price_chip_feature_spec + chip_ext", "feature_spec_id": "0d9dfc64c686", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "lending_fee", "lending_intensity", "big_holder_pct", "big_holder_chg_20", "broker_net_norm"]},
+    "pc_sector_chip_ext": {"feature_spec_name": "price_chip_feature_spec + sector + chip_ext", "feature_spec_id": "1a3fd972c7cb", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "sector_rs_20", "sector_mom_rank_20", "lending_fee", "lending_intensity", "big_holder_pct", "big_holder_chg_20", "broker_net_norm"]},
+    "pc_div_chip_ext": {"feature_spec_name": "price_chip_feature_spec + dividends + chip_ext", "feature_spec_id": "42af3f95df5f", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "div_cash_yield", "lending_fee", "lending_intensity", "big_holder_pct", "big_holder_chg_20", "broker_net_norm"]},
+    "pc_sector_div_chip_ext": {"feature_spec_name": "price_chip_feature_spec + sector + dividends + chip_ext", "feature_spec_id": "649dd77d8801", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "sector_rs_20", "sector_mom_rank_20", "div_cash_yield", "lending_fee", "lending_intensity", "big_holder_pct", "big_holder_chg_20", "broker_net_norm"]},
+    "pc_fund_chip_ext": {"feature_spec_name": "price_chip_feature_spec + fundamentals + chip_ext", "feature_spec_id": "565fdbc27cbf", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "fund_roe", "fund_net_margin", "fund_revenue_growth", "fund_debt_to_equity", "lending_fee", "lending_intensity", "big_holder_pct", "big_holder_chg_20", "broker_net_norm"]},
+    "pc_sector_fund_chip_ext": {"feature_spec_name": "price_chip_feature_spec + sector + fundamentals + chip_ext", "feature_spec_id": "a0214e90f157", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "sector_rs_20", "sector_mom_rank_20", "fund_roe", "fund_net_margin", "fund_revenue_growth", "fund_debt_to_equity", "lending_fee", "lending_intensity", "big_holder_pct", "big_holder_chg_20", "broker_net_norm"]},
+    "pc_div_fund_chip_ext": {"feature_spec_name": "price_chip_feature_spec + dividends + fundamentals + chip_ext", "feature_spec_id": "c23ce982f704", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "div_cash_yield", "fund_roe", "fund_net_margin", "fund_revenue_growth", "fund_debt_to_equity", "lending_fee", "lending_intensity", "big_holder_pct", "big_holder_chg_20", "broker_net_norm"]},
+    "pc_sector_div_fund_chip_ext": {"feature_spec_name": "price_chip_feature_spec + sector + dividends + fundamentals + chip_ext", "feature_spec_id": "054cddcb2d2d", "effective_feature_names": ["ret_1", "ret_5", "ret_20", "bias_20", "bias_60", "rsi_14", "atr_pct_14", "macd_hist_norm", "bull_struct", "bear_struct", "broke_prev_high", "foreign_net_ratio", "total_net_ratio", "foreign_hold_chg_5", "margin_balance_chg_5", "margin_usage", "short_to_margin", "inst_trend_days", "sector_rs_20", "sector_mom_rank_20", "div_cash_yield", "fund_roe", "fund_net_margin", "fund_revenue_growth", "fund_debt_to_equity", "lending_fee", "lending_intensity", "big_holder_pct", "big_holder_chg_20", "broker_net_norm"]}
+  },
+  "cells": [
+    {
+      "cell_id": "B1_label_21d_equiv",
+      "order": 1,
+      "axis": "B_label_horizon",
+      "active_when": "always",
+      "inner_metric_kind": "select",
+      "holdout_touched": false,
+      "train_range": ["2015-01-01", "2020-12-31"],
+      "select_range": ["2021-02-01", "2021-12-31"],
+      "baseline": {"feature_state": "pc", "label_state": "L0_10bar_train_21d_adjudicate", "exit_state": "C0_tp_sl"},
+      "challenger": {"feature_state": "pc", "label_state": "L1_21d_equivalent_train_21d_adjudicate", "exit_state": "C0_tp_sl"},
+      "kill_criteria": ["select_p < 0.05", "select_n >= 1000", "select_net_at_0.5 > 0", "select_net_lift >= 0.10pp"],
+      "on_pass": {"next_cell": "A0_sector", "next_label_state": "L1_21d_equivalent_train_21d_adjudicate", "next_feature_state": "pc", "next_exit_state": "C0_tp_sl"},
+      "on_fail": {"next_cell": "A0_sector", "next_label_state": "L0_10bar_train_21d_adjudicate", "next_feature_state": "pc", "next_exit_state": "C0_tp_sl", "artifact_must_explain_label_misalignment": true}
+    },
+    {
+      "cell_id": "A0_sector",
+      "order": 2,
+      "axis": "A_feature_block",
+      "active_when": "after B1_label_21d_equiv",
+      "inner_metric_kind": "select",
+      "holdout_touched": false,
+      "train_range": ["2015-01-01", "2020-12-31"],
+      "select_range": ["2021-02-01", "2021-12-31"],
+      "baseline": {"feature_state": "pc", "label_state": "current", "exit_state": "C0_tp_sl"},
+      "challenger": {"feature_state": "pc_sector", "label_state": "current", "exit_state": "C0_tp_sl"},
+      "baseline_select_metric_recording": "booked model select numbers are recorded in this cell snapshot and do not open another trial_id",
+      "kill_criteria": ["select_p < 0.05", "select_n >= 1000", "select_net_at_0.5 > 0", "select_net_lift >= 0.10pp"],
+      "on_pass": {"next_cell": "A1_dividends", "next_feature_state": "pc_sector", "sector_status": "kept"},
+      "on_fail": {"next_cell": "A1_dividends", "next_feature_state": "pc", "sector_status": "permanently_dropped"}
+    },
+    {
+      "cell_id": "A1_dividends",
+      "order": 3,
+      "axis": "A_feature_block",
+      "active_when": "after A0_sector",
+      "inner_metric_kind": "select",
+      "holdout_touched": false,
+      "train_range": ["2015-01-01", "2020-12-31"],
+      "select_range": ["2021-02-01", "2021-12-31"],
+      "challenger_by_current_feature_state": {"pc": "pc_div", "pc_sector": "pc_sector_div"},
+      "kill_criteria": ["select_p < 0.05", "select_n >= 1000", "select_net_at_0.5 > 0", "select_net_lift >= 0.10pp"],
+      "on_pass": {"next_cell": "A2_fundamentals", "next_feature_state": "challenger"},
+      "on_fail": {"next_cell": "A2_fundamentals", "next_feature_state": "current", "dividends_status": "permanently_dropped"}
+    },
+    {
+      "cell_id": "A2_fundamentals",
+      "order": 4,
+      "axis": "A_feature_block",
+      "active_when": "after A1_dividends",
+      "inner_metric_kind": "select",
+      "holdout_touched": false,
+      "train_range": ["2015-01-01", "2020-12-31"],
+      "select_range": ["2021-02-01", "2021-12-31"],
+      "challenger_by_current_feature_state": {"pc": "pc_fund", "pc_sector": "pc_sector_fund", "pc_div": "pc_div_fund", "pc_sector_div": "pc_sector_div_fund"},
+      "kill_criteria": ["select_p < 0.05", "select_n >= 1000", "select_net_at_0.5 > 0", "select_net_lift >= 0.10pp"],
+      "on_pass": {"next_cell": "A3_chip_ext", "next_feature_state": "challenger"},
+      "on_fail": {"next_cell": "A3_chip_ext", "next_feature_state": "current", "fundamentals_status": "permanently_dropped"}
+    },
+    {
+      "cell_id": "A3_chip_ext",
+      "order": 5,
+      "axis": "A_feature_block",
+      "active_when": "after A2_fundamentals and after T1/G0 preconditions pass",
+      "inner_metric_kind": "select",
+      "holdout_touched": false,
+      "train_range": ["2015-01-01", "2020-12-31"],
+      "select_range": ["2021-02-01", "2021-12-31"],
+      "challenger_by_current_feature_state": {"pc": "pc_chip_ext", "pc_sector": "pc_sector_chip_ext", "pc_div": "pc_div_chip_ext", "pc_sector_div": "pc_sector_div_chip_ext", "pc_fund": "pc_fund_chip_ext", "pc_sector_fund": "pc_sector_fund_chip_ext", "pc_div_fund": "pc_div_fund_chip_ext", "pc_sector_div_fund": "pc_sector_div_fund_chip_ext"},
+      "kill_criteria": ["select_p < 0.05", "select_n >= 1000", "select_net_at_0.5 > 0", "select_net_lift >= 0.10pp"],
+      "on_pass": {"next_cell": "C1_timeout_exit", "next_feature_state": "challenger"},
+      "on_fail": {"next_cell": "C1_timeout_exit", "next_feature_state": "current", "chip_ext_status": "permanently_dropped"}
+    },
+    {
+      "cell_id": "C1_timeout_exit",
+      "order": 6,
+      "axis": "C_exit_variant",
+      "active_when": "always after A3_chip_ext; runs even if all B/A challengers fail",
+      "inner_metric_kind": "select",
+      "holdout_touched": false,
+      "train_range": ["2015-01-01", "2020-12-31"],
+      "select_range": ["2021-02-01", "2021-12-31"],
+      "baseline": {"feature_state": "current", "label_state": "current", "exit_state": "C0_tp_sl"},
+      "challenger": {"feature_state": "current", "label_state": "current", "exit_state": "C1_timeout"},
+      "kill_criteria": ["select_p < 0.05", "select_n >= 1000", "select_net_at_0.5 > 0", "select_net_lift >= 0.10pp"],
+      "on_pass": {"finalist_exit_state": "C1_timeout"},
+      "on_fail": {"finalist_exit_state": "C0_tp_sl"}
+    }
+  ],
+  "preconditions_before_first_select": [
+    {"id": "T1_L2", "source": "docs/07-缺料與阻塞問題.md#L-2", "required": "lending and holding in-span coverage gaps resolved and formal T1 passes"},
+    {"id": "G0", "source": "docs/07-缺料與阻塞問題.md#G0", "required": "broker materialize closed and frozen universe coverage reaches 300/300"},
+    {"id": "unclassified_trials", "trial_ids": ["f5ec4d7770c3", "dde917bf5209"], "required": "multiple_testing_spent() must not raise before the first T2 select trial"}
+  ]
+}
