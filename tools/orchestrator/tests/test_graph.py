@@ -1456,3 +1456,78 @@ def test_keep_terminals_is_reachable_from_the_command_line(monkeypatch) -> None:
 
     graph.main(["--task", "t", "--run-id", "r", "--keep-terminals"])
     assert seen["teardown_on_done"] is False
+
+
+# ── the two review hats share ONE terminal ───────────────────────────
+#
+# nature=BOTH fans out to review_eng and review_ceo. Both are issued against
+# Role.PLAN_REVIEWER, which owns exactly one tmux pane. Run concurrently they
+# interleave into that pane, and the run p6-20260827 showed what that costs:
+# two prompts sent, the same 223 chars of output read back for both labels,
+# only review.ceo.iter-0.json ever written, and the eng outcome recovered
+# `via: status` — a turn that never ran, scored CHANGES_REQUESTED. The join
+# merged the two into CONFLICT and spent an arbiter turn on a disagreement
+# that did not exist.
+
+
+@pytest.mark.asyncio
+async def test_the_two_review_hats_never_share_the_terminal_at_once() -> None:
+    """A phantom review is worse than a slow one.
+
+    This asserts on OVERLAP, not on the presence of a lock: an implementation
+    that gives each hat its own terminal would also satisfy it, and that is a
+    legitimate way to fix this.
+    """
+    wf = _wf()
+    live = 0
+    max_live = 0
+    labels: List[str] = []
+
+    async def fake_turn(*, role, phase, prompt, label=""):
+        nonlocal live, max_live
+        assert role is Role.PLAN_REVIEWER
+        live += 1
+        max_live = max(max_live, live)
+        labels.append(label)
+        await asyncio.sleep(0)  # a real turn awaits; make interleaving possible
+        live -= 1
+        return "CHANGES_REQUESTED", {"outcome": "CHANGES_REQUESTED"}, None
+
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(wf, "_turn", fake_turn)
+    try:
+        state = {"task": "t", "base_ref": "HEAD", "plan_iter": 0}
+        await asyncio.gather(
+            wf.review_eng_node(dict(state)), wf.review_ceo_node(dict(state))
+        )
+    finally:
+        monkeypatch.undo()
+
+    assert max_live == 1, (
+        "both hats were in flight on the one plan_reviewer terminal at once — "
+        "their prompts interleave and one turn reads the other's output"
+    )
+    assert sorted(labels) == ["review.ceo.iter-0", "review.eng.iter-0"]
+
+
+@pytest.mark.asyncio
+async def test_serialising_the_hats_still_produces_two_review_outcomes() -> None:
+    # The fix must not quietly drop one hat: BOTH means two real reads.
+    wf = _wf()
+
+    async def fake_turn(*, role, phase, prompt, label=""):
+        return "APPROVED", {"outcome": "APPROVED"}, None
+
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(wf, "_turn", fake_turn)
+    try:
+        state = {"task": "t", "base_ref": "HEAD", "plan_iter": 1}
+        eng, ceo = await asyncio.gather(
+            wf.review_eng_node(dict(state)), wf.review_ceo_node(dict(state))
+        )
+    finally:
+        monkeypatch.undo()
+
+    assert eng["review_outcomes"][0]["mode"] == "TECHNICAL"
+    assert ceo["review_outcomes"][0]["mode"] == "BUSINESS"
+    assert eng["review_outcomes"][0]["iter"] == 1

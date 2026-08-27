@@ -265,6 +265,24 @@ class Workflow:
         # The consultant has its own single terminal, so it needs its own lock
         # for the same reason the supervisor does.
         self._consultant_lock = asyncio.Lock()
+        # …and so does the plan reviewer, for the SAME reason one step earlier.
+        # The comment above worried about the two reviews driving the one
+        # SUPERVISOR terminal.  They also drive the one PLAN_REVIEWER terminal,
+        # which is the terminal they are actually issued against.
+        #
+        # Observed on p6-20260827, the first nature=BOTH run: both hats sent
+        # their prompt into pane 7cb68146, both turns read back the SAME 223
+        # characters of output, and only `review.ceo.iter-0.json` was ever
+        # written.  The eng hat's outcome came back `via: status` — screen
+        # state, not a control file — so a turn that never ran was scored
+        # CHANGES_REQUESTED.  The join then merged two CHANGES_REQUESTED into
+        # CONFLICT and spent an arbiter turn resolving a disagreement that did
+        # not exist; the arbiter's own summary says "ENG 帽無產出".
+        #
+        # This serialises the two hats onto their shared terminal.  They are no
+        # longer concurrent — that is the cost, and it is worth paying: two
+        # sequential real reviews beat one real review plus a phantom.
+        self._plan_reviewer_lock = asyncio.Lock()
         self._answer_seq = 0
         self._consultations = 0
         #: A ``--resume`` note, delivered to the FIRST agent turn after the
@@ -729,6 +747,12 @@ class Workflow:
     async def _review(self, state: DevState, mode: str, label_stem: str) -> Dict[str, Any]:
         it = state.get("plan_iter", 0)
         label = f"{label_stem}.iter-{it}"
+        async with self._plan_reviewer_lock:
+            return await self._review_turn(state, mode, label, it)
+
+    async def _review_turn(
+        self, state: DevState, mode: str, label: str, it: int
+    ) -> Dict[str, Any]:
         outcome, _, error = await self._turn(
             role=Role.PLAN_REVIEWER,
             phase=State.PLAN_REVIEW,

@@ -130,7 +130,7 @@ TRIAGE ──────────────────┤                
           ↓                                                        │
      PLAN_REVIEW   TECHNICAL → 工程 review ┐                        │
      （fan-out）   BUSINESS  → 研究 review ┼─► aggregate ───────────┤
-                  BOTH      → 兩個平行     ┘        │               │
+                  BOTH      → 兩頂帽子依序 ┘        │               │
                                                     ├ APPROVED           → IMPLEMENTATION
                                                     ├ CHANGES_REQUESTED  → PLANNING（有上限）
                                                     ├ CONFLICT           → ARBITRATION
@@ -146,7 +146,16 @@ TRIAGE ──────────────────┤                
 上面那張圖畫的是 **state**（11 個），實際的 LangGraph 有 **13 個 node**。差額全部來自
 兩件事，沒有一個是額外的流程步驟：
 
-- **`PLAN_REVIEW` 一個 state 用三個 node 實作。** LangGraph 的平行扇出只能這樣表達：
+- **兩頂帽子共用一個 terminal，所以是依序不是平行。** `review_eng` 與 `review_ceo`
+  都以 `Role.PLAN_REVIEWER` 發turn，而一個 role 只有一個 tmux pane。**真的平行跑會壞掉**：
+  2026-08-27 的 `p6-20260827`（第一個 `nature=BOTH` 的 run）兩份 prompt 進同一個 pane
+  `7cb68146`，兩個 turn 讀回**同樣的 223 字元**輸出，只有 `review.ceo.iter-0.json` 被寫出來，
+  eng 那頂帽子的 outcome 是 `via: status`（畫面狀態，不是控制檔）——**一個從沒跑過的 turn
+  被記成 `CHANGES_REQUESTED`**，接著 join 把兩個 `CHANGES_REQUESTED` 併成 `CONFLICT`，
+  花掉一個 arbiter turn 去仲裁一個不存在的分歧（arbiter 自己的摘要寫「ENG 帽無產出」）。
+  `_plan_reviewer_lock` 把兩者序列化。**代價是慢一輪，換到的是兩份真 review 而不是
+  一份真的加一個幽靈。**
+- **`PLAN_REVIEW` 一個 state 用三個 node 實作。** LangGraph 的扇出只能這樣表達：
   兩個 review node 同時跑，第三個 node 等它們都回來再收斂成一個 outcome。
 - **收尾狀態各佔一個 node。** `escalate` / `done` / `failed` 都不呼叫 agent，
   只是把結果寫下來然後停。
@@ -270,7 +279,7 @@ smoke test 實測 3 秒內偵測到）、還在 `PROCESSING`（分辨卡住／�
 
 - **supervisor 自己沒有 handler**（`_turn` 對 `Role.SUPERVISOR` 一律傳 `None`）——
   它要是問自己問題就會卡死在自己的 terminal 上。
-- **回答是序列化的**：`nature=BOTH` 時兩個 review 平行跑，兩邊都可能同時發問，
+- **回答是序列化的**：`nature=BOTH` 時兩個 review 由 `_plan_reviewer_lock` **依序**跑（見下方「兩頂帽子共用一個 terminal」），兩邊都可能發問，
   而 supervisor 只有一個 terminal。沒有 lock 的話兩串按鍵會交錯進同一個 tmux pane，
   而且各自讀到對方的答案。lock 只擋「回答」，不擋 review 本身。
 - **每回合最多 `max_questions=10` 次**。超過不是當機，是 agent 在告訴你這個任務沒講清楚：
