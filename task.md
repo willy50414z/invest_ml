@@ -41,6 +41,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P7**~~ | ~~**外圈 ①**：inner run 結束後拆 terminal~~ | ✅ | — | 2026-08-27 `ec2c189`，工具套件 174 → 183 綠；只在 `DONE` 拆，`FAILED`／`HUMAN_REQUIRED` 刻意留著 |
 | **P8** | **外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/` | 🟡 | — | 「在 flat 0.5% 成本關前停住」其實已是一條規則，只是沒寫下來 |
 | 8 | **G0 對帳**：broker 兩階段回補/materialize | ⏳🔴 | FinMind 回補 | 只擋 T1/T2/T3，不擋 P1–P8 |
+| 8b | **搬 invest_lab DB volume 到 `/data`**（避免根分割區爆掉） | 🟠 | G0 ① 完成 | `/` 只剩 32G（91%），其中 **209 GB 是這一個 pgdata**；`/data` 剩 332G |
 | 9 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0＋P5 | 重凍同時解掉 F-1／R-1 兩個指紋缺口 |
 | 10 | **T2 select-only A/B** | 🔴 | T1＋P4＋P6 | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
 | 11 | **T3 單次 hold-out verdict** | 🔴 | T2＋P1＋P2 | 凍結在先、裁決在後，只跑一次 |
@@ -392,7 +393,7 @@ criteria、P1/P2 的 artifact gate），不是一個更聰明的 agent 來「感
 
 - **狀態（實測 2026-08-25 12:05）**：
   - ① **FinMind 原始回補：正常推進中，但慢**（`finmind_to_db.py --datasets trading_daily_report`，workers=4，
-    PID 149157，2026-08-25 12:05 起跑）。2026-08-25 22:5x 複查：**`progress 60/291 done_this_run=49 err=11`**
+    PID 149157，2026-08-25 12:05 起跑）。2026-08-25 22:5x 複查：**`progress 280/291`（2026-08-27 15:5x 實測）**
     ——10h33m 完成 60 檔，速率約 5.7 檔/小時（比 21:33 那次的 4.2 檔/小時更快），
     剩 231 檔 → 約 40 小時 → **ETA 修正為 2026-08-27 下半天**。
     **`err` 由 0 變 11**：逐筆看是 `<urlopen error [Errno -3] Temporary failure in name resolution>`
@@ -421,6 +422,58 @@ criteria、P1/P2 的 artifact gate），不是一個更聰明的 agent 來「感
 - **證據來源**：log `/home/willy/code/invest_lab/data/finmind/logs/trading_daily_report.log`；
   feather 根 `/home/willy/code/invest_lab/data/tw_stock/1d/broker/`。
 - **生死線**：G0 對帳通過才標 done；軌道 A 與 T1-smoke 不必等，**T2/T3 正式結論與 booked verdict 必須等**。
+
+## 8b — 搬 invest_lab DB volume 到 `/data` 🟠（使用者指示 2026-08-27）
+
+**為什麼**：根分割區快滿了，而元凶是單一目錄。
+
+| | 大小 | 剩餘 |
+|---|---|---|
+| `/`（`/dev/nvme0n1p4`） | 355G，已用 306G | **32G（91%）** |
+| `/data`（`/dev/md0`） | 458G，已用 103G | 332G（24%） |
+
+`docker inspect dev-postgres-dev-1` → bind mount
+`/home/willy/pgdata/dev-postgres` → `/var/lib/postgresql/data`，**容器內量到 208.8 GB**，
+其中 `invest_lab` 這個 DB 就是 **209 GB**（`gms2` 只有 16 MB）。
+**也就是說根分割區 306G 的已用量裡，超過三分之二是這一個資料目錄。**
+
+- container：`dev-postgres-dev-1`（`postgres:16-alpine`），對外 **port 7500**
+  ——就是 registry 連線用的那個。
+- compose：`/home/willy/agentic-stack/dev/docker-compose.yaml`（project `dev`）
+- 目標路徑 `/data/docker_data/invest_lab` **目前不存在**，要自己建
+  （同層已有 `dev`、`gms2`）。
+
+### 觸發條件（不要提早做）
+
+**G0 的 ① FinMind raw 回補跑完、行程確實停止之後。** 現在（2026-08-27 15:5x）
+是 `progress 280/291`，剩 11 檔、約 1.6 小時。
+`finmind_to_db.py` 正在往這個 DB 寫，**搬一個活著的 pgdata 會壞資料**。
+
+### 風險：可能撐不到 G0 完成
+
+剩 11/291 檔約再增 4%，分割表每個 4–5 GB。32G 應該夠，但**沒有餘裕**。
+若 `df -h /` 掉到 10G 以下，就不要等 G0 了——先停 backfill、先搬，再 `--resume`
+把剩下的補完（`--resume` 本來就不會掉資料）。
+
+### 步驟（要 root；**驗證完成前不要刪來源**）
+
+1. 停 backfill（含 `scripts/finmind_broker_backfill.sh` 的 cron／flock 守衛）。
+2. `docker compose -f /home/willy/agentic-stack/dev/docker-compose.yaml stop postgres-dev`
+3. `mkdir -p /data/docker_data/invest_lab`
+4. `rsync -aHAX --info=progress2 /home/willy/pgdata/dev-postgres/ /data/docker_data/invest_lab/`
+   **`-a` 是必要的**：來源是 `drwx------ 19 70 root`（uid 70 = alpine 的 postgres），
+   權限或 owner 掉了 postgres 會拒絕啟動。
+5. 改 compose 的 bind source 指到新路徑。
+6. `docker compose ... up -d postgres-dev`，確認 healthy，且
+   `psql -U dev_user -d invest_lab` 能連、`pg_database_size('invest_lab')` 對得上。
+7. **確認無誤後**才 `rm -rf /home/willy/pgdata/dev-postgres`，然後 `df -h /` 複查。
+
+### 為什麼這也是 invest_ml 的事
+
+`docs/07` 的 **A-2**：MinIO 行程在但沒有 listen，而 T3 之前必須恢復——
+artifact 上傳需要空間，根分割區只剩 32G 時不該再往上面塞 bytes。
+
+---
 
 ## 8 — T1：資料/特徵 readiness gate（正式通過）🔴
 
