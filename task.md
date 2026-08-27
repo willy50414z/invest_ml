@@ -37,6 +37,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P3**~~ | ~~**三處 fail-open 收口**：S-2 融券資格軸、N-1 panel 靜默全 False、dry-run migration~~ | ✅ | — | 2026-08-26 run `p3-20260826`，407 綠；S-2 用獨立的 `short_credit_verified` 軸，不與 `no_short_credit` 混為一談 |
 | ~~**P4**~~ | ~~**L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數~~ | ✅ | — | 2026-08-26 run `p4-20260826`，413 綠；`multiple_testing_spent()` 對 unclassified fail-closed |
 | ~~**P5**~~ | ~~**正式 T1 spec**（coverage 門檻、300/300 gate、`enrich_window` 語義）~~ | ✅ | — | 2026-08-26 兩輪：`69783f9`（gate 落地，434 綠）＋`b36304f`（補兩條 fail-open，436 綠）；code review 2026-08-27 額度重置後補跑，APPROVED（reviewer 自己用合成資料驗過三源的 fail 條件）。**gate 抓到的 L-2 擋住 T1** |
+| ~~**S-3**~~ | ~~**booked verdict 生死線瑕疵**：credibility 旗標＋三道 gate＋解開 T2 死鎖~~ | ✅ | — | 2026-08-27 `32a40d1`，466 綠；code review 三輪 APPROVED（iter-1 撞額度，換 codex-netflix 帳號後 resume 同一個 terminal 取回控制檔） |
 | **P6** | **T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria） | 🟡 | P4 | pre-registration 是 FDR 誠實的前提，必須在看到結果前寫 |
 | ~~**P7**~~ | ~~**外圈 ①**：inner run 結束後拆 terminal~~ | ✅ | — | 2026-08-27 `ec2c189`，工具套件 174 → 183 綠；只在 `DONE` 拆，`FAILED`／`HUMAN_REQUIRED` 刻意留著 |
 | **P8** | **外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/` | 🟡 | — | 「在 flat 0.5% 成本關前停住」其實已是一條規則，只是沒寫下來 |
