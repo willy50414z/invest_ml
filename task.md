@@ -36,7 +36,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P2**~~ | ~~**hold-out mask 硬性要求**＋監督式/panel 自動附掛~~ | ✅ | — | 2026-08-26 run `p2-20260826`，400 綠；plan review 三輪收斂，附掛排在 manifest 取雜湊之前 |
 | ~~**P3**~~ | ~~**三處 fail-open 收口**：S-2 融券資格軸、N-1 panel 靜默全 False、dry-run migration~~ | ✅ | — | 2026-08-26 run `p3-20260826`，407 綠；S-2 用獨立的 `short_credit_verified` 軸，不與 `no_short_credit` 混為一談 |
 | ~~**P4**~~ | ~~**L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數~~ | ✅ | — | 2026-08-26 run `p4-20260826`，413 綠；`multiple_testing_spent()` 對 unclassified fail-closed |
-| ~~**P5**~~ | ~~**正式 T1 spec**（coverage 門檻、300/300 gate、`enrich_window` 語義）~~ | ✅（code review 待補） | — | 2026-08-26 兩輪：`69783f9`（gate 落地，434 綠）＋`b36304f`（補兩條 fail-open，436 綠）；**P5b 的 reviewer turn 因 codex 額度用盡未跑**，run `p5b-20260826` checkpoint 完整，重置後 `--resume '{"next":"code_review"}'` |
+| ~~**P5**~~ | ~~**正式 T1 spec**（coverage 門檻、300/300 gate、`enrich_window` 語義）~~ | ✅ | — | 2026-08-26 兩輪：`69783f9`（gate 落地，434 綠）＋`b36304f`（補兩條 fail-open，436 綠）；code review 2026-08-27 額度重置後補跑，APPROVED（reviewer 自己用合成資料驗過三源的 fail 條件）。**gate 抓到的 L-2 擋住 T1** |
 | **P6** | **T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria） | 🟡 | P4 | pre-registration 是 FDR 誠實的前提，必須在看到結果前寫 |
 | ~~**P7**~~ | ~~**外圈 ①**：inner run 結束後拆 terminal~~ | ✅ | — | 2026-08-27 `ec2c189`，工具套件 174 → 183 綠；只在 `DONE` 拆，`FAILED`／`HUMAN_REQUIRED` 刻意留著 |
 | **P8** | **外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/` | 🟡 | — | 「在 flat 0.5% 成本關前停住」其實已是一條規則，只是沒寫下來 |
@@ -300,7 +300,7 @@ overlap／正交性／bit replay；允許 `signal_sequence_available=False` 仍 
 - **為什麼現在做**：T2 一開跑就會爭「這輪算不算一次 trial」，而外圈 driver 也不能靠文字猜。
   這一項同時服務 #10 與 `outer-loop-design.md` 的第 1 步。
 
-## P5 — 正式 T1 spec ✅（code review 待補）
+## P5 — 正式 T1 spec ✅
 
 規格在 [`notes/t1-readiness-spec.md`](./notes/t1-readiness-spec.md)，且**是可執行的**——
 門檻是 `invest_ml/train/coverage_gate.py` 的模組常數，測試直接讀常數斷言，
@@ -331,7 +331,7 @@ fail。第二輪（`b36304f`）改成用 windowed manifest 的 `first`/`last` �
 教訓已寫進 director-loop skill：驗收一道新 gate 時要問「**什麼樣的輸入會讓它判
 fail？**」，答不出具體輸入就是假 gate。
 
-**未完成**：P5b 的 code review 因 codex 額度用盡沒跑（run `p5b-20260826`）。
+code review 已於 2026-08-27 補跑並 APPROVED——reviewer 依指示自問「什麼樣的輸入會讓這道 gate 判 fail？」，用合成資料逐一驗出 price／chip／holding 三源的 fail 條件，並確認兩條反向測試在舊行為下會失敗。digest：[`notes/workflow-runs/p5b-20260826.md`](./notes/workflow-runs/p5b-20260826.md)。
 
 ## P6 — T2 trial matrix 預註冊 🟡
 
