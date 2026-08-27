@@ -72,8 +72,8 @@
 
 | # | 待辦 | 為什麼重要 | 出處 |
 |---|------|-----------|------|
-| 1 | **M-1**：`book()` 不重驗 verdict 記的 `model_sha256` 與現地 artifact 是否相符 | artifact.json 在裁決後被改動時，verdict 會指向一個已不存在的 identity 而 `book()` 不會發現；P2 只在測試層擋住這個情境 | [07 §一 M-1](./07-缺料與阻塞問題.md) |
-| 2 | **外圈 ①：inner run 結束後拆 terminal** | `CaoAgent.close()` 有 `DELETE /terminals/{id}` 但沒被呼叫；必須早於任何 loop driver 實作 | [`../tools/orchestrator/outer-loop-design.md`](../tools/orchestrator/outer-loop-design.md)、[`../task.md`](../task.md) P7 |
+| 1 | **S-3**：唯一 booked verdict 的**選模**可能看過裁決段 | 觸及專案唯一硬約束（生死線點名「訓練/**選模**」）；codex 覆核判「不可照面值採信」，而 director 查證發現**加註無法降級**（無程式讀 `verdict["provenance"]`）。**待使用者決定**：是否降級、是否為此改 `ledger.py` 既有語義 | [07 §一 S-3](./07-缺料與阻塞問題.md)、[review](../notes/reviews/2026-08-27-生死線-booked-verdict.md) |
+| 2 | **M-1**：`book()` 不重驗 verdict 記的 `model_sha256` 與現地 artifact 是否相符 | artifact.json 在裁決後被改動時，verdict 會指向一個已不存在的 identity 而 `book()` 不會發現；P2 只在測試層擋住這個情境 | [07 §一 M-1](./07-缺料與阻塞問題.md) |
 | 3 | **外圈 ③：B1/B2/B3 kill criteria** 寫進 `notes/research-branches/` | 「都在 flat 0.5% 成本關前停住」已是一條規則，只是沒被寫下來 | [`../task.md`](../task.md) P8 |
 | 4 | **artifact storage 恢復服務**：MinIO 行程在但沒有 listen；`invest_ml` 的行程也看不到 `V3_ARTIFACT_UPLOAD`／`MINIO_*` | P1 的耐久性 gate 已 fail-closed，所以**現況新 verdict 記不了帳**；T3 之前必須恢復，否則凍結的 bytes 又只活在未追蹤目錄裡 | [07 §一 A-2](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) P1 |
 | 5 | **G0 對帳**：broker 兩階段收尾（① raw 回補 **`progress 140/291 done_this_run=126 err=14`**（2026-08-26 15:3x 實測，約 6.7 檔/小時），ETA 修正為 **2026-08-27 中午前後**；已查錯誤主要是本機 DNS 暫斷／connection timeout、`--resume` 會補；② materialize 仍停在 2026-08-20 19:19、frozen universe 只覆蓋 200/300，raw 完成後須重跑） | broker coverage 需以 `universe/tw_long_tb_v1.json` 交集 300/300 判定，不能用 `broker/` 檔數穩定判定 | [02](./02-資料源與資料現況.md)、[07 G0](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) 軌道 B |

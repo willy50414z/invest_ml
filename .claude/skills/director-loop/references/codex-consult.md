@@ -83,5 +83,6 @@ cao shutdown --session cao-invest-ml-director-20260826
 tmux list-sessions | grep cao-        # 確認沒有殘留
 ```
 
-inner graph **不會**自己拆 terminal（P7 要修的就是這個），所以收工時
-連 `graph.py` 開的那些一起檢查。
+inner graph 走到 `DONE` 時**會**自己拆 terminal（P7，`ec2c189`），但 `FAILED` 與
+`HUMAN_REQUIRED` 刻意留著——後者要 resume，重建會丟掉 agent 的記憶。所以收工時
+仍要檢查 `graph.py` 開的那些，只是要拆的通常只剩停在 escalation 的那幾個。
