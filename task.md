@@ -38,7 +38,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P4**~~ | ~~**L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數~~ | ✅ | — | 2026-08-26 run `p4-20260826`，413 綠；`multiple_testing_spent()` 對 unclassified fail-closed |
 | ~~**P5**~~ | ~~**正式 T1 spec**（coverage 門檻、300/300 gate、`enrich_window` 語義）~~ | ✅ | — | 2026-08-26 兩輪：`69783f9`（gate 落地，434 綠）＋`b36304f`（補兩條 fail-open，436 綠）；code review 2026-08-27 額度重置後補跑，APPROVED（reviewer 自己用合成資料驗過三源的 fail 條件）。**gate 抓到的 L-2 擋住 T1** |
 | ~~**S-3**~~ | ~~**booked verdict 生死線瑕疵**：credibility 旗標＋三道 gate＋解開 T2 死鎖~~ | ✅ | — | 2026-08-27 `32a40d1`，466 綠；code review 三輪 APPROVED（iter-1 撞額度，換 codex-netflix 帳號後 resume 同一個 terminal 取回控制檔） |
-| **P6** | **T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria） | 🟡 | P4 | pre-registration 是 FDR 誠實的前提，必須在看到結果前寫 |
+| ~~**P6**~~ | ~~**T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria）~~ | ✅ | — | 2026-08-27 `073dd65`（matrix＋可讀 JSON＋測試）；run `p6b-20260827` 2026-08-28 DONE，gate 無命中（director 依 codex 裁決把手術 base_ref 推進 808332b） |
 | ~~**P7**~~ | ~~**外圈 ①**：inner run 結束後拆 terminal~~ | ✅ | — | 2026-08-27 `ec2c189`，工具套件 174 → 183 綠；只在 `DONE` 拆，`FAILED`／`HUMAN_REQUIRED` 刻意留著 |
 | **P8** | **外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/` | 🟡 | — | 「在 flat 0.5% 成本關前停住」其實已是一條規則，只是沒寫下來 |
 | 8 | **G0 對帳**：broker 兩階段回補/materialize | ⏳🔴 | FinMind 回補 | 只擋 T1/T2/T3，不擋 P1–P8 |
@@ -335,15 +335,23 @@ fail？**」，答不出具體輸入就是假 gate。
 
 code review 已於 2026-08-27 補跑並 APPROVED——reviewer 依指示自問「什麼樣的輸入會讓這道 gate 判 fail？」，用合成資料逐一驗出 price／chip／holding 三源的 fail 條件，並確認兩條反向測試在舊行為下會失敗。digest：[`notes/workflow-runs/p5b-20260826.md`](./notes/workflow-runs/p5b-20260826.md)。
 
-## P6 — T2 trial matrix 預註冊 🟡
+## P6 — T2 trial matrix 預註冊 ✅
 
-- **在看到任何結果之前**寫下：feature blocks 清單、label horizon 對齊方案、exit/cost variant、
-  每條的 kill criteria、以及「唯一 finalist 怎麼選」的規則。
-- **label horizon 必須在 T2 內定案**：`10 bars train / 21D adjudicate` 可以是「早期訊號＋21D
-  first-passage 裁決」的刻意設計，但**不能預設它合理**。T2 要同列 `21D-equivalent train / 21D
-  adjudicate`，用 select-only 決定；若保留不對齊，理由寫進 artifact 的 label spec，
-  **embargo 按較長的 horizon 設**。
-- **看過結果後改計畫＝一次新 trial**（`outer-loop-design.md` 的核心規則）。
+2026-08-27 完成，commit `073dd65`：`notes/t2-preregistration.md` ＋ `t2-preregistration.matrix.json`
+＋ 測試（研究套件 436 → 441）。run `p6b-20260827` 2026-08-28 **DONE**，gate 無命中。
+
+- matrix 釘住 B→A→C 六格序列（feature blocks 逐來源、label horizon 含 21D-equivalent 同列、
+  exit/cost variant）、逐格可判定的 kill criteria、機械可重現的唯一 finalist 選法、
+  每格 `inner_metric.kind="select"` 記帳契約。
+- plan review 三輪收斂：BUSINESS 要求 exit 挑戰者必須對上「含 status quo 的現任贏家」、
+  成本關是獨立的絕對 net@0.5% gate；TECHNICAL 要求 feature_spec_id hash-pinning 與
+  兩段式 TrialLedger 協定。
+- 兩筆 unclassified trial（`f5ec4d7770c3`／`dde917bf5209`）的裁決寫成 T2 第一筆 select trial
+  的前置條件——起跑額度未知，未知不當 0。
+- run 收尾細節：developer terminal 因帳號切換持有舊 codex 憑證（「logged out or signed in to
+  another account」）被 DELETE 重建後補跑；gate 卡住的 trial-ledger 誤報來自 stale base_ref，
+  director 依 codex 裁決用 `aupdate_state` 把 checkpoint base_ref `8d0155f5`→`808332b`
+  （備份＋facts.jsonl 裁決紀錄），AGENTS.md 污染清除。
 
 ## P7 — 外圈 ①：inner run 結束後拆 terminal ✅
 
