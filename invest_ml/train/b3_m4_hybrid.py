@@ -49,6 +49,7 @@ PANEL_END = "2021-12-31"          # select end; hold-out (2022+) never loaded
 PANEL_END_EXCLUSIVE = "2022-01-01"
 TRAIN_RANGE = ("2015-01-01", "2020-12-31")
 SELECT_RANGE = ("2021-02-01", "2021-12-31")
+HOLDOUT_RANGE = ("2022-02-01", "2023-12-31")
 EVAL_WARMUP_START = "2020-06-01"
 EMBARGO_DAYS = 30
 
@@ -181,7 +182,8 @@ def main() -> None:
     # standalone price+chip finalist (baseline) — run_pooled, 21D
     res_lgbm = run_pooled(model, frames, horizon=ADJ_HORIZON, adjudicate_range=SELECT_RANGE,
                           seed=SEED, direction="long", take_profit=ADJ_TP, stop_loss=ADJ_SL,
-                          mode="dry", signal_id="lgbm_pc_baseline")
+                          mode="dry", signal_id="lgbm_pc_baseline",
+                          phase="select", holdout_range=HOLDOUT_RANGE)
     rows.append(summarize("lgbm_pc_baseline", res_lgbm))
     print(f"[baseline] lgbm  n={res_lgbm['n']} net@0.5%={res_lgbm['observed_mean']-FEE:.5f} "
           f"p={res_lgbm['p_value']:.5f}", flush=True)
@@ -191,14 +193,16 @@ def main() -> None:
         # accel-alone (5bar, matches M3) for reference
         res_a = adjudicate_masks_pooled(frames, _masks(accel_topk), horizon=ACCEL_HORIZON,
                                         adjudicate_range=SELECT_RANGE, seed=SEED, direction="long",
-                                        mode="dry", signal_id=f"accel_K{k}")
+                                        mode="dry", signal_id=f"accel_K{k}",
+                                        phase="select", holdout_range=HOLDOUT_RANGE)
         rows.append(summarize("accel_alone", res_a, k))
         # hybrid = accel top-K AND lgbm fires (21D, like the finalist it filters)
         hybrid = accel_topk & lgbm_wide
         res_h = adjudicate_masks_pooled(frames, _masks(hybrid), horizon=ADJ_HORIZON,
                                         adjudicate_range=SELECT_RANGE, seed=SEED, direction="long",
                                         take_profit=ADJ_TP, stop_loss=ADJ_SL,
-                                        mode="dry", signal_id=f"hybrid_K{k}")
+                                        mode="dry", signal_id=f"hybrid_K{k}",
+                                        phase="select", holdout_range=HOLDOUT_RANGE)
         rows.append(summarize("hybrid", res_h, k))
         print(f"K={k:<4} accel: n={res_a['n']} net={res_a['observed_mean']-FEE:+.5f} p={res_a['p_value']:.4f}  "
               f"| hybrid: n={res_h['n']} net={res_h['observed_mean']-FEE:+.5f} "

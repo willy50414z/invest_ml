@@ -172,7 +172,8 @@ def test_panel_rollout_freeze_and_pooled_dry_verdict(tmp_path) -> None:
         frames, entry_masks, horizon=HORIZON,
         adjudicate_range=("2020-09-01", "2021-01-31"), seed=7,
         direction="long", signal_id="rl_xs_v0", exit_masks=exit_masks,
-        mode="dry", model_artifact_path=art.manifest_path,
+        mode="dry", phase="holdout", holdout_range=("2020-09-01", "2021-01-31"),
+        model_artifact_path=art.manifest_path,
     )
     assert result["n"] >= 1
     assert result["n_symbols"] >= 1

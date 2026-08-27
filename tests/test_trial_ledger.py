@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -12,10 +13,14 @@ from invest_ml.train.ledger import (
     LedgerError,
     Trial,
     TrialLedger,
+    credibility_status,
     feature_spec_id,
     holdout_mask_available,
     trial_kind,
 )
+
+SELECT_RANGE = ("2021-02-01", "2021-12-31")
+HOLDOUT_RANGE = ("2022-02-01", "2023-12-31")
 
 
 def _eligible_result(
@@ -84,6 +89,63 @@ def _storage_for_refs(refs: dict[str, dict[str, str]]) -> dict:
     }
 
 
+def _record_readiness(
+    led: TrialLedger,
+    *,
+    model_class: str = "A",
+    feature_spec: str = "s",
+    trial_id: str | None = None,
+    params: dict | None = None,
+) -> Trial:
+    kwargs = {}
+    if trial_id is not None:
+        kwargs["trial_id"] = trial_id
+    return led.record(
+        model_class=model_class,
+        feature_spec=feature_spec,
+        params=params,
+        inner_metric={"kind": "readiness", "holdout_look": False},
+        **kwargs,
+    )
+
+
+def _record_select(
+    led: TrialLedger,
+    *,
+    trial_id: str = "select",
+    holdout_look: bool = False,
+) -> Trial:
+    return led.record(
+        model_class="selector",
+        feature_spec="specA",
+        trial_id=trial_id,
+        select_range=SELECT_RANGE,
+        holdout_range=HOLDOUT_RANGE,
+        inner_metric={
+            "kind": "select",
+            "holdout_look": holdout_look,
+            "select_lift": 0.01,
+        },
+    )
+
+
+def _append_legacy_unclassified(
+    led: TrialLedger,
+    *,
+    trial_id: str = "legacy",
+    inner_metric: dict | None = None,
+) -> Trial:
+    return led._append(
+        Trial(
+            trial_id=trial_id,
+            created_at="2026-01-01T00:00:00+00:00",
+            model_class="legacy-model",
+            feature_spec_id="specA",
+            inner_metric=inner_metric or {"select_fired": 777, "select_lift": 0.0045},
+        )
+    )
+
+
 def _artifact_with_policy(
     tmp_path,
     *,
@@ -125,7 +187,9 @@ def _artifact_with_policy(
 def test_record_counts_every_trial(tmp_path) -> None:
     led = TrialLedger(tmp_path / "trials.jsonl")
     for i in range(3):
-        led.record(model_class="LGBM", feature_spec="specA", params={"lr": i})
+        _record_readiness(
+            led, model_class="LGBM", feature_spec="specA", params={"lr": i}
+        )
     assert led.summary()["tried"] == 3
     assert len(led.all()) == 3
     assert set(led.to_frame().columns) >= {"model_class", "status", "booked"}
@@ -138,7 +202,7 @@ def test_summary_tried_stays_legacy_entry_count_with_readiness(tmp_path) -> None
         feature_spec="specA",
         inner_metric={"kind": "readiness", "holdout_look": False},
     )
-    led.record(model_class="legacy-model", feature_spec="specA")
+    _append_legacy_unclassified(led)
 
     summary = led.summary()
 
@@ -160,7 +224,13 @@ def test_summary_classifies_trial_taxonomy(tmp_path) -> None:
         model_class="selector",
         feature_spec="specA",
         trial_id="select",
-        inner_metric={"kind": "select", "select_lift": 0.01},
+        select_range=SELECT_RANGE,
+        holdout_range=HOLDOUT_RANGE,
+        inner_metric={
+            "kind": "select",
+            "holdout_look": False,
+            "select_lift": 0.01,
+        },
     )
     led.record(
         model_class="holdout-check",
@@ -200,9 +270,8 @@ def test_summary_classifies_trial_taxonomy(tmp_path) -> None:
 
 def test_unmarked_entries_are_unclassified_not_guessed(tmp_path) -> None:
     led = TrialLedger(tmp_path / "trials.jsonl")
-    led.record(
-        model_class="legacy-selector",
-        feature_spec="specA",
+    _append_legacy_unclassified(
+        led,
         inner_metric={"select_fired": 777, "select_lift": 0.0045},
     )
 
@@ -227,13 +296,8 @@ def test_multiple_testing_spent_raises_on_unclassified_trials(tmp_path) -> None:
         trial_id="readiness",
         inner_metric={"kind": "readiness", "holdout_look": False},
     )
-    led.record(
-        model_class="selector",
-        feature_spec="specA",
-        trial_id="select",
-        inner_metric={"kind": "select", "select_lift": 0.01},
-    )
-    led.record(model_class="legacy-model", feature_spec="specA", trial_id="legacy")
+    _record_select(led, trial_id="select")
+    _append_legacy_unclassified(led, trial_id="legacy")
 
     summary = led.summary()
 
@@ -253,11 +317,7 @@ def test_multiple_testing_spent_counts_select_when_fully_classified(tmp_path) ->
         feature_spec="specA",
         inner_metric={"kind": "readiness", "holdout_look": False},
     )
-    led.record(
-        model_class="selector",
-        feature_spec="specA",
-        inner_metric={"kind": "select", "select_lift": 0.01},
-    )
+    _record_select(led)
     led.record(
         model_class="holdout-check",
         feature_spec="specA",
@@ -269,9 +329,288 @@ def test_multiple_testing_spent_counts_select_when_fully_classified(tmp_path) ->
     assert led.summary()["multiple_testing_unknown_trials"] == 0
 
 
+def test_mark_not_credible_leaves_statistical_fields_and_denominator_unchanged(
+    tmp_path,
+) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    verdict = {
+        "signal_id": "lgbm_pc_modreg_v3",
+        "p_value": 0.0001,
+        "fdr_eligible": True,
+        "reproducible": True,
+        "n": 585,
+        "observed_mean": 0.0123,
+        "null_mean": 0.001,
+    }
+    led._append(
+        Trial(
+            trial_id="bb5bd7cb5b11",
+            created_at="2026-01-01T00:00:00+00:00",
+            model_class="finalist",
+            feature_spec_id="specA",
+            status="adjudicated",
+            signal_id="lgbm_pc_modreg_v3",
+            verdict=verdict,
+            booked=True,
+            fdr_result={"denominator": 1, "fdr_reject": True},
+        )
+    )
+    before = led.get("bb5bd7cb5b11")
+    before_summary = led.summary()
+
+    out = led.mark_not_credible(
+        "bb5bd7cb5b11",
+        reason="selection used holdout lift",
+        evidence_ref="notes/reviews/2026-08-27-生死線-booked-verdict.md",
+        decided_by="s3-test",
+        decided_at="2026-08-27T00:00:00+00:00",
+    )
+
+    after = led.get("bb5bd7cb5b11")
+    after_summary = led.summary()
+    after_without_credibility = dict(after.verdict)
+    after_without_credibility.pop("credibility")
+    assert after_without_credibility == before.verdict
+    assert out.booked is True
+    assert after.booked is True
+    assert after.fdr_result == before.fdr_result
+    assert after_summary["booked"] == before_summary["booked"] == 1
+    assert after_summary["fdr_eligible"] == before_summary["fdr_eligible"] == 1
+    assert after_summary["booked_not_credible"] == 1
+    assert credibility_status(after) == "not_credible"
+
+
+def test_summary_booked_not_credible_vs_booked_credible(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    for trial_id in ("credible", "not-credible"):
+        led._append(
+            Trial(
+                trial_id=trial_id,
+                created_at="2026-01-01T00:00:00+00:00",
+                model_class="finalist",
+                feature_spec_id="specA",
+                status="adjudicated",
+                signal_id=trial_id,
+                verdict={"fdr_eligible": True},
+                booked=True,
+            )
+        )
+    led.mark_not_credible(
+        "not-credible",
+        reason="selection used holdout lift",
+        evidence_ref="notes/reviews/2026-08-27-生死線-booked-verdict.md",
+        decided_by="s3-test",
+        decided_at="2026-08-27T00:00:00+00:00",
+    )
+
+    summary = led.summary()
+
+    assert summary["booked"] == 2
+    assert summary["booked_credible"] == 1
+    assert summary["booked_not_credible"] == 1
+
+
+def test_multiple_testing_spent_unblocked_by_annotate_audit(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    _record_select(led, trial_id="select")
+    _append_legacy_unclassified(led, trial_id="f5ec4d7770c3")
+    led.annotate_audit(
+        "f5ec4d7770c3",
+        disposition="holdout_look_legacy",
+        reason="notes say holdout basket lift",
+        evidence_ref="notes/reviews/2026-08-27-生死線-booked-verdict.md",
+        decided_by="s3-test",
+        decided_at="2026-08-27T00:00:00+00:00",
+    )
+
+    assert trial_kind(led.get("f5ec4d7770c3")) == "unclassified"
+    assert led.multiple_testing_spent() == 1
+    assert led.summary()["unclassified_trials"] == 1
+    assert led.summary()["audited_unclassified_trials"] == 1
+    assert led.summary()["multiple_testing_unknown_trials"] == 0
+
+
+@pytest.mark.parametrize(
+    "audit",
+    [
+        {},
+        {"disposition": "unknown", "reason": "x", "evidence_ref": "y", "decided_by": "z", "decided_at": "t"},
+        {"disposition": "holdout_look_legacy", "reason": "x", "decided_by": "z", "decided_at": "t"},
+    ],
+)
+def test_invalid_audit_does_not_unblock_multiple_testing_spent(tmp_path, audit) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    _append_legacy_unclassified(led, trial_id="legacy")
+    led._append(replace(led.get("legacy"), audit=audit))
+
+    with pytest.raises(LedgerError, match="legacy"):
+        led.multiple_testing_spent()
+    assert led.summary()["multiple_testing_unknown_trials"] == 1
+    assert led.summary()["audited_unclassified_trials"] == 0
+
+
+def test_multiple_testing_spent_still_raises_on_fresh_unclassified_trial_even_with_other_audited(
+    tmp_path,
+) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    _append_legacy_unclassified(led, trial_id="audited")
+    led.annotate_audit(
+        "audited",
+        disposition="holdout_look_legacy",
+        reason="notes say holdout lift",
+        evidence_ref="notes/reviews/2026-08-27-生死線-booked-verdict.md",
+        decided_by="s3-test",
+        decided_at="2026-08-27T00:00:00+00:00",
+    )
+    _append_legacy_unclassified(led, trial_id="fresh")
+
+    with pytest.raises(LedgerError, match="fresh"):
+        led.multiple_testing_spent()
+    assert led.summary()["multiple_testing_unknown_trials"] == 1
+
+
+def test_record_requires_kind_and_holdout_look(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    with pytest.raises(LedgerError, match="inner_metric\\.kind"):
+        led.record(model_class="A", feature_spec="s")
+    with pytest.raises(LedgerError, match="holdout_look"):
+        led.record(
+            model_class="A",
+            feature_spec="s",
+            inner_metric={"kind": "readiness"},
+        )
+
+
+def test_record_select_requires_non_overlapping_holdout_range(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    with pytest.raises(LedgerError, match="select_range and holdout_range"):
+        led.record(
+            model_class="A",
+            feature_spec="s",
+            select_range=SELECT_RANGE,
+            inner_metric={"kind": "select", "holdout_look": False},
+        )
+    with pytest.raises(LedgerError, match="cannot overlap"):
+        led.record(
+            model_class="A",
+            feature_spec="s",
+            select_range=("2022-06-01", "2022-12-31"),
+            holdout_range=HOLDOUT_RANGE,
+            inner_metric={"kind": "select", "holdout_look": False},
+        )
+
+
+def test_promote_requires_selection_transcript_for_new_finalist(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    _record_select(led, trial_id="t1")
+
+    with pytest.raises(LedgerError, match="selection_trial_ids"):
+        led.promote("t1", signal_id="sig1")
+
+
+def test_promote_rejects_non_select_trial_in_selection_transcript(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    _record_select(led, trial_id="finalist")
+    _record_readiness(led, trial_id="readiness")
+
+    with pytest.raises(LedgerError, match="trial_kind='readiness'"):
+        led.promote("finalist", signal_id="sig1", selection_trial_ids=["readiness"])
+
+
+def test_promote_rejects_holdout_look_in_selection_transcript(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    _record_select(led, trial_id="finalist")
+    led._append(
+        Trial(
+            trial_id="dirty-select",
+            created_at="2026-01-01T00:00:00+00:00",
+            model_class="selector",
+            feature_spec_id="specA",
+            select_range=list(SELECT_RANGE),
+            inner_metric={"kind": "select", "holdout_look": True},
+        )
+    )
+
+    with pytest.raises(LedgerError, match="holdout_look is True"):
+        led.promote("finalist", signal_id="sig1", selection_trial_ids=["dirty-select"])
+
+
+def test_promote_rejects_dirty_target_even_with_clean_selection_transcript(
+    tmp_path,
+) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    _record_select(led, trial_id="clean-select")
+    led.record(
+        model_class="holdout-check",
+        feature_spec="specA",
+        trial_id="holdout-target",
+        inner_metric={"kind": "holdout", "holdout_look": True},
+    )
+    _append_legacy_unclassified(led, trial_id="unclassified-target")
+    led._append(
+        Trial(
+            trial_id="not-credible-target",
+            created_at="2026-01-01T00:00:00+00:00",
+            model_class="finalist",
+            feature_spec_id="specA",
+            status="adjudicated",
+            signal_id="sig",
+            verdict={
+                "fdr_eligible": True,
+                "credibility": {"status": "not_credible"},
+            },
+            booked=True,
+        )
+    )
+
+    with pytest.raises(LedgerError, match="holdout-target.*not 'select'"):
+        led.promote(
+            "holdout-target", signal_id="sig", selection_trial_ids=["clean-select"]
+        )
+    with pytest.raises(LedgerError, match="unclassified-target.*not 'select'"):
+        led.promote(
+            "unclassified-target",
+            signal_id="sig",
+            selection_trial_ids=["clean-select"],
+        )
+    with pytest.raises(LedgerError, match="not-credible-target.*not_credible"):
+        led.promote(
+            "not-credible-target",
+            signal_id="sig",
+            selection_trial_ids=["clean-select"],
+        )
+
+
+def test_promote_legacy_escape_hatch_is_only_for_pre_s3_trials(tmp_path) -> None:
+    led = TrialLedger(tmp_path / "trials.jsonl")
+    led._append(
+        Trial(
+            trial_id="legacy-finalist",
+            created_at="2026-07-30T13:26:10+00:00",
+            model_class="finalist",
+            feature_spec_id="specA",
+        )
+    )
+    _record_select(led, trial_id="new-finalist")
+
+    out = led.promote(
+        "legacy-finalist",
+        signal_id="legacy-sig",
+        legacy_no_transcript_reason="fixture predates S-3",
+    )
+    assert out.status == "promoted"
+
+    with pytest.raises(LedgerError, match="created before the S-3 gate"):
+        led.promote(
+            "new-finalist",
+            signal_id="new-sig",
+            legacy_no_transcript_reason="not actually legacy",
+        )
+
+
 def test_persistence_across_instances(tmp_path) -> None:
     p = tmp_path / "trials.jsonl"
-    TrialLedger(p).record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(TrialLedger(p), trial_id="t1")
     # A fresh handle on the same file sees the prior trial.
     assert TrialLedger(p).get("t1").model_class == "A"
 
@@ -279,8 +618,8 @@ def test_persistence_across_instances(tmp_path) -> None:
 def test_promote_then_verdict_is_last_write_wins(tmp_path) -> None:
     p = tmp_path / "trials.jsonl"
     led = TrialLedger(p)
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
-    led.promote("t1", signal_id="sig1")
+    _record_select(led, trial_id="t1")
+    led.promote("t1", signal_id="sig1", selection_trial_ids=["t1"])
     led.attach_verdict("t1", _eligible_result(signal_id="sig1"))
     t = led.get("t1")
     assert t.status == "adjudicated" and t.signal_id == "sig1"
@@ -302,7 +641,7 @@ def test_feature_spec_id_hash_and_passthrough() -> None:
 def test_corrupt_line_fails_loud(tmp_path) -> None:
     p = tmp_path / "trials.jsonl"
     led = TrialLedger(p)
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     with p.open("a") as fh:
         fh.write("{not valid json\n")
     with pytest.raises(LedgerError, match="corrupt ledger line"):
@@ -311,7 +650,9 @@ def test_corrupt_line_fails_loud(tmp_path) -> None:
 
 def test_unknown_trial_raises(tmp_path) -> None:
     with pytest.raises(LedgerError, match="unknown trial_id"):
-        TrialLedger(tmp_path / "l.jsonl").promote("nope", signal_id="x")
+        TrialLedger(tmp_path / "l.jsonl").promote(
+            "nope", signal_id="x", selection_trial_ids=["nope"]
+        )
 
 
 def test_attach_verdict_records_manifest_provenance_fields(tmp_path) -> None:
@@ -324,7 +665,7 @@ def test_attach_verdict_records_manifest_provenance_fields(tmp_path) -> None:
     }
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict(
         "t1",
         _eligible_result(
@@ -385,7 +726,7 @@ def test_annotate_provenance_appends_snapshot_without_changing_verdict(tmp_path)
 
 def test_annotate_provenance_requires_existing_verdict(tmp_path) -> None:
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
 
     with pytest.raises(LedgerError, match="has no verdict"):
         led.annotate_provenance("t1", {"artifact_available": False})
@@ -396,7 +737,7 @@ def test_annotate_provenance_requires_existing_verdict(tmp_path) -> None:
 
 def test_assert_fdr_accounted_flags_unbooked_eligible(tmp_path) -> None:
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result())
     # An eligible verdict left unbooked is silent multiple testing.
     with pytest.raises(LedgerError, match="not booked into"):
@@ -411,7 +752,7 @@ def test_assert_fdr_accounted_still_uses_fdr_flags_with_taxonomy(tmp_path) -> No
         trial_id="r1",
         inner_metric={"kind": "readiness", "holdout_look": False},
     )
-    led.record(model_class="legacy-finalist", feature_spec="s", trial_id="h1")
+    _record_readiness(led, model_class="legacy-finalist", trial_id="h1")
     led.attach_verdict("h1", _eligible_result())
 
     summary = led.summary()
@@ -426,14 +767,14 @@ def test_assert_fdr_accounted_still_uses_fdr_flags_with_taxonomy(tmp_path) -> No
 
 def test_assert_fdr_accounted_ignores_dry_verdicts(tmp_path) -> None:
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result(eligible=False))  # dry
     led.assert_fdr_accounted()  # dry verdicts are counted, not booked → OK
 
 
 def test_book_refuses_ineligible_verdict(tmp_path) -> None:
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result(eligible=False))
     with pytest.raises(LedgerError, match="not fdr_eligible"):
         led.book("t1", target="ret10", holdout="2021-2022", timeframe="1d")
@@ -452,7 +793,7 @@ def test_book_refuses_when_artifact_missing(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(esl, "book_external_signal", fake_book)
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict(
         "t1",
         _eligible_result(artifact_path=tmp_path / "missing-artifact.json"),
@@ -481,7 +822,7 @@ def test_book_routes_to_invest_lab_and_marks_booked(tmp_path, monkeypatch) -> No
     monkeypatch.setattr(esl, "book_external_signal", fake_book)
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict(
         "t1",
         _eligible_result(
@@ -536,7 +877,7 @@ def test_book_rejects_fdr_eligible_verdict_without_holdout_mask_before_booking(
     artifact, storage, _refs, _paths = _artifact_with_policy(tmp_path)
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result(artifact_path=artifact, storage=storage))
 
     with pytest.raises(
@@ -567,7 +908,7 @@ def test_book_derives_signal_sequence_available_true_when_holdout_mask_verified(
     monkeypatch.setattr(esl, "book_external_signal", fake_book)
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict(
         "t1", _eligible_result(artifact_path=artifact, storage=storage)
     )
@@ -618,7 +959,7 @@ def test_book_rejects_holdout_mask_path_escaping_artifact_dir(
     )
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
 
     with pytest.raises(LedgerError, match="escapes the artifact directory"):
@@ -656,7 +997,7 @@ def test_book_rejects_absolute_holdout_mask_path(tmp_path, monkeypatch) -> None:
     )
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
 
     with pytest.raises(LedgerError, match="absolute"):
@@ -682,7 +1023,7 @@ def test_book_accepts_same_dir_relative_holdout_mask_path(
     monkeypatch.setattr(esl, "book_external_signal", fake_book)
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict(
         "t1", _eligible_result(artifact_path=artifact, storage=storage)
     )
@@ -714,7 +1055,7 @@ def test_book_rejects_policy_file_missing(tmp_path, monkeypatch) -> None:
     )
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict(
         "t1",
         _eligible_result(
@@ -755,7 +1096,7 @@ def test_book_rejects_scaler_file_missing(tmp_path, monkeypatch) -> None:
     )
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict(
         "t1",
         _eligible_result(
@@ -802,7 +1143,7 @@ def test_book_rejects_policy_sha256_mismatch(tmp_path, monkeypatch) -> None:
     )
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result(artifact_path=artifact, storage=storage))
 
     with pytest.raises(LedgerError, match="policy sha256 mismatch"):
@@ -837,7 +1178,7 @@ def test_book_rejects_scaler_sha256_mismatch(tmp_path, monkeypatch) -> None:
     )
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result(artifact_path=artifact, storage=storage))
 
     with pytest.raises(LedgerError, match="scaler sha256 mismatch"):
@@ -861,7 +1202,7 @@ def test_book_rejects_missing_durability_evidence(tmp_path, monkeypatch) -> None
     )
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
 
     with pytest.raises(LedgerError, match="durability evidence|storage"):
@@ -888,7 +1229,7 @@ def test_book_rejects_durability_evidence_sha256_mismatch(
     storage["objects"][0]["sha256"] = "0" * 64
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result(artifact_path=artifact, storage=storage))
 
     with pytest.raises(LedgerError, match="durability evidence.*sha256"):
@@ -917,7 +1258,7 @@ def test_book_raises_when_holdout_mask_file_missing(tmp_path, monkeypatch) -> No
     )
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
 
     with pytest.raises(LedgerError, match="missing"):
@@ -947,7 +1288,7 @@ def test_book_raises_when_holdout_mask_hash_mismatch(tmp_path, monkeypatch) -> N
     )
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
 
     with pytest.raises(LedgerError, match="mismatch"):
@@ -973,7 +1314,7 @@ def test_book_raises_when_holdout_mask_entry_malformed(tmp_path, monkeypatch) ->
     )
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
 
     with pytest.raises(LedgerError, match="malformed"):
@@ -1038,7 +1379,7 @@ def test_book_raises_on_corrupt_artifact_json(tmp_path, monkeypatch) -> None:
     artifact.write_text("{not valid json", encoding="utf-8")
 
     led = TrialLedger(tmp_path / "l.jsonl")
-    led.record(model_class="A", feature_spec="s", trial_id="t1")
+    _record_readiness(led, trial_id="t1")
     led.attach_verdict("t1", _eligible_result(artifact_path=artifact))
 
     with pytest.raises(LedgerError, match="not valid JSON"):

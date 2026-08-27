@@ -57,6 +57,7 @@ PANEL_END = "2021-12-31"        # select end; hold-out (2022+) never loaded
 PANEL_END_EXCLUSIVE = "2022-01-01"
 TRAIN_RANGE = ("2015-01-01", "2020-12-31")
 SELECT_RANGE = ("2021-02-01", "2021-12-31")
+HOLDOUT_RANGE = ("2022-02-01", "2023-12-31")
 EVAL_WARMUP_START = "2020-06-01"  # warm-up for the SELECT eval frames
 EMBARGO_DAYS = 30
 
@@ -262,6 +263,7 @@ def main() -> None:
         model_pc, frames, horizon=ADJ_HORIZON, adjudicate_range=SELECT_RANGE,
         seed=SEED, direction="long", take_profit=ADJ_TP, stop_loss=ADJ_SL,
         mode="dry", signal_id="lgbm_pc_baseline_select",
+        phase="select", holdout_range=HOLDOUT_RANGE,
     )
 
     # ── Sector variant: cross-sectional → panel_entry_mask, freeze, pool. ─────
@@ -274,6 +276,7 @@ def main() -> None:
         frames, frozen_masks, horizon=ADJ_HORIZON, adjudicate_range=SELECT_RANGE,
         seed=SEED, direction="long", take_profit=ADJ_TP, stop_loss=ADJ_SL,
         mode="dry", signal_id="sector_redo_v0",
+        phase="select", holdout_range=HOLDOUT_RANGE,
     )
 
     # ── Decorrelation: Jaccard of SELECT entry masks (sector vs baseline). ────

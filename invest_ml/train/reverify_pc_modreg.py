@@ -149,6 +149,8 @@ def main() -> dict:
         stop_loss=SL,
         fee_rate=0.0005,
         model_artifact_path=artifact_path,
+        phase="holdout",
+        holdout_range=HOLDOUT,
     )
 
     m = result.get("metrics", {})

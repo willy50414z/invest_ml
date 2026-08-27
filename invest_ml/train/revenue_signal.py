@@ -163,6 +163,8 @@ def sweep_select(
                 direction="long",
                 signal_id=f"rev_{variant}_K{k}",
                 mode="dry",
+                phase="select",
+                holdout_range=HOLDOUT,
             )
             obs = res.get("observed_mean")
             met = res.get("metrics") or {}
@@ -222,6 +224,8 @@ def run_holdout(
         mode=mode,
         model_artifact_path=model_artifact_path,
         upload=upload,
+        phase="holdout",
+        holdout_range=HOLDOUT,
     )
     obs = res.get("observed_mean")
     met = res.get("metrics") or {}

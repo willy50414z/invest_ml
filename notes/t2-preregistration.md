@@ -200,8 +200,9 @@ T2 第一筆 `inner_metric.kind="select"` 之前，三件事必須都解掉：
    103–108 根。正式 T1 all-source coverage gate 未通過前，不得啟動 T2。
 2. **G0 未收斂**：`docs/07` 的 G0 仍列 broker materialize 未閉合，frozen universe broker coverage
    尚未達 300/300。T2 正式結論與 T3 booked verdict 必須等 G0。
-3. **兩筆 unclassified trial 未裁決**：`runs/trials.jsonl` 裡 `f5ec4d7770c3` 與 `dde917bf5209` 沒有
-   `inner_metric.kind`。T2 起跑前必須先呼叫 `multiple_testing_spent()`；若 raise 點名 unknown，
-   就停下升級，不能把未知額度當 0。
+3. **兩筆 legacy unclassified trial 的 additive audit 必須已套用**：`runs/trials.jsonl` 裡
+   `f5ec4d7770c3` 與 `dde917bf5209` 必須維持沒有 `inner_metric.kind`（不得追溯改寫），但需由
+   `annotate_audit(disposition="holdout_look_legacy")` 追加裁決。T2 起跑前必須先呼叫
+   `multiple_testing_spent()`；若仍 raise 點名 unknown，就停下升級，不能把未知額度當 0。
 
 這三條不是 T2 matrix 的一部分；它們是 T2 第一筆 select trial 的起跑 gate。

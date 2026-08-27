@@ -207,6 +207,8 @@ def adjudicate_masks_pooled(
     horizon: str,
     adjudicate_range: tuple[str, str],
     seed: int,
+    phase: str | None = None,
+    holdout_range: tuple[str, str] | None = None,
     direction: str = "long",
     signal_id: str = "",
     exit_masks: dict[str, pd.Series] | None = None,
@@ -232,6 +234,11 @@ def adjudicate_masks_pooled(
     frame ends inside the hold-out (delisted) are filled — and the manifest pins
     both the request and the resulting ``terminal_symbols``.
     """
+    provenance.enforce_phase_boundary(
+        phase=phase,
+        adjudicate_range=adjudicate_range,
+        holdout_range=holdout_range,
+    )
     states = provenance.gather_repo_states()
     provenance.enforce_gate(states, mode)
 
@@ -284,6 +291,8 @@ def adjudicate_masks_pooled(
             "stop_loss": stop_loss,
             "exit_managed": result.get("exit_managed"),
             "n_symbols": result.get("n_symbols"),
+            "phase": phase,
+            "holdout_range": list(holdout_range) if holdout_range else None,
             "terminal_fill": bool(terminal_fill),
             "terminal_symbols": terminal_symbols,
         },
@@ -321,9 +330,16 @@ def run_pooled(
 
     Each frame in ``holdout_frames`` is the hold-out OHLCV for one symbol; the
     model produces that symbol's masks via the same ``signals`` contract.  The
-    pooled verdict is the honest single hypothesis for a cross-sectional model —
-    see :func:`adjudicate_masks_pooled`.
+    pooled verdict is the honest single hypothesis for a cross-sectional model.
+    Callers must pass ``phase`` and, for select probes, ``holdout_range`` through
+    ``**kwargs``; the boundary is enforced before mask generation so a bad range
+    cannot make the model look at reserved hold-out data.
     """
+    provenance.enforce_phase_boundary(
+        phase=kwargs.get("phase"),
+        adjudicate_range=adjudicate_range,
+        holdout_range=kwargs.get("holdout_range"),
+    )
     entry_masks: dict[str, pd.Series] = {}
     exit_masks: dict[str, pd.Series] = {}
     for sym, df in holdout_frames.items():

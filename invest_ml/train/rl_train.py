@@ -237,6 +237,8 @@ def _evaluate_masks(
         model_artifact_path=artifact_path,
         model_class=type(policy).__name__,
         fee_rate=0.0005,
+        phase=segment,
+        holdout_range=HOLDOUT,
     )
     result["segment"] = segment
     return result

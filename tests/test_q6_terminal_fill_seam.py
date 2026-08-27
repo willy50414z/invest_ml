@@ -117,7 +117,8 @@ def test_pooled_fills_only_the_delisted_member():
 
     filled = adjudicate_masks_pooled(
         frames, masks, horizon=HORIZON, adjudicate_range=HOLDOUT, seed=7,
-        signal_id="q6_pooled", mode="dry", b=500, terminal_fill=True,
+        signal_id="q6_pooled", mode="dry", phase="holdout",
+        holdout_range=HOLDOUT, b=500, terminal_fill=True,
     )
     assert filled["terminal_symbols"] == ["DEAD"]
     assert filled["manifest"]["params"]["terminal_symbols"] == ["DEAD"]
@@ -131,5 +132,6 @@ def test_pre_sliced_frames_warn_that_the_flag_is_measuring_the_window_edge():
     with pytest.warns(UserWarning, match="all 2 symbols were treated as terminal"):
         adjudicate_masks_pooled(
             frames, masks, horizon=HORIZON, adjudicate_range=HOLDOUT, seed=7,
-            signal_id="q6_presliced", mode="dry", b=500, terminal_fill=True,
+            signal_id="q6_presliced", mode="dry", phase="holdout",
+            holdout_range=HOLDOUT, b=500, terminal_fill=True,
         )

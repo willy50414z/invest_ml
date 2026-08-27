@@ -257,7 +257,8 @@ class TestPooledProvenance:
         result = adjudicate_masks_pooled(
             frames, entry_masks, horizon=HORIZON, adjudicate_range=ADJ_RANGE,
             seed=7, direction="long", signal_id="lgbm_basket",
-            mode="verdict", model_artifact_path=art, model_class="LGBMModel",
+            mode="verdict", phase="holdout", holdout_range=ADJ_RANGE,
+            model_artifact_path=art, model_class="LGBMModel",
             b=2000,
         )
         assert result["fdr_eligible"] is True and result["reproducible"] is True

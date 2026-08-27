@@ -224,7 +224,7 @@ def test_adjudicate_masks_matches_run() -> None:
         df, entry, horizon=HORIZON, adjudicate_range=ADJ_RANGE, seed=7,
         direction="long", signal_id="EveryNthModel", exit_mask=exit_mask,
         mode="dry",
-    )
+        )
     via_run = run(
         model, df, horizon=HORIZON, adjudicate_range=ADJ_RANGE, seed=7,
         direction="long", mode="dry",
@@ -289,6 +289,7 @@ def test_run_pooled_passes_symbol_attrs_without_mutating_inputs() -> None:
         seed=7,
         direction="long",
         mode="dry",
+        phase="holdout", holdout_range=ADJ_RANGE,
     )
 
     assert result["evaluated"] is True
@@ -321,6 +322,7 @@ def test_run_pooled_new_finalist_attaches_masks_before_manifest_hash(
         seed=7,
         direction="long",
         mode="dry",
+        phase="holdout", holdout_range=ADJ_RANGE,
         model_artifact_path=art.manifest_path,
         is_new_finalist_holdout=True,
         allow_ephemeral=True,
@@ -372,6 +374,7 @@ def test_run_pooled_default_does_not_write_existing_artifact(
         seed=7,
         direction="long",
         mode="dry",
+        phase="holdout", holdout_range=ADJ_RANGE,
         model_artifact_path=art.manifest_path,
     )
 
@@ -405,6 +408,8 @@ def test_run_pooled_new_finalist_attach_failures_raise_before_adjudication(
             adjudicate_range=ADJ_RANGE,
             seed=7,
             mode="dry",
+            phase="holdout",
+            holdout_range=ADJ_RANGE,
             is_new_finalist_holdout=True,
             allow_ephemeral=True,
         )
@@ -417,6 +422,7 @@ def test_run_pooled_new_finalist_attach_failures_raise_before_adjudication(
             adjudicate_range=ADJ_RANGE,
             seed=7,
             mode="dry",
+            phase="holdout", holdout_range=ADJ_RANGE,
             model_artifact_path=art.manifest_path,
             is_new_finalist_holdout=True,
             allow_ephemeral=True,
@@ -432,6 +438,7 @@ def test_run_pooled_new_finalist_attach_failures_raise_before_adjudication(
             adjudicate_range=ADJ_RANGE,
             seed=7,
             mode="dry",
+            phase="holdout", holdout_range=ADJ_RANGE,
             model_artifact_path=art.manifest_path,
             is_new_finalist_holdout=True,
         )
@@ -458,6 +465,7 @@ def test_run_pooled_new_finalist_accepts_all_false_entry_mask(
         seed=7,
         direction="long",
         mode="dry",
+        phase="holdout", holdout_range=ADJ_RANGE,
         model_artifact_path=art.manifest_path,
         is_new_finalist_holdout=True,
         allow_ephemeral=True,

@@ -34,7 +34,7 @@ from typing import Any
 
 import pandas as pd
 
-from ..adjudicate.provenance import sha256_file
+from ..adjudicate.provenance import ranges_overlap, sha256_file
 from .artifact import _spec_description
 
 # Keys copied out of an adjudicate.run() result — exactly what
@@ -60,6 +60,10 @@ _TRIAL_TAXONOMY = (
     "booked",
     "unclassified",
 )
+
+_RECORDABLE_KINDS = {"readiness", "select", "holdout"}
+_AUDIT_DISPOSITIONS = {"holdout_look_legacy"}
+_S3_GATE_DECIDED_AT = pd.Timestamp("2026-08-27T00:00:00+00:00")
 
 
 class LedgerError(RuntimeError):
@@ -317,6 +321,7 @@ class Trial:
     booked: bool = False
     fdr_result: dict[str, Any] | None = None
     notes: str = ""
+    audit: dict[str, Any] | None = None
 
 
 def trial_kind(trial: Trial) -> str:
@@ -339,6 +344,53 @@ def trial_kind(trial: Trial) -> str:
     if metric.get("holdout_look") is True:
         return "holdout"
     return "unclassified"
+
+
+def credibility_status(trial: Trial) -> str:
+    """Return whether a booked verdict remains usable as clean evidence."""
+    credibility = (trial.verdict or {}).get("credibility")
+    if credibility is None:
+        return "credible"
+    if not isinstance(credibility, dict):
+        raise LedgerError(f"trial {trial.trial_id!r} verdict.credibility is not a dict")
+    status = credibility.get("status")
+    if status == "not_credible":
+        return "not_credible"
+    if status in (None, "credible"):
+        return "credible"
+    raise LedgerError(
+        f"trial {trial.trial_id!r} verdict.credibility has unknown status {status!r}"
+    )
+
+
+def _is_resolved_legacy_audit(trial: Trial) -> bool:
+    """Return whether an unclassified historical row has a valid S-3 audit."""
+    audit = trial.audit
+    if not isinstance(audit, dict):
+        return False
+    if trial_kind(trial) != "unclassified":
+        return False
+    if audit.get("disposition") not in _AUDIT_DISPOSITIONS:
+        return False
+    required = ("reason", "evidence_ref", "decided_by", "decided_at")
+    return all(isinstance(audit.get(k), str) and audit[k] for k in required)
+
+
+def _assert_clean_select_trial(trial: Trial, *, context: str) -> None:
+    if credibility_status(trial) == "not_credible":
+        raise LedgerError(
+            f"{context} includes {trial.trial_id!r} marked not_credible"
+        )
+    kind = trial_kind(trial)
+    if kind != "select":
+        raise LedgerError(
+            f"{context} includes {trial.trial_id!r} with "
+            f"trial_kind={kind!r}, not 'select'"
+        )
+    if (trial.inner_metric or {}).get("holdout_look") is True:
+        raise LedgerError(
+            f"{context} includes {trial.trial_id!r} whose holdout_look is True"
+        )
 
 
 class TrialLedger:
@@ -389,12 +441,40 @@ class TrialLedger:
         params: dict[str, Any] | None = None,
         train_range: tuple[str, str] | None = None,
         select_range: tuple[str, str] | None = None,
+        holdout_range: tuple[str, str] | None = None,
         inner_metric: dict[str, Any] | None = None,
         notes: str = "",
         trial_id: str | None = None,
     ) -> Trial:
         """Record one inner-loop trial (status ``tried``).  Call for EVERY model
         tried, not only the promising ones — that count is the whole point."""
+        metric = inner_metric or {}
+        kind = metric.get("kind")
+        if kind not in _RECORDABLE_KINDS:
+            raise LedgerError(
+                "record requires inner_metric.kind to be one of "
+                "'readiness', 'select', or 'holdout' (S-3 fail-closed gate)"
+            )
+        holdout_look = metric.get("holdout_look")
+        if not isinstance(holdout_look, bool):
+            raise LedgerError(
+                "record requires inner_metric.holdout_look to be an explicit bool"
+            )
+        if holdout_look != (kind == "holdout"):
+            raise LedgerError(
+                "record inner_metric.kind and holdout_look disagree: only "
+                "kind='holdout' may set holdout_look=True"
+            )
+        if kind == "select":
+            if select_range is None or holdout_range is None:
+                raise LedgerError(
+                    "record kind='select' requires select_range and holdout_range"
+                )
+            if ranges_overlap(select_range, holdout_range):
+                raise LedgerError(
+                    "record kind='select' cannot overlap the reserved hold-out: "
+                    f"select_range={select_range!r}, holdout_range={holdout_range!r}"
+                )
         trial = Trial(
             trial_id=trial_id or uuid.uuid4().hex[:12],
             created_at=_now(),
@@ -403,18 +483,45 @@ class TrialLedger:
             params=params or {},
             train_range=list(train_range) if train_range else None,
             select_range=list(select_range) if select_range else None,
-            inner_metric=inner_metric or {},
+            inner_metric=metric,
             notes=notes,
         )
         return self._append(trial)
 
-    def promote(self, trial_id: str, *, signal_id: str) -> Trial:
+    def promote(
+        self,
+        trial_id: str,
+        *,
+        signal_id: str,
+        selection_trial_ids: list[str] | None = None,
+        legacy_no_transcript_reason: str | None = None,
+    ) -> Trial:
         """Mark a trial as chosen for adjudication (finalist)."""
         if not signal_id:
             raise LedgerError("promote requires a non-empty signal_id")
-        trial = replace(
-            self._require(trial_id), status="promoted", signal_id=signal_id
-        )
+        trial = self._require(trial_id)
+        if selection_trial_ids is None:
+            if not legacy_no_transcript_reason:
+                raise LedgerError(
+                    "promote requires a non-empty selection_trial_ids transcript; "
+                    "legacy_no_transcript_reason is reserved for historical or "
+                    "test-fixture finalists that predate S-3"
+                )
+            created_at = pd.Timestamp(trial.created_at)
+            if created_at >= _S3_GATE_DECIDED_AT:
+                raise LedgerError(
+                    "legacy_no_transcript_reason is only allowed for finalists "
+                    "created before the S-3 gate decision"
+                )
+        elif not selection_trial_ids:
+            raise LedgerError("promote requires a non-empty selection_trial_ids transcript")
+        else:
+            _assert_clean_select_trial(trial, context="promote target")
+            for tid in selection_trial_ids:
+                _assert_clean_select_trial(
+                    self._require(tid), context="promote selection transcript"
+                )
+        trial = replace(trial, status="promoted", signal_id=signal_id)
         return self._append(trial)
 
     def attach_verdict(self, trial_id: str, result: dict[str, Any]) -> Trial:
@@ -465,6 +572,69 @@ class TrialLedger:
             )
         verdict["provenance"] = {**existing, **provenance}
         return self._append(replace(trial, verdict=verdict))
+
+    def mark_not_credible(
+        self,
+        trial_id: str,
+        *,
+        reason: str,
+        evidence_ref: str,
+        decided_by: str,
+        decided_at: str | None = None,
+    ) -> Trial:
+        """Add a one-way credibility downgrade without changing FDR accounting."""
+        if not reason or not evidence_ref or not decided_by:
+            raise LedgerError("mark_not_credible requires reason/evidence_ref/decided_by")
+        trial = self._require(trial_id)
+        if trial.verdict is None:
+            raise LedgerError(f"trial {trial_id!r} has no verdict to mark")
+        verdict = dict(trial.verdict)
+        if "credibility" in verdict:
+            raise LedgerError(f"trial {trial_id!r} already has verdict.credibility")
+        verdict["credibility"] = {
+            "status": "not_credible",
+            "reason": reason,
+            "evidence_ref": evidence_ref,
+            "decided_by": decided_by,
+            "decided_at": decided_at or _now(),
+        }
+        return self._append(replace(trial, verdict=verdict))
+
+    def annotate_audit(
+        self,
+        trial_id: str,
+        *,
+        disposition: str,
+        reason: str,
+        evidence_ref: str,
+        decided_by: str,
+        decided_at: str | None = None,
+    ) -> Trial:
+        """Add an audit disposition for legacy entries that stay unclassified."""
+        if disposition not in _AUDIT_DISPOSITIONS:
+            raise LedgerError(f"unknown audit disposition {disposition!r}")
+        if not reason or not evidence_ref or not decided_by:
+            raise LedgerError("annotate_audit requires reason/evidence_ref/decided_by")
+        trial = self._require(trial_id)
+        if (trial.inner_metric or {}).get("kind") is not None:
+            raise LedgerError(
+                f"trial {trial_id!r} already has inner_metric.kind; audit "
+                "dispositions are only for legacy unclassified entries"
+            )
+        if trial_kind(trial) != "unclassified":
+            raise LedgerError(
+                f"trial {trial_id!r} is trial_kind={trial_kind(trial)!r}, not unclassified"
+            )
+        if trial.audit is not None:
+            raise LedgerError(f"trial {trial_id!r} already has audit disposition")
+        audit = {
+            "disposition": disposition,
+            "reason": reason,
+            "evidence_ref": evidence_ref,
+            "decided_by": decided_by,
+            "decided_at": decided_at or _now(),
+        }
+        return self._append(replace(trial, audit=audit))
 
     # ── online-FDR booking (thin wrapper over invest_lab) ─────────────────
 
@@ -619,6 +789,17 @@ class TrialLedger:
         taxonomy = {kind: 0 for kind in _TRIAL_TAXONOMY}
         for trial in trials:
             taxonomy[trial_kind(trial)] += 1
+        booked_not_credible = sum(
+            t.booked and credibility_status(t) == "not_credible" for t in trials
+        )
+        audited_unclassified = sum(
+            trial_kind(t) == "unclassified" and _is_resolved_legacy_audit(t)
+            for t in trials
+        )
+        unknown_unclassified = sum(
+            trial_kind(t) == "unclassified" and not _is_resolved_legacy_audit(t)
+            for t in trials
+        )
         return {
             "tried": len(trials),
             "promoted": sum(t.status in ("promoted", "adjudicated") for t in trials),
@@ -628,9 +809,12 @@ class TrialLedger:
             "select_trials": taxonomy["select"],
             "holdout_trials": taxonomy["holdout"],
             "booked": taxonomy["booked"],
+            "booked_credible": taxonomy["booked"] - booked_not_credible,
+            "booked_not_credible": booked_not_credible,
             "unclassified_trials": taxonomy["unclassified"],
+            "audited_unclassified_trials": audited_unclassified,
             "multiple_testing_spent_lower_bound": taxonomy["select"],
-            "multiple_testing_unknown_trials": taxonomy["unclassified"],
+            "multiple_testing_unknown_trials": unknown_unclassified,
             "eligible_unbooked": sum(not t.booked for t in eligible),
         }
 
@@ -644,13 +828,18 @@ class TrialLedger:
         answer, not a lower bound that hides unknown historical entries.
         """
         trials = self.all()
-        unclassified = [t.trial_id for t in trials if trial_kind(t) == "unclassified"]
+        unclassified = [
+            t.trial_id
+            for t in trials
+            if trial_kind(t) == "unclassified" and not _is_resolved_legacy_audit(t)
+        ]
         if unclassified:
             raise LedgerError(
                 "cannot compute multiple_testing_spent with unclassified "
-                f"trial(s): {unclassified}. Mark each entry explicitly with "
-                "inner_metric.kind='readiness', 'select', or 'holdout' before "
-                "using this budget query."
+                f"trial(s): {unclassified}. New entries must be recorded with "
+                "inner_metric.kind='readiness', 'select', or 'holdout'; legacy "
+                "entries need a valid annotate_audit() disposition before using "
+                "this budget query."
             )
         return sum(trial_kind(t) == "select" for t in trials)
 
@@ -678,6 +867,7 @@ __all__ = [
     "LedgerError",
     "Trial",
     "TrialLedger",
+    "credibility_status",
     "feature_spec_id",
     "holdout_mask_available",
     "trial_kind",

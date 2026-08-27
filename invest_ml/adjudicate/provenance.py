@@ -32,6 +32,57 @@ class ReproducibilityError(RuntimeError):
     """A verdict-grade run was requested but its inputs are not reproducible."""
 
 
+class PhaseBoundaryError(RuntimeError):
+    """A select-phase adjudication call touched the reserved hold-out."""
+
+
+_VALID_PHASES = {"select", "holdout"}
+
+
+def ranges_overlap(
+    a: tuple[str, str] | list[str],
+    b: tuple[str, str] | list[str],
+) -> bool:
+    """Return whether two inclusive date ranges overlap."""
+    if len(a) != 2 or len(b) != 2:
+        raise PhaseBoundaryError(f"date ranges must have exactly two bounds: {a!r}, {b!r}")
+    a_start, a_end = pd.Timestamp(a[0]), pd.Timestamp(a[1])
+    b_start, b_end = pd.Timestamp(b[0]), pd.Timestamp(b[1])
+    if a_start > a_end or b_start > b_end:
+        raise PhaseBoundaryError(f"date range start must be <= end: {a!r}, {b!r}")
+    return a_start <= b_end and b_start <= a_end
+
+
+def enforce_phase_boundary(
+    *,
+    phase: str | None,
+    adjudicate_range: tuple[str, str],
+    holdout_range: tuple[str, str] | None,
+) -> None:
+    """Fail closed when a select-phase pooled adjudication touches hold-out."""
+    if phase is None:
+        raise PhaseBoundaryError(
+            "pooled adjudication requires phase='select' or phase='holdout' "
+            "so select-time probes cannot silently touch the hold-out"
+        )
+    if phase not in _VALID_PHASES:
+        raise PhaseBoundaryError(
+            f"pooled adjudication phase must be 'select' or 'holdout', got {phase!r}"
+        )
+    if phase == "select":
+        if holdout_range is None:
+            raise PhaseBoundaryError(
+                "select-phase pooled adjudication requires holdout_range so "
+                "the reserved hold-out can be blocked"
+            )
+        if ranges_overlap(adjudicate_range, holdout_range):
+            raise PhaseBoundaryError(
+                "select-phase pooled adjudication cannot overlap the reserved "
+                f"hold-out: adjudicate_range={adjudicate_range!r}, "
+                f"holdout_range={holdout_range!r}"
+            )
+
+
 @dataclass(frozen=True)
 class RepoState:
     name: str

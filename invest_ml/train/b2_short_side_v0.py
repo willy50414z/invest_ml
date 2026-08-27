@@ -55,6 +55,7 @@ PANEL_END = "2021-12-31"          # select end; hold-out (2022+) never loaded
 PANEL_END_EXCLUSIVE = "2022-01-01"
 TRAIN_RANGE = ("2015-01-01", "2020-12-31")
 SELECT_RANGE = ("2021-02-01", "2021-12-31")
+HOLDOUT_RANGE = ("2022-02-01", "2023-12-31")
 EVAL_WARMUP_START = "2020-06-01"
 EMBARGO_DAYS = 30
 
@@ -150,6 +151,7 @@ def main() -> None:
         model, frames, horizon=ADJ_HORIZON, adjudicate_range=SELECT_RANGE,
         seed=SEED, direction="short", take_profit=ADJ_TP, stop_loss=ADJ_SL,
         mode="dry", signal_id="short_pc_v0",
+        phase="select", holdout_range=HOLDOUT_RANGE,
     )
     summary = dict(
         universe=len(universe), family_for_booking=FAMILY, threshold_p95=thr,

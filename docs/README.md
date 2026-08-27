@@ -39,9 +39,9 @@
 | **多 agent 開發工作流** | [`../tools/orchestrator/README.md`](../tools/orchestrator/README.md) | LangGraph 擁有流程、CAO 擁有 agent；把生死線與帳本紀律從 prompt 自律變成機器 gate。**開發工具，不是研究內容**，故不進 01–07 編號體系 |
 | **FinMind/FinLab 資料源參考** | [`../notes/data-sources/finmind-finlab-reference.md`](../notes/data-sources/finmind-finlab-reference.md) | 補資料時免再翻官網 |
 
-## 目前狀態速覽（2026-08-26）
+## 目前狀態速覽（2026-08-27）
 
-- **唯一 booked verdict**：`lgbm_pc_modreg_v3`（price+chip 監督式），holdout p=0.00010、net@0.5%≈+0.26%。
+- **唯一 booked verdict**：`lgbm_pc_modreg_v3`（price+chip 監督式），holdout p=0.00010、net@0.5%≈+0.26%。S-3 後語義改為「1 筆已花 alpha 的 booked slot、`not_credible`、clean pass = 0」；不退 alpha、不改 `fdr_eligible`/`booked`/merged-BH 分母。
 - **B1/B2/B3 全未 book**：挖出真訊號（accel、short 淨技巧 p=0.0001 且正交），但都卡 flat 0.5% 經濟關。
 - **資料工程（2026-08-20）**：chip 補齊下市股（feather 2303→3304，修 chip 端存活者偏差）；一次接上
   **六個新資料來源** loader —— 財報（`load_financials`）、除權息（`load_dividends`）、借券
@@ -54,12 +54,17 @@
   loader fail-closed（新 `train/frames.py`）、成本顯示三分家、all-source manifest＋universe 資料雜湊驗證、
   每日來源缺值語義（零活動 vs 無覆蓋）、broker/lending integration test、scaler 嚴格 JSON。
 - **開發工作流（2026-08-22）**：新增 [`tools/orchestrator/`](../tools/orchestrator/README.md)（LangGraph × CAO，11 個 state、雙帽 plan review（**依序**，兩頂帽子共用一個 terminal，見 2026-08-27 修正）、`interrupt()` escalation）＋三層生死線 gate（環境無 `REGISTRY_DB_URL`／差異掃描／`pytest` 綠）。當時研究套件 `pytest` **258 綠**（新增 `test_dependency_boundary.py`），工具自己的套件 161 綠。**worker 發問由 supervisor 自動回答為預設**（提問上限 10 次，超過改記保守 outcome 走 ADJUDICATION）；另附 LangGraph Studio 設定（`langgraph.json`，`langgraph dev --allow-blocking`）可在瀏覽器看流程與 run；問答階梯 worker → supervisor → **consultant（唯讀，codex read-only 沙箱實測可擋寫入）** → HUMAN_REQUIRED；角色分三個額度池（codex/claude_code 為雙大腦，deepseek 只拿 arbiter＋consultant）；**一輪結束以控制檔為主訊號**（CAO 的畫面狀態退居備位，另給 60s 寬限期讓 agent 收尾），額度用完會被辨識並停下來而不是拿 rate-limit 橫幅當答案。
-- **U3 入口一致化（2026-08-24）**：六支 train/eval driver 已統一讀 `universe/tw_long_tb_v1.json`，啟動即 `verify_data=True`，逐檔載入走 `load_universe_frames(..., min_bars=0).require_complete()`；動態 universe 只剩 `UNIVERSE_DYNAMIC_N` diagnostic mode。U3 後研究套件收集 **288 條**；Q-6 invest_ml 側完成後為 **302 條**；接上裁判端 terminal-fill 的 seam 測試後為 **308 條**；D1 釘住 Q6-RL 短尾段限制後為 **309 條**；D2a A-1 provenance 修補後為 **324 條**；artifact/mask 落地後為 **348 條**；A3 T1-smoke 後目前為 **361 條**；S1 短單禁空 sidecar 後為 **367 條**；A6 單標的 enrich/capability 接線後為 **382 條**；artifact 耐久性 gate 後為 **391 條**；P2 hold-out mask hard gate 與 `run_pooled()` 顯式附掛能力後為 **400 條**；P3 三處 fail-open 收口後為 **407 條**；P4 TrialLedger taxonomy 初版後為 **412 條**；P4 review 修正 `multiple_testing_spent()` unknown fail-closed 後為 **413 條**；P5 T1 readiness gate 規格資料化後為 **434 條**；P5b 補上 daily in-span 實算與 PIT unknown fail-closed 後為 **436 條**；P6 matrix 預註冊測試後為 **441 條**。
+- **U3 入口一致化（2026-08-24）**：六支 train/eval driver 已統一讀 `universe/tw_long_tb_v1.json`，啟動即 `verify_data=True`，逐檔載入走 `load_universe_frames(..., min_bars=0).require_complete()`；動態 universe 只剩 `UNIVERSE_DYNAMIC_N` diagnostic mode。U3 後研究套件收集 **288 條**；Q-6 invest_ml 側完成後為 **302 條**；接上裁判端 terminal-fill 的 seam 測試後為 **308 條**；D1 釘住 Q6-RL 短尾段限制後為 **309 條**；D2a A-1 provenance 修補後為 **324 條**；artifact/mask 落地後為 **348 條**；A3 T1-smoke 後目前為 **361 條**；S1 短單禁空 sidecar 後為 **367 條**；A6 單標的 enrich/capability 接線後為 **382 條**；artifact 耐久性 gate 後為 **391 條**；P2 hold-out mask hard gate 與 `run_pooled()` 顯式附掛能力後為 **400 條**；P3 三處 fail-open 收口後為 **407 條**；P4 TrialLedger taxonomy 初版後為 **412 條**；P4 review 修正 `multiple_testing_spent()` unknown fail-closed 後為 **413 條**；P5 T1 readiness gate 規格資料化後為 **434 條**；P5b 補上 daily in-span 實算與 PIT unknown fail-closed 後為 **436 條**；P6 matrix 預註冊測試後為 **441 條**；S-3 credibility/audit/三道 gate 後為 **466 條**。
 - **P5 T1 readiness gate（2026-08-26）**：正式規格在 [`../notes/t1-readiness-spec.md`](../notes/t1-readiness-spec.md)，可執行門檻在 `invest_ml.train.coverage_gate`。`coverage_table()` 不再恆 `ok=true`，`manifest` 改為 informational，`all_ok` 只聚合 gate tables；`enrich_window` validator 會擋下 `hi` 邊界錯誤與 `lo` 暖身不足。15 檔 smoke 重跑揭出 `lending` 14 檔 in-span 缺列；P5b 補上 price/chip/holding 實算後，另揭出 `holding` 15 檔 in-span 缺列，已列為 [07 §一 L-2](./07-缺料與阻塞問題.md)。
 - **P6 T2 trial matrix 預註冊（2026-08-27）**：[`../notes/t2-preregistration.md`](../notes/t2-preregistration.md)
   與 [`../notes/t2-preregistration.matrix.json`](../notes/t2-preregistration.matrix.json) 已在未看到任何 T2
   結果前釘住：B1 label horizon、A0/A1/A2/A3 feature blocks、C1 exit、四道 kill criteria、唯一 finalist
   機械選法、`kind="select"` 兩段式記帳與 T2 起跑前置條件。本輪未跑訓練、未跑 select、未碰 hold-out。
+- **S-3 credibility / gate（2026-08-27）**：`TrialLedger` 新增程式讀取的 credibility 欄與 legacy audit disposition；
+  `summary()` 可分出 `booked_credible`/`booked_not_credible`，`multiple_testing_spent()` 只放行有效 audit 的歷史 unclassified，
+  新 unclassified 仍 fail-closed；pooled adjudication 入口必須宣告 `phase`，select phase 不得碰 reserved hold-out；
+  `record()` 強制 kind/holdout_look/range，`promote()` 強制 selection transcript。`annotate_s3_findings.py` 預設 dry-run，
+  可產 `runs/s3-registry-mirror-payload.json` 供未來 invest_lab registry 鏡射覆核。
 - **A-1 已裁決、落地中**：booked finalist 的**凍結 artifact 已隨 scratchpad 消失**（全機 `lgbm.joblib` = 0
   筆），且 hold-out 訊號序列也不可得；統計欄位與 alpha 維持歷史事實，只補 provenance。新 verdict 已由 `TrialLedger.book()` 硬性要求 `holdout_mask`，`run_pooled(is_new_finalist_holdout=True)` 也能把監督式/panel 實際送判 masks 附掛進 artifact；正式 T3 driver 尚未寫 → [07 §一 A-1](./07-缺料與阻塞問題.md)。
 - **可否續做 ML**：可——見 [07 §能不能開始 ML](./07-缺料與阻塞問題.md)。
@@ -72,14 +77,14 @@
 
 | # | 待辦 | 為什麼重要 | 出處 |
 |---|------|-----------|------|
-| 1 | **S-3**：唯一 booked verdict 的**選模**可能看過裁決段 | 觸及專案唯一硬約束（生死線點名「訓練/**選模**」）；codex 覆核判「不可照面值採信」，而 director 查證發現**加註無法降級**（無程式讀 `verdict["provenance"]`）。**待使用者決定**：是否降級、是否為此改 `ledger.py` 既有語義 | [07 §一 S-3](./07-缺料與阻塞問題.md)、[review](../notes/reviews/2026-08-27-生死線-booked-verdict.md) |
+| 1 | **S-3 收尾**：director 覆核後對真實 `runs/trials.jsonl` 執行 `annotate_s3_findings.py --apply`，並另授權 invest_lab registry credibility mirror | invest_ml 側程式 gate 與 dry-run/payload 已備好；歷史 ledger 加註與 registry 鏡射仍需人控 apply，不得由本輪 worker 直接改真實帳本或跨 repo DB | [07 §一 S-3](./07-缺料與阻塞問題.md)、[review](../notes/reviews/2026-08-27-生死線-booked-verdict.md) |
 | 2 | **M-1**：`book()` 不重驗 verdict 記的 `model_sha256` 與現地 artifact 是否相符 | artifact.json 在裁決後被改動時，verdict 會指向一個已不存在的 identity 而 `book()` 不會發現；P2 只在測試層擋住這個情境 | [07 §一 M-1](./07-缺料與阻塞問題.md) |
 | 3 | **外圈 ③：B1/B2/B3 kill criteria** 寫進 `notes/research-branches/` | 「都在 flat 0.5% 成本關前停住」已是一條規則，只是沒被寫下來 | [`../task.md`](../task.md) P8 |
 | 4 | **artifact storage 恢復服務**：MinIO 行程在但沒有 listen；`invest_ml` 的行程也看不到 `V3_ARTIFACT_UPLOAD`／`MINIO_*` | P1 的耐久性 gate 已 fail-closed，所以**現況新 verdict 記不了帳**；T3 之前必須恢復，否則凍結的 bytes 又只活在未追蹤目錄裡 | [07 §一 A-2](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) P1 |
 | 5 | **G0 對帳**：broker 兩階段收尾（① raw 回補 **`progress 140/291 done_this_run=126 err=14`**（2026-08-26 15:3x 實測，約 6.7 檔/小時），ETA 修正為 **2026-08-27 中午前後**；已查錯誤主要是本機 DNS 暫斷／connection timeout、`--resume` 會補；② materialize 仍停在 2026-08-20 19:19、frozen universe 只覆蓋 200/300，raw 完成後須重跑） | broker coverage 需以 `universe/tw_long_tb_v1.json` 交集 300/300 判定，不能用 `broker/` 檔數穩定判定 | [02](./02-資料源與資料現況.md)、[07 G0](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) 軌道 B |
 | 6 | **L-2 daily coverage 對帳**：釐清 15 檔 smoke 中 `lending` 14 檔 in-span 缺列（502–1770 根）與 `holding` 15 檔 in-span 缺列（103–108 根）是資料缺口、可接受的來源語義例外，或需回補 | P5/P5b 正式 gate 已會 fail-closed；不解 L-2，正式 T1 coverage 無法通過 | [07 §一 L-2](./07-缺料與阻塞問題.md)、[`../notes/t1-readiness-spec.md`](../notes/t1-readiness-spec.md) |
 | 7 | **T1 正式通過**：G0 與 L-2 收斂後，用 `manifest_sources=ALL_SOURCES` 重凍 universe，再產全宇宙 all-source manifest、coverage、NaN、leakage、boundary warm-up、TrialLedger | 讓 `full_feature_spec()` 成為可稽核資料/特徵閘門，不碰 hold-out；重凍要跟 G0 同一時點，coverage gate 依 P5 規格執行 | [`../task.md`](../task.md) 軌道 B、[`../notes/t1-readiness-spec.md`](../notes/t1-readiness-spec.md) |
-| 8 | **T2 select-only A/B**：依 P6 預註冊 matrix 跑 baseline、feature blocks、exit variant 與成本 gate | 用 train/select 或內部 rolling validation 產出唯一 finalist 候選，不用 hold-out 選特徵；開跑前仍需 G0、L-2/T1 與兩筆 unclassified trial 裁決 | [`../task.md`](../task.md) 軌道 B、[`../notes/t2-preregistration.md`](../notes/t2-preregistration.md) |
+| 8 | **T2 select-only A/B**：依 P6 預註冊 matrix 跑 baseline、feature blocks、exit variant 與成本 gate | 用 train/select 或內部 rolling validation 產出唯一 finalist 候選，不用 hold-out 選特徵；開跑前仍需 G0、L-2/T1 與 S-3 真實 ledger apply | [`../task.md`](../task.md) 軌道 B、[`../notes/t2-preregistration.md`](../notes/t2-preregistration.md) |
 | 9 | **T3 單次 hold-out verdict**：唯一 finalist freeze 後裁決，輸出 p 值、matched-N null、成本敏感度與 overlap | hold-out 只用於凍結後的單次正式 verdict | [`../task.md`](../task.md) 軌道 B |
 | 10 | **docs 同步**：T3 後同步 `docs/05`、`docs/06`、`docs/07`、`task.md` 與本 TODO | 維持文件與程式碼/notes 一致 | [`../CLAUDE.md`](../CLAUDE.md) |
 | 11 | 盤中/分鐘資料、停牌明確時間軸 | 高難度、低優先 | [07 §一](./07-缺料與阻塞問題.md) |

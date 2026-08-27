@@ -8,9 +8,11 @@ gate and stamps a provenance manifest (see ``provenance``).
 
 from .provenance import (
     AdjudicationManifest,
+    PhaseBoundaryError,
     ReproducibilityError,
     build_manifest,
     gather_repo_states,
+    ranges_overlap,
     repo_state,
 )
 from .run import (
@@ -24,6 +26,7 @@ from .run import (
 
 __all__ = [
     "AdjudicationManifest",
+    "PhaseBoundaryError",
     "ReproducibilityError",
     "SignalModel",
     "adjudicate_masks",
@@ -31,6 +34,7 @@ __all__ = [
     "assert_fdr_eligible",
     "build_manifest",
     "gather_repo_states",
+    "ranges_overlap",
     "repo_state",
     "run",
     "run_pooled",
