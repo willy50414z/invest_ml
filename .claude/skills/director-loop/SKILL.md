@@ -98,6 +98,20 @@ tmux list-windows -t cao-invest-ml-<run-id> -F '#{window_index}  #{window_name}'
 `tmux attach -t cao-invest-ml-<run-id>` 再 `Ctrl-b <視窗號>`；
 只想看一眼不進去就 `tmux capture-pane -p -t cao-invest-ml-<run-id>:4 | tail -20`。
 
+### Studio UI（`langgraph dev`）與本迴圈的關係
+
+`cd /home/willy/code/invest_ml && .venv/bin/langgraph dev` 會開 LangGraph Studio
+（`http://127.0.0.1:2024`）。**它是獨立系統，不是 CLI run 的監視器**：
+
+- **CLI run 的進度永遠不會出現在 Studio**。`graph.py:1266` 用自己的 checkpointer，
+  Studio server 自己管 thread store——兩個 store 完全分離，與「誰先啟動」無關。
+  要看 CLI run 的即時進度，只有 tmux 六窗格＋log 這一條路。
+- **從 Studio submit run 是真的執行**：`reconcile` node 會真的開第二組 agent terminal
+  （燒 quota、與 CLI run 互相汙染工作樹）。所以**有 CLI run 在跑時絕不 submit**；
+  只開著看圖（節點結構）隨時都安全。
+- Studio 與 cao-server 無依賴關係，隨時啟動都能載圖；看「執行進度＋context」只能在
+  Studio 自己 submit 的 thread 上看（input 形狀同 `initial_state(task)`）。
+
 ### 4. 三種結局
 
 #### (a) `DONE` → 你自己驗收，不採信回報
