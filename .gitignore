@@ -52,3 +52,7 @@ runs/
 
 # `langgraph dev` scratch state (Studio); regenerated on every run.
 .langgraph_api/
+
+# Account rotation state (tools/orchestrator/account_rotate.py): machine-local
+# absolute paths + mutable cursor/blocked_until, not project config.
+tools/orchestrator/account_rotation.json
