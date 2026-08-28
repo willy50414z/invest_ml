@@ -506,8 +506,8 @@ missing: ['1107', '1109', '1203', '1213', '1233', '1234', '1235', '1236', '1240'
   tar+pigz → `/data/backup/pgdata-dev-postgres-20260828.tar.gz`）
 - [x] zip 驗證（`gzip -t`，CRC rc=0；5877 = 5848 檔 + 29 目錄）
 - [x] **pg_dump 邏輯備份 —— 中止（使用者裁示 2026-08-28）**：`/data` 的 DB 已正常運行，
-  不再需要備份；部分 dump（1.64GB，pipe 鏈在 18:07 斷掉）與孤兒 count 查詢
-  （4.5h、46GB temp spill）一律**不做任何動作、原樣保留**
+  不再需要備份；部分 dump（1.64GB）、pgdata-zip 容器已依使用者指示清除；
+  孤兒 count 查詢（4.5h、46GB temp spill）不做任何動作、原樣保留
 - [x] dump 驗證 —— 同上中止
 - [x] 刪 `/home/willy/pgdata` raw —— 同上中止，raw 保留不刪
 - [x] zip `mv` 回 `~/` —— 同上中止，zip 留在 `/data/backup`
