@@ -73,6 +73,14 @@ def _vetoed(facts: Iterable[Mapping[str, Any]]) -> List[Dict[str, Any]]:
     return [f for f in facts if f.get("event") == "proposal_vetoed"]
 
 
+def _last_gate_fact(facts: Iterable[Mapping[str, Any]]) -> Optional[Mapping[str, Any]]:
+    found: Optional[Mapping[str, Any]] = None
+    for fact in facts:
+        if fact.get("event") == "gates":
+            found = fact
+    return found
+
+
 def write_digest(
     *,
     run_id: str,
@@ -91,6 +99,7 @@ def write_digest(
     facts = _read_jsonl(run_dir / "facts.jsonl")
     rejections = _rejections(claims)
     vetoes = _vetoed(facts)
+    gate_fact = _last_gate_fact(facts)
 
     lines: List[str] = [
         f"# workflow run `{run_id}`",
@@ -128,6 +137,14 @@ def write_digest(
         lines += [f"- {h}" for h in hits]
     else:
         lines.append("（無）")
+
+    if gate_fact and gate_fact.get("needs_independent_review"):
+        lines += ["", "## 需要獨立覆核", ""]
+        reasons = list(gate_fact.get("independent_review_reasons") or [])
+        if reasons:
+            lines += [f"- {reason}" for reason in reasons]
+        else:
+            lines.append("（gate 標記需要覆核，但未留下理由。）")
 
     lines += ["", "## 變更範圍", ""]
     changed = list(state.get("changed_files") or [])

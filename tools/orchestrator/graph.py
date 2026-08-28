@@ -157,6 +157,7 @@ class DevState(TypedDict, total=False):
     run_id: str
     base_ref: str
     invest_lab_baseline: str
+    test_baseline: int
 
     size: str
     nature: str
@@ -868,10 +869,15 @@ class Workflow:
             gates.evaluate,
             state["base_ref"],
             invest_lab_baseline=state.get("invest_lab_baseline"),
+            test_baseline=state.get("test_baseline"),
             run_suite=outcome == "IMPLEMENTATION_COMPLETE",
         )
         self.facts.record(
-            "gates", summary=report.summary(), hits=[str(h) for h in report.hits]
+            "gates",
+            summary=report.summary(),
+            hits=[str(h) for h in report.hits],
+            needs_independent_review=report.needs_independent_review,
+            independent_review_reasons=list(report.independent_review_reasons),
         )
         redirect = report.redirect
         return {
@@ -887,6 +893,8 @@ class Workflow:
                     "reason": "deterministic gate",
                     "hits": [str(h) for h in report.hits],
                     "suite_tail": report.suite_tail,
+                    "needs_independent_review": report.needs_independent_review,
+                    "independent_review_reasons": list(report.independent_review_reasons),
                 }
                 if redirect
                 else state.get("escalation", {})
@@ -1262,11 +1270,19 @@ async def run(cfg: WorkflowConfig, *, resume: Optional[Dict[str, Any]] = None) -
             stream = app.astream(Command(resume=resume), thread)
         else:
             base_ref = _git_head()
+            ok, _tail, passed = await asyncio.to_thread(gates.run_research_suite)
+            test_baseline = (
+                passed if ok and passed is not None else gates.INVALID_TEST_BASELINE
+            )
+            facts.record(
+                "test_baseline_captured", ok=ok, passed=passed, baseline=test_baseline
+            )
             initial: DevState = {
                 "task": cfg.task,
                 "run_id": cfg.run_id,
                 "base_ref": base_ref,
                 "invest_lab_baseline": gates.invest_lab_fingerprint(),
+                "test_baseline": test_baseline,
                 "handles": {},
                 "review_outcomes": [],
                 "plan_iter": 0,

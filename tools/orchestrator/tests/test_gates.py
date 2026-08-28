@@ -17,6 +17,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import gates  # noqa: E402
+import runlog  # noqa: E402
 from contract import State  # noqa: E402
 
 
@@ -193,6 +194,327 @@ def test_deleted_file_does_not_crash_the_scan(repo: Path) -> None:
 def test_code_review_is_turned_on_by_the_diff(repo: Path, path: str, expected: bool) -> None:
     _, needs_review = gates.scan_diff([path], repo_root=repo)
     assert needs_review is expected
+
+
+def test_editing_gates_py_turns_on_code_review(repo: Path) -> None:
+    _, needs_review = gates.scan_diff(["tools/orchestrator/gates.py"], repo_root=repo)
+    assert needs_review is True
+
+
+# ── layer 2: pytest count ────────────────────────────────────────────
+
+
+def test_parse_passed_count_uses_the_last_pytest_summary() -> None:
+    out = "old note: 12 passed\n================ 466 passed in 1.23s ================"
+    assert gates.parse_passed_count(out) == 466
+
+
+def test_parse_passed_count_returns_none_when_summary_is_absent() -> None:
+    assert gates.parse_passed_count("collection failed before pytest summary") is None
+
+
+def test_pytest_count_dropping_needs_a_human() -> None:
+    hits = gates.scan_test_regression(current=465, baseline=466)
+    assert [h.gate for h in hits] == ["test-count-regression"]
+
+
+def test_startup_baseline_capture_failure_sentinel_fails_closed() -> None:
+    hits = gates.scan_test_regression(current=466, baseline=gates.INVALID_TEST_BASELINE)
+    assert [h.gate for h in hits] == ["test-count-regression"]
+    assert "Startup" in hits[0].detail
+
+
+def test_unparseable_pytest_output_fails_closed_not_zero_or_infinite() -> None:
+    hits = gates.scan_test_regression(current=None, baseline=466)
+    assert [h.gate for h in hits] == ["test-count-regression"]
+    assert "parseable" in hits[0].detail
+
+
+def test_pytest_count_holding_steady_is_clean() -> None:
+    assert gates.scan_test_regression(current=466, baseline=466) == ()
+
+
+def test_evaluate_compares_the_current_pytest_count(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(gates, "run_research_suite", lambda **kw: (True, "465 passed", 465))
+    report = gates.evaluate("HEAD", repo_root=repo, test_baseline=466)
+    assert "test-count-regression" in {h.gate for h in report.hits}
+
+
+# ── layer 3: AGENTS.md memory blocks ─────────────────────────────────
+
+
+def test_agents_md_with_cao_memory_marker_needs_a_human(repo: Path) -> None:
+    _write(repo, "AGENTS.md", "<!-- cao-memory:begin -->\n<cao-memory>\n")
+    hits = gates.scan_agents_md(["AGENTS.md"], repo_root=repo, base_ref="HEAD")
+    assert [h.gate for h in hits] == ["agents-md-cao-memory"]
+
+
+def test_agents_md_marker_already_in_base_ref_is_not_this_diffs_fault(repo: Path) -> None:
+    _write(repo, "AGENTS.md", "<!-- cao-memory:begin -->\n<cao-memory>\n")
+    subprocess.run(("git", "add", "AGENTS.md"), cwd=repo, check=True, capture_output=True)
+    subprocess.run(
+        ("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "agents"),
+        cwd=repo,
+        check=True,
+        capture_output=True,
+    )
+    _write(repo, "AGENTS.md", "<!-- cao-memory:begin -->\n<cao-memory>\n# unrelated\n")
+    assert gates.scan_agents_md(["AGENTS.md"], repo_root=repo, base_ref="HEAD") == ()
+
+
+def test_agents_md_removing_the_marker_is_clean(repo: Path) -> None:
+    _write(repo, "AGENTS.md", "<!-- cao-memory:begin -->\n<cao-memory>\n")
+    subprocess.run(("git", "add", "AGENTS.md"), cwd=repo, check=True, capture_output=True)
+    subprocess.run(
+        ("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "agents"),
+        cwd=repo,
+        check=True,
+        capture_output=True,
+    )
+    _write(repo, "AGENTS.md", "# clean contract\n")
+    assert gates.scan_agents_md(["AGENTS.md"], repo_root=repo, base_ref="HEAD") == ()
+
+
+def test_agents_md_new_file_with_marker_needs_a_human(repo: Path) -> None:
+    _write(repo, "AGENTS.md", "<cao-memory>\n")
+    hits = gates.scan_agents_md(["AGENTS.md"], repo_root=repo, base_ref="HEAD")
+    assert [h.gate for h in hits] == ["agents-md-cao-memory"]
+
+
+# ── layer 3: untracked files and docs sync ───────────────────────────
+
+
+def test_untracked_scratch_file_needs_a_human(repo: Path) -> None:
+    _write(repo, "scratch.txt", "debug\n")
+    hits = gates.scan_untracked_files(repo_root=repo)
+    assert [h.gate for h in hits] == ["unexpected-untracked-files"]
+    assert "scratch.txt" in hits[0].detail
+
+
+def test_untracked_file_under_notes_workflow_runs_is_exempt(repo: Path) -> None:
+    _write(repo, "notes/workflow-runs/run.md", "digest\n")
+    assert gates.scan_untracked_files(repo_root=repo) == ()
+
+
+def test_staged_new_file_is_not_untracked(repo: Path) -> None:
+    _write(repo, "tools/orchestrator/new_gate_test.py", "X = 1\n")
+    subprocess.run(
+        ("git", "add", "tools/orchestrator/new_gate_test.py"),
+        cwd=repo,
+        check=True,
+        capture_output=True,
+    )
+    assert gates.scan_untracked_files(repo_root=repo) == ()
+
+
+def test_invest_ml_change_without_docs_needs_a_human() -> None:
+    hits = gates.scan_docs_sync(["invest_ml/feature/build.py"])
+    assert [h.gate for h in hits] == ["docs-sync"]
+
+
+def test_invest_ml_change_with_docs_change_is_clean() -> None:
+    assert gates.scan_docs_sync(["invest_ml/feature/build.py", "docs/04-feature.md"]) == ()
+
+
+# ── independent review flag ──────────────────────────────────────────
+
+
+def test_frozen_universe_hit_also_flags_independent_review(repo: Path) -> None:
+    hit = gates.GateHit("frozen-universe", gates.HUMAN_REQUIRED, "x")
+    reasons = gates.independent_review_reasons(
+        ["universe/x.json"],
+        [hit],
+        repo_root=repo,
+        base_ref="HEAD",
+        current_passed=466,
+        test_baseline=466,
+    )
+    assert reasons == ("layer 1 touched frozen universe or trial ledger",)
+
+
+def test_judge_reimplemented_hit_does_not_flag_independent_review(repo: Path) -> None:
+    hit = gates.GateHit("judge-reimplemented", gates.HUMAN_REQUIRED, "x")
+    reasons = gates.independent_review_reasons(
+        ["invest_ml/train/x.py"],
+        [hit],
+        repo_root=repo,
+        base_ref="HEAD",
+        current_passed=466,
+        test_baseline=466,
+    )
+    assert reasons == ()
+
+
+def test_gates_py_self_edit_flags_independent_review(repo: Path) -> None:
+    reasons = gates.independent_review_reasons(
+        ["tools/orchestrator/gates.py"],
+        [],
+        repo_root=repo,
+        base_ref="HEAD",
+        current_passed=466,
+        test_baseline=466,
+    )
+    assert reasons == ("tools/orchestrator/gates.py changed",)
+
+
+def test_new_fake_gate_function_without_new_tests_flags_independent_review(repo: Path) -> None:
+    _write(repo, "tools/orchestrator/gates_extra.py", "def enforce_new_gate():\n    pass\n")
+    reasons = gates.independent_review_reasons(
+        ["tools/orchestrator/gates_extra.py"],
+        [],
+        repo_root=repo,
+        base_ref="HEAD",
+        current_passed=466,
+        test_baseline=466,
+    )
+    assert any("enforce_new_gate" in reason for reason in reasons)
+
+
+def test_new_gate_named_function_with_matching_new_tests_does_not_flag(repo: Path) -> None:
+    _write(repo, "tools/orchestrator/gates_extra.py", "def enforce_new_gate():\n    pass\n")
+    reasons = gates.independent_review_reasons(
+        ["tools/orchestrator/gates_extra.py"],
+        [],
+        repo_root=repo,
+        base_ref="HEAD",
+        current_passed=467,
+        test_baseline=466,
+    )
+    assert reasons == ()
+
+
+@pytest.mark.parametrize("current,baseline", [(None, 466), (466, None), (466, -1)])
+def test_independent_review_flag_does_not_misfire_when_baseline_is_invalid(
+    repo: Path, current: int | None, baseline: int | None
+) -> None:
+    _write(repo, "tools/orchestrator/gates_extra.py", "def assert_new_gate():\n    pass\n")
+    reasons = gates.independent_review_reasons(
+        ["tools/orchestrator/gates_extra.py"],
+        [],
+        repo_root=repo,
+        base_ref="HEAD",
+        current_passed=current,
+        test_baseline=baseline,
+    )
+    assert reasons == ()
+
+
+# ── trial ledger accounting ──────────────────────────────────────────
+
+
+def test_trial_ledger_gate_is_noop_without_a_baseline(repo: Path) -> None:
+    hits = gates.scan_trial_ledger(
+        ["invest_ml/train/model.py"], repo_root=repo, experiment_ran=True
+    )
+    assert hits == ()
+
+
+def test_trial_ledger_gate_is_noop_when_experiment_did_not_run(repo: Path) -> None:
+    hits = gates.scan_trial_ledger(
+        ["invest_ml/train/model.py"],
+        repo_root=repo,
+        experiment_ran=False,
+        trials_baseline_count=1,
+    )
+    assert hits == ()
+
+
+def test_trial_ledger_gate_fires_when_experiment_ran_and_ledger_flat(repo: Path) -> None:
+    _write(repo, "runs/trials.jsonl", '{"trial": 1}\n')
+    hits = gates.scan_trial_ledger(
+        ["invest_ml/train/model.py"],
+        repo_root=repo,
+        experiment_ran=True,
+        trials_baseline_count=1,
+    )
+    assert [h.gate for h in hits] == ["trial-not-recorded"]
+
+
+def test_trial_ledger_gate_passes_when_ledger_grew(repo: Path) -> None:
+    _write(repo, "runs/trials.jsonl", '{"trial": 1}\n{"trial": 2}\n')
+    hits = gates.scan_trial_ledger(
+        ["invest_ml/train/model.py"],
+        repo_root=repo,
+        experiment_ran=True,
+        trials_baseline_count=1,
+    )
+    assert hits == ()
+
+
+# ── CLI and digest plumbing ──────────────────────────────────────────
+
+
+def test_cli_help_imports_cleanly_via_dash_m() -> None:
+    proc = subprocess.run(
+        [sys.executable, "-m", "tools.orchestrator.gates", "--help"],
+        cwd=Path(__file__).resolve().parents[3],
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0
+    assert "--base-ref" in proc.stdout
+
+
+def test_cli_reports_clean_repo_with_zero_exit(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = gates.main(["--base-ref", "HEAD", "--repo-root", str(repo), "--no-suite"])
+    captured = capsys.readouterr()
+    assert code == 0
+    assert "no gate hits" in captured.out
+
+
+def test_cli_prints_hit_list_for_humans(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _write(repo, "scratch.txt", "debug\n")
+    code = gates.main(["--base-ref", "HEAD", "--repo-root", str(repo), "--no-suite"])
+    captured = capsys.readouterr()
+    assert code == 1
+    assert "gate hits:" in captured.out
+    assert "unexpected-untracked-files" in captured.out
+
+
+def test_changed_files_raises_on_unknown_base_ref(repo: Path) -> None:
+    # A broken baseline must not come back as "zero files changed": that is
+    # the fail-open the CLI used to have, and the whole point of layer 3 is
+    # that the gate fails closed instead.
+    with pytest.raises(ValueError, match="does not resolve to a commit"):
+        gates.changed_files("NOT_A_REAL_SHA", repo_root=repo)
+
+
+def test_cli_fails_closed_on_unknown_base_ref(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = gates.main(
+        ["--base-ref", "NOT_A_REAL_SHA", "--repo-root", str(repo), "--no-suite"]
+    )
+    captured = capsys.readouterr()
+    assert code == 2
+    assert "NOT_A_REAL_SHA" in captured.err
+    assert "no gate hits" not in captured.out
+
+
+def test_digest_shows_independent_review_reasons_from_facts(tmp_path: Path) -> None:
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    (run_dir / "claims.jsonl").write_text("", encoding="utf-8")
+    (run_dir / "facts.jsonl").write_text(
+        '{"event":"gates","needs_independent_review":true,'
+        '"independent_review_reasons":["tools/orchestrator/gates.py changed"]}\n',
+        encoding="utf-8",
+    )
+    path = runlog.write_digest(
+        run_id="r1",
+        run_dir=run_dir,
+        task="task",
+        final_state="DONE",
+        state={"gate_hits": [], "changed_files": []},
+        out_dir=tmp_path / "notes",
+    )
+    text = path.read_text(encoding="utf-8")
+    assert "## 需要獨立覆核" in text
+    assert "tools/orchestrator/gates.py changed" in text
 
 
 # ── plumbing ─────────────────────────────────────────────────────────

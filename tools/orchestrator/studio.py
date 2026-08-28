@@ -66,11 +66,14 @@ async def make_graph(config: Optional[Dict[str, Any]] = None):
 
 def initial_state(task: str) -> Dict[str, Any]:
     """A complete input payload to paste into Studio's input box."""
+    ok, _tail, passed = gates.run_research_suite()
+    test_baseline = passed if ok and passed is not None else gates.INVALID_TEST_BASELINE
     return {
         "task": task,
         "run_id": "",
         "base_ref": "HEAD",
         "invest_lab_baseline": gates.invest_lab_fingerprint(),
+        "test_baseline": test_baseline,
         "handles": {},
         "review_outcomes": [],
         "plan_iter": 0,

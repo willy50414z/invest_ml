@@ -397,6 +397,7 @@ _INITIAL = {
     "task": "t",
     "run_id": "test",
     "base_ref": "HEAD",
+    "test_baseline": 466,
     "handles": {},
     "review_outcomes": [],
     "plan_iter": 0,
@@ -479,6 +480,54 @@ async def test_a_gate_hit_stops_the_run_for_a_human(monkeypatch) -> None:
     # interrupt() parks the graph instead of returning a final state
     assert "final_state" not in final
     assert final["__interrupt__"][0].value["gate_hits"] == [str(hit)]
+
+
+@pytest.mark.asyncio
+async def test_gate_escalation_carries_independent_review_reasons(monkeypatch) -> None:
+    wf = _wf()
+    hit = gates.GateHit("frozen-universe", gates.HUMAN_REQUIRED, "universe/x.json changed")
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "SMALL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+        gate=gates.GateReport(
+            hits=(hit,),
+            changed=("universe/x.json",),
+            suite_ok=True,
+            needs_independent_review=True,
+            independent_review_reasons=("layer 1 touched frozen universe or trial ledger",),
+        ),
+    )
+    final = await app.ainvoke(dict(_INITIAL), _THREAD)
+    payload = final["__interrupt__"][0].value["reason"]
+    assert payload["needs_independent_review"] is True
+    assert payload["independent_review_reasons"] == [
+        "layer 1 touched frozen universe or trial ledger"
+    ]
+
+
+@pytest.mark.asyncio
+async def test_implementation_node_passes_test_baseline_to_gates(monkeypatch) -> None:
+    wf = _wf()
+    seen: Dict[str, Any] = {}
+
+    async def fake_turn(**kwargs):
+        return "IMPLEMENTATION_COMPLETE", {"outcome": "IMPLEMENTATION_COMPLETE"}, None
+
+    def fake_evaluate(*args, **kwargs):
+        seen.update(kwargs)
+        return gates.GateReport(suite_ok=True)
+
+    monkeypatch.setattr(wf, "_turn", fake_turn)
+    monkeypatch.setattr(graph.gates, "evaluate", fake_evaluate)
+    out = await wf.implementation_node(
+        {"task": "t", "base_ref": "HEAD", "test_baseline": 466}
+    )
+    assert out["gate_redirect"] is None
+    assert seen["test_baseline"] == 466
 
 
 @pytest.mark.asyncio

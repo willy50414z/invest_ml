@@ -26,6 +26,11 @@
 | 動到 `../invest_lab/` 的檔案 | 停下來等人（那是另一個 repo） |
 | 在 `invest_ml/` 裡 import `langgraph` / `httpx` / `cao_client` | **直接失敗**（依賴邊界） |
 | `pytest` 沒綠 | 停下來等人 |
+| `AGENTS.md` 的 diff 引進 `cao-memory` 標記 | 停下來等人（對話記憶不能進 repo-wide agent contract） |
+| pytest passed 數比 run 開始時少，或輸出解析不到 passed 數 | 停下來等人（刪測試或 skip 測試不能靠綠燈混過） |
+| `git status` 有未追蹤檔，且不在 `notes/workflow-runs/` | 停下來等人（scratch / `.orig` / 誤加資料檔要先處理） |
+| 動到 `invest_ml/**` 但沒有任何 `docs/**` 變更 | 停下來等人（`CLAUDE.md` 的文件同步鐵律） |
+| 動到 `invest_ml/train/**`、本輪執行過實驗、但 `runs/trials.jsonl` 沒新增條目 | 停下來等人（trial 記帳漏掉就是 multiple-testing 漏帳） |
 
 另外：**你的環境沒有 `REGISTRY_DB_URL`**，所以你無法把任何結論記進 online-FDR 帳本。
 這是刻意的——花 alpha 是人的決定。不要試著繞過它。
@@ -38,6 +43,8 @@
 3. **改了程式就要同步文件**（`AGENTS.md` 的鐵律）：模組變更 → 對應 `docs/`；
    新的未解問題 → `docs/07`；跑完實驗 → `notes/**`。
 4. 收工前自己跑一次 `.venv/bin/python -m pytest -q`。
+5. 新增檔案要先 stage 或明確列為預期 artifact；未追蹤檔會被 gate 擋下來。但 staged
+   不等於整體 `git status` 乾淨，交件前仍要看完整狀態。
 
 ## 產出：`{{RUN_DIR}}/implementation.md`
 

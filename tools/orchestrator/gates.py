@@ -8,7 +8,7 @@ obey the guard rule from the skill:
     a gate may only REDIRECT a legal transition to HUMAN_REQUIRED or FAILED.
     It may never widen the legal set, and it is never encoded in TRANSITIONS.
 
-Three layers, deliberately different in kind:
+Four layers, deliberately different in kind:
 
 **Layer 0 — environment.**  Booking a verdict into invest_lab's online-FDR
 registry needs ``REGISTRY_DB_URL``; ``registry_db.load_registry_db_config``
@@ -25,6 +25,11 @@ sibling repo.
 **Layer 2 — the research suite.**  ``pytest -q`` over ``tests/`` (pyproject
 pins ``testpaths``), which carries the real leakage checks.
 
+**Layer 3 — director verification.**  Checks the deterministic parts of what a
+director used to catch by eye after each run: polluted AGENTS.md, shrinking
+test counts, unexpected scratch files, missing docs sync, and trial ledger
+accounting.
+
 What layer 1 is NOT: proof that a change does not leak.  No static rule can
 decide that — the honest check is ``invest_ml.feature.leakage.leakage_audit``
 at runtime plus a human on the ledger.  Layer 1 is a lint over the handful of
@@ -33,13 +38,17 @@ edits whose cost is unrecoverable; treating it as more would be false comfort.
 
 from __future__ import annotations
 
+import argparse
 import ast
 import os
 import re
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Sequence, Tuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from config import (
     INVEST_LAB_ROOT,
@@ -77,8 +86,20 @@ JUDGE_FUNCTIONS = (
 #: run fails with a specific reason instead of an opaque red suite.
 FORBIDDEN_IMPORTS = ("langgraph", "httpx", "cao_client", "cao_state", "reconcile")
 
-#: Touching either earns a code review regardless of the global flag.
-CODE_REVIEW_TRIGGERS = ("invest_ml/feature/", "invest_ml/train/")
+#: Touching any of these earns a code review regardless of the global flag.
+CODE_REVIEW_TRIGGERS = (
+    "invest_ml/feature/",
+    "invest_ml/train/",
+    "tools/orchestrator/gates.py",
+)
+
+#: Sentinel for "the caller tried to establish a pytest-count baseline and
+#: failed". ``None`` remains the explicit opt-out value.
+INVALID_TEST_BASELINE = -1
+
+_CAO_MEMORY_MARKER = re.compile(r"<!--\s*cao-memory|<cao-memory>")
+_INDEPENDENT_REVIEW_GATES = {"frozen-universe", "trial-ledger"}
+_FAKE_GATE_NAME = re.compile(r"^(assert_|enforce_).+|.*_gate$")
 
 
 class BookingReachable(RuntimeError):
@@ -100,6 +121,8 @@ class GateReport:
     changed: Tuple[str, ...] = ()
     hits: Tuple[GateHit, ...] = ()
     needs_code_review: bool = False
+    needs_independent_review: bool = False
+    independent_review_reasons: Tuple[str, ...] = ()
     suite_ok: Optional[bool] = None
     suite_tail: str = ""
 
@@ -187,7 +210,13 @@ def changed_files(base_ref: str, *, repo_root: Path = REPO_ROOT) -> Tuple[str, .
     Untracked matters: a new module that reimplements the judge has no diff
     against the base, and dropping it would be the one omission that makes the
     scan worthless.
+
+    An unresolvable *base_ref* raises ``ValueError`` rather than reporting an
+    empty diff: a gate that turns "the baseline itself is broken" into "zero
+    files changed, no hits" is a fail-open, and fail-closed is the point.
     """
+    if not _git(repo_root, "rev-parse", "--verify", f"{base_ref}^{{commit}}"):
+        raise ValueError(f"base_ref does not resolve to a commit: {base_ref!r}")
     tracked = _git(repo_root, "diff", "--name-only", base_ref)
     untracked = _git(repo_root, "ls-files", "--others", "--exclude-standard")
     return tuple(sorted({p for p in (tracked + untracked) if p}))
@@ -316,13 +345,58 @@ def _scan_sources(
     return judges, imports
 
 
+# ── layer 2 helpers ─────────────────────────────────────────────────
+
+
+def parse_passed_count(output: str) -> Optional[int]:
+    """Return pytest's final ``N passed`` count, or ``None`` if absent."""
+    matches = re.findall(r"(\d+)\s+passed\b", output)
+    return int(matches[-1]) if matches else None
+
+
+def scan_test_regression(
+    current: Optional[int], baseline: Optional[int]
+) -> Tuple[GateHit, ...]:
+    """Fail closed when the requested pytest-count comparison cannot be made."""
+    if baseline is None:
+        return ()
+    if baseline == INVALID_TEST_BASELINE:
+        return (
+            GateHit(
+                "test-count-regression",
+                HUMAN_REQUIRED,
+                "Startup could not establish a pytest passed-count baseline; "
+                "fail closed because this run cannot prove the test count did "
+                "not shrink.",
+            ),
+        )
+    if current is None:
+        return (
+            GateHit(
+                "test-count-regression",
+                HUMAN_REQUIRED,
+                "The current pytest output did not contain a parseable passed "
+                "count; fail closed rather than treating it as zero or infinity.",
+            ),
+        )
+    if current < baseline:
+        return (
+            GateHit(
+                "test-count-regression",
+                HUMAN_REQUIRED,
+                f"pytest passed count dropped from {baseline} to {current}.",
+            ),
+        )
+    return ()
+
+
 # ── layer 2 ──────────────────────────────────────────────────────────
 
 
 def run_research_suite(
     *, repo_root: Path = REPO_ROOT, tail_lines: int = 25
-) -> Tuple[bool, str]:
-    """Run the research test suite.  Returns ``(green, tail_of_output)``."""
+) -> Tuple[bool, str, Optional[int]]:
+    """Run the research test suite. Returns ``(green, tail, passed_count)``."""
     try:
         proc = subprocess.run(
             RESEARCH_SUITE_CMD,
@@ -332,9 +406,163 @@ def run_research_suite(
             timeout=RESEARCH_SUITE_TIMEOUT,
         )
     except subprocess.TimeoutExpired:
-        return False, f"the suite did not finish within {RESEARCH_SUITE_TIMEOUT:.0f}s"
-    out = (proc.stdout + proc.stderr).strip().splitlines()
-    return proc.returncode == 0, "\n".join(out[-tail_lines:])
+        return False, f"the suite did not finish within {RESEARCH_SUITE_TIMEOUT:.0f}s", None
+    full_output = (proc.stdout + proc.stderr).strip()
+    out = full_output.splitlines()
+    return proc.returncode == 0, "\n".join(out[-tail_lines:]), parse_passed_count(full_output)
+
+
+# ── layer 3 ──────────────────────────────────────────────────────────
+
+
+def scan_agents_md(
+    changed: Sequence[str], *, repo_root: Path = REPO_ROOT, base_ref: str
+) -> Tuple[GateHit, ...]:
+    """Block only when this diff introduces a CAO memory marker into AGENTS.md."""
+    if "AGENTS.md" not in changed:
+        return ()
+    old_text = "\n".join(_git(repo_root, "show", f"{base_ref}:AGENTS.md"))
+    new_path = Path(repo_root) / "AGENTS.md"
+    new_text = new_path.read_text(encoding="utf-8") if new_path.exists() else ""
+    if _CAO_MEMORY_MARKER.search(new_text) and not _CAO_MEMORY_MARKER.search(old_text):
+        return (
+            GateHit(
+                "agents-md-cao-memory",
+                HUMAN_REQUIRED,
+                "AGENTS.md introduced a cao-memory marker in this diff. "
+                "Conversation memory must not be promoted into the repo-wide "
+                "agent contract.",
+            ),
+        )
+    return ()
+
+
+def scan_untracked_files(*, repo_root: Path = REPO_ROOT) -> Tuple[GateHit, ...]:
+    """Block unexpected untracked files; notes/workflow-runs/ is the run log sink."""
+    unexpected: list[str] = []
+    for line in _git(repo_root, "status", "--porcelain", "--untracked-files=all"):
+        if not line.startswith("?? "):
+            continue
+        rel = line[3:]
+        if rel.startswith("notes/workflow-runs/"):
+            continue
+        unexpected.append(rel)
+    if not unexpected:
+        return ()
+    return (
+        GateHit(
+            "unexpected-untracked-files",
+            HUMAN_REQUIRED,
+            "Untracked files outside notes/workflow-runs/ must be reviewed or "
+            f"staged before handoff: {', '.join(sorted(unexpected))}.",
+        ),
+    )
+
+
+def scan_docs_sync(changed: Sequence[str]) -> Tuple[GateHit, ...]:
+    if any(p.startswith("invest_ml/") for p in changed) and not any(
+        p.startswith("docs/") for p in changed
+    ):
+        return (
+            GateHit(
+                "docs-sync",
+                HUMAN_REQUIRED,
+                "invest_ml/** changed but docs/** did not. CLAUDE.md requires "
+                "module changes to update the corresponding project docs.",
+            ),
+        )
+    return ()
+
+
+def scan_trial_ledger(
+    changed: Sequence[str],
+    *,
+    repo_root: Path = REPO_ROOT,
+    experiment_ran: Optional[bool] = None,
+    trials_baseline_count: Optional[int] = None,
+) -> Tuple[GateHit, ...]:
+    """Block train changes after an experiment unless runs/trials.jsonl grew."""
+    if experiment_ran is not True:
+        return ()
+    if not any(p.startswith("invest_ml/train/") for p in changed):
+        return ()
+    if trials_baseline_count is None:
+        return ()
+    ledger = Path(repo_root) / "runs" / "trials.jsonl"
+    current = len(ledger.read_text(encoding="utf-8").splitlines()) if ledger.exists() else 0
+    if current <= trials_baseline_count:
+        return (
+            GateHit(
+                "trial-not-recorded",
+                HUMAN_REQUIRED,
+                "invest_ml/train/** changed and this run executed an experiment, "
+                f"but runs/trials.jsonl did not grow ({current} <= {trials_baseline_count}).",
+            ),
+        )
+    return ()
+
+
+def independent_review_reasons(
+    changed: Sequence[str],
+    hits: Sequence[GateHit],
+    *,
+    repo_root: Path = REPO_ROOT,
+    base_ref: str,
+    current_passed: Optional[int],
+    test_baseline: Optional[int],
+) -> Tuple[str, ...]:
+    reasons: list[str] = []
+    if any(h.gate in _INDEPENDENT_REVIEW_GATES for h in hits):
+        reasons.append("layer 1 touched frozen universe or trial ledger")
+    if "tools/orchestrator/gates.py" in changed:
+        reasons.append("tools/orchestrator/gates.py changed")
+    added_gate_functions = _added_gate_like_functions(
+        changed, repo_root=repo_root, base_ref=base_ref
+    )
+    if added_gate_functions and _test_count_did_not_increase(current_passed, test_baseline):
+        reasons.append(
+            "gate-like function(s) added without a higher pytest passed count: "
+            + ", ".join(added_gate_functions)
+        )
+    return tuple(reasons)
+
+
+def _test_count_did_not_increase(
+    current: Optional[int], baseline: Optional[int]
+) -> bool:
+    if current is None or baseline is None or baseline == INVALID_TEST_BASELINE:
+        return False
+    return current <= baseline
+
+
+def _added_gate_like_functions(
+    changed: Sequence[str], *, repo_root: Path, base_ref: str
+) -> Tuple[str, ...]:
+    added: list[str] = []
+    for rel in changed:
+        if not rel.endswith(".py"):
+            continue
+        path = Path(repo_root) / rel
+        if not path.exists():
+            continue
+        old_text = "\n".join(_git(repo_root, "show", f"{base_ref}:{rel}"))
+        new_text = path.read_text(encoding="utf-8")
+        for name in sorted(_function_names(new_text) - _function_names(old_text)):
+            if _FAKE_GATE_NAME.match(name):
+                added.append(f"{rel}::{name}")
+    return tuple(added)
+
+
+def _function_names(text: str) -> set[str]:
+    try:
+        tree = ast.parse(text or "")
+    except SyntaxError:
+        return set()
+    return {
+        node.name
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    }
 
 
 # ── the composed gate ────────────────────────────────────────────────
@@ -346,6 +574,9 @@ def evaluate(
     repo_root: Path = REPO_ROOT,
     invest_lab_baseline: Optional[str] = None,
     run_suite: bool = True,
+    test_baseline: Optional[int] = None,
+    trials_baseline_count: Optional[int] = None,
+    experiment_ran: Optional[bool] = None,
 ) -> GateReport:
     """Run layers 1 and 2 over the work done since *base_ref*.
 
@@ -356,11 +587,21 @@ def evaluate(
     hits, needs_review = scan_diff(
         changed, repo_root=repo_root, invest_lab_baseline=invest_lab_baseline
     )
+    hits = hits + scan_agents_md(changed, repo_root=repo_root, base_ref=base_ref)
+    hits = hits + scan_untracked_files(repo_root=repo_root)
+    hits = hits + scan_docs_sync(changed)
+    hits = hits + scan_trial_ledger(
+        changed,
+        repo_root=repo_root,
+        experiment_ran=experiment_ran,
+        trials_baseline_count=trials_baseline_count,
+    )
 
     suite_ok: Optional[bool] = None
     tail = ""
+    passed_count: Optional[int] = None
     if run_suite:
-        suite_ok, tail = run_research_suite(repo_root=repo_root)
+        suite_ok, tail, passed_count = run_research_suite(repo_root=repo_root)
         if not suite_ok:
             hits = hits + (
                 GateHit(
@@ -371,11 +612,23 @@ def evaluate(
                     "complete.",
                 ),
             )
+        hits = hits + scan_test_regression(passed_count, test_baseline)
+
+    reasons = independent_review_reasons(
+        changed,
+        hits,
+        repo_root=repo_root,
+        base_ref=base_ref,
+        current_passed=passed_count,
+        test_baseline=test_baseline,
+    )
 
     return GateReport(
         changed=changed,
         hits=hits,
         needs_code_review=needs_review,
+        needs_independent_review=bool(reasons),
+        independent_review_reasons=reasons,
         suite_ok=suite_ok,
         suite_tail=tail,
     )
@@ -390,14 +643,65 @@ def _git(cwd: Path, *args: str) -> list[str]:
     return proc.stdout.splitlines()
 
 
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Run the invest_ml deterministic gates against a git diff."
+    )
+    parser.add_argument("--base-ref", required=True)
+    parser.add_argument("--test-baseline", type=int, default=None)
+    parser.add_argument("--repo-root", type=Path, default=REPO_ROOT)
+    parser.add_argument(
+        "--no-suite",
+        action="store_true",
+        help="skip pytest and run only diff/layer-3 checks",
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        report = evaluate(
+            args.base_ref,
+            repo_root=args.repo_root,
+            test_baseline=args.test_baseline,
+            run_suite=not args.no_suite,
+        )
+    except ValueError as exc:
+        # Exit code 2 = the gate could not run at all. Distinct from 1 (hits),
+        # and never 0 — a broken baseline must not look like a clean repo.
+        print(f"gate failed closed: {exc}", file=sys.stderr)
+        return 2
+    print(report.summary())
+    if report.hits:
+        print("gate hits:")
+        for hit in report.hits:
+            print(f"  {hit}")
+    if report.needs_independent_review:
+        print("needs independent review:")
+        for reason in report.independent_review_reasons:
+            print(f"  - {reason}")
+    return 1 if report.redirect is not None else 0
+
+
 __all__ = [
     "BookingReachable",
     "GateHit",
     "GateReport",
+    "INVALID_TEST_BASELINE",
     "assert_booking_unreachable",
     "changed_files",
     "evaluate",
+    "independent_review_reasons",
     "invest_lab_fingerprint",
+    "main",
+    "parse_passed_count",
     "run_research_suite",
+    "scan_agents_md",
     "scan_diff",
+    "scan_docs_sync",
+    "scan_test_regression",
+    "scan_trial_ledger",
+    "scan_untracked_files",
 ]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

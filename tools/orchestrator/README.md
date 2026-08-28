@@ -173,7 +173,7 @@ TRIAGE ──────────────────┤                
 | `plan_review` | — | join node。把這一輪的一或兩份 review 收斂成 router 要的單一 outcome | APPROVED→實作／CHANGES_REQUESTED→重規劃／CONFLICT→仲裁／NEEDS_INFORMATION→裁示 |
 | `arbitration` | arbiter | 兩份 review 互相矛盾時才會走到，裁定採哪一邊 | 回 `planning` 或 `implementation` |
 | `adjudication` | supervisor | 「資訊不足／被擋住」的處理站。supervisor 回頭在 repo 裡找答案 | `RESOLVED_IN_REPO`／`NEEDS_REPLAN`／`NEEDS_HUMAN` |
-| `implementation` | developer | 唯一會寫 repo 的角色（single writer）。**三層生死線 gate 跑在這個 node 裡面**，而且是 agent 回報後**無論成敗都跑**——一個被擋住的 developer 如果順手改了凍結宇宙，一樣要攔 | gate 命中 → escalate；否則看 diff 決定要不要 `code_review` |
+| `implementation` | developer | 唯一會寫 repo 的角色（single writer）。**四層生死線 gate 跑在這個 node 裡面**，而且是 agent 回報後**無論成敗都跑**——一個被擋住的 developer 如果順手改了凍結宇宙，一樣要攔 | gate 命中 → escalate；否則看 diff 決定要不要 `code_review` |
 | `code_review` | reviewer | 只在 diff 碰到觸發路徑時才開（或 `--code-review` 強制） | APPROVED → `done` |
 | `escalate` | — | `interrupt()`，把 payload 交給人，等 `--resume` | 人指定的下一個 state |
 | `done` / `failed` | — | 寫 digest 到 `notes/workflow-runs/`，結束 | END |
@@ -250,6 +250,7 @@ smoke test 實測 3 秒內偵測到）、還在 `PROCESSING`（分辨卡住／�
 | **0 環境** | agent 的環境沒有 `REGISTRY_DB_URL` → 無法把結論記進 online-FDR 帳本。啟動時就檢查（含 repo 的 `.env`） | agent 繞不過 |
 | **1 差異掃描** | 見下表，developer 每次回報後執行 | 事後攔截 |
 | **2 測試** | `pytest -q`（`testpaths=["tests"]`，含 leakage 與 fail-closed 測試）必須綠 | 事後攔截 |
+| **3 director 驗收** | 把每輪結束後原本靠人眼抓的確定性問題變成 gate：`AGENTS.md` 污染、測試數下降、未追蹤檔、文件未同步、trial 記帳 | 事後攔截 |
 
 第 1 層的規則：
 
@@ -260,7 +261,7 @@ smoke test 實測 3 秒內偵測到）、還在 `PROCESSING`（分辨卡住／�
 | `invest_ml/**` 內 `def compute_outcomes\|compute_metrics\|build_return_pool\|matched_n_pvalue\|adjudicate_external_signal` | HUMAN_REQUIRED |
 | `../invest_lab/` 工作區在 run 期間變動 | HUMAN_REQUIRED |
 | `invest_ml/**` import `langgraph\|httpx\|cao_client\|cao_state\|reconcile` | **FAILED** |
-| 觸及 `invest_ml/feature/` 或 `invest_ml/train/` | 自動開啟 CODE_REVIEW |
+| 觸及 `invest_ml/feature/`、`invest_ml/train/` 或 `tools/orchestrator/gates.py` | 自動開啟 CODE_REVIEW |
 
 判定用 AST 不用 grep：docstring 裡提到 `compute_metrics` 不該觸發。
 **誤報的代價高於漏報**——一個會亂叫的 gate 會被關掉，關掉之後它什麼都不保護。
@@ -268,6 +269,39 @@ smoke test 實測 3 秒內偵測到）、還在 `PROCESSING`（分辨卡住／�
 > **第 1 層不是「這段訓練沒有洩漏」的證明。**沒有任何靜態規則能決定那件事。
 > 真正的檢查是 runtime 的 `invest_ml.feature.leakage.leakage_audit` 加上人守的帳本；
 > 第 1 層只是針對「代價不可逆」那幾種編輯的 lint。
+
+第 3 層的規則：
+
+| 命中 | 判定 |
+|---|---|
+| `AGENTS.md` 的這次 diff 引進 `cao-memory` 標記 | HUMAN_REQUIRED |
+| `pytest` passed 數低於 run 開始時的基線，或輸出解析不到 passed 數 | HUMAN_REQUIRED |
+| `git status --porcelain` 有未追蹤檔，且不在 `notes/workflow-runs/` | HUMAN_REQUIRED |
+| 動到 `invest_ml/**` 但沒有任何 `docs/**` 變更 | HUMAN_REQUIRED |
+| 動到 `invest_ml/train/**`、本輪明確執行過實驗、且 `runs/trials.jsonl` 行數沒有增加 | HUMAN_REQUIRED |
+
+trial 記帳 gate 目前是預先裝好的濾網：現行 graph 不會傳 `experiment_ran=True` 或
+`trials_baseline_count`，所以它在現在排隊的純程式碼 run 裡不會觸發；T2 第一輪必須確認
+它接上真實實驗訊號後真的會擋漏記 trial 的情境。
+
+`GateReport` 另有 `needs_independent_review` 旗標。它不改 routing、不 redirect，只寫進
+`facts.jsonl`、digest，若同時有 gate hit 也會進 escalation payload。命中條件是：layer 1
+碰到 `universe/*.json` 或 ledger、diff 動到 `tools/orchestrator/gates.py`、或新增
+`assert_*` / `enforce_*` / `*_gate` 函式但 pytest passed 數沒有增加。
+
+驗收時可以直接跑跟 graph 同一份 gate 程式：
+
+```bash
+.venv/bin/python -m tools.orchestrator.gates --base-ref <sha> [--test-baseline N]
+```
+
+`gates.py` 內部會把 `tools/orchestrator/` 加進 `sys.path`，原因跟 `studio.py` 一樣：
+這個目錄的既有模組使用 sibling import，而 `python -m tools.orchestrator.gates` 只會自動
+把 repo root 放進 import path。
+
+CLI 的 exit code 契約：`0` = 乾淨、`1` = 有 gate hit、`2` = gate 無法執行（例如
+`--base-ref` 不是任何 commit）。最後一項 fail closed——壞掉的基線不得回報成
+「0 files changed; no gate hits」。
 
 ## 互動模式：worker 發問，supervisor 回答（預設開啟）
 
@@ -379,7 +413,7 @@ claims 與 facts **一定分開兩個檔**；合在一起，事後就回答不�
 
 ```bash
 .venv/bin/python -m pytest -q                          # 研究套件（testpaths=["tests"]）
-.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（161 passed, 1 skipped）
+.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（185+ passed, 1 skipped）
 .venv/bin/python tools/orchestrator/smoke_live.py      # 真 CAO 七步診斷
 ```
 
