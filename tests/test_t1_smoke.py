@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -244,13 +245,22 @@ def test_coverage_table_reports_daily_rates_and_pit_events() -> None:
     assert lending["coverage_rate"] == 0.5
     assert lending["missing_bars"] == 2
     assert lending["missing_bars_in_span"] == 1
-    assert lending["out_of_coverage_bars"] == 1
+    assert lending["zero_activity_bars_in_span"] == 1
+    assert lending["out_of_coverage_bars"] == 0
+
+    broker = rows[("1111", "broker")]
+    assert broker["coverage_rate"] == 0.5
+    assert broker["missing_bars"] == 2
+    assert broker["missing_bars_in_span"] == 0
+    assert broker["zero_activity_bars_in_span"] == 0
+    assert broker["out_of_coverage_bars"] == 2
 
     holding = rows[("1111", "holding")]
     assert holding["coverage_denominator"] == 4
     assert holding["observed_bars"] == 2
     assert holding["missing_bars"] == 2
     assert holding["missing_bars_in_span"] == 0
+    assert holding["zero_activity_bars_in_span"] is None
     assert holding["out_of_coverage_bars"] == 2
 
     suspension = rows[("1111", "short_suspension")]
@@ -266,6 +276,110 @@ def test_coverage_table_reports_daily_rates_and_pit_events() -> None:
     assert pit["missing_bars"] is None
     assert pit["pit_event_count"] == 2
     assert pit["last_pit_date"] == "2021-11-12"
+
+
+def _observed_flag_coverage_table(
+    source: str,
+    flag: str,
+    values: list[float],
+    *,
+    first: str | None = "2021-12-27",
+    last: str | None = "2021-12-30",
+) -> dict[str, Any]:
+    idx = pd.MultiIndex.from_product(
+        [pd.date_range("2021-12-27", periods=len(values), tz="UTC"), ["1111"]],
+        names=["date", "symbol"],
+    )
+    enriched = pd.DataFrame({flag: values}, index=idx)
+    manifest = {
+        "symbols": {
+            "1111": {
+                source: {
+                    "rows": sum(value == 1.0 for value in values),
+                    "first": first,
+                    "last": last,
+                },
+            }
+        }
+    }
+    return t1.coverage_table(manifest, enriched)
+
+
+@pytest.mark.parametrize(
+    ("source", "flag"),
+    [("lending", t1.LENDING_OBSERVED), ("broker", t1.BROKER_OBSERVED)],
+)
+def test_coverage_table_lending_and_broker_true_missing_in_span_fails_closed(
+    source: str,
+    flag: str,
+) -> None:
+    table = _observed_flag_coverage_table(source, flag, [1.0, np.nan, 1.0, 1.0])
+    row = table["rows"][0]
+
+    assert table["ok"] is False
+    assert row["source"] == source
+    assert row["coverage_status"] == "in_span_missing"
+    assert row["missing_bars_in_span"] == 1
+    assert row["zero_activity_bars_in_span"] == 0
+    assert row["out_of_coverage_bars"] == 0
+    assert table["violations"] == [
+        {
+            "symbol": "1111",
+            "source": source,
+            "gate": True,
+            "ok": False,
+            "reason": "in_span_missing_bars",
+            "coverage_status": "in_span_missing",
+            "missing_bars_in_span": 1,
+            "max_missing_bars_in_span": 0,
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    ("source", "flag"),
+    [("lending", t1.LENDING_OBSERVED), ("broker", t1.BROKER_OBSERVED)],
+)
+def test_coverage_table_zero_activity_days_are_not_missing_lending_and_broker(
+    source: str,
+    flag: str,
+) -> None:
+    table = _observed_flag_coverage_table(source, flag, [1.0, 0.0, 0.0, 1.0])
+    row = table["rows"][0]
+
+    assert table["ok"] is True
+    assert row["coverage_status"] == "in_span_complete"
+    assert row["missing_bars_in_span"] == 0
+    assert row["zero_activity_bars_in_span"] == 2
+    assert row["out_of_coverage_bars"] == 0
+    assert table["violations"] == []
+
+
+def test_coverage_table_lending_unknown_manifest_span_fails_closed() -> None:
+    table = _observed_flag_coverage_table(
+        "lending",
+        t1.LENDING_OBSERVED,
+        [1.0, 1.0, 1.0, 1.0],
+        first=None,
+        last=None,
+    )
+    row = table["rows"][0]
+
+    assert table["ok"] is False
+    assert row["coverage_status"] == t1.UNKNOWN_DAILY_COVERAGE_STATUS
+    assert row["missing_bars_in_span"] is None
+    assert row["zero_activity_bars_in_span"] is None
+    assert row["out_of_coverage_bars"] is None
+    assert table["violations"] == [
+        {
+            "symbol": "1111",
+            "source": "lending",
+            "gate": True,
+            "ok": False,
+            "reason": "unknown_in_span_coverage",
+            "coverage_status": t1.UNKNOWN_DAILY_COVERAGE_STATUS,
+        }
+    ]
 
 
 def test_coverage_table_marks_unwired_daily_source_unknown() -> None:

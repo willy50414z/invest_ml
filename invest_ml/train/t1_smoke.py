@@ -390,16 +390,37 @@ def coverage_table(
         for source, flag in (("lending", LENDING_OBSERVED), ("broker", BROKER_OBSERVED)):
             if flag not in group.columns:
                 continue
-            in_span_missing = int((group[flag] == 0.0).sum())
-            out_of_coverage = int(group[flag].isna().sum())
             observed = int((group[flag] == 1.0).sum())
-            daily_stats[(symbol, source)] = {
+            stats = {
                 "denominator": denominator,
                 "observed_bars": observed,
-                "missing_bars": in_span_missing + out_of_coverage,
-                "missing_bars_in_span": in_span_missing,
-                "out_of_coverage_bars": out_of_coverage,
+                "missing_bars": denominator - observed,
             }
+            entry = windowed_manifest["symbols"].get(symbol, {}).get(source)
+            if entry is None or entry.get("first") is None or entry.get("last") is None:
+                stats.update(
+                    {
+                        "coverage_status": UNKNOWN_DAILY_COVERAGE_STATUS,
+                        "missing_bars_in_span": None,
+                        "zero_activity_bars_in_span": None,
+                        "out_of_coverage_bars": None,
+                    }
+                )
+            else:
+                dates = group.index.get_level_values("date")
+                first = _tz(entry["first"])
+                last = _tz(entry["last"])
+                in_span = (dates >= first) & (dates <= last)
+                missing_mask = group[flag].isna()
+                zero_activity = group[flag] == 0.0
+                stats.update(
+                    {
+                        "missing_bars_in_span": int((missing_mask & in_span).sum()),
+                        "zero_activity_bars_in_span": int((zero_activity & in_span).sum()),
+                        "out_of_coverage_bars": int((missing_mask & ~in_span).sum()),
+                    }
+                )
+            daily_stats[(symbol, source)] = stats
 
     rows = []
     for sym, by_source in windowed_manifest["symbols"].items():
@@ -425,6 +446,7 @@ def coverage_table(
                         "coverage_rate": None,
                         "missing_bars": None,
                         "missing_bars_in_span": None,
+                        "zero_activity_bars_in_span": None,
                         "out_of_coverage_bars": None,
                         "pit_event_count": source_rows,
                         "first_pit_date": entry["first"] if entry else None,
@@ -439,6 +461,7 @@ def coverage_table(
                         "coverage_rate": None,
                         "missing_bars": None,
                         "missing_bars_in_span": None,
+                        "zero_activity_bars_in_span": None,
                         "out_of_coverage_bars": None,
                         "pit_event_count": None,
                         "first_pit_date": None,
@@ -465,6 +488,9 @@ def coverage_table(
                         "missing_bars": stats["missing_bars"] if stats else None,
                         "missing_bars_in_span": (
                             stats["missing_bars_in_span"] if stats else None
+                        ),
+                        "zero_activity_bars_in_span": (
+                            stats.get("zero_activity_bars_in_span") if stats else None
                         ),
                         "out_of_coverage_bars": (
                             stats["out_of_coverage_bars"] if stats else None

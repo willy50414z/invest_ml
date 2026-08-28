@@ -84,6 +84,52 @@ def test_big_holder_chg_20_is_diff() -> None:
     assert np.isnan(out.iloc[19])  # warm-up
 
 
+def test_holding_asof_tolerance_drops_values_across_monthly_era_gap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    idx = pd.MultiIndex.from_product(
+        [
+            pd.to_datetime(
+                [
+                    "2014-06-30",
+                    "2014-07-14",
+                    "2014-07-15",
+                    "2014-07-30",
+                    "2015-05-08",
+                    "2015-05-14",
+                    "2015-05-15",
+                    "2015-05-16",
+                ],
+                utc=True,
+            ),
+            ["1111"],
+        ],
+        names=["date", "symbol"],
+    )
+    panel = pd.DataFrame({"close": 10.0}, index=idx)
+    holding = _sym_df(
+        {"big_holder_pct": [60.0, 61.0, 70.0, 71.0]},
+        ["2014-06-30", "2014-07-30", "2015-05-08", "2015-05-15"],
+    )
+    monkeypatch.setattr(enrich_mod, "load_holding", lambda symbol, data_root=None: holding)
+
+    enriched = enrich_panel(
+        panel,
+        financials=False,
+        dividends=False,
+        lending=False,
+        holding=True,
+        broker=False,
+        window=("2014-06-01", "2015-06-01"),
+    ).xs("1111", level="symbol")
+
+    assert enriched.loc[pd.Timestamp("2014-07-14", tz=UTC), "big_holder_pct"] == 60.0
+    assert pd.isna(enriched.loc[pd.Timestamp("2014-07-15", tz=UTC), "big_holder_pct"])
+    assert enriched.loc[pd.Timestamp("2014-07-30", tz=UTC), "big_holder_pct"] == 61.0
+    assert enriched.loc[pd.Timestamp("2015-05-14", tz=UTC), "big_holder_pct"] == 70.0
+    assert enriched.loc[pd.Timestamp("2015-05-16", tz=UTC), "big_holder_pct"] == 71.0
+
+
 def test_broker_net_norm_scales_by_volume() -> None:
     n = 70
     df = _sym_df(

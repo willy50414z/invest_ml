@@ -1,6 +1,6 @@
 # T1 readiness gate 正式規格（P5）
 
-最後整理：2026-08-26。
+最後整理：2026-08-28。
 
 本文件釘住正式 T1 的資料 readiness gate。T1 只看 train/select readiness，不產生 verdict、不呼叫
 `adjudicate_*`、不 `book()`，報告必須維持 `holdout_look=false`。
@@ -9,7 +9,7 @@
 
 | 類別 | 來源 | 判準形式 | 理由 |
 |---|---|---|---|
-| daily continuous | `price`、`chip`、`holding`、`lending`、`broker` | `missing_bars_in_span == 0` | 門檻看 in-span 覆蓋，不看 raw coverage rate；來源起始日前的空白是結構性缺席。broker 在 2021-06-30 後可完整、但 raw rate 約 0.07；lending raw rate 可能較高但 span 內有大量洞，兩者不能用同一個 rate 門檻。 |
+| daily continuous | `price`、`chip`、`holding`、`lending`、`broker` | `missing_bars_in_span == 0` | 門檻看 in-span 覆蓋，不看 raw coverage rate；來源起始日前的空白是結構性缺席。`lending`/`broker` 的 `*_observed==0.0` 是零活動，另列 `zero_activity_bars_in_span`，不算 in-span missing；span 內 `NaN` 才是真缺列。 |
 | event | `short_suspension` | 資訊性，不參與 `coverage.ok` | 禁空是事件源；低密度或缺檔可代表沒有事件。ingest 對 0 筆事件的 symbol 不寫 feather，所以不能把缺檔直接判成資料缺口。 |
 | PIT | `financial_statements`、`financial_ratios` | 對 window 內可見時間 `>=500` 天的 symbol，`pit_event_count > 0` | 財報/財比是季頻法定揭露；500 天沿用財報揭露延遲與 warm-up 推導，避免另設一組任意數字。 |
 | PIT | `revenue`、`dividends` | 不套 daily rate；只保留資訊欄位 | 月營收不在 `enrich_panel()` 的來源 vocabulary；股利不是每年必然配發，不能用 0 事件硬判資料缺口。 |
@@ -73,9 +73,12 @@
 ## 五、已知簡化與殘留
 
 - `holding` 目前用代表欄 `big_holder_pct` 估覆蓋，沒有 `holding_observed` sidecar；實算後，
-  in-span 缺列偵測抓得到的是超過 14 天 asof tolerance 的真實斷檔。tolerance 內的跳週會被 backward
-  asof 補值，不會在代表欄留下 NaN；這是 join 設計本身的容忍範圍，不是 coverage gate 的量測缺陷。
-  P5b 重跑 15 檔 smoke 子集後，`holding` 的實際 in-span 缺列已列入 `docs/07` 的 L-2。
+  in-span 缺列偵測抓得到的是超過 14 天 asof tolerance 的真實斷檔。L-2 查因確認 15 檔 smoke 子集的
+  103–108 根 in-span NaN 來自 2014-06-30～2015-04-30 TDCC 集保月頻揭露轉 2015-05-08 起週頻揭露，
+  月頻 gap 跨過現行 14 天 tolerance；`1104/1108/1201` 另因缺 2015-04-30 發布列多 5 根。
+  這是 gate 是否容忍舊 cadence gap 的 HUMAN_REQUIRED 語義裁決，證據見
+  [`l2-holding覆蓋缺口查因.md`](./l2-holding覆蓋缺口查因.md) 與 `docs/07` 的 L-2。
 - PIT 財報密度 gate 只做最低限度 `pit_event_count > 0`，尚未檢查事件數是否符合完整季頻節奏。
-- 2026-08-26 以新 gate 重跑 15 檔 smoke 子集，`lending` 有 14 檔 in-span 缺列
-  （502 至 1770 根），已列入 `docs/07` 的 L-2；這是 gate 發現問題，不是門檻要放寬的理由。
+- 2026-08-28 L-2 修正後，`lending`/`broker` 的 observed-flag 分支改用 manifest span 判準；
+  15 檔 smoke 子集唯讀重算顯示 `lending`/`broker` 的 `missing_bars_in_span` 皆為 0，`lending` 的
+  502–1770 根原缺列改歸類為零活動日，真缺列仍 fail-closed。
