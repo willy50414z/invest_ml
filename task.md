@@ -42,7 +42,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P7**~~ | ~~**外圈 ①**：inner run 結束後拆 terminal~~ | ✅ | — | 2026-08-27 `ec2c189`，工具套件 174 → 183 綠；只在 `DONE` 拆，`FAILED`／`HUMAN_REQUIRED` 刻意留著 |
 | ~~**P8**~~ | ~~**外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/`~~ | ✅ | — | 2026-08-28 run `p8-20260828`、`12dec66`，466 綠；三份 kill-criteria 含四道 gate＋retroactive／預註冊分標＋amendments 記法；B2(a) family 待使用者裁示 |
 | 8 | **G0 對帳**：broker 兩階段回補/materialize | 🟡 | ② materialize 重跑 | ① FinMind raw 回補已於 2026-08-28 12:05:04 rc=0 收斂，14:05:57 搬遷後重跑亦 rc=0；② broker feather 仍是重跑前 200/300，待另一次明確授權執行 materialize |
-| 8b | **搬 invest_lab DB volume 到 `/data`**（避免根分割區爆掉） | 🟡 | 備份＋清理（director 執行中） | ① 搬遷已完成：`/home/willy/pgdata/dev-postgres` → `/data/docker_data/dev/postgres-dev`；② zip/pg_dump/清理仍依 §8b checklist 收尾；`/data` md0 目前 raid1 degraded `[2/1]` 單碟運作 |
+| 8b | **搬 invest_lab DB volume 到 `/data`**（避免根分割區爆掉） | 🟡 | 備份＋清理（director 執行中） | ① 搬遷已完成：`/home/willy/pgdata/dev-postgres` → `/data/docker_data/dev/postgres-dev`；② 備份鏈中止（2026-08-28 使用者裁示：/data DB 正常運行即不動作）：zip 已完成＋CRC 驗證（43.7GB 於 `/data/backup`），pg_dump 放棄、raw 保留不刪、zip 不移回 `~/`；`/data` md0 仍 raid1 degraded `[2/1]` 單碟運作 |
 | 9 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0＋P5 | 重凍同時解掉 F-1／R-1 兩個指紋缺口 |
 | 10 | **T2 select-only A/B** | 🔴 | T1＋P4＋P6 | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
 | 11 | **T3 單次 hold-out verdict** | 🔴 | T2＋P1＋P2 | 凍結在先、裁決在後，只跑一次 |
@@ -504,13 +504,13 @@ missing: ['1107', '1109', '1203', '1213', '1233', '1234', '1235', '1236', '1240'
   DB 驗證（invest_lab 209GB、finmind partition 表可讀）
 - [~] **實體 zip 備份**：背景分離容器 `pgdata-zip`（13:17 起，
   tar+pigz → `/data/backup/pgdata-dev-postgres-20260828.tar.gz`）
-- [ ] zip 驗證（`gzip -t`）
-- [ ] **pg_dump 邏輯備份**：`pg_dump -Fc -Z zstd invest_lab` →
-  `/data/backup/invest_lab_20260828.dump`。**必須等 zip 完成後才跑**——並行實測
-  29min 只出 3.7GB（md0 單碟讀寫爭搶），串行約 1h
-- [ ] dump 驗證（`pg_restore -l` 可列出物件）
-- [ ] 兩份備份都驗證過 → 刪 `/home/willy/pgdata` raw
-- [ ] zip `mv` 回 `~/`（`pgdata-dev-postgres-20260828.tar.gz`；`/` 到時已回 ~240G 空間）
+- [x] zip 驗證（`gzip -t`，CRC rc=0；5877 = 5848 檔 + 29 目錄）
+- [x] **pg_dump 邏輯備份 —— 中止（使用者裁示 2026-08-28）**：`/data` 的 DB 已正常運行，
+  不再需要備份；部分 dump（1.64GB，pipe 鏈在 18:07 斷掉）與孤兒 count 查詢
+  （4.5h、46GB temp spill）一律**不做任何動作、原樣保留**
+- [x] dump 驗證 —— 同上中止
+- [x] 刪 `/home/willy/pgdata` raw —— 同上中止，raw 保留不刪
+- [x] zip `mv` 回 `~/` —— 同上中止，zip 留在 `/data/backup`
 
 ### 備份的順序限制（不照這個順序會塞不下）
 
