@@ -18,34 +18,46 @@
 
 ## 2. quit／重啟／就緒偵測 helper
 
-> **HUMAN_REQUIRED（2026-08-29，implementation-time）——2.2–2.4／§4 卡在這裡，未動工**：
-> design.md D1/D4 只講「用指定 env 重啟」，組出 `CODEX_HOME=<dir> codex` /
-> `CLAUDE_CONFIG_DIR=<dir> claude` 這種**裸指令**，沒有處理一件事——原本這個 terminal
-> 是 CAO 的 `spawn()`/`initialize()` 起的，帶了完整 `_build_codex_command()`（或
-> claude 對應版本）算出來的旗標：agent profile 的 system prompt（透過
-> `-c developer_instructions=...`）、MCP servers（`cao-mcp-server` 等）、`--yolo`／
-> `allowed_tools` 限制、`--model`。`account_rotate.py` 這個模組刻意不 import
-> `cli_agent_orchestrator`（`cao_client.py` 自己的 docstring 講得很清楚：「must run
-> without CAO's package on the path」，`TerminalStatus` 是複製不是 import），所以無法
-> 呼叫 CAO 內部的 `_build_codex_command()` 去重建同一份指令。裸指令重啟等於把這個角色
-> 打回一個沒有 system prompt、沒有 MCP 工具、沒有 `--yolo` 的原生 CLI——對 developer／
-> reviewer／planner 這些真的要做事的角色，這不是「換帳號」，是「這個 terminal 這輪
-> 開始就不再是它原本該扮演的角色」，而且不會有任何錯誤訊息，是靜默的行為劣化。
+> **暫停（2026-08-29，使用者裁示）——2.2 之後（含 §2.2-2.4／§4／§6／§7）全部不動工，
+> 範圍維持在已落地的 §1／§3**。討論過程留底，供之後真的要動這塊時接續，不要重新踩一次：
 >
-> 三個選項，都需要人裁決（不是 director 能單方面選的設計取捨）：
-> 1. **接受降級**：重啟後的 terminal 只是「一個乾淨的 codex/claude CLI」，不重新
->    priming／不重新掛 MCP，仰賴 `reconcile.py` Pass 3 既有的 rehydrate 機制事後補上
->    system-prompt 等價的上下文（rehydrate 目前只補「先前對話脈絡」，不補 MCP/旗標，
->    需要確認這樣夠不夠）。
-> 2. **重建正確指令**：`account_rotate.py` 依賴 CAO 套件（打破 `cao_client.py` 立下的
->    「這層只講 HTTP，不 import CAO 內部」邊界），或是把「組指令」這件事整個交回
->    CAO（例如新增一個 CAO 端點：用指定 env 重跑同一個 terminal 的原始 spawn 參數）。
-> 3. **换個時機點**：不在 terminal 活著之後才切換帳號，而是接受 D1 否決過的「spawn
->    前先決定帳號」（design.md D1 的「替代方案考慮過」段——當時因為 `defer_init=True`
->    時序不可觀測而否決；若後續 CAO 版本讓這個時序變可觀測，這個選項可能重新可行）。
->
-> 在人裁決之前，2.2/2.3/2.4／§4／§6 都不動工——寧可先把已經正確、已測試的部分
-> （§1/§3/§7 進度）落地，也不要蓋一個會靜默改變角色行為的重啟機制。
+> 1. **原始問題**：design.md D1/D4 的重啟指令（`CODEX_HOME=<dir> codex` /
+>    `CLAUDE_CONFIG_DIR=<dir> claude`）是裸指令，遺失原本 CAO `spawn()`/`initialize()`
+>    算出來的 profile 旗標（system prompt／MCP servers／`--yolo`／`--model`）——
+>    `account_rotate.py` 刻意不 import `cli_agent_orchestrator`（架構邊界，見
+>    `cao_client.py` 開頭），無法重建同一份指令。裸指令重啟 = 靜默把角色打回無 system
+>    prompt、無 MCP 的原生 CLI，developer/reviewer/planner 這些角色會受影響且沒有錯誤訊息。
+> 2. **改成「一次循環用一組帳號、下一輪再換」（使用者裁示）不能繞開上一點**：三個 codex
+>    角色（plan_reviewer/reviewer/developer）換低頻率之後還是各自要 quit+重打指令，
+>    裸指令遺失旗標的問題原封不動。這條裁示解決的是**濃度**問題（哪些角色共用同一個
+>    帳號），不是**機制**問題（怎麼把一個 terminal 換到別的帳號目錄）。
+> 3. **「循環開始前用 env var 換」被證實整條路死掉**：`cli_agent_orchestrator/clients/
+>    tmux.py:296`——`_BLOCKED_ENV_PREFIXES = ("CLAUDE", "CODEX_", "__MISE_")`——CAO
+>    建立任何 tmux pane 時，凡是 `CLAUDE`／`CODEX_` 開頭的 env var 一律過濾掉，不管是
+>    process 繼承的還是 `cao launch --env` 明確帶入的，走同一道 filter。所以「重啟
+>    cao-server 時帶 `CODEX_HOME`/`CLAUDE_CONFIG_DIR`」不管每個 terminal 各自做還是一次
+>    循環只做一次，結果都一樣：這兩個變數永遠到不了任何 pane。這是 CAO 原始碼裡刻意寫死
+>    的邊界，不是這個 repo 能繞的。
+> 4. **「循環開始前直接置換預設目錄內容（`accounts apply`）」機制上可行，但有兩個前提沒
+>    解**：
+>    - codex／claude 的 CLI 不是啟動時讀一次憑證就不再讀——它們會在需要 refresh 或下次
+>      請求時重新讀檔（`quota.py` 的 `swap`／`accounts switch-account` 都是靠這個機制
+>      運作）。所以 apply 那一刻**若還有其他 process 在用同一個目錄**，會把它的憑證從
+>      腳下抽掉，等於重演今晚的併發撞帳號事故（觸發者換了，機制一樣）。要安全，apply
+>      前必須先確認目標目錄底下沒有其他活的 process（不只是清 CAO 自己記錄的 session，
+>      也要顧到使用者手動開的 codex/claude）。
+>    - 已實測確認：**這個互動 session 本身的憑證就活在 `~/.claude`**——`CLAUDE_CONFIG_DIR`
+>      未設定（走預設），`~/.hasna/accounts/accounts.json` 的 `applied.claude` 現在是
+>      `claude-netflix`。`code_supervisor`／`planner`（claude_code provider 的 CAO 角色）
+>      預設也是走 `~/.claude`。所以對 `claude` 做「循環開始前 apply」= 直接覆寫操作者
+>      本人正在用的登入——這正是最初那次事故的機制，只是換了個觸發時機。**回頭看最初的
+>      事故描述，OAuth 併發撞帳號只發生在 codex（三個角色併發 refresh）；claude 那次是
+>      輪換腳本自己覆寫操作者登入，不是 OAuth 併發問題**——也就是說 claude_code 角色
+>      從一開始就不是「需要輪換」的那一半，只是「輪換機制不能誤傷到它」的那一半。
+> 5. **使用者最終裁示**：先維持現狀，不繼續動這塊。§1／§3 已落地的部分（schema、
+>    cursor 邏輯、graph.py 的 `ModuleNotFoundError` 修好）保留；§2.2 之後全部擱置，
+>    沒有排入下一輪待辦。之後若要重啟，起點是上面第 4 點的兩個未解前提，而不是
+>    重新從 §2 的裸指令方案想起。
 
 - [x] 2.1 在 `account_rotate.py` 新增 `QUIT_COMMAND: Dict[str, str]`
       （`codex` → `/quit`，`claude_code` → `/exit`）。
