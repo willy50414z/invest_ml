@@ -41,15 +41,15 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P6**~~ | ~~**T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria）~~ | ✅ | — | 2026-08-27 `073dd65`（matrix＋可讀 JSON＋測試）；run `p6b-20260827` 2026-08-28 DONE，gate 無命中（director 依 codex 裁決把手術 base_ref 推進 808332b） |
 | ~~**P7**~~ | ~~**外圈 ①**：inner run 結束後拆 terminal~~ | ✅ | — | 2026-08-27 `ec2c189`，工具套件 174 → 183 綠；只在 `DONE` 拆，`FAILED`／`HUMAN_REQUIRED` 刻意留著 |
 | ~~**P8**~~ | ~~**外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/`~~ | ✅ | — | 2026-08-28 run `p8-20260828`、`12dec66`，466 綠；三份 kill-criteria 含四道 gate＋retroactive／預註冊分標＋amendments 記法；B2(a) family 待使用者裁示 |
-| 8 | **G0 對帳**：broker 兩階段回補/materialize | ⏳🔴 | FinMind 回補 | 只擋 T1/T2/T3，不擋 P1–P8 |
-| 8b | **搬 invest_lab DB volume 到 `/data`**（避免根分割區爆掉） | 🟠 | G0 ① 完成 | `/` 只剩 32G（91%），其中 **209 GB 是這一個 pgdata**；`/data` 剩 332G |
+| 8 | **G0 對帳**：broker 兩階段回補/materialize | 🟡 | ② materialize 重跑 | ① FinMind raw 回補已於 2026-08-28 12:05:04 rc=0 收斂，14:05:57 搬遷後重跑亦 rc=0；② broker feather 仍是重跑前 200/300，待另一次明確授權執行 materialize |
+| 8b | **搬 invest_lab DB volume 到 `/data`**（避免根分割區爆掉） | 🟡 | 備份＋清理（director 執行中） | ① 搬遷已完成：`/home/willy/pgdata/dev-postgres` → `/data/docker_data/dev/postgres-dev`；② zip/pg_dump/清理仍依 §8b checklist 收尾；`/data` md0 目前 raid1 degraded `[2/1]` 單碟運作 |
 | 9 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0＋P5 | 重凍同時解掉 F-1／R-1 兩個指紋缺口 |
 | 10 | **T2 select-only A/B** | 🔴 | T1＋P4＋P6 | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
 | 11 | **T3 單次 hold-out verdict** | 🔴 | T2＋P1＋P2 | 凍結在先、裁決在後，只跑一次 |
 | 12 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
 | — | 外圈 `research_director` | ⏸️ | — | **刻意不排程**：現在需要的是確定性記帳，不是更聰明的 agent |
 
-**兩軌**：**P1–P8 完全不等分點回補**，是 G0 這兩天的工作面；#9–#11 等 G0 收斂後接上。
+**兩軌**：**P1–P8 已完成且不等分點回補**；#9–#11 等 G0 materialize 收斂後接上。
 `outer-loop-design.md` 的第 1／2／3 步已經拆成 P7／P4／P8 **排進 G0 之前**；第 4 步
 （`research_director`）判定為過度設計，**不做**（理由見下方「外圈的裁示」）。
 
@@ -398,80 +398,101 @@ criteria、P1/P2 的 artifact gate），不是一個更聰明的 agent 來「感
 
 # 軌道 B · 需等分點回補收斂（G0）
 
-## 7 — G0：broker 兩階段回補/materialize 對帳閘門 ⏳🔴
+## 7 — G0：broker 兩階段回補/materialize 對帳閘門 🟡
 
-- **狀態（實測 2026-08-25 12:05）**：
-  - ① **FinMind 原始回補：正常推進中，但慢**（`finmind_to_db.py --datasets trading_daily_report`，workers=4，
-    PID 149157，2026-08-25 12:05 起跑）。2026-08-25 22:5x 複查：**`progress 280/291`（2026-08-27 15:5x 實測）**
-    ——10h33m 完成 60 檔，速率約 5.7 檔/小時（比 21:33 那次的 4.2 檔/小時更快），
-    剩 231 檔 → 約 40 小時 → **ETA 修正為 2026-08-27 下半天**。
-    **`err` 由 0 變 11**：逐筆看是 `<urlopen error [Errno -3] Temporary failure in name resolution>`
-    ＋1 筆 connection timeout ——**本機 DNS 斷了一陣子，不是 FinMind 節流也不是資料問題**；
-    `--resume` 下一輪會補回來，其中 `00636K`／`00842B`／`00732` 是 ETF、本來就不在凍結宇宙內。
-    log 裡的 `[rate-limit] backing off 60s` 仍是**節流不是卡死**。
-    **讀進度要看 `progress N/291`，不要看啟動橫幅的 `done=2539, todo=291/2830`**——後者只在啟動時印一次，
-    不會更新，誤讀會以為停滯。
-    上一輪對照：765 檔但 `err=286`；這一輪慢得多卻 `err=0`，是刻意用節流換乾淨資料。
-  - ⚠️ `scripts/finmind_broker_backfill.sh` 有 `flock` 守衛，每小時 cron 會印
-    `another instance running, exit` —— **那是守衛正常運作，不是錯誤**。不要為此去 kill 既有行程：
-    `--resume` 讓重跑不會掉資料，但瓶頸是 FinMind 的速率限制，重啟一次都不會變快。
-  - ② **feather materialize：停在上一輪**。`data/tw_stock/1d/broker/` 共 1996 檔、最新 mtime
-    仍是 2026-08-20 19:19；與 `universe/tw_long_tb_v1.json` 成員**交集 200/300、缺 100 檔**（未變動）。
-- **流程**：① 完成後**必須重跑一次 materialize**，否則新回補的標的不會出現在 feather；
-  並針對回補失敗（前次 `err=50`，約 2.7%）補跑一輪確認殘餘錯誤。
-- **完成判準**：只以 frozen universe 成員交集 **300/300** 判定，不用「`broker/` 檔數穩定」判定。
+- **狀態（2026-08-28 收尾查證）**：
+  - ① **FinMind 原始回補已完成**。`/home/willy/code/invest_lab/data/finmind/logs/trading_daily_report.log:10343-10357`
+    顯示 2026-08-28 12:05:01 啟動，`parallel: workers=4, done=2830, todo=0/2830`、
+    `DONE parallel trading_daily_report: ok=0 err=0`，並於 2026-08-28 12:05:04 `exit rc=0`。
+    2026-08-28 13:05 那輪因 8b 搬遷停機期間 connection refused 失敗；14:05 重跑已恢復且
+    14:05:57 `exit rc=0`，屬搬遷時間窗內預期中斷，非資料缺口。舊文提到的前次
+    `err=50`／DNS 殘餘錯誤已由最新 `err=0` 收斂，無已知殘留錯誤需要補跑。
+  - ② **feather materialize 仍未重跑**。`/home/willy/code/invest_lab/data/tw_stock/1d/broker/`
+    現有 1996 檔，最新 mtime 仍是 2026-08-20 19:19；本輪只讀驗證 frozen universe 交集仍是
+    **200/300、缺 100 檔**。G0 現在不再阻塞於 raw 回補，只剩「另一次明確授權後執行 materialize」。
+- **未來 materialize 指令（本輪不得執行；只作操作手冊）**：
+
+```bash
+cd /home/willy/code/invest_lab
+.venv/bin/python scripts/ingest_tw_stock_data.py ingest --tables broker --no-registry \
+    --out /home/willy/code/invest_lab/data/tw_stock/1d
+```
+
+  `--tables broker` 必須明寫，因為 `ingest` 預設 `list(TABLES)` 不含 `broker`；`--no-registry`
+  會跳過 `symbols` 表 upsert，避免 registry DB 寫入副作用；`--out` 明確釘住既有 feather 根。
+  script 連線使用 `REGISTRY_DB_URL`，8b 只改 docker bind mount 路徑，容器名稱與 port 7500 不變；
+  本輪唯讀查證與 14:05 backfill log 都證實 DB 連線已恢復。
+- **驗證方法（300/300 交集；本輪只記錄重跑前輸出）**：
+
+```bash
+cd /home/willy/code/invest_ml
+.venv/bin/python -c "
+from invest_ml.feature.panel import available_symbols
+from invest_ml.train.coverage_gate import evaluate_broker_hard_gate
+from invest_ml.feature.universe import load_universe
+
+data_root = '/home/willy/code/invest_lab/data/tw_stock/1d'
+members = load_universe('universe/tw_long_tb_v1.json')
+avail = available_symbols(source='broker', data_root=data_root)
+result = evaluate_broker_hard_gate(members, avail)
+print('ok=', result['ok'], 'available=', result['available'], '/', result['required'])
+print('missing:', result['missing_symbols'])
+"
+```
+
+  本輪重跑前實測：
+
+```text
+ok= False available= 200 / 300
+missing: ['1107', '1109', '1203', '1213', '1233', '1234', '1235', '1236', '1240', '1259', '1260', '1262', '1264', '1269', '1293', '1311', '1315', '1323', '1324', '1333', '1337', '1340', '1341', '1343', '1410', '1413', '1416', '1418', '1423', '1435', '1439', '1441', '1443', '1445', '1451', '1452', '1454', '1456', '1459', '1463', '1465', '1468', '1469', '1470', '1472', '1474', '1475', '1480', '1506', '1512', '1521', '1523', '1530', '1531', '1538', '1541', '1566', '1573', '1577', '1583', '1585', '1592', '1593', '1594', '1599', '1606', '1613', '1614', '1626', '1704', '1715', '1716', '1724', '1726', '1729', '1730', '1735', '1742', '1757', '1776', '1780', '1781', '1787', '1788', '1794', '1805', '1807', '1813', '1814', '1816', '1817', '1818', '1819', '1902', '1906', '2008', '2024', '2035', '2056', '2063']
+```
+
+  這只檢查 frozen member list 是否每檔都有 broker feather，不是正式 T1 all-source digest gate。
+  materialize 真正執行後，請重跑同一段驗證並用實際輸出覆蓋上方「重跑前」紀錄；不要預填假設的 300/300。
+- **FinMind 補料盤點（2026-08-28，只讀）**：
+  - `broker` raw 回補已完整（log rc=0、2830/2830），但 broker feather materialize 落後，這就是 G0 ②。
+  - `securities_lending`、`holding_shares_per`、`margin_short_sale_suspension` 的 DB snapshot 與現有
+    feather 檔數相符：借券 2206/2206、集保 3260/3260、禁空 980/980；DB `max(date)` 分別為
+    2026-07-31、2026-07-31、2026-09-30（禁空是預告性區間日），feather 最新 mtime 均為
+    2026-08-20 16:19–16:25。這能證明「現有 DB 資料沒有 DB→feather 落差」。
+  - repo 內查不到 lending/holding/short_suspension 的 freshness SLA 或持續更新 manifest，因此不能下
+    「全數無缺料」結論；新鮮度是否要補到 2026-08，留給 director/使用者裁示是否建立類似
+    `finmind_broker_backfill.sh` 的持續回補節奏。
+  - financials/dividends 與 chip 下市股回補沿用 2026-08-21 P-3 收尾結論；本輪檔數複查為
+    financial_statements 1953、financial_ratios 1953、dividends 2699、chip 3304，與既有文件一致。
+- **完成判準**：只以 frozen universe 成員 broker 交集 **300/300** 判定，不用「`broker/` 檔數穩定」判定。
 - **DoD**：
-  - ⏳ 64 分區 row count/hash。
+  - ✅ FinMind raw 回補 rc=0、2830/2830、err=0。
+  - ⏳ broker feather materialize 重跑（需另一次明確授權）。
   - ⏳ frozen universe 300 檔的 broker coverage 達 300/300。
-  - ⏳ 缺檔 symbol 清單（現況缺 100 檔）。
+  - ⏳ 缺檔 symbol 清單（重跑前現況缺 100 檔）。
   - ⏳ broker feature 的最早／最晚日期。
   - ⏳ 全覆蓋的 `broker_top15_net == buy - sell` 對帳。
   - ⏳ 至少 2 檔 real-symbol `enrich_panel` smoke（含 2330 與一檔中小型股）。
   - ✅ `load_broker` 抽樣對帳已過：2330（1228 rows）／2353（1232 rows），2021-06-30 ~ 2026-07-27，`bad_rows=0`。
 - **證據來源**：log `/home/willy/code/invest_lab/data/finmind/logs/trading_daily_report.log`；
-  feather 根 `/home/willy/code/invest_lab/data/tw_stock/1d/broker/`。
+  feather 根 `/home/willy/code/invest_lab/data/tw_stock/1d/`；驗證函式
+  `invest_ml.train.coverage_gate.evaluate_broker_hard_gate()`。
 - **生死線**：G0 對帳通過才標 done；軌道 A 與 T1-smoke 不必等，**T2/T3 正式結論與 booked verdict 必須等**。
 
-## 8b — 搬 invest_lab DB volume 到 `/data` 🟠（使用者指示 2026-08-27）
+## 8b — 搬 invest_lab DB volume 到 `/data` 🟡（2026-08-28 director 記實）
 
-**為什麼**：根分割區快滿了，而元凶是單一目錄。
+**結果**：搬遷本身已完成；剩下備份驗證與清理由 director 依本節 checklist 收尾。
 
-| | 大小 | 剩餘 |
-|---|---|---|
-| `/`（`/dev/nvme0n1p4`） | 355G，已用 306G | **32G（91%）** |
-| `/data`（`/dev/md0`） | 458G，已用 103G | 332G（24%） |
-
-`docker inspect dev-postgres-dev-1` → bind mount
-`/home/willy/pgdata/dev-postgres` → `/var/lib/postgresql/data`，**容器內量到 208.8 GB**，
-其中 `invest_lab` 這個 DB 就是 **209 GB**（`gms2` 只有 16 MB）。
-**也就是說根分割區 306G 的已用量裡，超過三分之二是這一個資料目錄。**
-
-- container：`dev-postgres-dev-1`（`postgres:16-alpine`），對外 **port 7500**
-  ——就是 registry 連線用的那個。
-- compose：`/home/willy/agentic-stack/dev/docker-compose.yaml`（project `dev`）
-- 目標路徑 `/data/docker_data/invest_lab` **目前不存在**，要自己建
-  （同層已有 `dev`、`gms2`）。
-
-### 觸發條件（不要提早做）
-
-**G0 的 ① FinMind raw 回補跑完、行程確實停止之後。**
-`finmind_to_db.py` 正在往這個 DB 寫，**搬一個活著的 pgdata 會壞資料**——
-這就是 8b 掛在 ① 後面的唯一理由。
-
-**裁示（2026-08-28，使用者）**：執行搬遷（① 已於 12:05 rc=0 完成）。
-DB volume 搬到 `/data/docker_data`、`~/` 只留 zip 備份；另加 pg_dump 邏輯備份。
-（2026-08-27 18:45 的「先不做」裁示已被本指示取代。）
-
-**進度（2026-08-27 18:40 實測）**：本輪 07:05 啟動，分母是 `todo=110/2830`
-（`done=2720`），最後一行是 `progress 60/110 done_this_run=60 err=0`，
-行程 PID 2191896 仍在跑（`etime` 11h33m）。速率約 **6.7 檔/小時**，
-剩 50 檔 → **預計 2026-08-28 02:00±1h 完成**。
-
-> **讀進度的教訓（踩過兩次）**：分母會換（`/291` → `/110`），
-> `grep "progress [0-9]*/291"` 會抓到上一輪的殘留行而看起來「卡住」。
-> 一律先找最後一個 `=== broker backfill start ===`，只讀它之後的行。
-> 另外 05:05 那輪 `ok=0 err=110`（DNS 全失敗）**仍然 `exit rc=0`**——
-> 退出碼不能拿來判斷有沒有真的補到資料。
+- container：`dev-postgres-dev-1`（compose project `dev`），對外 **port 7500**。
+- 實際路徑：bind mount 由 `/home/willy/pgdata/dev-postgres` 搬至
+  **`/data/docker_data/dev/postgres-dev`**，與同 project 的 `mssql` 並列於 `/data/docker_data/dev/`。
+  原訂 `/data/docker_data/invest_lab` 作廢。
+- 設定變更：`/home/willy/agentic-stack/dev/.env` line 10 的 `POSTGRES_VOLUME` 已改指新路徑。
+- 搬法：停機冷 `rsync -aHAX --delete`，經 root container 保留 uid 70 權屬；改 `.env` 後
+  `docker compose up -d` 重建容器。
+- 驗證：src/dst `du` 比對一致（213,948MB、5,848 檔、29 目錄）；重建後 container healthy；
+  `invest_lab` DB 209GB，`finmind.trading_daily_report` 抽樣可讀。
+- 備份：實體備份 tar+pigz 整個 pgdata，目標 `/data/backup/pgdata-dev-postgres-20260828.tar.gz`
+  （還原＝解壓指 PGDATA 啟動，完成驗證後移回 `~/`）；邏輯備份
+  `pg_dump -Fc --compress=zstd invest_lab` 目標 `/data/backup/invest_lab_20260828.dump`
+  （還原＝`pg_restore`）。
+- 風險：`/data` 的 md0 目前 **raid1 degraded（[2/1] 單碟運作）**；搬過去後 DB 在單碟上跑。
 
 ### 執行進度與確認清單（2026-08-28 起，director 親手執行）
 
@@ -491,35 +512,11 @@ DB volume 搬到 `/data/docker_data`、`~/` 只留 zip 備份；另加 pg_dump �
 - [ ] 兩份備份都驗證過 → 刪 `/home/willy/pgdata` raw
 - [ ] zip `mv` 回 `~/`（`pgdata-dev-postgres-20260828.tar.gz`；`/` 到時已回 ~240G 空間）
 
-### 風險：可能撐不到 G0 完成
-
-`/` 現在仍是 32G（91%），一天下來沒有明顯下降。
-若 `df -h /` 掉到 10G 以下，就不要等 G0 了——先停 backfill、先搬，再 `--resume`
-把剩下的補完（`--resume` 本來就不會掉資料）。
-
-### 步驟（要 root；**驗證完成前不要刪來源**）
-
-1. 停 backfill（含 `scripts/finmind_broker_backfill.sh` 的 cron／flock 守衛）。
-2. `docker compose -f /home/willy/agentic-stack/dev/docker-compose.yaml stop postgres-dev`
-3. `mkdir -p /data/docker_data/invest_lab`
-4. `rsync -aHAX --info=progress2 /home/willy/pgdata/dev-postgres/ /data/docker_data/invest_lab/`
-   **`-a` 是必要的**：來源是 `drwx------ 19 70 root`（uid 70 = alpine 的 postgres），
-   權限或 owner 掉了 postgres 會拒絕啟動。
-5. 改 compose 的 bind source 指到新路徑。
-6. `docker compose ... up -d postgres-dev`，確認 healthy，且
-   `psql -U dev_user -d invest_lab` 能連、`pg_database_size('invest_lab')` 對得上。
-7. **確認無誤後**才 `rm -rf /home/willy/pgdata/dev-postgres`，然後 `df -h /` 複查。
-8. **壓縮備份一份到 `~/`**（使用者指示 2026-08-27）。
-
 ### 備份的順序限制（不照這個順序會塞不下）
 
-`~/` 就在 `/` 上——正是要騰空的那個分割區。所以**壓縮檔不能在刪掉舊目錄之前寫進 `~/`**：
-當下 `/` 只有 32G，209 GB 的壓縮檔放不下。兩條合法順序：
-
-- **建議**：維護窗內（postgres 已停、資料冷的）把 tar 寫到 `/data`
-  （332G − 209G 副本 = 123G 餘裕），等步驟 7 刪掉舊目錄、`/` 回到約 241G 之後，
-  再 `mv` 進 `~/`。**全程只停機一次。**
-- 或：步驟 7 之後再停一次 postgres，從 `/data` 的新目錄打包直接寫 `~/`。多一次停機。
+`~/` 就在 `/` 上——正是要騰空的那個分割區。所以**壓縮檔不能在刪掉舊 raw 之前寫進 `~/`**：
+當時 `/` 只有 32G，209 GB 的壓縮檔放不下。director 採用的合法順序是：先把 tar 寫到 `/data`，
+等兩份備份都驗證、刪掉 `/home/willy/pgdata` raw、`/` 回到約 240G 空間後，再把 zip 移回 `~/`。
 
 **不要對執行中的 postgres 打包**——那跟直接搬活的 pgdata 是同一個錯。
 `sudo` 需要密碼（`sudo -n` 失敗），但 `docker run --rm -v ... alpine` 可以繞過，
@@ -564,11 +561,11 @@ artifact 上傳需要空間，根分割區只剩 32G 時不該再往上面塞 by
 - **DoD**：A/B 表（勝率、換手、成本敏感度、feature block 貢獻）；每個 trial 記錄七個 hash/旗標；
   產出**唯一** finalist 候選；必須寫入 TrialLedger。
 - **生死線**：T2 是 select-only；hold-out 只留給 T3 的單次 finalist verdict。
-- **若 G0 嚴重落後**：可先跑「不含 broker block」的 T2，但每個 trial 必須在 ledger 標明
+- **若 G0 materialize 嚴重落後或失敗**：可先跑「不含 broker block」的 T2，但每個 trial 必須在 ledger 標明
   `no_broker_ablation` 與 feature block 集合，broker 到齊後的重跑**算新 trial、不得覆蓋舊紀錄**
   （否則是靜默 multiple testing）。
-  **但現在不建議動用**（codex review 採納）：G0 ETA 只剩約兩天，先跑 no-broker 只會製造一批
-  低價值 trial 去佔 multiple-testing 額度。**只有 G0 明顯滑期或 materialize 失敗時才啟用。**
+  **但現在不建議動用**（codex review 採納）：raw 回補已完成，只剩 materialize 明確收尾；先跑 no-broker
+  只會製造一批低價值 trial 去佔 multiple-testing 額度。**只有 materialize 明顯滑期或失敗時才啟用。**
 
 ## 10 — T3：finalist 凍結 + 單次 hold-out verdict 🔴
 
