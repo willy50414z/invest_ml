@@ -605,3 +605,4 @@ artifact 上傳需要空間，根分割區只剩 32G 時不該再往上面塞 by
 | **U3** 六支 train/eval 入口統一讀凍結宇宙＋`verify_data=True`＋`require_complete()` | 2026-08-24 | `train/universe_input.py`、`tests/test_universe_entrypoints.py` |
 | **Q-6-impl ②** `tradability_mask` 加 `zero_volume` hard gate | 2026-08-25 | `tests/test_tradability.py` |
 | **Q-6-impl ①** 裁判端 terminal-fill（invest_lab，opt-in、observed/null 同一開關、預設路徑逐位元不變） | 2026-08-25 | invest_lab `docs/research-workflow-v3/external-signal-adjudication.zh-TW.md`、`tests/test_q6_terminal_fill_seam.py` |
+| **DV** director-verify layer 3 gate（AGENTS.md 注入／pytest 數迴歸／未預期未追蹤檔／docs 同步四條硬擋＋`needs_independent_review` 旗標＋trial 記帳 gate＋CLI exit code 契約 0/1/2） | 2026-08-28 | run `dv-20260827`、[digest](./notes/workflow-runs/dv-20260827.md)；code review 三輪 APPROVED（fail-open 由 director 依 codex 裁決修正） |
