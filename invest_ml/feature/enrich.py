@@ -13,8 +13,11 @@ Leakage discipline (生死線):
 - Lending / broker are daily post-close series — joined ``"exact"`` on the trade
   date (an absent day is genuinely no activity, not a stale carry-forward), and
   the two reasons a day can be absent are kept apart (see below).
-- TDCC holding is a weekly snapshot — joined ``"backward"`` (step-held) with a
-  14-day tolerance so a value is never held across a multi-week hole.
+- TDCC holding is joined ``"backward"`` (step-held) with the active 14-day
+  tolerance.  Cadence policy constants below document the candidate H3
+  tolerance model, but the frozen-300 ``invest_ml.train.holding_cadence`` audit
+  must pass before the join can be changed to use it.  Tolerance expresses
+  source disclosure cadence, not a data quality threshold.
 
 Missing semantics for the daily sources (C1-6).  A NaN used to mean two very
 different things: *no activity that day* (the name simply had no lending
@@ -66,7 +69,17 @@ _LEND_COLS = ("lending_txn_volume", "lending_txn_fee_w")
 _HOLD_COLS = ("big_holder_pct",)
 _BROKER_COLS = ("broker_top15_net",)
 
-_HOLD_TOLERANCE = pd.Timedelta("14D")
+HOLD_CADENCE_CUTOVER = pd.Timestamp("2015-05-08", tz="UTC")
+HOLD_TOLERANCE_MONTHLY = pd.Timedelta("40D")
+HOLD_TOLERANCE_WEEKLY = pd.Timedelta("14D")
+HOLD_WHITELIST_GAPS = (
+    (
+        pd.Timestamp("2016-02-03", tz="UTC"),
+        pd.Timestamp("2016-02-19", tz="UTC"),
+        pd.Timedelta("16D"),
+    ),
+)
+_HOLD_TOLERANCE = HOLD_TOLERANCE_WEEKLY
 Window = tuple[str, str]
 
 # Daily sources: value to use inside the coverage span on a day with no row.
@@ -565,6 +578,10 @@ __all__ = [
     "ENRICH_RAW_COLUMNS",
     "EnrichWindowBoundaryError",
     "EnrichWindowTooShortError",
+    "HOLD_CADENCE_CUTOVER",
+    "HOLD_TOLERANCE_MONTHLY",
+    "HOLD_TOLERANCE_WEEKLY",
+    "HOLD_WHITELIST_GAPS",
     "LENDING_OBSERVED",
     "OBSERVED_COLS",
     "PANEL_ONLY",

@@ -15,6 +15,10 @@ from invest_ml.feature.build import build_features
 from invest_ml.feature.enrich import (
     BROKER_OBSERVED,
     ENRICH_SOURCE_TO_MANIFEST_SOURCES,
+    HOLD_CADENCE_CUTOVER,
+    HOLD_TOLERANCE_MONTHLY,
+    HOLD_TOLERANCE_WEEKLY,
+    HOLD_WHITELIST_GAPS,
     LENDING_OBSERVED,
     PIT_WARMUP_FLOOR_DAYS,
     _align_daily,
@@ -84,50 +88,116 @@ def test_big_holder_chg_20_is_diff() -> None:
     assert np.isnan(out.iloc[19])  # warm-up
 
 
-def test_holding_asof_tolerance_drops_values_across_monthly_era_gap(
+def _enrich_one_holding(
     monkeypatch: pytest.MonkeyPatch,
-) -> None:
+    panel_dates: list[str],
+    holding: pd.DataFrame,
+) -> pd.DataFrame:
     idx = pd.MultiIndex.from_product(
-        [
-            pd.to_datetime(
-                [
-                    "2014-06-30",
-                    "2014-07-14",
-                    "2014-07-15",
-                    "2014-07-30",
-                    "2015-05-08",
-                    "2015-05-14",
-                    "2015-05-15",
-                    "2015-05-16",
-                ],
-                utc=True,
-            ),
-            ["1111"],
-        ],
+        [pd.to_datetime(panel_dates, utc=True), ["1111"]],
         names=["date", "symbol"],
     )
     panel = pd.DataFrame({"close": 10.0}, index=idx)
-    holding = _sym_df(
-        {"big_holder_pct": [60.0, 61.0, 70.0, 71.0]},
-        ["2014-06-30", "2014-07-30", "2015-05-08", "2015-05-15"],
-    )
     monkeypatch.setattr(enrich_mod, "load_holding", lambda symbol, data_root=None: holding)
-
-    enriched = enrich_panel(
+    return enrich_panel(
         panel,
         financials=False,
         dividends=False,
         lending=False,
         holding=True,
         broker=False,
-        window=("2014-06-01", "2015-06-01"),
+        window=("2014-06-01", "2016-03-01"),
     ).xs("1111", level="symbol")
+
+
+def test_holding_cadence_policy_constants_are_exported() -> None:
+    assert HOLD_CADENCE_CUTOVER == pd.Timestamp("2015-05-08", tz=UTC)
+    assert HOLD_TOLERANCE_MONTHLY == pd.Timedelta("40D")
+    assert HOLD_TOLERANCE_WEEKLY == pd.Timedelta("14D")
+    assert HOLD_WHITELIST_GAPS == (
+        (
+            pd.Timestamp("2016-02-03", tz=UTC),
+            pd.Timestamp("2016-02-19", tz=UTC),
+            pd.Timedelta("16D"),
+        ),
+    )
+
+
+def test_holding_asof_tolerance_drops_values_across_monthly_era_gap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    holding = _sym_df(
+        {"big_holder_pct": [60.0, 61.0, 70.0, 71.0]},
+        ["2014-06-30", "2014-07-30", "2015-05-08", "2015-05-15"],
+    )
+    enriched = _enrich_one_holding(
+        monkeypatch,
+        [
+            "2014-06-30",
+            "2014-07-14",
+            "2014-07-15",
+            "2014-07-30",
+            "2015-05-08",
+            "2015-05-14",
+            "2015-05-15",
+            "2015-05-16",
+        ],
+        holding,
+    )
 
     assert enriched.loc[pd.Timestamp("2014-07-14", tz=UTC), "big_holder_pct"] == 60.0
     assert pd.isna(enriched.loc[pd.Timestamp("2014-07-15", tz=UTC), "big_holder_pct"])
     assert enriched.loc[pd.Timestamp("2014-07-30", tz=UTC), "big_holder_pct"] == 61.0
     assert enriched.loc[pd.Timestamp("2015-05-14", tz=UTC), "big_holder_pct"] == 70.0
     assert enriched.loc[pd.Timestamp("2015-05-16", tz=UTC), "big_holder_pct"] == 71.0
+
+
+def test_holding_monthly_era_41d_age_has_no_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    holding = _sym_df(
+        {"big_holder_pct": [60.0, 61.0]},
+        ["2014-06-30", "2014-08-15"],
+    )
+    enriched = _enrich_one_holding(monkeypatch, ["2014-08-10"], holding)
+
+    assert pd.isna(enriched.loc[pd.Timestamp("2014-08-10", tz=UTC), "big_holder_pct"])
+
+
+def test_holding_weekly_era_non_whitelisted_15d_gap_has_no_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    holding = _sym_df(
+        {"big_holder_pct": [70.0, 71.0]},
+        ["2015-05-08", "2015-05-29"],
+    )
+    enriched = _enrich_one_holding(monkeypatch, ["2015-05-23"], holding)
+
+    assert pd.isna(enriched.loc[pd.Timestamp("2015-05-23", tz=UTC), "big_holder_pct"])
+
+
+def test_holding_holiday_date_range_without_exact_pair_has_no_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    holding = _sym_df(
+        {"big_holder_pct": [80.0, 81.0]},
+        ["2016-02-02", "2016-02-19"],
+    )
+    enriched = _enrich_one_holding(monkeypatch, ["2016-02-18"], holding)
+
+    assert pd.isna(enriched.loc[pd.Timestamp("2016-02-18", tz=UTC), "big_holder_pct"])
+
+
+def test_holding_raw_nan_release_stays_nan_inside_allowed_cadence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    holding = _sym_df(
+        {"big_holder_pct": [np.nan, 61.0]},
+        ["2014-06-30", "2014-07-30"],
+    )
+    enriched = _enrich_one_holding(monkeypatch, ["2014-07-15"], holding)
+
+    assert pd.isna(enriched.loc[pd.Timestamp("2014-07-15", tz=UTC), "big_holder_pct"])
 
 
 def test_broker_net_norm_scales_by_volume() -> None:

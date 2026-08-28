@@ -90,3 +90,13 @@ holding 的程式機制本輪不改。接下來要由人裁決 gate 應如何處
   不能變成任意調高 limit。
 
 兩個選項都應先驗證 frozen universe 300 檔的 holding 轉折日期是否一致，再進下一輪施工。
+
+## H3 嘗試結果（2026-08-28）
+
+Director 裁定採 H3（cadence-aware tolerance）後，L-2b 依最終施工計畫先新增
+`invest_ml.train.holding_cadence` audit，並在啟用任何 enrich alignment 之前跑 frozen 300：
+[`../runs/holding_cadence_audit/20260828T145613Z/report.json`](../runs/holding_cadence_audit/20260828T145613Z/report.json)。
+結果 `ok=false`，`classification_counts` 為 `holiday_whitelisted=259`、`monthly_normal=2584`、
+`weekly_normal=90550`、`unclassified=48`，另有 4 檔缺 holding feather（`1311/1523/1716/1757`），
+總 violations=52。依施工計畫，這是停止條件：未啟用 cadence-aware enrich alignment，白名單也未擴大；
+active holding join 仍維持 14D。

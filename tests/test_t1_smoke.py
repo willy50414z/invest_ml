@@ -450,6 +450,60 @@ def test_coverage_table_fails_holding_in_span_nan_without_sidecar() -> None:
     ]
 
 
+def test_coverage_table_fails_holding_41d_gap_fixture() -> None:
+    idx = pd.MultiIndex.from_product(
+        [
+            pd.to_datetime(["2014-06-30", "2014-08-10", "2014-08-15"], utc=True),
+            ["1111"],
+        ],
+        names=["date", "symbol"],
+    )
+    enriched = pd.DataFrame(
+        {"big_holder_pct": [60.0, np.nan, 61.0]},
+        index=idx,
+    )
+    manifest = {
+        "symbols": {
+            "1111": {
+                "holding": {"rows": 2, "first": "2014-06-30", "last": "2014-08-15"},
+            }
+        }
+    }
+
+    table = t1.coverage_table(manifest, enriched)
+    evaluation = t1.evaluate_coverage_table(
+        table["rows"], window=(t1.PANEL_START, t1.PANEL_END_EXCLUSIVE)
+    )
+
+    assert table["ok"] is False
+    assert evaluation["ok"] is False
+    assert table["rows"][0]["missing_bars_in_span"] == 1
+    assert table["violations"][0]["reason"] == "in_span_missing_bars"
+
+
+def test_coverage_table_fails_holding_raw_nan_release_fixture() -> None:
+    idx = pd.MultiIndex.from_product(
+        [pd.to_datetime(["2014-06-30", "2014-07-01"], utc=True), ["1111"]],
+        names=["date", "symbol"],
+    )
+    enriched = pd.DataFrame({"big_holder_pct": [np.nan, np.nan]}, index=idx)
+    manifest = {
+        "symbols": {
+            "1111": {
+                "holding": {"rows": 1, "first": "2014-06-30", "last": "2014-06-30"},
+            }
+        }
+    }
+
+    table = t1.coverage_table(manifest, enriched)
+    evaluation = t1.evaluate_coverage_table(table["rows"], window=(t1.PANEL_START, t1.PANEL_END_EXCLUSIVE))
+
+    assert table["ok"] is False
+    assert evaluation["ok"] is False
+    assert table["rows"][0]["missing_bars_in_span"] == 1
+    assert table["violations"][0]["source"] == "holding"
+
+
 class _FakeLoad:
     def __init__(self, panel: pd.DataFrame) -> None:
         self._panel = panel
