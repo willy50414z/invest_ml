@@ -458,8 +458,9 @@ criteria、P1/P2 的 artifact gate），不是一個更聰明的 agent 來「感
 `finmind_to_db.py` 正在往這個 DB 寫，**搬一個活著的 pgdata 會壞資料**——
 這就是 8b 掛在 ① 後面的唯一理由。
 
-**裁示（2026-08-27 18:45，使用者）**：`先不做`。① 尚未跑完，`/` 也還有 32G，
-不架 watcher、不自動觸發。下次要做時由使用者開口。
+**裁示（2026-08-28，使用者）**：執行搬遷（① 已於 12:05 rc=0 完成）。
+DB volume 搬到 `/data/docker_data`、`~/` 只留 zip 備份；另加 pg_dump 邏輯備份。
+（2026-08-27 18:45 的「先不做」裁示已被本指示取代。）
 
 **進度（2026-08-27 18:40 實測）**：本輪 07:05 啟動，分母是 `todo=110/2830`
 （`done=2720`），最後一行是 `progress 60/110 done_this_run=60 err=0`，
@@ -471,6 +472,24 @@ criteria、P1/P2 的 artifact gate），不是一個更聰明的 agent 來「感
 > 一律先找最後一個 `=== broker backfill start ===`，只讀它之後的行。
 > 另外 05:05 那輪 `ok=0 err=110`（DNS 全失敗）**仍然 `exit rc=0`**——
 > 退出碼不能拿來判斷有沒有真的補到資料。
+
+### 執行進度與確認清單（2026-08-28 起，director 親手執行）
+
+- [x] 停機（`docker compose ... stop postgres-dev`；無任何 finmind/autopilot 行程在寫）
+- [x] 冷 rsync → **`/data/docker_data/dev/postgres-dev`**（改用 8/4 中斷的 55GB 舊副本當基底做
+  增量；原訂 `/data/docker_data/invest_lab` 作廢，與同 project 的 mssql 並列）
+- [x] 拷貝驗證：213,948MB / 5848 檔 / 29 目錄，全部對上
+- [x] `.env` line 10 `POSTGRES_VOLUME` 改指新路徑 → `up -d` → healthy →
+  DB 驗證（invest_lab 209GB、finmind partition 表可讀）
+- [~] **實體 zip 備份**：背景分離容器 `pgdata-zip`（13:17 起，
+  tar+pigz → `/data/backup/pgdata-dev-postgres-20260828.tar.gz`）
+- [ ] zip 驗證（`gzip -t`）
+- [ ] **pg_dump 邏輯備份**：`pg_dump -Fc -Z zstd invest_lab` →
+  `/data/backup/invest_lab_20260828.dump`。**必須等 zip 完成後才跑**——並行實測
+  29min 只出 3.7GB（md0 單碟讀寫爭搶），串行約 1h
+- [ ] dump 驗證（`pg_restore -l` 可列出物件）
+- [ ] 兩份備份都驗證過 → 刪 `/home/willy/pgdata` raw
+- [ ] zip `mv` 回 `~/`（`pgdata-dev-postgres-20260828.tar.gz`；`/` 到時已回 ~240G 空間）
 
 ### 風險：可能撐不到 G0 完成
 
