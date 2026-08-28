@@ -73,19 +73,18 @@
 
 > 未解問題的權威在 [07](./07-缺料與阻塞問題.md)；本表是跨檔的行動排序。**已完成即移除，不留存**（歷史見 git log）。
 > #1–#6 是**軌道 A2**（不等分點回補，G0 這兩天就能做）；#7 起是**軌道 B**（等 G0）。
-> 執行順序對齊 [`../task.md`](../task.md) 的待辦總表（P1、P4–P8 → G0 → T1 → T2 → T3）。
+> 執行順序對齊 [`../task.md`](../task.md) 的待辦總表（P1–P8 已全數完成 → G0 → T1 → T2 → T3）。
 
 | # | 待辦 | 為什麼重要 | 出處 |
 |---|------|-----------|------|
 | 1 | **S-3 收尾**：director 覆核後對真實 `runs/trials.jsonl` 執行 `annotate_s3_findings.py --apply`，並另授權 invest_lab registry credibility mirror | invest_ml 側程式 gate 與 dry-run/payload 已備好；歷史 ledger 加註與 registry 鏡射仍需人控 apply，不得由本輪 worker 直接改真實帳本或跨 repo DB | [07 §一 S-3](./07-缺料與阻塞問題.md)、[review](../notes/reviews/2026-08-27-生死線-booked-verdict.md) |
 | 2 | **M-1**：`book()` 不重驗 verdict 記的 `model_sha256` 與現地 artifact 是否相符 | artifact.json 在裁決後被改動時，verdict 會指向一個已不存在的 identity 而 `book()` 不會發現；P2 只在測試層擋住這個情境 | [07 §一 M-1](./07-缺料與阻塞問題.md) |
-| 3 | **外圈 ③：B1/B2/B3 kill criteria** 寫進 `notes/research-branches/` | 「都在 flat 0.5% 成本關前停住」已是一條規則，只是沒被寫下來 | [`../task.md`](../task.md) P8、[B1](../notes/research-branches/b1-rl-signal/kill-criteria.md) / [B2](../notes/research-branches/b2-supervised-breadth/kill-criteria.md) / [B3](../notes/research-branches/b3-revenue-surprise/kill-criteria.md) kill criteria |
-| 4 | **artifact storage 恢復服務**：MinIO 行程在但沒有 listen；`invest_ml` 的行程也看不到 `V3_ARTIFACT_UPLOAD`／`MINIO_*` | P1 的耐久性 gate 已 fail-closed，所以**現況新 verdict 記不了帳**；T3 之前必須恢復，否則凍結的 bytes 又只活在未追蹤目錄裡 | [07 §一 A-2](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) P1 |
-| 5 | **G0 對帳**：broker 兩階段收尾（① raw 回補 **`progress 140/291 done_this_run=126 err=14`**（2026-08-26 15:3x 實測，約 6.7 檔/小時），ETA 修正為 **2026-08-27 中午前後**；已查錯誤主要是本機 DNS 暫斷／connection timeout、`--resume` 會補；② materialize 仍停在 2026-08-20 19:19、frozen universe 只覆蓋 200/300，raw 完成後須重跑） | broker coverage 需以 `universe/tw_long_tb_v1.json` 交集 300/300 判定，不能用 `broker/` 檔數穩定判定 | [02](./02-資料源與資料現況.md)、[07 G0](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) 軌道 B |
-| 6 | **L-2 daily coverage 對帳**：釐清 15 檔 smoke 中 `lending` 14 檔 in-span 缺列（502–1770 根）與 `holding` 15 檔 in-span 缺列（103–108 根）是資料缺口、可接受的來源語義例外，或需回補 | P5/P5b 正式 gate 已會 fail-closed；不解 L-2，正式 T1 coverage 無法通過 | [07 §一 L-2](./07-缺料與阻塞問題.md)、[`../notes/t1-readiness-spec.md`](../notes/t1-readiness-spec.md) |
-| 7 | **T1 正式通過**：G0 與 L-2 收斂後，用 `manifest_sources=ALL_SOURCES` 重凍 universe，再產全宇宙 all-source manifest、coverage、NaN、leakage、boundary warm-up、TrialLedger | 讓 `full_feature_spec()` 成為可稽核資料/特徵閘門，不碰 hold-out；重凍要跟 G0 同一時點，coverage gate 依 P5 規格執行 | [`../task.md`](../task.md) 軌道 B、[`../notes/t1-readiness-spec.md`](../notes/t1-readiness-spec.md) |
-| 8 | **T2 select-only A/B**：依 P6 預註冊 matrix 跑 baseline、feature blocks、exit variant 與成本 gate | 用 train/select 或內部 rolling validation 產出唯一 finalist 候選，不用 hold-out 選特徵；開跑前仍需 G0、L-2/T1 與 S-3 真實 ledger apply | [`../task.md`](../task.md) 軌道 B、[`../notes/t2-preregistration.md`](../notes/t2-preregistration.md) |
-| 9 | **T3 單次 hold-out verdict**：唯一 finalist freeze 後裁決，輸出 p 值、matched-N null、成本敏感度與 overlap | hold-out 只用於凍結後的單次正式 verdict | [`../task.md`](../task.md) 軌道 B |
+| 3 | **artifact storage 恢復服務**：MinIO 行程在但沒有 listen；`invest_ml` 的行程也看不到 `V3_ARTIFACT_UPLOAD`／`MINIO_*` | P1 的耐久性 gate 已 fail-closed，所以**現況新 verdict 記不了帳**；T3 之前必須恢復，否則凍結的 bytes 又只活在未追蹤目錄裡 | [07 §一 A-2](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) P1 |
+| 4 | **G0 對帳**：broker 兩階段收尾（① raw 回補 **`progress 140/291 done_this_run=126 err=14`**（2026-08-26 15:3x 實測，約 6.7 檔/小時），ETA 修正為 **2026-08-27 中午前後**；已查錯誤主要是本機 DNS 暫斷／connection timeout、`--resume` 會補；② materialize 仍停在 2026-08-20 19:19、frozen universe 只覆蓋 200/300，raw 完成後須重跑） | broker coverage 需以 `universe/tw_long_tb_v1.json` 交集 300/300 判定，不能用 `broker/` 檔數穩定判定 | [02](./02-資料源與資料現況.md)、[07 G0](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) 軌道 B |
+| 5 | **L-2 daily coverage 對帳**：釐清 15 檔 smoke 中 `lending` 14 檔 in-span 缺列（502–1770 根）與 `holding` 15 檔 in-span 缺列（103–108 根）是資料缺口、可接受的來源語義例外，或需回補 | P5/P5b 正式 gate 已會 fail-closed；不解 L-2，正式 T1 coverage 無法通過 | [07 §一 L-2](./07-缺料與阻塞問題.md)、[`../notes/t1-readiness-spec.md`](../notes/t1-readiness-spec.md) |
+| 6 | **T1 正式通過**：G0 與 L-2 收斂後，用 `manifest_sources=ALL_SOURCES` 重凍 universe，再產全宇宙 all-source manifest、coverage、NaN、leakage、boundary warm-up、TrialLedger | 讓 `full_feature_spec()` 成為可稽核資料/特徵閘門，不碰 hold-out；重凍要跟 G0 同一時點，coverage gate 依 P5 規格執行 | [`../task.md`](../task.md) 軌道 B、[`../notes/t1-readiness-spec.md`](../notes/t1-readiness-spec.md) |
+| 7 | **T2 select-only A/B**：依 P6 預註冊 matrix 跑 baseline、feature blocks、exit variant 與成本 gate | 用 train/select 或內部 rolling validation 產出唯一 finalist 候選，不用 hold-out 選特徵；開跑前仍需 G0、L-2/T1 與 S-3 真實 ledger apply | [`../task.md`](../task.md) 軌道 B、[`../notes/t2-preregistration.md`](../notes/t2-preregistration.md) |
+| 8 | **T3 單次 hold-out verdict**：唯一 finalist freeze 後裁決，輸出 p 值、matched-N null、成本敏感度與 overlap | hold-out 只用於凍結後的單次正式 verdict | [`../task.md`](../task.md) 軌道 B |
 | 10 | **docs 同步**：T3 後同步 `docs/05`、`docs/06`、`docs/07`、`task.md` 與本 TODO | 維持文件與程式碼/notes 一致 | [`../CLAUDE.md`](../CLAUDE.md) |
 | 11 | 盤中/分鐘資料、停牌明確時間軸 | 高難度、低優先 | [07 §一](./07-缺料與阻塞問題.md) |
 

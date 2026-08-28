@@ -40,7 +40,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**S-3**~~ | ~~**booked verdict 生死線瑕疵**：credibility 旗標＋三道 gate＋解開 T2 死鎖~~ | ✅ | — | 2026-08-27 `32a40d1`，466 綠；code review 三輪 APPROVED（iter-1 撞額度，換 codex-netflix 帳號後 resume 同一個 terminal 取回控制檔） |
 | ~~**P6**~~ | ~~**T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria）~~ | ✅ | — | 2026-08-27 `073dd65`（matrix＋可讀 JSON＋測試）；run `p6b-20260827` 2026-08-28 DONE，gate 無命中（director 依 codex 裁決把手術 base_ref 推進 808332b） |
 | ~~**P7**~~ | ~~**外圈 ①**：inner run 結束後拆 terminal~~ | ✅ | — | 2026-08-27 `ec2c189`，工具套件 174 → 183 綠；只在 `DONE` 拆，`FAILED`／`HUMAN_REQUIRED` 刻意留著 |
-| **P8** | **外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/` | 🟡 | — | 「在 flat 0.5% 成本關前停住」其實已是一條規則，只是沒寫下來 |
+| ~~**P8**~~ | ~~**外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/`~~ | ✅ | — | 2026-08-28 run `p8-20260828`、`12dec66`，466 綠；三份 kill-criteria 含四道 gate＋retroactive／預註冊分標＋amendments 記法；B2(a) family 待使用者裁示 |
 | 8 | **G0 對帳**：broker 兩階段回補/materialize | ⏳🔴 | FinMind 回補 | 只擋 T1/T2/T3，不擋 P1–P8 |
 | 8b | **搬 invest_lab DB volume 到 `/data`**（避免根分割區爆掉） | 🟠 | G0 ① 完成 | `/` 只剩 32G（91%），其中 **209 GB 是這一個 pgdata**；`/data` 剩 332G |
 | 9 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0＋P5 | 重凍同時解掉 F-1／R-1 兩個指紋缺口 |
@@ -606,3 +606,4 @@ artifact 上傳需要空間，根分割區只剩 32G 時不該再往上面塞 by
 | **Q-6-impl ②** `tradability_mask` 加 `zero_volume` hard gate | 2026-08-25 | `tests/test_tradability.py` |
 | **Q-6-impl ①** 裁判端 terminal-fill（invest_lab，opt-in、observed/null 同一開關、預設路徑逐位元不變） | 2026-08-25 | invest_lab `docs/research-workflow-v3/external-signal-adjudication.zh-TW.md`、`tests/test_q6_terminal_fill_seam.py` |
 | **DV** director-verify layer 3 gate（AGENTS.md 注入／pytest 數迴歸／未預期未追蹤檔／docs 同步四條硬擋＋`needs_independent_review` 旗標＋trial 記帳 gate＋CLI exit code 契約 0/1/2） | 2026-08-28 | run `dv-20260827`、[digest](./notes/workflow-runs/dv-20260827.md)；code review 三輪 APPROVED（fail-open 由 director 依 codex 裁決修正） |
+| **P8** B1/B2/B3 kill criteria（共用四道 gate 語彙、per-branch 閾值、retroactive 回填 vs 預註冊分標、改計畫=新 trial amendments 記法） | 2026-08-28 | run `p8-20260828`、[digest](./notes/workflow-runs/p8-20260828.md)；B1 v0 select p=0.074 caveat 誠實保留；B2(a) regime 定義寫死（Y9999/ma200/shift(1)）、`ext::tw_short_tb` family 待使用者裁示 |
