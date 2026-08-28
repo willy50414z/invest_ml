@@ -41,7 +41,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P6**~~ | ~~**T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria）~~ | ✅ | — | 2026-08-27 `073dd65`（matrix＋可讀 JSON＋測試）；run `p6b-20260827` 2026-08-28 DONE，gate 無命中（director 依 codex 裁決把手術 base_ref 推進 808332b） |
 | ~~**P7**~~ | ~~**外圈 ①**：inner run 結束後拆 terminal~~ | ✅ | — | 2026-08-27 `ec2c189`，工具套件 174 → 183 綠；只在 `DONE` 拆，`FAILED`／`HUMAN_REQUIRED` 刻意留著 |
 | ~~**P8**~~ | ~~**外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/`~~ | ✅ | — | 2026-08-28 run `p8-20260828`、`12dec66`，466 綠；三份 kill-criteria 含四道 gate＋retroactive／預註冊分標＋amendments 記法；B2(a) family 待使用者裁示 |
-| 8 | **G0 對帳**：broker 兩階段回補/materialize | 🟡 | ② materialize 重跑 | ① FinMind raw 回補已於 2026-08-28 12:05:04 rc=0 收斂，14:05:57 搬遷後重跑亦 rc=0；② broker feather 仍是重跑前 200/300，待另一次明確授權執行 materialize |
+| 8 | **G0 對帳**：broker 兩階段回補/materialize | 🟠 | 300/300 gate 語意待裁示 | ① FinMind raw 回補 rc=0（不變）；② 2026-08-29 materialize 已執行，200/300 → **274/300**，缺 26 檔逐一查證為分點資料源結構性缺口（非回補失敗）；DoD 其餘各項（對帳/日期範圍/smoke test）全綠，只剩 300/300 硬門檻是否要因這 26 檔改判準需要人裁示 |
 | 8b | **搬 invest_lab DB volume 到 `/data`**（避免根分割區爆掉） | 🟡 | 備份＋清理（director 執行中） | ① 搬遷已完成：`/home/willy/pgdata/dev-postgres` → `/data/docker_data/dev/postgres-dev`；② 備份鏈中止（2026-08-28 使用者裁示：/data DB 正常運行即不動作）：zip 已完成＋CRC 驗證（43.7GB 於 `/data/backup`），pg_dump 放棄、raw 保留不刪、zip 不移回 `~/`；`/data` md0 仍 raid1 degraded `[2/1]` 單碟運作 |
 | 9 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0＋P5 | 重凍同時解掉 F-1／R-1 兩個指紋缺口 |
 | 10 | **T2 select-only A/B** | 🔴 | T1＋P4＋P6 | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
@@ -398,31 +398,42 @@ criteria、P1/P2 的 artifact gate），不是一個更聰明的 agent 來「感
 
 # 軌道 B · 需等分點回補收斂（G0）
 
-## 7 — G0：broker 兩階段回補/materialize 對帳閘門 🟡
+## 7 — G0：broker 兩階段回補/materialize 對帳閘門 🟠（2026-08-29 materialize 已執行，300/300 結構性不可達）
 
-- **狀態（2026-08-28 收尾查證）**：
-  - ① **FinMind 原始回補已完成**。`/home/willy/code/invest_lab/data/finmind/logs/trading_daily_report.log:10343-10357`
-    顯示 2026-08-28 12:05:01 啟動，`parallel: workers=4, done=2830, todo=0/2830`、
-    `DONE parallel trading_daily_report: ok=0 err=0`，並於 2026-08-28 12:05:04 `exit rc=0`。
-    2026-08-28 13:05 那輪因 8b 搬遷停機期間 connection refused 失敗；14:05 重跑已恢復且
-    14:05:57 `exit rc=0`，屬搬遷時間窗內預期中斷，非資料缺口。舊文提到的前次
-    `err=50`／DNS 殘餘錯誤已由最新 `err=0` 收斂，無已知殘留錯誤需要補跑。
-  - ② **feather materialize 仍未重跑**。`/home/willy/code/invest_lab/data/tw_stock/1d/broker/`
-    現有 1996 檔，最新 mtime 仍是 2026-08-20 19:19；本輪只讀驗證 frozen universe 交集仍是
-    **200/300、缺 100 檔**。G0 現在不再阻塞於 raw 回補，只剩「另一次明確授權後執行 materialize」。
-- **未來 materialize 指令（本輪不得執行；只作操作手冊）**：
+- **狀態（2026-08-29 收尾）**：
+  - ① **FinMind 原始回補已完成**（不變，見下方細節）。
+  - ② **feather materialize 已於 2026-08-29 執行**（使用者授權「先完成G0對帳」）。先跑未加
+    `--symbols` 的全市場版本兩次，都在跑到一半被環境 kill（`status: killed`，非程式錯誤；
+    partial progress 各寫入約 24 檔非 frozen-universe 成員的 ETF 代碼，無害保留），改用
+    `--symbols` 精準指定當時缺的 100 檔後 195 秒內完成：`broker: done — 74 symbols`、
+    `rows exported: {'broker': 87655}`；`broker/` 檔數 1996→2094。
+  - ③ **實測 274/300、缺 26 檔，且這 26 檔結構性不可能靠重跑補齊**：25 檔最後交易日全早於
+    分點資料起點 2021-06-30（`public.daily_prices_adj` 最後一筆早至 2008、晚至 2020-05-25，
+    與 2021-06-30 無交集）；第 26 檔 `1592` 最後交易日 2022-01-26（理論上有 7 個月交集窗），
+    但這 7 個月 147 個交易日 `avg(value)=0`——與 `docs/07` 缺-停牌條目已記的「`1592` 尾端
+    157 根零成交量」互相印證，下市前已停止真實交易。`finmind.trading_daily_report.log`
+    最近 15＋輪 hourly cron 皆 `ok=0 err=0`，確認不是回補失敗，是資料源如實回報「無分點紀錄」。
+  - ④ **DoD 其餘各項本輪一併完成**（見下方「本輪完成的驗證」）。
+  - **待裁示**：`evaluate_broker_hard_gate` 硬性要求 300/300；這 26 檔的缺口性質與
+    `short_suspension` 的「event-type，缺檔是常態」（P5 已有先例）相同。是否要把這 26 檔從
+    gate 分母排除（改成「274/274 可達成員」的 gate）、或維持 300/300 讓 G0 永久卡紅，
+    是 gate 語意變更，比照 L-2 慣例不由本輪自行決定，記在 `docs/07` G0 待裁示。
+- **materialize 指令（已於 2026-08-29 執行過一次；未來若有新缺口可重用，`--symbols` 可選）**：
 
 ```bash
 cd /home/willy/code/invest_lab
 .venv/bin/python scripts/ingest_tw_stock_data.py ingest --tables broker --no-registry \
+    --symbols <缺檔 company_id 清單，留空則跑全市場> \
     --out /home/willy/code/invest_lab/data/tw_stock/1d
 ```
 
   `--tables broker` 必須明寫，因為 `ingest` 預設 `list(TABLES)` 不含 `broker`；`--no-registry`
   會跳過 `symbols` 表 upsert，避免 registry DB 寫入副作用；`--out` 明確釘住既有 feather 根。
-  script 連線使用 `REGISTRY_DB_URL`，8b 只改 docker bind mount 路徑，容器名稱與 port 7500 不變；
-  本輪唯讀查證與 14:05 backfill log 都證實 DB 連線已恢復。
-- **驗證方法（300/300 交集；本輪只記錄重跑前輸出）**：
+  **教訓（2026-08-29）**：不加 `--symbols` 會跑全市場 ~2830 檔（每檔一條 branch-net 聚合查詢，
+  3 個 worker 平行，每檔 15–70 秒起跳），對只需補 frozen-universe 缺口的情境是浪費；
+  且背景執行務必用 `setsid nohup ... < /dev/null &` 全脫離、寫檔案 log，不要疊加巢狀
+  `run_in_background` 監控迴圈——後者在本輪環境下被觀察到會連帶被判定為 idle 而砍掉。
+- **驗證方法（300/300 交集）**：
 
 ```bash
 cd /home/willy/code/invest_ml
@@ -440,15 +451,20 @@ print('missing:', result['missing_symbols'])
 "
 ```
 
-  本輪重跑前實測：
+  **2026-08-29 materialize 後實測**：
 
 ```text
-ok= False available= 200 / 300
-missing: ['1107', '1109', '1203', '1213', '1233', '1234', '1235', '1236', '1240', '1259', '1260', '1262', '1264', '1269', '1293', '1311', '1315', '1323', '1324', '1333', '1337', '1340', '1341', '1343', '1410', '1413', '1416', '1418', '1423', '1435', '1439', '1441', '1443', '1445', '1451', '1452', '1454', '1456', '1459', '1463', '1465', '1468', '1469', '1470', '1472', '1474', '1475', '1480', '1506', '1512', '1521', '1523', '1530', '1531', '1538', '1541', '1566', '1573', '1577', '1583', '1585', '1592', '1593', '1594', '1599', '1606', '1613', '1614', '1626', '1704', '1715', '1716', '1724', '1726', '1729', '1730', '1735', '1742', '1757', '1776', '1780', '1781', '1787', '1788', '1794', '1805', '1807', '1813', '1814', '1816', '1817', '1818', '1819', '1902', '1906', '2008', '2024', '2035', '2056', '2063']
+ok= False available= 274 / 300
+missing: ['1107', '1262', '1311', '1333', '1469', '1523', '1566', '1573', '1577', '1592', '1606', '1613', '1704', '1715', '1716', '1729', '1757', '1787', '1794', '1807', '1814', '1816', '1818', '1819', '1902', '2056']
 ```
 
   這只檢查 frozen member list 是否每檔都有 broker feather，不是正式 T1 all-source digest gate。
-  materialize 真正執行後，請重跑同一段驗證並用實際輸出覆蓋上方「重跑前」紀錄；不要預填假設的 300/300。
+- **本輪完成的驗證（DoD 全部項目，除 300/300 外）**：
+  - 全覆蓋 `broker_top15_net == buy - sell` 對帳：274 檔、327,479 列、**0 筆不符**。
+  - broker feature 最早/最晚日期：**2021-06-30 ～ 2026-07-27**（274 檔聯集）。
+  - 2 檔 real-symbol `enrich_panel` smoke：`2330`（大型股）＋`1315`（本輪新補中小型股），
+    走完整 `build_panel → enrich_panel → build_features` pipeline，`broker_net_norm`
+    兩檔皆有效填值（365/395 列 non-null）。
 - **FinMind 補料盤點（2026-08-28，只讀）**：
   - `broker` raw 回補已完整（log rc=0、2830/2830），但 broker feather materialize 落後，這就是 G0 ②。
   - `securities_lending`、`holding_shares_per`、`margin_short_sale_suspension` 的 DB snapshot 與現有
@@ -461,14 +477,16 @@ missing: ['1107', '1109', '1203', '1213', '1233', '1234', '1235', '1236', '1240'
   - financials/dividends 與 chip 下市股回補沿用 2026-08-21 P-3 收尾結論；本輪檔數複查為
     financial_statements 1953、financial_ratios 1953、dividends 2699、chip 3304，與既有文件一致。
 - **完成判準**：只以 frozen universe 成員 broker 交集 **300/300** 判定，不用「`broker/` 檔數穩定」判定。
+  **2026-08-29 更新**：實測 300/300 結構性不可達（26 檔無分點資料可補，見上方③），
+  是否降判準為「274/274 可達成員」待人裁示，本行判準文字暫不改。
 - **DoD**：
   - ✅ FinMind raw 回補 rc=0、2830/2830、err=0。
-  - ⏳ broker feather materialize 重跑（需另一次明確授權）。
-  - ⏳ frozen universe 300 檔的 broker coverage 達 300/300。
-  - ⏳ 缺檔 symbol 清單（重跑前現況缺 100 檔）。
-  - ⏳ broker feature 的最早／最晚日期。
-  - ⏳ 全覆蓋的 `broker_top15_net == buy - sell` 對帳。
-  - ⏳ 至少 2 檔 real-symbol `enrich_panel` smoke（含 2330 與一檔中小型股）。
+  - ✅ broker feather materialize 已重跑（2026-08-29，200/300 → 274/300，+74 檔）。
+  - 🟠 frozen universe 300 檔的 broker coverage 達 300/300 — **實測上限 274/300，缺 26 檔結構性無解，待裁示 gate 語意**。
+  - ✅ 缺檔 symbol 清單（26 檔，逐檔查證見上方③）。
+  - ✅ broker feature 的最早／最晚日期：2021-06-30 ～ 2026-07-27。
+  - ✅ 全覆蓋的 `broker_top15_net == buy - sell` 對帳：274 檔、327,479 列、0 筆不符。
+  - ✅ 至少 2 檔 real-symbol `enrich_panel` smoke：`2330`＋`1315`，`broker_net_norm` 皆有效填值。
   - ✅ `load_broker` 抽樣對帳已過：2330（1228 rows）／2353（1232 rows），2021-06-30 ~ 2026-07-27，`bad_rows=0`。
 - **證據來源**：log `/home/willy/code/invest_lab/data/finmind/logs/trading_daily_report.log`；
   feather 根 `/home/willy/code/invest_lab/data/tw_stock/1d/`；驗證函式
