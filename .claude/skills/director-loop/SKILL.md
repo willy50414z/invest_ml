@@ -38,8 +38,14 @@ description: 以 director 身分把 task.md 的非阻塞待辦逐項交給 tools
 ```bash
 cd /home/willy/code/invest_ml
 curl -s -m 5 localhost:9889/health          # 不通 → 先跑 cao-server（必須從 source tree）
-curl -s -m 5 localhost:2024/ok              # 不通 → 先起 langgraph dev（背景）：.venv/bin/langgraph dev
+curl -s -m 5 localhost:2024/ok              # 不通 → 先起 langgraph dev（背景）：
+                                            #   .venv/bin/langgraph dev --allow-blocking --no-reload
                                             #   （2026-08-28 裁示：run 一律透過 Studio 觸發，這是 preflight 必備）
+                                            #   --allow-blocking 是必需的：圖是同步設計（os.mkdir/tmux/subprocess），
+                                            #   不帶的話 run 會在 triage 被 BlockingError 打死
+                                            #   --no-reload 也是必需的：watchfiles 會每 ~10s 重載（12 changes
+                                            #   detected 迴圈），把 in-process terminal map 清掉 → 跑到一半
+                                            #   冒 "planner has no terminal" 假 escalation（graph.py:1211-1219）
 cao profile list                            # 七個角色都要在
 git status --short                          # 必須乾淨；髒的話先問使用者
 .venv/bin/python -m pytest -q 2>&1 | tail -3   # 記下基線數字，brief 的 DoD 要引用它
@@ -116,16 +122,25 @@ PYEOF
 code review 開關與 CLI 時代相同：碰 `invest_ml/feature|train` 會自動開
 （`code_review_on_research_diff` 預設 True），不需要也沒必要傳 `enable_code_review`。
 
-**啟動後把角色對照表印給使用者**（`graph.py` 目前不印，這是 director 補的）：
+**啟動後把角色對照表印給使用者**（`graph.py` 目前不印，這是 director 補的）。
+Studio 路徑的 tmux session 叫 **`cao-invest-ml-studio-<thread 前 32 字元>`**（不是 CLI 時代的
+`cao-invest-ml-<run-id>`）；同一天多個失敗嘗試會各留一個，用
+`tmux list-sessions | grep studio` 認最新那一個：
 
 ```bash
-tmux list-windows -t cao-invest-ml-<run-id> -F '#{window_index}  #{window_name}'
+tmux list-windows -t "cao-invest-ml-studio-<thread 前 32 字元>" -F '#{window_index}  #{window_name}'
 ```
 
 七個視窗的順序是固定的：`0 code_supervisor`／`1 planner`／`2 plan_reviewer`／`3 arbiter`／
-`4 developer`／`5 reviewer`／`6 consultant`。使用者要即時看某個角色就
-`tmux attach -t cao-invest-ml-<run-id>` 再 `Ctrl-b <視窗號>`；
-只想看一眼不進去就 `tmux capture-pane -p -t cao-invest-ml-<run-id>:4 | tail -20`。
+`4 developer`／`5 reviewer`／`6 consultant`（窗名帶隨機尾碼，認前綴）。使用者要即時看某個角色就
+`tmux attach -t <該 session>` 再 `Ctrl-b <視窗號>`；
+只想看一眼不進去就 `tmux capture-pane -p -t <該 session>:4 | tail -20`。
+
+**失敗的 submit 會留孤兒 session**：submit 後伺服器掛掉、或 run 在 triage 前就被打死
+（如 BlockingError）時，graph 永遠走不到 `DONE` → P7 的 teardown 不會跑 →
+`cao-invest-ml-studio-*` session 連同七個 terminal 留在 cao-server 與 tmux 裡。
+run 收工時要 `cao session list` 檢查，把殘留的用 `cao shutdown --session <name>` 清掉
+（只清本趟自己開的，別碰別人的）。
 
 ### Studio UI（`langgraph dev`）與本迴圈的關係
 
@@ -134,6 +149,9 @@ Studio 就是本迴圈的執行入口：
 
 - `.venv/bin/langgraph dev`（port 2024）是 preflight 必備。它與 cao-server 無依賴，
   但**觸發 run 前兩者都要在**：Studio 跑圖、cao 開六個 agent terminal。
+  **用 `run_in_background: true` 起它**（stdout 重導到檔案）：直接掛在互動終端／SSH PTY
+  上跑，PTY 不排水時 log 寫入會塞滿 buffer、整個伺服器卡在 tty write，`/ok` 都不回應
+  （2026-08-28 實踩，run 建立時把伺服器打死）。
 - 網頁 `http://127.0.0.1:2024` 即時顯示節點進度、state、context——這是換到 Studio 的目的。
   同一 thread 也可以從網頁的 interrupt 編輯框 resume（與 SDK 的 `update_state` 等價，
   同一個 store、同一份 decision JSON）。
