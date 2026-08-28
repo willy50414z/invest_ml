@@ -38,6 +38,8 @@ description: 以 director 身分把 task.md 的非阻塞待辦逐項交給 tools
 ```bash
 cd /home/willy/code/invest_ml
 curl -s -m 5 localhost:9889/health          # 不通 → 先跑 cao-server（必須從 source tree）
+curl -s -m 5 localhost:2024/ok              # 不通 → 先起 langgraph dev（背景）：.venv/bin/langgraph dev
+                                            #   （2026-08-28 裁示：run 一律透過 Studio 觸發，這是 preflight 必備）
 cao profile list                            # 七個角色都要在
 git status --short                          # 必須乾淨；髒的話先問使用者
 .venv/bin/python -m pytest -q 2>&1 | tail -3   # 記下基線數字，brief 的 DoD 要引用它
@@ -75,17 +77,44 @@ git status --short                          # 必須乾淨；髒的話先問使�
 
 run-id 慣例：`<項目代號小寫><序>-<YYYYMMDD>`，例如 `p1-20260826`。同一天重跑加尾碼 `b`/`c`。
 
+**2026-08-28 起，run 一律透過 Studio 觸發**（使用者裁示：要在網頁上即時看到執行進度與
+context）。CLI（`graph.py --run-id ...`）是 Studio 之前的舊路徑，不再使用——CLI 的
+checkpointer 與 Studio 的 store 分離，兩邊的 thread 互不相見，混用只會製造
+「網頁上看不到進度」的困惑。
+
 ```bash
-.venv/bin/python tools/orchestrator/graph.py \
-    --task <scratchpad>/brief-p1.md \
-    --run-id p1-20260826 2>&1 | tee <scratchpad>/p1.log
+.venv/bin/python - <<'PYEOF'
+import asyncio, sys
+sys.path.insert(0, "tools/orchestrator")
+from langgraph_sdk import get_client
+from studio import initial_state
+
+async def main():
+    c = get_client(url="http://127.0.0.1:2024")
+    state = initial_state(open("<scratchpad>/brief-p1.md").read())
+    state["run_id"] = "p1-20260828"          # 沿用 <代號>-<日期> 慣例
+    thread = await c.threads.create()
+    run = await c.runs.create(
+        thread_id=thread["thread_id"],
+        assistant_id="invest_ml_dev_workflow",
+        input=state,
+        config={"configurable": {"run_id": "p1-20260828"}},  # studio.py 用它建 run 目錄
+    )
+    print("thread:", thread["thread_id"], "run:", run["run_id"])
+    await c.runs.join(thread["thread_id"], run["run_id"])
+    st = await c.threads.get_state(thread["thread_id"])
+    print("next:", st["next"], "status:", st["tasks"])
+
+asyncio.run(main())
+PYEOF
 ```
 
-用 **`run_in_background: true`** 跑，harness 會在結束時叫醒你——**不要用 sleep 輪詢**。
-真的要中途看進度就讀 log 尾巴：每個 node 結束會印一行 `[<state>] {...}`。
+用 **`run_in_background: true`** 跑這段，`runs.join` 等 run 結束後 harness 會叫醒你——
+**不要用 sleep 輪詢**。中途看進度：Studio 網頁（`http://127.0.0.1:2024` 的 thread 視圖）
+或 tmux 六窗格；要盯節點流就短 poll `c.threads.get_state(thread_id)`。
 
-旗標：預設**不要**加 `--no-code-review`（碰 `invest_ml/feature|train` 會自動開 code review，
-那是這個 repo 最該留著的一道）。
+code review 開關與 CLI 時代相同：碰 `invest_ml/feature|train` 會自動開
+（`code_review_on_research_diff` 預設 True），不需要也沒必要傳 `enable_code_review`。
 
 **啟動後把角色對照表印給使用者**（`graph.py` 目前不印，這是 director 補的）：
 
@@ -100,17 +129,18 @@ tmux list-windows -t cao-invest-ml-<run-id> -F '#{window_index}  #{window_name}'
 
 ### Studio UI（`langgraph dev`）與本迴圈的關係
 
-`cd /home/willy/code/invest_ml && .venv/bin/langgraph dev` 會開 LangGraph Studio
-（`http://127.0.0.1:2024`）。**它是獨立系統，不是 CLI run 的監視器**：
+**2026-08-28 裁示：director-loop 的 run 一律透過 Studio 觸發**（SDK submit，見「3. 跑 run」），
+Studio 就是本迴圈的執行入口：
 
-- **CLI run 的進度永遠不會出現在 Studio**。`graph.py:1266` 用自己的 checkpointer，
-  Studio server 自己管 thread store——兩個 store 完全分離，與「誰先啟動」無關。
-  要看 CLI run 的即時進度，只有 tmux 六窗格＋log 這一條路。
-- **從 Studio submit run 是真的執行**：`reconcile` node 會真的開第二組 agent terminal
-  （燒 quota、與 CLI run 互相汙染工作樹）。所以**有 CLI run 在跑時絕不 submit**；
-  只開著看圖（節點結構）隨時都安全。
-- Studio 與 cao-server 無依賴關係，隨時啟動都能載圖；看「執行進度＋context」只能在
-  Studio 自己 submit 的 thread 上看（input 形狀同 `initial_state(task)`）。
+- `.venv/bin/langgraph dev`（port 2024）是 preflight 必備。它與 cao-server 無依賴，
+  但**觸發 run 前兩者都要在**：Studio 跑圖、cao 開六個 agent terminal。
+- 網頁 `http://127.0.0.1:2024` 即時顯示節點進度、state、context——這是換到 Studio 的目的。
+  同一 thread 也可以從網頁的 interrupt 編輯框 resume（與 SDK 的 `update_state` 等價，
+  同一個 store、同一份 decision JSON）。
+- CLI（`graph.py --run-id`）不再使用：它的 checkpointer 與 Studio store 分離，
+  CLI 的 thread 在網頁上永遠看不到。
+- **同一 repo 不可並行兩個 run**（CLI 或 Studio 都算）：reconcile 開的 terminal 與
+  工作樹會互相汙染。一 run 未完不開下一 run。
 
 ### 4. 三種結局
 
@@ -142,9 +172,9 @@ git diff --stat
 
 驗收沒過怎麼辦，**取決於這個 run 現在停在哪裡**——這一點踩過坑：
 
-- run **停在 `HUMAN_REQUIRED`**（graph 卡在 `interrupt()`）→ `--resume` 回 `implementation`，
-  `note` 寫清楚差在哪。
-- run **已經走到 `DONE`** → **`--resume` 對它無效**。`--resume` 只吃 escalation 的決定
+- run **停在 `HUMAN_REQUIRED`**（graph 卡在 `interrupt()`）→ SDK `update_state` 回
+  `implementation`（見下 (b) 的 resume 範例），`note` 寫清楚差在哪。
+- run **已經走到 `DONE`** → **resume 對它無效**。resume 只吃 escalation 的決定
   （`graph.py:1282`：「JSON decision for a HUMAN_REQUIRED interrupt」），checkpoint 裡沒有
   待決的 `interrupt()` 時，`Command(resume=...)` 會**什麼都不做、靜默 exit 0**——
   看起來像成功，實際上一個 node 都沒跑。這種情況要**開新 run**（`<代號>b-<日期>`），
@@ -172,15 +202,18 @@ log 尾巴會印完整 escalation payload 與 resume 指令。分三類：
 > 以及 codex 自己說「這需要人決定」的時候。
 > **codex 的判斷不是免驗證的**——它報的問題大多成立但嚴重程度常抓不準，驗證仍是 director 的職責。
 
-resume：
+resume（SDK，對應 CLI 時代的 `--resume`）：
 
-```bash
-.venv/bin/python tools/orchestrator/graph.py --run-id p1-20260826 \
-    --resume '{"next": "implementation", "note": "裁示：… 理由：…"}'
+```python
+st = await c.threads.get_state(thread_id)          # st["next"] = 停住的節點
+decision = {"next": "implementation", "note": "裁示：… 理由：…"}
+await c.threads.update_state(thread_id, values=decision, as_node=st["next"][0])
+# 之後用同一 thread_id 重新 runs.create + join
 ```
 
 `next` 只吃 `triage`／`planning`／`implementation`／`code_review`／`done`／`failed`，
-其餘一律當 `failed`——**別打錯字**。
+其餘一律當 `failed`——**別打錯字**。resume 的形狀以實際 interrupt payload 為準
+（Studio 網頁的 interrupt 編輯框用同一份 decision JSON，網頁操作與 SDK 是同一 thread）。
 
 #### (c) `FAILED` → 停，讀 digest，回報
 
