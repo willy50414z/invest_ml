@@ -815,6 +815,9 @@ def test_successful_run_records_readiness_ledger_entry(
     )
 
     assert report["all_ok"] is True
+    assert report["readiness_outcome"] == "clean_pass"
+    assert report["residual_gate"]["reason"] == "not_needed_for_clean_pass"
+    assert "holding_cadence_residual_audit" not in report
     assert report["schema"] == "invest_ml.t1_smoke/v2"
     assert "ok" not in report["manifest"]
     assert report["gate_tables"] == [
@@ -830,8 +833,104 @@ def test_successful_run_records_readiness_ledger_entry(
     assert trial.booked is False
     assert trial.inner_metric["kind"] == "readiness"
     assert trial.inner_metric["holdout_look"] is False
+    assert trial.inner_metric["readiness_outcome"] == "clean_pass"
+    assert trial.inner_metric["all_ok"] is True
     assert trial.inner_metric["report_path"] == str(report_path)
     assert len(trial.inner_metric["report_sha256"]) == 64
+
+
+def test_qualified_run_records_readiness_ledger_without_turning_gate_green(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    panel = _one_symbol_panel(["2021-01-01", "2021-01-02", "2021-01-03"])
+    _patch_light_run(monkeypatch, panel)
+    holding_violation = {
+        "source": "holding",
+        "symbol": "1213",
+        "ok": False,
+        "reason": "in_span_missing_bars",
+        "missing_bars_in_span": 106,
+    }
+    readiness = {
+        "readiness_outcome": "qualified_pass",
+        "all_ok": False,
+        "residual_gate": {
+            "ok": True,
+            "reason": "exact_match",
+            "manifest_id": "t1-holding-residual-20260829-v1",
+        },
+        "ledger_fields": {
+            "residual_manifest_id": "t1-holding-residual-20260829-v1",
+            "residual_manifest_sha256": "a" * 64,
+            "residual_report_path": "runs/holding_cadence_audit/20260829T032957Z/report.json",
+            "affected_symbols": 21,
+            "residual_violation_count": 42,
+            "allowed_for": ["T2_select_only", "T3_single_holdout_verdict"],
+            "new_residuals_require": "HUMAN_REQUIRED",
+        },
+    }
+    monkeypatch.setattr(
+        t1,
+        "coverage_table",
+        lambda *args, **kwargs: {
+            "ok": False,
+            "rows": [{"source": "holding", "symbol": "1213", "ok": False}],
+            "violations": [holding_violation],
+        },
+    )
+    monkeypatch.setattr(
+        t1,
+        "leakage_table",
+        lambda *args, **kwargs: {"ok": True, "audited_boundary": "train_to_select", "checks": []},
+    )
+    monkeypatch.setattr(
+        t1,
+        "fit_readiness_model",
+        lambda *args, **kwargs: {"ok": True, "train_rows": 2, "select_rows": 1},
+    )
+    monkeypatch.setattr(
+        t1,
+        "run_holding_cadence_audit",
+        lambda *args, **kwargs: {
+            "schema": "invest_ml.holding_cadence_audit/v1",
+            "ok": False,
+            "window": [t1.PANEL_START, t1.PANEL_END_EXCLUSIVE],
+            "symbol_count": 299,
+            "classification_counts": {"unclassified": 39},
+            "excluded_known_absent": ["1311"],
+            "violations": [{"kind": "unclassified_gap", "symbol": "1213"}],
+        },
+    )
+    monkeypatch.setattr(
+        t1,
+        "evaluate_readiness_outcome",
+        lambda report, holding_audit: readiness,
+    )
+
+    report, report_path = t1.run_t1_smoke(
+        runs_root=tmp_path / "runs",
+        ledger_path=tmp_path / "trials.jsonl",
+        run_id="r",
+    )
+
+    assert report["all_ok"] is False
+    assert report["coverage"]["ok"] is False
+    assert report["coverage"]["violations"] == [holding_violation]
+    assert report["readiness_outcome"] == "qualified_pass"
+    assert report["residual_gate"]["ok"] is True
+    trial = TrialLedger(tmp_path / "trials.jsonl").all()[0]
+    assert trial.inner_metric["readiness_outcome"] == "qualified_pass"
+    assert trial.inner_metric["all_ok"] is False
+    assert trial.inner_metric["report_path"] == str(report_path)
+    assert trial.inner_metric["residual_manifest_id"] == "t1-holding-residual-20260829-v1"
+    assert trial.inner_metric["residual_manifest_sha256"] == "a" * 64
+    assert trial.inner_metric["residual_report_path"] == (
+        "runs/holding_cadence_audit/20260829T032957Z/report.json"
+    )
+    assert trial.inner_metric["affected_symbols"] == 21
+    assert trial.inner_metric["residual_violation_count"] == 42
+    assert trial.inner_metric["allowed_for"] == ["T2_select_only", "T3_single_holdout_verdict"]
+    assert trial.inner_metric["new_residuals_require"] == "HUMAN_REQUIRED"
 
 
 def test_nan_table_keeps_true_missing_out_of_warmup() -> None:

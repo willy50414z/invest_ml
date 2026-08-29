@@ -1,0 +1,417 @@
+{
+  "manifest_id": "t1-holding-residual-20260829-v1",
+  "sha256": "49f5b6c906ab468091b8a5d50ab5700b848543ad46526cd595637a07f67abd3a",
+  "sha256_scope": "canonical JSON excluding top-level sha256",
+  "applies_to": {
+    "workflow": "T1",
+    "gate": "holding",
+    "ruling_date": "2026-08-29",
+    "universe": "tw_long_tb_v1",
+    "panel_window": [
+      "2014-06-01",
+      "2022-01-01"
+    ],
+    "affected_symbols": 21,
+    "residual_violation_count": 42
+  },
+  "source_report": {
+    "path": "runs/holding_cadence_audit/20260829T032957Z/report.json",
+    "sha256": "816200f513ba2fe35144e0d3e598b23ac0ed89573683274526d4cf6b0c8f7cf3",
+    "summary": {
+      "schema": "invest_ml.holding_cadence_audit/v1",
+      "ok": false,
+      "window": [
+        "2014-06-01",
+        "2022-01-01"
+      ],
+      "symbol_count": 299,
+      "classification_counts": {
+        "holiday_whitelisted": 259,
+        "monthly_normal": 2584,
+        "outage_whitelisted": 9,
+        "unclassified": 39,
+        "weekly_normal": 90550
+      },
+      "excluded_known_absent": [
+        "1311"
+      ],
+      "cadence_policy_digest": {
+        "cutover": "2015-05-08",
+        "known_absent": [
+          "1311"
+        ],
+        "monthly_tolerance_days": 40,
+        "semantics": "tolerance expresses source disclosure cadence, not a data quality threshold; raw release-row NaN remains a violation",
+        "weekly_tolerance_days": 14,
+        "whitelist_gaps": [
+          {
+            "next_release": "2016-02-19",
+            "prev_release": "2016-02-03",
+            "symbol": null,
+            "tolerance_days": 16
+          },
+          {
+            "next_release": "2019-03-29",
+            "prev_release": "2018-07-13",
+            "symbol": "1469",
+            "tolerance_days": 259
+          },
+          {
+            "next_release": "2019-03-29",
+            "prev_release": "2017-04-07",
+            "symbol": "1613",
+            "tolerance_days": 721
+          },
+          {
+            "next_release": "2019-03-29",
+            "prev_release": "2017-05-19",
+            "symbol": "1729",
+            "tolerance_days": 679
+          },
+          {
+            "next_release": "2019-03-29",
+            "prev_release": "2018-09-14",
+            "symbol": "2025",
+            "tolerance_days": 196
+          },
+          {
+            "next_release": "2020-05-08",
+            "prev_release": "2019-04-03",
+            "symbol": "1107",
+            "tolerance_days": 401
+          },
+          {
+            "next_release": "2020-05-08",
+            "prev_release": "2019-04-03",
+            "symbol": "1469",
+            "tolerance_days": 401
+          },
+          {
+            "next_release": "2020-05-08",
+            "prev_release": "2019-03-29",
+            "symbol": "1606",
+            "tolerance_days": 406
+          },
+          {
+            "next_release": "2020-05-08",
+            "prev_release": "2019-04-03",
+            "symbol": "1613",
+            "tolerance_days": 401
+          },
+          {
+            "next_release": "2020-05-08",
+            "prev_release": "2019-04-03",
+            "symbol": "1729",
+            "tolerance_days": 401
+          }
+        ]
+      },
+      "universe_digest": {
+        "combined_sha256": "a7c2cda6ad3d091a6ebd274c1669c7edae96c57413a1671bfc96c34c7d59965b",
+        "member_count": 300,
+        "name": "tw_long_tb_v1",
+        "path": "/home/willy/code/invest_ml/universe/tw_long_tb_v1.json",
+        "verified": true
+      }
+    }
+  },
+  "residuals": {
+    "unclassified_gap": [
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1213",
+        "prev_release": "2019-06-06",
+        "next_release": "2019-09-27",
+        "gap_days": 113
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1240",
+        "prev_release": "2017-11-17",
+        "next_release": "2017-12-08",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1240",
+        "prev_release": "2017-12-15",
+        "next_release": "2018-01-12",
+        "gap_days": 28
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1240",
+        "prev_release": "2018-03-02",
+        "next_release": "2018-03-23",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1240",
+        "prev_release": "2018-04-03",
+        "next_release": "2018-04-20",
+        "gap_days": 17
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1240",
+        "prev_release": "2018-06-08",
+        "next_release": "2018-06-29",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1333",
+        "prev_release": "2018-03-09",
+        "next_release": "2018-03-31",
+        "gap_days": 22
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1333",
+        "prev_release": "2018-04-20",
+        "next_release": "2018-05-11",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1333",
+        "prev_release": "2018-06-08",
+        "next_release": "2018-06-29",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1333",
+        "prev_release": "2018-08-17",
+        "next_release": "2018-09-14",
+        "gap_days": 28
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1333",
+        "prev_release": "2018-09-28",
+        "next_release": "2018-10-19",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1333",
+        "prev_release": "2019-02-27",
+        "next_release": "2019-03-15",
+        "gap_days": 16
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1342",
+        "prev_release": "2020-05-08",
+        "next_release": "2020-11-13",
+        "gap_days": 189
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1456",
+        "prev_release": "2015-09-18",
+        "next_release": "2015-10-08",
+        "gap_days": 20
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1469",
+        "prev_release": "2017-01-20",
+        "next_release": "2017-02-10",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1469",
+        "prev_release": "2017-12-15",
+        "next_release": "2018-01-05",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1538",
+        "prev_release": "2014-09-30",
+        "next_release": "2014-11-28",
+        "gap_days": 59
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1566",
+        "prev_release": "2017-10-13",
+        "next_release": "2017-11-03",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1566",
+        "prev_release": "2018-11-09",
+        "next_release": "2018-11-30",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1566",
+        "prev_release": "2019-02-01",
+        "next_release": "2019-02-23",
+        "gap_days": 22
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1587",
+        "prev_release": "2017-12-29",
+        "next_release": "2018-01-19",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1587",
+        "prev_release": "2018-04-03",
+        "next_release": "2018-04-20",
+        "gap_days": 17
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1603",
+        "prev_release": "2019-06-06",
+        "next_release": "2019-08-23",
+        "gap_days": 78
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1704",
+        "prev_release": "2019-02-27",
+        "next_release": "2019-03-15",
+        "gap_days": 16
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1742",
+        "prev_release": "2015-09-11",
+        "next_release": "2015-10-08",
+        "gap_days": 27
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1760",
+        "prev_release": "2017-10-27",
+        "next_release": "2017-11-17",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1760",
+        "prev_release": "2017-12-01",
+        "next_release": "2017-12-22",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1785",
+        "prev_release": "2016-05-20",
+        "next_release": "2017-01-06",
+        "gap_days": 231
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1785",
+        "prev_release": "2017-09-15",
+        "next_release": "2017-09-30",
+        "gap_days": 15
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1787",
+        "prev_release": "2017-12-29",
+        "next_release": "2018-01-26",
+        "gap_days": 28
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1787",
+        "prev_release": "2018-02-02",
+        "next_release": "2018-02-23",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1787",
+        "prev_release": "2018-06-22",
+        "next_release": "2018-07-13",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1787",
+        "prev_release": "2018-10-26",
+        "next_release": "2018-11-23",
+        "gap_days": 28
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1787",
+        "prev_release": "2018-12-07",
+        "next_release": "2018-12-28",
+        "gap_days": 21
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1787",
+        "prev_release": "2019-02-27",
+        "next_release": "2019-03-22",
+        "gap_days": 23
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "1905",
+        "prev_release": "2015-10-08",
+        "next_release": "2015-10-23",
+        "gap_days": 15
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "2025",
+        "prev_release": "2016-02-03",
+        "next_release": "2016-03-18",
+        "gap_days": 44
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "2025",
+        "prev_release": "2016-05-06",
+        "next_release": "2016-08-19",
+        "gap_days": 105
+      },
+      {
+        "kind": "unclassified_gap",
+        "symbol": "2028",
+        "prev_release": "2016-10-21",
+        "next_release": "2016-11-11",
+        "gap_days": 21
+      }
+    ],
+    "missing_holding_feather": [
+      {
+        "kind": "missing_holding_feather",
+        "symbol": "1523"
+      },
+      {
+        "kind": "missing_holding_feather",
+        "symbol": "1716"
+      },
+      {
+        "kind": "missing_holding_feather",
+        "symbol": "1757"
+      }
+    ]
+  },
+  "review_trigger": [
+    "external TDCC/FinMind documentation becomes available",
+    "holding materialize or backfill changes",
+    "HOLD_WHITELIST_GAPS changes",
+    "HOLDING_KNOWN_ABSENT changes",
+    "final data refreeze before T3"
+  ],
+  "ruling": "notes/reviews/2026-08-29-t1-pass-definition-ruling.md"
+}

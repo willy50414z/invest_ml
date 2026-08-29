@@ -1,6 +1,6 @@
 # T1 readiness gate 正式規格（P5）
 
-最後整理：2026-08-28。
+最後整理：2026-08-29。
 
 本文件釘住正式 T1 的資料 readiness gate。T1 只看 train/select readiness，不產生 verdict、不呼叫
 `adjudicate_*`、不 `book()`，報告必須維持 `holdout_look=false`。
@@ -70,14 +70,27 @@
 `all_ok` 只聚合 `gate_tables`：`coverage`、`nan`、`leakage`、`boundary_warmup`、`training`。
 `manifest` 保留在 `informational_tables`。
 
+`readiness_outcome` 是 T1 workflow 的通行結果，不改寫任何 gate：
+
+- `clean_pass`：`all_ok=true`，五張 gate table 全部通過，照舊寫入 `TrialLedger`。
+- `qualified_pass`：`all_ok=false`，但唯一失敗來源完全等於已裁決的 T1/holding/2026-08-29
+  residual manifest（`invest_ml/train/t1_holding_residual_manifest.json`）與 live
+  `holding_cadence_audit` exact-set match；`coverage.ok`、`holding` row、`all_ok` 與
+  violation 明細都維持 false/原樣，只在 report 與 ledger 額外記錄 manifest id/hash、42 筆
+  residual、21 個 affected symbols 與 `allowed_for=["T2_select_only","T3_single_holdout_verdict"]`。
+
+其他情況 `readiness_outcome=null`，不寫 readiness ledger；不得新增第三種 outcome（例如
+`not_ready`），也不得用 subset/count-only match 取代 exact-set match。
+
 ## 五、已知簡化與殘留
 
-- `holding` 目前用代表欄 `big_holder_pct` 估覆蓋，沒有 `holding_observed` sidecar；實算後，
-  in-span 缺列偵測抓得到的是超過 14 天 asof tolerance 的真實斷檔。L-2 查因確認 15 檔 smoke 子集的
-  103–108 根 in-span NaN 來自 2014-06-30～2015-04-30 TDCC 集保月頻揭露轉 2015-05-08 起週頻揭露，
-  月頻 gap 跨過現行 14 天 tolerance；`1104/1108/1201` 另因缺 2015-04-30 發布列多 5 根。
-  這是 gate 是否容忍舊 cadence gap 的 HUMAN_REQUIRED 語義裁決，證據見
-  [`l2-holding覆蓋缺口查因.md`](./l2-holding覆蓋缺口查因.md) 與 `docs/07` 的 L-2。
+- `holding` 目前用代表欄 `big_holder_pct` 估覆蓋，沒有 `holding_observed` sidecar；2026-08-29
+  cadence-aware join 已啟用，只對 `monthly_normal`、`weekly_normal`、`holiday_whitelisted`、
+  `outage_whitelisted` 等已分類 gap 延展 tolerance；`unclassified` 與最後一筆 release 後仍 flat
+  14D fail-closed。全宇宙剩餘 39 筆 `unclassified_gap` 與 3 檔缺 holding feather
+  `1523/1716/1757` 仍讓 holding coverage fail，細節見
+  [`l2-holding覆蓋缺口查因.md`](./l2-holding覆蓋缺口查因.md)、`docs/07` 的 L-2 與
+  [`reviews/2026-08-29-t1-pass-definition-ruling.md`](./reviews/2026-08-29-t1-pass-definition-ruling.md)。
 - PIT 財報密度 gate 只做最低限度 `pit_event_count > 0`，尚未檢查事件數是否符合完整季頻節奏。
 - 2026-08-28 L-2 修正後，`lending`/`broker` 的 observed-flag 分支改用 manifest span 判準；
   15 檔 smoke 子集唯讀重算顯示 `lending`/`broker` 的 `missing_bars_in_span` 皆為 0，`lending` 的

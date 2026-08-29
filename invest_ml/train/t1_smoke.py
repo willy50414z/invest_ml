@@ -40,7 +40,9 @@ from invest_ml.train.coverage_gate import (
     source_kind,
 )
 from invest_ml.train.frames import load_universe_frames
+from invest_ml.train.holding_cadence import run_holding_cadence_audit
 from invest_ml.train.ledger import TrialLedger, feature_spec_id
+from invest_ml.train.t1_residual_readiness import evaluate_readiness_outcome
 from invest_ml.train.supervised import SupervisedSignalModel, proba_scorer
 from invest_ml.train.universe_input import (
     FROZEN_UNIVERSE_FILE,
@@ -716,25 +718,30 @@ def record_readiness_trial(
     report_path: Path,
     *,
     spec: FeatureSpec,
-    all_ok: bool,
+    readiness: dict[str, Any],
     ledger_path: str | Path = LEDGER_PATH,
 ) -> None:
-    if not all_ok:
+    outcome = readiness.get("readiness_outcome")
+    if outcome not in {"clean_pass", "qualified_pass"}:
         return
+    inner_metric = {
+        "kind": "readiness",
+        "holdout_look": False,
+        "readiness_outcome": outcome,
+        "all_ok": bool(readiness.get("all_ok")),
+        "audited_boundary": "train_to_select",
+        "report_path": str(report_path),
+        "report_sha256": sha256_file(report_path),
+    }
+    if outcome == "qualified_pass":
+        inner_metric.update(readiness.get("ledger_fields", {}))
     TrialLedger(ledger_path).record(
         model_class="t1_smoke/lgbm_readiness",
         feature_spec=spec,
         params=LGBM_PARAMS,
         train_range=TRAIN_RANGE,
         select_range=SELECT_RANGE,
-        inner_metric={
-            "kind": "readiness",
-            "holdout_look": False,
-            "all_ok": True,
-            "audited_boundary": "train_to_select",
-            "report_path": str(report_path),
-            "report_sha256": sha256_file(report_path),
-        },
+        inner_metric=inner_metric,
         notes=(
             "T1-smoke readiness run — not a model-selection trial, "
             "booked=False, hold-out never loaded"
@@ -844,6 +851,8 @@ def run_t1_smoke(
         "embargo_days": EMBARGO_DAYS,
         "holdout_look": False,
         "booked": False,
+        "readiness_outcome": None,
+        "residual_gate": {"ok": None, "reason": "not_evaluated"},
         "manifest": manifest,
         "coverage": coverage,
         "nan": nans,
@@ -863,8 +872,29 @@ def run_t1_smoke(
         bool(report[name]["ok"])
         for name in report["gate_tables"]
     )
+    if report["all_ok"]:
+        readiness = evaluate_readiness_outcome(report, {})
+    else:
+        holding_cadence_audit = run_holding_cadence_audit(
+            selection.members,
+            (PANEL_START, PANEL_END_EXCLUSIVE),
+            data_root=data_root,
+            universe_selection=selection,
+        )
+        report["holding_cadence_residual_audit"] = {
+            "schema": holding_cadence_audit["schema"],
+            "ok": holding_cadence_audit["ok"],
+            "window": holding_cadence_audit["window"],
+            "symbol_count": holding_cadence_audit["symbol_count"],
+            "classification_counts": holding_cadence_audit["classification_counts"],
+            "excluded_known_absent": holding_cadence_audit["excluded_known_absent"],
+            "violations": holding_cadence_audit["violations"],
+        }
+        readiness = evaluate_readiness_outcome(report, holding_cadence_audit)
+    report["readiness_outcome"] = readiness["readiness_outcome"]
+    report["residual_gate"] = readiness["residual_gate"]
     write_report(report, report_path)
-    record_readiness_trial(report_path, spec=spec, all_ok=report["all_ok"], ledger_path=ledger_path)
+    record_readiness_trial(report_path, spec=spec, readiness=readiness, ledger_path=ledger_path)
     return report, report_path
 
 
