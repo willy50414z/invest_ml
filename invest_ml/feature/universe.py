@@ -20,6 +20,7 @@ over, orthogonal to the train/adjudicate time split.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 from dataclasses import asdict, dataclass, field
@@ -158,6 +159,61 @@ def freeze_universe(
     return artifact
 
 
+def refreeze_universe_artifact(
+    out_path: str | Path,
+    *,
+    size: int = 300,
+    name: str = "tw_long_tb_v1",
+    research_line: str = "ext::tw_long_tb",
+    data_root: str | Path | None = None,
+    exclude_etf: bool = True,
+    sources: tuple[str, ...] = DEFAULT_SOURCES,
+    manifest_sources: tuple[str, ...] = ALL_SOURCES,
+    manifest_global_files: tuple[str, ...] = GLOBAL_FILES,
+    note: str = "",
+) -> dict[str, Any]:
+    """Re-freeze an artifact only if its existing member list is unchanged.
+
+    The T1 all-source re-freeze widens the data fingerprint, not membership.
+    Build the new JSON at a sibling temporary path first, compare the existing
+    artifact's ``members`` and ``members_sha256`` byte-for-byte, then replace
+    the target.  If price/chip inputs drifted enough to change membership, the
+    committed universe remains untouched and the caller gets a loud error.
+    """
+    path = Path(out_path)
+    previous = load_universe_artifact(path) if path.exists() else None
+    tmp = path.with_name(f".{path.name}.tmp")
+    try:
+        freeze_universe(
+            tmp,
+            size=size,
+            name=name,
+            research_line=research_line,
+            data_root=data_root,
+            exclude_etf=exclude_etf,
+            sources=sources,
+            manifest_sources=manifest_sources,
+            manifest_global_files=manifest_global_files,
+            note=note,
+        )
+        refreshed = load_universe_artifact(tmp)
+        if previous is not None:
+            if refreshed["members"] != previous["members"]:
+                raise UniverseDataMismatch(
+                    "refreeze would change universe members; "
+                    "this run may only widen the manifest fingerprint"
+                )
+            if refreshed.get("members_sha256") != previous.get("members_sha256"):
+                raise UniverseDataMismatch(
+                    "refreeze would change members_sha256; "
+                    "this run may only widen the manifest fingerprint"
+                )
+        tmp.replace(path)
+        return load_universe_artifact(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def load_universe_artifact(path: str | Path) -> dict[str, Any]:
     """Read a frozen universe artifact; validate schema + membership integrity."""
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -275,16 +331,107 @@ def load_universe(
     return list(payload["members"])
 
 
+T1_ALL_SOURCE_REFREEZE_NOTE = (
+    "2026-08-29 T1: widen manifest fingerprint to "
+    "ALL_SOURCES+GLOBAL_FILES; membership unchanged from U1"
+)
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Re-freeze the frozen TW long universe without changing membership. "
+            "Defaults perform the 2026-08-29 T1 all-source manifest widening."
+        )
+    )
+    parser.add_argument(
+        "out_path",
+        nargs="?",
+        default="universe/tw_long_tb_v1.json",
+        help="Universe artifact to replace after member equality checks.",
+    )
+    parser.add_argument("--size", type=int, default=300)
+    parser.add_argument("--name", default="tw_long_tb_v1")
+    parser.add_argument("--research-line", default="ext::tw_long_tb")
+    parser.add_argument("--data-root", default=None)
+    parser.add_argument(
+        "--include-etf",
+        action="store_true",
+        help="Include ETFs in membership selection; not used by the T1 re-freeze.",
+    )
+    parser.add_argument(
+        "--source",
+        dest="sources",
+        action="append",
+        help="Membership source; repeat to override DEFAULT_SOURCES.",
+    )
+    parser.add_argument(
+        "--manifest-source",
+        dest="manifest_sources",
+        action="append",
+        help="Manifest source; repeat to override ALL_SOURCES.",
+    )
+    parser.add_argument(
+        "--global-file",
+        dest="global_files",
+        action="append",
+        help="Data-root-relative global file; repeat to override GLOBAL_FILES.",
+    )
+    parser.add_argument("--note", default=T1_ALL_SOURCE_REFREEZE_NOTE)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    payload = refreeze_universe_artifact(
+        args.out_path,
+        size=args.size,
+        name=args.name,
+        research_line=args.research_line,
+        data_root=args.data_root,
+        exclude_etf=not args.include_etf,
+        sources=tuple(args.sources) if args.sources else DEFAULT_SOURCES,
+        manifest_sources=(
+            tuple(args.manifest_sources) if args.manifest_sources else ALL_SOURCES
+        ),
+        manifest_global_files=(
+            tuple(args.global_files) if args.global_files else GLOBAL_FILES
+        ),
+        note=args.note,
+    )
+    print(
+        json.dumps(
+            {
+                "path": str(Path(args.out_path)),
+                "member_count": payload["member_count"],
+                "members_sha256": payload.get("members_sha256"),
+                "combined_sha256": payload["combined_sha256"],
+                "manifest_sources": payload.get("manifest_sources", []),
+                "manifest_global_files": payload.get("manifest_global_files", []),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0
+
+
 __all__ = [
     "ALL_SOURCES",
     "GLOBAL_FILES",
     "SCHEMA",
     "DEFAULT_SOURCES",
+    "T1_ALL_SOURCE_REFREEZE_NOTE",
     "UniverseArtifact",
     "UniverseDataMismatch",
     "build_universe_members",
     "freeze_universe",
     "load_universe",
     "load_universe_artifact",
+    "refreeze_universe_artifact",
     "verify_universe_data",
 ]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

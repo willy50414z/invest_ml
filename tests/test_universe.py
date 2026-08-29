@@ -13,15 +13,23 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from invest_ml.feature.audit import ALL_SOURCES, GLOBAL_FILES
 from invest_ml.feature.universe import (
     SCHEMA,
+    T1_ALL_SOURCE_REFREEZE_NOTE,
     UniverseDataMismatch,
     build_universe_members,
     freeze_universe,
     load_universe,
     load_universe_artifact,
+    refreeze_universe_artifact,
     verify_universe_data,
 )
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+REAL_DATA_ROOT = Path("/home/willy/code/invest_lab/data/tw_stock/1d")
+TW_LONG_TB_V1 = REPO_ROOT / "universe" / "tw_long_tb_v1.json"
+U1_MEMBERS_SHA256 = "4827d34defdf8f60235afeb49645e1f6c28825c87977a8aa5d38f9319d95647f"
 
 
 def _price(symbol: str) -> pd.DataFrame:
@@ -162,6 +170,45 @@ def test_manifest_scope_can_cover_the_enriched_sources(
         verify_universe_data(wide)
 
 
+def test_refreeze_widens_scope_without_changing_members(
+    data_root: Path, tmp_path: Path
+) -> None:
+    out = tmp_path / "univ.json"
+    initial = freeze_universe(out, size=0)
+    initial_payload = load_universe_artifact(out)
+
+    payload = refreeze_universe_artifact(
+        out,
+        size=0,
+        manifest_sources=ALL_SOURCES,
+        manifest_global_files=GLOBAL_FILES,
+        note=T1_ALL_SOURCE_REFREEZE_NOTE,
+    )
+
+    assert payload["members"] == initial.members
+    assert payload["members_sha256"] == initial_payload["members_sha256"]
+    assert payload["manifest_sources"] == list(ALL_SOURCES)
+    assert payload["manifest_global_files"] == list(GLOBAL_FILES)
+    assert payload["combined_sha256"] != initial.combined_sha256
+    assert verify_universe_data(out)["combined_sha256"] == payload["combined_sha256"]
+
+
+def test_refreeze_rejects_member_drift_before_replace(
+    data_root: Path, tmp_path: Path
+) -> None:
+    out = tmp_path / "univ.json"
+    freeze_universe(out, size=0)
+    before = load_universe_artifact(out)
+
+    _price("1001").to_feather(data_root / "price" / "1001.feather")
+    _chip("1001").to_feather(data_root / "chip" / "1001.feather")
+
+    with pytest.raises(UniverseDataMismatch, match="change universe members"):
+        refreeze_universe_artifact(out, size=0)
+
+    assert load_universe_artifact(out) == before
+
+
 def test_widened_scope_returns_manifest_without_comparing(
     data_root: Path, tmp_path: Path
 ) -> None:
@@ -182,3 +229,21 @@ def test_legacy_artifact_without_manifest_sources_still_verifies(
     payload.pop("manifest_global_files")
     out.write_text(json.dumps(payload), encoding="utf-8")
     assert verify_universe_data(out)["combined_sha256"] == art.combined_sha256
+
+
+@pytest.mark.skipif(
+    not (REAL_DATA_ROOT.is_dir() and TW_LONG_TB_V1.is_file()),
+    reason="real frozen universe or invest_lab feathers absent",
+)
+def test_committed_tw_long_tb_v1_uses_all_source_manifest_and_verifies() -> None:
+    payload = load_universe_artifact(TW_LONG_TB_V1)
+
+    assert payload["manifest_sources"] == list(ALL_SOURCES)
+    assert payload["manifest_global_files"] == list(GLOBAL_FILES)
+    assert payload["member_count"] == 300
+    assert payload["members_sha256"] == U1_MEMBERS_SHA256
+    assert payload["members"] == sorted(payload["members"])
+
+    manifest = verify_universe_data(TW_LONG_TB_V1, data_root=REAL_DATA_ROOT)
+    assert manifest["combined_sha256"] == payload["combined_sha256"]
+    assert manifest["expected_sha256"] == payload["combined_sha256"]

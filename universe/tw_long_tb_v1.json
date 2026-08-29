@@ -304,17 +304,33 @@
     "2062",
     "2063"
   ],
-  "combined_sha256": "a7c2cda6ad3d091a6ebd274c1669c7edae96c57413a1671bfc96c34c7d59965b",
+  "combined_sha256": "ac6353ab3b42669910826ade9a2ed8f2a10ea082529e3e42811d945692f1aedf",
   "sources": [
     "price",
     "chip"
   ],
   "exclude_etf": true,
   "data_root": "/home/willy/code/invest_lab/data/tw_stock/1d",
-  "created_at": "2026-08-20T10:14:30.693367+00:00",
+  "created_at": "2026-08-29T03:54:47.392907+00:00",
+  "manifest_sources": [
+    "price",
+    "chip",
+    "revenue",
+    "financial_statements",
+    "financial_ratios",
+    "dividends",
+    "lending",
+    "holding",
+    "short_suspension",
+    "broker"
+  ],
+  "manifest_global_files": [
+    "industry/categories.feather",
+    "industry/membership.feather"
+  ],
   "selection": "sorted(intersection(sources), no ETF)[:size]",
   "schema": "invest_ml.universe/v1",
-  "note": "U1 freeze after chip backfill 2303->3304 (delisted names added). Pins sorted(price∩chip,noETF)[:300] so the pooled matched-N universe no longer drifts on re-ingest. 31/300 members are now delisted names absent from the old survivor-only chip=2303 universe (~10%% membership change) -> old lgbm_pc_modreg_v3 verdict must be re-verified on this baseline (U2).",
+  "note": "2026-08-29 T1: widen manifest fingerprint to ALL_SOURCES+GLOBAL_FILES; membership unchanged from U1",
   "member_count": 300,
   "members_sha256": "4827d34defdf8f60235afeb49645e1f6c28825c87977a8aa5d38f9319d95647f"
 }
