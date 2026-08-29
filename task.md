@@ -48,9 +48,9 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | 10 | **T2 select-only A/B** | 🔴 | T1＋P4＋P6 | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
 | 11 | **T3 單次 hold-out verdict** | 🔴 | T2＋P1＋P2 | 凍結在先、裁決在後，只跑一次 |
 | 12 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
-| 13 | **P9：orchestrator escalation 分流**（consultant 換成能裁決的角色＋deterministic gate 先跑 consultant 查因） | 🟠 | **codex 額度重置** | 2026-08-29 run `p9-20260829`（worktree `invest_ml-p9`，`:2025`）在 plan review 撞 codex `You've hit your usage limit` → 停在 `human_required`，**checkpoint 完整、terminal 刻意保留**，額度重置後直接 resume 同一個 thread（`command={"resume": …}`），**不要重發新 run**。thread `01a04be1-4cd7-7f51-9e75-eec6700e193b` |
-| 14 | **平行開發（P9 開第二個 worktree）** | 🟡 | — | 2026-08-29 **已執行**：使用者批准額度＋分支政策破例（僅工具層）。worktree `/home/willy/code/invest_ml-p9`（branch `p9-escalation`）已建、隔離已驗、Studio 起在 `:2025`；P9 run `p9-20260829` 已發。盤點與約束見下方「平行開發盤點」小節 |
-| 15 | **P10：P7 teardown 在 Studio 路徑上是死的** | 🟡 | — | 2026-08-29 director 實查：`done_node`→`_finish`（`graph.py:966-983`）只寫 digest；`session.teardown()`（`cao_client.py:491`）全 repo 只有一個呼叫點 `graph.py:1342`，而那個 helper 只被 **CLI 的 `main()`**（`:1402`）呼叫，`studio.py` 從不呼叫。2026-08-28 裁示後 Studio 是唯一在用的路徑 → **P7 等於沒生效**（t1a/t1b 兩輪都留 7 個 terminal，已手動拆）。跟 P9 同屬 `tools/orchestrator/`。**2026-08-29 使用者裁示：併進 `p9-escalation` 分支做**——同分支、**不同 run**（一個 brief 一個待辦項），brief 已寫好，等 P9 run 落地後在同一 worktree 接著發 |
+| 13 | **P9：orchestrator escalation 分流**（consultant 換成能裁決的角色＋deterministic gate 先跑 consultant 查因） | 🟡 | — | 2026-08-29 第一次嘗試在 worktree 上跑，plan review 兩頂帽子都撞 codex 額度死掉（checkpoint 只保住 triage，沒有 plan）。**平行已收掉，改在 `main` 上重跑**，brief 在 scratchpad |
+| 14 | ~~**平行開發（P9 開第二個 worktree）**~~ | ⏸️ | — | 2026-08-29 **試過、已收掉**：worktree／分支／第二個 Studio 全部移除。收掉的原因不是機具不能用（隔離實測全部正確），而是**帳號隔離不存在**——兩條線共用同一份 `~/.codex`，平行只是把額度加倍集中燒在同一個帳號上。使用者裁示先不做平行，見下方「平行開發盤點」小節 |
+| 15 | **P10：P7 teardown 在 Studio 路徑上是死的** | 🟡 | — | 2026-08-29 director 實查：`done_node`→`_finish`（`graph.py:966-983`）只寫 digest；`session.teardown()`（`cao_client.py:491`）全 repo 只有一個呼叫點 `graph.py:1342`，而那個 helper 只被 **CLI 的 `main()`**（`:1402`）呼叫，`studio.py` 從不呼叫。2026-08-28 裁示後 Studio 是唯一在用的路徑 → **P7 等於沒生效**（t1a/t1b 兩輪都留 7 個 terminal，已手動拆）。跟 P9 同屬 `tools/orchestrator/`。**2026-08-29 使用者裁示：併進 `p9-escalation` 分支做**——同分支、**不同 run**（一個 brief 一個待辦項），brief 已寫好，等 P9 run 落地後在同一 worktree 接著發。**2026-08-29 裁示：不開分支，接在 P9 之後於 `main` 上做**，brief 已寫好 |
 | — | 外圈 `research_director` | ⏸️ | — | **刻意不排程**：現在需要的是確定性記帳，不是更聰明的 agent |
 
 **兩軌**：**P1–P8、G0 皆已完成**；#9–#11（T1/T2/T3）現在可以接上，不再等分點回補。
@@ -453,7 +453,7 @@ Otherwise, it still be fixed by you now.」）**——分兩種 escalation 來�
 
 ---
 
-## 平行開發盤點（2026-08-29，**已執行**）🟡
+## 平行開發盤點（2026-08-29，**試過並已收掉**）⏸️
 
 使用者提議：把可平行的待辦複製到另一個目錄／開 git worktree，各自推到不同分支。
 director 逐項回檔案盤點後，**2026-08-29 使用者批准額度並裁示開 P9 worktree**，已落地：
@@ -523,6 +523,26 @@ director 逐項回檔案盤點後，**2026-08-29 使用者批准額度並裁示�
 - **額度** ✅ 已批准：兩個 run 同時 = 14 個 agent terminal 同時燒 codex/claude 額度。
   S-3 那輪 iter-1 就是撞額度掛掉、換帳號才救回（見總表 S-3 那列）。
 - **分支政策** ✅ 已裁示只破例工具層（見上）。
+
+### 結果：2026-08-29 當天就收掉了
+
+平行機具本身沒問題——隔離逐項實測全部正確（`import invest_ml` 指向 worktree、
+`REPO_ROOT`／`AGENT_PYTHON` 正確、資料共用、7 個 terminal 工作目錄正確、502 綠與主線一致）。
+**收掉的原因是帳號**：`p9-20260829` 與 `t1b-20260829` 共用同一份 `~/.codex`，
+P9 的 plan review 兩頂帽子（BUSINESS／TECHNICAL）都撞 `You've hit your usage limit` 死掉。
+
+**「等 per-terminal-account-isolation 落地」不是可行的等待對象**（更正先前記載）：
+那份 openspec change 的切換方式是「Pass 2 在 `wait_ready()` 後 quit provider process、
+用 `CODEX_HOME=<dir>` / `CLAUDE_CONFIG_DIR=<dir>` 重啟」，而 **CAO 原始碼寫死擋掉這兩個變數**——
+`cli_agent_orchestrator/clients/tmux.py:83` 的
+`_BLOCKED_ENV_PREFIXES = ("CLAUDE", "CODEX_", "__MISE_")`，allowlist 只有六個
+Bedrock/Vertex/Foundry 變數，`CODEX_HOME`／`CLAUDE_CONFIG_DIR` 都不在其中（director 已回原始碼驗證）。
+加上裸指令重啟會遺失 CAO 算出來的 profile 旗標（system prompt／MCP／`--yolo`／`--model`）且無錯誤訊息，
+使用者已於 2026-08-29 裁示該 change 的 §2.2 之後全部擱置。
+
+**所以現階段的規則是：一次只跑一個 run。** 之後若要再談平行，起點是
+`openspec/changes/per-terminal-account-isolation/tasks.md` 第 4 點那兩個未解前提
+（apply 前確認目標目錄無活行程；`~/.claude` 就是操作者本人的登入），不是重開 worktree。
 
 ### 合併回 main 的規矩（P9 收工時照做）
 
