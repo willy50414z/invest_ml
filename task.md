@@ -50,6 +50,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | 12 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
 | 13 | **P9：orchestrator escalation 分流**（consultant 換成能裁決的角色＋deterministic gate 先跑 consultant 查因） | 🟡 | — | 2026-08-29 使用者裁示範圍，見下方「P9」小節；`tools/orchestrator/` 自己的待辦，不阻塞 T1/T2/T3 |
 | 14 | **平行開發（P9 開第二個 worktree）** | 🟡 | — | 2026-08-29 **已執行**：使用者批准額度＋分支政策破例（僅工具層）。worktree `/home/willy/code/invest_ml-p9`（branch `p9-escalation`）已建、隔離已驗、Studio 起在 `:2025`；P9 run `p9-20260829` 已發。盤點與約束見下方「平行開發盤點」小節 |
+| 15 | **P10：P7 teardown 在 Studio 路徑上是死的** | 🟡 | — | 2026-08-29 director 實查：`done_node`→`_finish`（`graph.py:966-983`）只寫 digest；`session.teardown()`（`cao_client.py:491`）全 repo 只有一個呼叫點 `graph.py:1342`，而那個 helper 只被 **CLI 的 `main()`**（`:1402`）呼叫，`studio.py` 從不呼叫。2026-08-28 裁示後 Studio 是唯一在用的路徑 → **P7 等於沒生效**（t1a/t1b 兩輪都留 7 個 terminal，已手動拆）。跟 P9 同屬 `tools/orchestrator/`，可併進 P9 分支做 |
 | — | 外圈 `research_director` | ⏸️ | — | **刻意不排程**：現在需要的是確定性記帳，不是更聰明的 agent |
 
 **兩軌**：**P1–P8、G0 皆已完成**；#9–#11（T1/T2/T3）現在可以接上，不再等分點回補。
