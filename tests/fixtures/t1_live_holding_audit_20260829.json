@@ -1,0 +1,434 @@
+{
+  "schema": "invest_ml.holding_cadence_audit/v1",
+  "ok": false,
+  "window": [
+    "2014-06-01",
+    "2022-01-01"
+  ],
+  "symbol_count": 299,
+  "classification_counts": {
+    "holiday_whitelisted": 259,
+    "monthly_normal": 2584,
+    "outage_whitelisted": 9,
+    "unclassified": 39,
+    "weekly_normal": 90550
+  },
+  "excluded_known_absent": [
+    "1311"
+  ],
+  "cadence_policy_digest": {
+    "cutover": "2015-05-08",
+    "known_absent": [
+      "1311"
+    ],
+    "monthly_tolerance_days": 40,
+    "semantics": "tolerance expresses source disclosure cadence, not a data quality threshold; raw release-row NaN remains a violation",
+    "weekly_tolerance_days": 14,
+    "whitelist_gaps": [
+      {
+        "next_release": "2016-02-19",
+        "prev_release": "2016-02-03",
+        "symbol": null,
+        "tolerance_days": 16
+      },
+      {
+        "next_release": "2019-03-29",
+        "prev_release": "2018-07-13",
+        "symbol": "1469",
+        "tolerance_days": 259
+      },
+      {
+        "next_release": "2019-03-29",
+        "prev_release": "2017-04-07",
+        "symbol": "1613",
+        "tolerance_days": 721
+      },
+      {
+        "next_release": "2019-03-29",
+        "prev_release": "2017-05-19",
+        "symbol": "1729",
+        "tolerance_days": 679
+      },
+      {
+        "next_release": "2019-03-29",
+        "prev_release": "2018-09-14",
+        "symbol": "2025",
+        "tolerance_days": 196
+      },
+      {
+        "next_release": "2020-05-08",
+        "prev_release": "2019-04-03",
+        "symbol": "1107",
+        "tolerance_days": 401
+      },
+      {
+        "next_release": "2020-05-08",
+        "prev_release": "2019-04-03",
+        "symbol": "1469",
+        "tolerance_days": 401
+      },
+      {
+        "next_release": "2020-05-08",
+        "prev_release": "2019-03-29",
+        "symbol": "1606",
+        "tolerance_days": 406
+      },
+      {
+        "next_release": "2020-05-08",
+        "prev_release": "2019-04-03",
+        "symbol": "1613",
+        "tolerance_days": 401
+      },
+      {
+        "next_release": "2020-05-08",
+        "prev_release": "2019-04-03",
+        "symbol": "1729",
+        "tolerance_days": 401
+      }
+    ]
+  },
+  "universe_digest": {
+    "combined_sha256": "ac6353ab3b42669910826ade9a2ed8f2a10ea082529e3e42811d945692f1aedf",
+    "member_count": 300,
+    "members_sha256": "4827d34defdf8f60235afeb49645e1f6c28825c87977a8aa5d38f9319d95647f",
+    "name": "tw_long_tb_v1",
+    "path": "/home/willy/code/invest_ml/universe/tw_long_tb_v1.json",
+    "verified": true
+  },
+  "violations": [
+    {
+      "classification": "unclassified",
+      "gap_days": 113,
+      "kind": "unclassified_gap",
+      "next_release": "2019-09-27",
+      "prev_release": "2019-06-06",
+      "symbol": "1213"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2017-12-08",
+      "prev_release": "2017-11-17",
+      "symbol": "1240"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 28,
+      "kind": "unclassified_gap",
+      "next_release": "2018-01-12",
+      "prev_release": "2017-12-15",
+      "symbol": "1240"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2018-03-23",
+      "prev_release": "2018-03-02",
+      "symbol": "1240"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 17,
+      "kind": "unclassified_gap",
+      "next_release": "2018-04-20",
+      "prev_release": "2018-04-03",
+      "symbol": "1240"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2018-06-29",
+      "prev_release": "2018-06-08",
+      "symbol": "1240"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 22,
+      "kind": "unclassified_gap",
+      "next_release": "2018-03-31",
+      "prev_release": "2018-03-09",
+      "symbol": "1333"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2018-05-11",
+      "prev_release": "2018-04-20",
+      "symbol": "1333"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2018-06-29",
+      "prev_release": "2018-06-08",
+      "symbol": "1333"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 28,
+      "kind": "unclassified_gap",
+      "next_release": "2018-09-14",
+      "prev_release": "2018-08-17",
+      "symbol": "1333"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2018-10-19",
+      "prev_release": "2018-09-28",
+      "symbol": "1333"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 16,
+      "kind": "unclassified_gap",
+      "next_release": "2019-03-15",
+      "prev_release": "2019-02-27",
+      "symbol": "1333"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 189,
+      "kind": "unclassified_gap",
+      "next_release": "2020-11-13",
+      "prev_release": "2020-05-08",
+      "symbol": "1342"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 20,
+      "kind": "unclassified_gap",
+      "next_release": "2015-10-08",
+      "prev_release": "2015-09-18",
+      "symbol": "1456"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2017-02-10",
+      "prev_release": "2017-01-20",
+      "symbol": "1469"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2018-01-05",
+      "prev_release": "2017-12-15",
+      "symbol": "1469"
+    },
+    {
+      "error": "[1523] data file not found: /home/willy/code/invest_lab/data/tw_stock/1d/holding/1523.feather",
+      "kind": "missing_holding_feather",
+      "symbol": "1523"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 59,
+      "kind": "unclassified_gap",
+      "next_release": "2014-11-28",
+      "prev_release": "2014-09-30",
+      "symbol": "1538"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2017-11-03",
+      "prev_release": "2017-10-13",
+      "symbol": "1566"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2018-11-30",
+      "prev_release": "2018-11-09",
+      "symbol": "1566"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 22,
+      "kind": "unclassified_gap",
+      "next_release": "2019-02-23",
+      "prev_release": "2019-02-01",
+      "symbol": "1566"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2018-01-19",
+      "prev_release": "2017-12-29",
+      "symbol": "1587"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 17,
+      "kind": "unclassified_gap",
+      "next_release": "2018-04-20",
+      "prev_release": "2018-04-03",
+      "symbol": "1587"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 78,
+      "kind": "unclassified_gap",
+      "next_release": "2019-08-23",
+      "prev_release": "2019-06-06",
+      "symbol": "1603"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 16,
+      "kind": "unclassified_gap",
+      "next_release": "2019-03-15",
+      "prev_release": "2019-02-27",
+      "symbol": "1704"
+    },
+    {
+      "error": "[1716] data file not found: /home/willy/code/invest_lab/data/tw_stock/1d/holding/1716.feather",
+      "kind": "missing_holding_feather",
+      "symbol": "1716"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 27,
+      "kind": "unclassified_gap",
+      "next_release": "2015-10-08",
+      "prev_release": "2015-09-11",
+      "symbol": "1742"
+    },
+    {
+      "error": "[1757] data file not found: /home/willy/code/invest_lab/data/tw_stock/1d/holding/1757.feather",
+      "kind": "missing_holding_feather",
+      "symbol": "1757"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2017-11-17",
+      "prev_release": "2017-10-27",
+      "symbol": "1760"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2017-12-22",
+      "prev_release": "2017-12-01",
+      "symbol": "1760"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 231,
+      "kind": "unclassified_gap",
+      "next_release": "2017-01-06",
+      "prev_release": "2016-05-20",
+      "symbol": "1785"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 15,
+      "kind": "unclassified_gap",
+      "next_release": "2017-09-30",
+      "prev_release": "2017-09-15",
+      "symbol": "1785"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 28,
+      "kind": "unclassified_gap",
+      "next_release": "2018-01-26",
+      "prev_release": "2017-12-29",
+      "symbol": "1787"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2018-02-23",
+      "prev_release": "2018-02-02",
+      "symbol": "1787"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2018-07-13",
+      "prev_release": "2018-06-22",
+      "symbol": "1787"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 28,
+      "kind": "unclassified_gap",
+      "next_release": "2018-11-23",
+      "prev_release": "2018-10-26",
+      "symbol": "1787"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2018-12-28",
+      "prev_release": "2018-12-07",
+      "symbol": "1787"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 23,
+      "kind": "unclassified_gap",
+      "next_release": "2019-03-22",
+      "prev_release": "2019-02-27",
+      "symbol": "1787"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 15,
+      "kind": "unclassified_gap",
+      "next_release": "2015-10-23",
+      "prev_release": "2015-10-08",
+      "symbol": "1905"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 44,
+      "kind": "unclassified_gap",
+      "next_release": "2016-03-18",
+      "prev_release": "2016-02-03",
+      "symbol": "2025"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 105,
+      "kind": "unclassified_gap",
+      "next_release": "2016-08-19",
+      "prev_release": "2016-05-06",
+      "symbol": "2025"
+    },
+    {
+      "classification": "unclassified",
+      "gap_days": 21,
+      "kind": "unclassified_gap",
+      "next_release": "2016-11-11",
+      "prev_release": "2016-10-21",
+      "symbol": "2028"
+    }
+  ],
+  "_provenance": {
+    "source_report_path": "runs/holding_cadence_audit/20260829T152338Z/report.json",
+    "source_report_sha256": "2bb5066e3cbac5f67b7a0c65d46ee173e1e4924d4c925640bfa4dfb73112ef0f",
+    "generated_at": "2026-08-29T15:23:54+00:00",
+    "tool": "invest_ml.train.freeze_residual_manifest",
+    "note": "symbols[] dropped; this is the projection consumed by evaluate_readiness_outcome"
+  }
+}

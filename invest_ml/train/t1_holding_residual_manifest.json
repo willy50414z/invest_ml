@@ -1,6 +1,6 @@
 {
   "manifest_id": "t1-holding-residual-20260829-v1",
-  "sha256": "49f5b6c906ab468091b8a5d50ab5700b848543ad46526cd595637a07f67abd3a",
+  "sha256": "7d065ab8563d8a37dbad5f1d5856e683bbb6edfb90ca34393d8e5df7adedcb8e",
   "sha256_scope": "canonical JSON excluding top-level sha256",
   "applies_to": {
     "workflow": "T1",
@@ -113,6 +113,122 @@
         "path": "/home/willy/code/invest_ml/universe/tw_long_tb_v1.json",
         "verified": true
       }
+    }
+  },
+  "refrozen": {
+    "at": "2026-08-29T15:23:54+00:00",
+    "from_report_path": "runs/holding_cadence_audit/20260829T152338Z/report.json",
+    "from_report_sha256": "2bb5066e3cbac5f67b7a0c65d46ee173e1e4924d4c925640bfa4dfb73112ef0f",
+    "summary": {
+      "schema": "invest_ml.holding_cadence_audit/v1",
+      "ok": false,
+      "window": [
+        "2014-06-01",
+        "2022-01-01"
+      ],
+      "symbol_count": 299,
+      "classification_counts": {
+        "holiday_whitelisted": 259,
+        "monthly_normal": 2584,
+        "outage_whitelisted": 9,
+        "unclassified": 39,
+        "weekly_normal": 90550
+      },
+      "excluded_known_absent": [
+        "1311"
+      ],
+      "cadence_policy_digest": {
+        "cutover": "2015-05-08",
+        "known_absent": [
+          "1311"
+        ],
+        "monthly_tolerance_days": 40,
+        "semantics": "tolerance expresses source disclosure cadence, not a data quality threshold; raw release-row NaN remains a violation",
+        "weekly_tolerance_days": 14,
+        "whitelist_gaps": [
+          {
+            "next_release": "2016-02-19",
+            "prev_release": "2016-02-03",
+            "symbol": null,
+            "tolerance_days": 16
+          },
+          {
+            "next_release": "2019-03-29",
+            "prev_release": "2018-07-13",
+            "symbol": "1469",
+            "tolerance_days": 259
+          },
+          {
+            "next_release": "2019-03-29",
+            "prev_release": "2017-04-07",
+            "symbol": "1613",
+            "tolerance_days": 721
+          },
+          {
+            "next_release": "2019-03-29",
+            "prev_release": "2017-05-19",
+            "symbol": "1729",
+            "tolerance_days": 679
+          },
+          {
+            "next_release": "2019-03-29",
+            "prev_release": "2018-09-14",
+            "symbol": "2025",
+            "tolerance_days": 196
+          },
+          {
+            "next_release": "2020-05-08",
+            "prev_release": "2019-04-03",
+            "symbol": "1107",
+            "tolerance_days": 401
+          },
+          {
+            "next_release": "2020-05-08",
+            "prev_release": "2019-04-03",
+            "symbol": "1469",
+            "tolerance_days": 401
+          },
+          {
+            "next_release": "2020-05-08",
+            "prev_release": "2019-03-29",
+            "symbol": "1606",
+            "tolerance_days": 406
+          },
+          {
+            "next_release": "2020-05-08",
+            "prev_release": "2019-04-03",
+            "symbol": "1613",
+            "tolerance_days": 401
+          },
+          {
+            "next_release": "2020-05-08",
+            "prev_release": "2019-04-03",
+            "symbol": "1729",
+            "tolerance_days": 401
+          }
+        ]
+      },
+      "universe_digest": {
+        "combined_sha256": "ac6353ab3b42669910826ade9a2ed8f2a10ea082529e3e42811d945692f1aedf",
+        "member_count": 300,
+        "members_sha256": "4827d34defdf8f60235afeb49645e1f6c28825c87977a8aa5d38f9319d95647f",
+        "name": "tw_long_tb_v1",
+        "path": "/home/willy/code/invest_ml/universe/tw_long_tb_v1.json",
+        "verified": true
+      }
+    },
+    "locked_projection": {
+      "name": "tw_long_tb_v1",
+      "member_count": 300,
+      "members_sha256": "4827d34defdf8f60235afeb49645e1f6c28825c87977a8aa5d38f9319d95647f"
+    },
+    "tool": "invest_ml.train.freeze_residual_manifest",
+    "reason": "bootstrap refrozen membership digest after ALL_SOURCES universe provenance refresh",
+    "bootstrap": {
+      "baseline_universe_path": "runs/holding_cadence_audit/20260829T152338Z/baseline_universe_24c4774_parent.json",
+      "baseline_universe_combined_sha256": "a7c2cda6ad3d091a6ebd274c1669c7edae96c57413a1671bfc96c34c7d59965b",
+      "baseline_universe_members_sha256": "4827d34defdf8f60235afeb49645e1f6c28825c87977a8aa5d38f9319d95647f",
+      "note": "adjudicated baseline membership comes from the universe artifact whose combined_sha256 matches source_report.summary.universe_digest.combined_sha256"
     }
   },
   "residuals": {

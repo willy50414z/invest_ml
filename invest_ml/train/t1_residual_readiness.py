@@ -21,6 +21,20 @@ _UNCLASSIFIED_GAP_FIELDS = (
     "gap_days",
 )
 _MISSING_FEATHER_FIELDS = ("kind", "symbol")
+_LOCKED_UNIVERSE_DIGEST_FIELDS = ("name", "member_count", "members_sha256")
+_SUMMARY_FIELDS = (
+    "schema",
+    "ok",
+    "window",
+    "symbol_count",
+    "classification_counts",
+    "excluded_known_absent",
+    "cadence_policy_digest",
+    "universe_digest",
+)
+_NON_UNIVERSE_SUMMARY_FIELDS = tuple(
+    field for field in _SUMMARY_FIELDS if field != "universe_digest"
+)
 
 
 def _json_bytes(value: Any) -> bytes:
@@ -65,21 +79,43 @@ def _manifest_status(manifest: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _report_file_status(
-    manifest: dict[str, Any],
-    *,
-    baseline_report_path: str | Path | None = None,
+def _file_evidence(
+    path_value: str | Path | None,
+    expected_sha256: str | None,
 ) -> dict[str, Any]:
-    source = manifest.get("source_report", {})
-    expected = str(source.get("sha256") or "")
-    path = _resolve_path(baseline_report_path or source.get("path", ""))
+    expected = str(expected_sha256 or "")
+    if not expected:
+        return {
+            "ok": False,
+            "path": None if path_value is None else str(path_value),
+            "expected_sha256": expected,
+            "actual_sha256": None,
+            "reason": "baseline_report_sha256_missing",
+        }
+    if path_value is None or str(path_value).strip() == "":
+        return {
+            "ok": False,
+            "path": None if path_value is None else str(path_value),
+            "expected_sha256": expected,
+            "actual_sha256": None,
+            "reason": "baseline_report_path_missing",
+        }
+    path = _resolve_path(path_value)
     if not path.exists():
+        return {
+            "ok": True,
+            "path": str(path),
+            "expected_sha256": expected,
+            "actual_sha256": None,
+            "reason": "baseline_report_absent",
+        }
+    if not path.is_file():
         return {
             "ok": False,
             "path": str(path),
             "expected_sha256": expected,
             "actual_sha256": None,
-            "reason": "baseline_report_missing",
+            "reason": "baseline_report_path_missing",
         }
     actual = sha256_file(path)
     return {
@@ -89,6 +125,18 @@ def _report_file_status(
         "actual_sha256": actual,
         "reason": "baseline_report_sha256_mismatch" if actual != expected else "match",
     }
+
+
+def _report_file_status(
+    manifest: dict[str, Any],
+    *,
+    baseline_report_path: str | Path | None = None,
+) -> dict[str, Any]:
+    source = manifest.get("source_report", {})
+    return _file_evidence(
+        baseline_report_path if baseline_report_path is not None else source.get("path"),
+        source.get("sha256"),
+    )
 
 
 def _identity(violation: dict[str, Any]) -> dict[str, Any]:
@@ -143,17 +191,81 @@ def _residual_keys(items: list[dict[str, Any]]) -> set[str]:
     return {json.dumps(item, sort_keys=True, separators=(",", ":")) for item in items}
 
 
+def _locked_universe_digest(value: dict[str, Any] | None) -> dict[str, Any]:
+    digest = value or {}
+    return {field: digest.get(field) for field in _LOCKED_UNIVERSE_DIGEST_FIELDS}
+
+
+def _audit_summary_full(report: dict[str, Any]) -> dict[str, Any]:
+    return {field: report.get(field) for field in _SUMMARY_FIELDS}
+
+
 def _audit_summary(report: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "schema": report.get("schema"),
-        "ok": report.get("ok"),
-        "window": report.get("window"),
-        "symbol_count": report.get("symbol_count"),
-        "classification_counts": report.get("classification_counts"),
-        "excluded_known_absent": report.get("excluded_known_absent"),
-        "cadence_policy_digest": report.get("cadence_policy_digest"),
-        "universe_digest": report.get("universe_digest"),
-    }
+    summary = _audit_summary_full(report)
+    summary["universe_digest"] = _locked_universe_digest(summary.get("universe_digest"))
+    return summary
+
+
+def _summary_expected_from_manifest(
+    manifest: dict[str, Any],
+) -> tuple[dict[str, Any], str, dict[str, Any] | None]:
+    refrozen = manifest.get("refrozen")
+    if isinstance(refrozen, dict):
+        return refrozen.get("summary", {}), "refrozen", refrozen
+    return manifest.get("source_report", {}).get("summary", {}), "source_report", None
+
+
+def _refrozen_report_status(refrozen: dict[str, Any] | None) -> dict[str, Any] | None:
+    if refrozen is None:
+        return None
+    return _file_evidence(refrozen.get("from_report_path"), refrozen.get("from_report_sha256"))
+
+
+def _refrozen_baseline_invariant_status(
+    manifest: dict[str, Any],
+    refrozen: dict[str, Any] | None,
+) -> dict[str, Any]:
+    if refrozen is None:
+        return {"ok": True, "reason": "not_applicable"}
+    source_summary = manifest.get("source_report", {}).get("summary", {})
+    refrozen_summary = refrozen.get("summary", {})
+    for field in _NON_UNIVERSE_SUMMARY_FIELDS:
+        if source_summary.get(field) != refrozen_summary.get(field):
+            return {
+                "ok": False,
+                "reason": "expected_audit_diverges_from_adjudicated_baseline",
+                "field": field,
+            }
+    source_universe = source_summary.get("universe_digest") or {}
+    refrozen_universe = refrozen_summary.get("universe_digest") or {}
+    for field in ("name", "member_count"):
+        if source_universe.get(field) != refrozen_universe.get(field):
+            return {
+                "ok": False,
+                "reason": "expected_audit_diverges_from_adjudicated_baseline",
+                "field": f"universe_digest.{field}",
+            }
+    locked_projection = refrozen.get("locked_projection")
+    if locked_projection is None:
+        return {
+            "ok": False,
+            "reason": "expected_audit_diverges_from_adjudicated_baseline",
+            "field": "locked_projection",
+        }
+    if locked_projection != _locked_universe_digest(refrozen_universe):
+        return {
+            "ok": False,
+            "reason": "expected_audit_diverges_from_adjudicated_baseline",
+            "field": "locked_projection",
+        }
+    return {"ok": True, "reason": "match"}
+
+
+def _members_sha256_available(*summaries: dict[str, Any]) -> bool:
+    return all(
+        bool((summary.get("universe_digest") or {}).get("members_sha256"))
+        for summary in summaries
+    )
 
 
 def _coverage_failure_is_holding_only(report: dict[str, Any]) -> tuple[bool, str]:
@@ -199,6 +311,14 @@ def evaluate_readiness_outcome(
             loaded_manifest,
             baseline_report_path=baseline_report_path,
         )
+        summary_source_raw, summary_source, refrozen = _summary_expected_from_manifest(
+            loaded_manifest
+        )
+        refrozen_report_status = _refrozen_report_status(refrozen)
+        refrozen_invariant_status = _refrozen_baseline_invariant_status(
+            loaded_manifest,
+            refrozen,
+        )
         expected = _expected_residuals(loaded_manifest)
         actual = residuals_from_holding_audit(holding_audit_report)
     except Exception as exc:
@@ -216,13 +336,17 @@ def evaluate_readiness_outcome(
     holding_only, coverage_reason = _coverage_failure_is_holding_only(report)
     expected_keys = _residual_keys(expected)
     actual_keys = _residual_keys(actual)
-    summary_expected = loaded_manifest.get("source_report", {}).get("summary", {})
+    summary_expected = _audit_summary(summary_source_raw)
     summary_actual = _audit_summary(holding_audit_report)
+    members_available = _members_sha256_available(summary_expected, summary_actual)
     exact_match = (
         manifest_status["ok"]
         and baseline_status["ok"]
+        and (refrozen_report_status is None or refrozen_report_status["ok"])
+        and refrozen_invariant_status["ok"]
         and holding_only
         and expected_keys == actual_keys
+        and members_available
         and summary_expected == summary_actual
     )
     reason = "exact_match" if exact_match else "mismatch"
@@ -230,10 +354,16 @@ def evaluate_readiness_outcome(
         reason = "manifest_sha256_mismatch"
     elif not baseline_status["ok"]:
         reason = baseline_status["reason"]
+    elif refrozen_report_status is not None and not refrozen_report_status["ok"]:
+        reason = refrozen_report_status["reason"]
+    elif not refrozen_invariant_status["ok"]:
+        reason = refrozen_invariant_status["reason"]
     elif not holding_only:
         reason = coverage_reason
     elif expected_keys != actual_keys:
         reason = "residual_set_mismatch"
+    elif not members_available:
+        reason = "universe_members_sha256_unavailable"
     elif summary_expected != summary_actual:
         reason = "holding_audit_summary_mismatch"
 
@@ -246,6 +376,9 @@ def evaluate_readiness_outcome(
         "manifest_sha256": manifest_sha,
         "manifest_status": manifest_status,
         "baseline_report_status": baseline_status,
+        "refrozen_report_status": refrozen_report_status,
+        "refrozen_invariant_status": refrozen_invariant_status,
+        "expected_summary_source": summary_source,
         "expected_residual_violation_count": len(expected),
         "actual_residual_violation_count": len(actual),
         "expected_affected_symbols": applies_to.get("affected_symbols"),
