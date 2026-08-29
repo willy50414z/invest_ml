@@ -48,7 +48,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | 10 | **T2 select-only A/B** | 🔴 | T1＋P4＋P6 | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
 | 11 | **T3 單次 hold-out verdict** | 🔴 | T2＋P1＋P2 | 凍結在先、裁決在後，只跑一次 |
 | 12 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
-| 13 | **P9：orchestrator escalation 分流**（consultant 換成能裁決的角色＋deterministic gate 先跑 consultant 查因） | 🟡 | — | 2026-08-29 使用者裁示範圍，見下方「P9」小節；`tools/orchestrator/` 自己的待辦，不阻塞 T1/T2/T3 |
+| 13 | **P9：orchestrator escalation 分流**（consultant 換成能裁決的角色＋deterministic gate 先跑 consultant 查因） | 🟠 | **codex 額度重置** | 2026-08-29 run `p9-20260829`（worktree `invest_ml-p9`，`:2025`）在 plan review 撞 codex `You've hit your usage limit` → 停在 `human_required`，**checkpoint 完整、terminal 刻意保留**，額度重置後直接 resume 同一個 thread（`command={"resume": …}`），**不要重發新 run**。thread `01a04be1-4cd7-7f51-9e75-eec6700e193b` |
 | 14 | **平行開發（P9 開第二個 worktree）** | 🟡 | — | 2026-08-29 **已執行**：使用者批准額度＋分支政策破例（僅工具層）。worktree `/home/willy/code/invest_ml-p9`（branch `p9-escalation`）已建、隔離已驗、Studio 起在 `:2025`；P9 run `p9-20260829` 已發。盤點與約束見下方「平行開發盤點」小節 |
 | 15 | **P10：P7 teardown 在 Studio 路徑上是死的** | 🟡 | — | 2026-08-29 director 實查：`done_node`→`_finish`（`graph.py:966-983`）只寫 digest；`session.teardown()`（`cao_client.py:491`）全 repo 只有一個呼叫點 `graph.py:1342`，而那個 helper 只被 **CLI 的 `main()`**（`:1402`）呼叫，`studio.py` 從不呼叫。2026-08-28 裁示後 Studio 是唯一在用的路徑 → **P7 等於沒生效**（t1a/t1b 兩輪都留 7 個 terminal，已手動拆）。跟 P9 同屬 `tools/orchestrator/`。**2026-08-29 使用者裁示：併進 `p9-escalation` 分支做**——同分支、**不同 run**（一個 brief 一個待辦項），brief 已寫好，等 P9 run 落地後在同一 worktree 接著發 |
 | — | 外圈 `research_director` | ⏸️ | — | **刻意不排程**：現在需要的是確定性記帳，不是更聰明的 agent |
@@ -465,9 +465,19 @@ director 逐項回檔案盤點後，**2026-08-29 使用者批准額度並裁示�
   **235 passed, 1 skipped**。
 - 第二個 Studio 起在 **`:2025`**（`langgraph dev --port 2025 --allow-blocking --no-reload`），
   主線的 `:2024` 不受影響。
-- `tools/orchestrator/account_rotation.json` 是 gitignored 的 per-dir 檔，
-  **round-robin cursor 兩邊互不知情**（`account_rotate.py:150-170` 明說沒有 occupancy tracking）。
-  已把 worktree 那份的 cursor 從 1 改成 0，讓兩條線起手用不同帳號——**這是降低碰撞，不是保證**。
+- **⚠️ 帳號隔離目前不存在，這是平行的真正代價（2026-08-29 實踩，更正先前記載）**：
+  director 一開始以為把 worktree 的 `account_rotation.json` cursor 錯開就能讓兩條線用不同
+  codex 帳號。**那個動作完全無效。** `account_rotate.py` 正處於改寫中間態——舊的
+  round-robin（`rotate_before_prompt`／`ENABLED`／`_turn()` 掛點，會覆寫共用 live 憑證檔）
+  已依 2026-08-28 事故移除，新的進入點 `assign_isolated_account()` **還沒寫**
+  （檔案裡只有 docstring 提到它）；現存的 `next_account()` 與那個 cursor
+  **全 repo 沒有任何呼叫點**，`reconcile.py` Pass 2 只有 `spawn`＋`wait_ready()`，
+  不指派帳號。所以兩個 worktree 的 agent **共用同一份 `~/.codex`**。
+  結果：`p9-20260829` 與 `t1b-20260829` 同時燒同一個 codex 帳號，P9 在 plan review
+  撞上 `You've hit your usage limit`。
+  → **平行跑要真的安全，前置是 `openspec/changes/per-terminal-account-isolation/`
+  （per-terminal `CODEX_HOME`／`CLAUDE_CONFIG_DIR`）落地**，那份 proposal/design 已寫好、
+  尚未實作。在那之前，平行的代價是額度加倍集中在同一個帳號上。
 - 分支政策：2026-08-22 的「直接 commit main、不開 feature branch」**只破例工具層**——
   P9 走 worktree+branch，T1/T2/T3 維持在 `main` 直接 commit。
 
