@@ -25,6 +25,9 @@ from config import ADJUDICATOR_ROLE, WorkflowConfig  # noqa: E402
 from contract import Role, State  # noqa: E402
 
 
+_DEFAULT_SESSION = object()
+
+
 class _Facts:
     def __init__(self) -> None:
         self.events: List[Tuple[str, Dict[str, Any]]] = []
@@ -36,9 +39,45 @@ class _Facts:
         return any(e == event for e, _ in self.events)
 
 
-def _wf(**cfg_kwargs: Any) -> graph.Workflow:
+class _RosterSession:
+    """A narrow fake for the ``CaoSession.teardown()`` roster mutation.
+
+    Real teardown also re-reads CAO's HTTP roster and treats an unreadable
+    deleted session as "do not delete again"; ``test_cao_client.py`` owns that
+    HTTP-layer coverage.  This fake only models the property P10 depends on:
+    each agent is popped while it is closed, so a repeated teardown call finds
+    no owned terminal left to release.
+    """
+
+    def __init__(self, remaining: List[str] | None = None) -> None:
+        self.agents: Dict[str, object] = {"planner": object(), "developer": object()}
+        self.teardown_calls = 0
+        self.closed_roles: List[str] = []
+        self.session_deletes = 0
+        self._remaining = remaining or []
+
+    async def teardown(self) -> Dict[str, Any]:
+        self.teardown_calls += 1
+        closed: List[str] = []
+        for role in list(self.agents):
+            self.agents.pop(role)
+            closed.append(role)
+        self.closed_roles.extend(closed)
+        deleted = bool(closed) and not self._remaining
+        if deleted:
+            self.session_deletes += 1
+        return {
+            "closed": closed,
+            "remaining": self._remaining,
+            "session_deleted": deleted,
+        }
+
+
+def _wf(session: Any = _DEFAULT_SESSION, **cfg_kwargs: Any) -> graph.Workflow:
     cfg = WorkflowConfig(task="t", run_id="test", **cfg_kwargs)
-    return graph.Workflow(session=None, cfg=cfg, facts=_Facts())  # type: ignore[arg-type]
+    if session is _DEFAULT_SESSION:
+        session = _RosterSession()
+    return graph.Workflow(session=session, cfg=cfg, facts=_Facts())
 
 
 # ── routing: the table decides ───────────────────────────────────────
@@ -1736,6 +1775,143 @@ def test_keep_terminals_is_reachable_from_the_command_line(monkeypatch) -> None:
 
     graph.main(["--task", "t", "--run-id", "r", "--keep-terminals"])
     assert seen["teardown_on_done"] is False
+
+
+# ── trigger point: reaching the graph end is what counts (P10) ────────
+#
+# These tests pin the graph-level trigger, not the teardown mechanics above.
+# If the `_finish()` connection is removed, the positive cases fail immediately:
+# the DONE run never calls teardown, the failure path stops recording
+# `teardown_failed`, and replay never gets to prove single release.  The
+# negative cases remain green in that broken state because they guard the other
+# half of the contract: panes must stay alive when teardown is not allowed.
+
+
+@pytest.mark.asyncio
+async def test_a_done_run_tears_down_by_reaching_the_graphs_end(monkeypatch) -> None:
+    session = _RosterSession()
+    wf = _wf(session=session)
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "SMALL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+    )
+    final = await app.ainvoke(dict(_INITIAL), _THREAD)
+    assert final["final_state"] == "DONE"
+    assert session.teardown_calls == 1
+    assert session.closed_roles == ["planner", "developer"]
+    assert session.agents == {}
+
+
+@pytest.mark.asyncio
+async def test_a_failed_run_reaching_the_end_keeps_its_panes(monkeypatch) -> None:
+    session = _RosterSession()
+    wf = _wf(session=session)
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "SMALL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+        gate=gates.GateReport(
+            hits=(gates.GateHit("test-suite", gates.FAILED, "suite red"),),
+            suite_ok=False,
+        ),
+    )
+    final = await app.ainvoke(dict(_INITIAL), _THREAD)
+    assert final["final_state"] == "FAILED"
+    assert session.teardown_calls == 0
+    assert session.closed_roles == []
+
+
+@pytest.mark.asyncio
+async def test_an_interrupted_run_keeps_its_terminals_for_the_resume(monkeypatch) -> None:
+    session = _RosterSession()
+    wf = _wf(session=session)
+    hit = gates.GateHit("frozen-universe", gates.HUMAN_REQUIRED, "universe/x.json changed")
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "SMALL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+        gate=gates.GateReport(hits=(hit,), changed=("universe/x.json",), suite_ok=True),
+    )
+    final = await app.ainvoke(dict(_INITIAL), _THREAD)
+    assert "final_state" not in final
+    assert session.teardown_calls == 0
+
+
+@pytest.mark.asyncio
+async def test_keep_terminals_still_opts_out_after_the_move(monkeypatch) -> None:
+    session = _RosterSession()
+    wf = _wf(session=session, teardown_on_done=False)
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "SMALL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+    )
+    final = await app.ainvoke(dict(_INITIAL), _THREAD)
+    assert final["final_state"] == "DONE"
+    assert session.teardown_calls == 0
+    assert set(session.agents) == {"planner", "developer"}
+
+
+@pytest.mark.asyncio
+async def test_a_teardown_failure_does_not_unfinish_a_done_run(monkeypatch) -> None:
+    class _FailingSession(_RosterSession):
+        async def teardown(self) -> Dict[str, Any]:
+            self.teardown_calls += 1
+            raise RuntimeError("cao is down")
+
+    session = _FailingSession()
+    wf = _wf(session=session)
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "SMALL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+    )
+    final = await app.ainvoke(dict(_INITIAL), _THREAD)
+    assert final["final_state"] == "DONE"
+    assert session.teardown_calls == 1
+    assert wf.facts.has("teardown_failed")
+
+
+@pytest.mark.asyncio
+async def test_replaying_a_finished_thread_releases_terminals_only_once(monkeypatch) -> None:
+    session = _RosterSession()
+    wf = _wf(session=session)
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "SMALL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+    )
+    final = await app.ainvoke(dict(_INITIAL), _THREAD)
+    assert final["final_state"] == "DONE"
+
+    history = [snapshot async for snapshot in app.aget_state_history(_THREAD)]
+    done_cfg = next(snapshot.config for snapshot in history if snapshot.next == ("done",))
+    replayed = await app.ainvoke(None, done_cfg)
+
+    assert replayed["final_state"] == "DONE"
+    assert session.teardown_calls == 2
+    assert session.closed_roles == ["planner", "developer"]
+    assert session.session_deletes == 1
+    assert session.agents == {}
 
 
 # ── the two review hats share ONE terminal ───────────────────────────

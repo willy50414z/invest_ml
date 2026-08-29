@@ -1145,7 +1145,19 @@ class Workflow:
         )
         self.facts.record("digest", path=str(path), final_state=final)
         print(f"\n{final} — digest: {path}")
+        await self._release_terminals(final)
         return {"final_state": final}
+
+    async def _release_terminals(self, final: str) -> None:
+        try:
+            await _tear_down_if_finished(self.session, final, self.cfg)
+        except Exception as exc:
+            self.facts.record(
+                "teardown_failed",
+                final_state=final,
+                error=repr(exc)[:200],
+            )
+            print(f"terminal teardown failed after {final}: {exc!r}")
 
     # -- routers ------------------------------------------------------
     #
@@ -1458,11 +1470,8 @@ async def run(cfg: WorkflowConfig, *, resume: Optional[Dict[str, Any]] = None) -
             facts.record("run_start", run_id=cfg.run_id, base_ref=base_ref, task=cfg.task[:200])
             stream = app.astream(initial, thread)
 
-        final_state: Optional[str] = None
         async for chunk in stream:
             for node, update in chunk.items():
-                if isinstance(update, dict) and update.get("final_state"):
-                    final_state = str(update["final_state"])
                 if node == "__interrupt__":
                     print("\n=== HUMAN_REQUIRED ===")
                     print(json.dumps(update[0].value, ensure_ascii=False, indent=2))
@@ -1477,7 +1486,6 @@ async def run(cfg: WorkflowConfig, *, resume: Optional[Dict[str, Any]] = None) -
                     continue
                 print(f"[{node}] {_brief(update)}")
 
-    await _tear_down_if_finished(session, final_state, cfg)
     await session.aclose()
 
 
@@ -1486,6 +1494,15 @@ async def _tear_down_if_finished(
     session: CaoSession, final_state: Optional[str], cfg: WorkflowConfig
 ) -> Optional[Dict[str, Any]]:
     """Release the run's terminals — but ONLY on DONE.
+
+    CLI ``run()`` intentionally no longer owns teardown; it only streams graph
+    updates and closes the HTTP client. Terminal release is owned by
+    ``Workflow._release_terminals()`` at the graph's terminal node, so CLI and
+    Studio share one trigger point. ``--keep-terminals`` still flows through
+    ``WorkflowConfig.teardown_on_done``. There is no "already torn down" flag:
+    CaoSession's teardown pops each agent as it closes it, so a repeated call
+    has nothing left to release; a flag would suppress legitimate teardown of
+    terminals that ``reconcile`` re-opened on a re-run of the same thread.
 
     Three cases, and the two exclusions matter more than the inclusion:
 

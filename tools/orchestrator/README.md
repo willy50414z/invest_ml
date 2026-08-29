@@ -40,7 +40,8 @@ cd /home/willy/code/invest_ml
 其他旗標：`--no-interactive`（把 worker 的提問變成硬失敗；**預設是開啟互動**，
 見〈互動模式〉）、`--code-review`（強制開啟 code review）、`--no-adjudicator`
 （codex 額度用完時關掉最後一格唯讀裁決）、`--no-gate-factcheck`（deterministic gate
-payload 不附 advisory 查核）。
+payload 不附 advisory 查核）、`--keep-terminals`（CLI 旗標：`DONE` 後仍保留 terminal
+供事後檢查；Studio 路徑若要保留 terminal，設 `WorkflowConfig.teardown_on_done=False`）。
 
 ## LangGraph Studio（web 介面）
 
@@ -59,7 +60,8 @@ cd /home/willy/code/invest_ml
   再塞一個 checkpointer 進去會變成同一個 thread 有兩個互相不知道的 store。
 - **建 graph 沒有任何副作用。** Studio 光是要畫節點圖就會建一次 graph，
   所以開 terminal 的動作全部移到 `reconcile` node（本來也該在那裡）。
-  只是打開網頁不會生出六個 agent terminal。
+  只是打開網頁不會生出六個 agent terminal；terminal 也只會在 run time 由
+  `done` node 拆掉，不會在 `make_graph()` 裡做任何清理或建立動作。
 - **`--allow-blocking` 是需要的。** `langgraph dev` 內建 blockbuster，
   任何同步檔案 I/O 都會直接讓 run 失敗，而讀控制檔（`<phase>.<role>.json`）
   本來就是同步的小讀取。真正**值得**搬離 event loop 的兩個地方已經用
@@ -167,7 +169,7 @@ TRIAGE ──────────────────┤                
 
 | node | 誰做 | 職責 | 出口 |
 |---|---|---|---|
-| `done` / `failed` | — | 寫 digest。**`DONE` 會拆掉這個 run 的 terminal**（`CaoSession.teardown()`：先關自己擁有的，roster 空了才刪 tmux session）；`FAILED` 與 `HUMAN_REQUIRED` **刻意不拆**——前者的 pane 是證據，後者要 resume 且 reconcile 只能對活著的 terminal 回 `REUSED`。`--keep-terminals` 可對 `DONE` 關掉 | → `__end__` |
+| `done` / `failed` | — | 寫 digest。terminal lifecycle 的觸發點在圖的終點：`Workflow._finish()` 寫完 digest 後呼叫 `_release_terminals()`，CLI 與 Studio 共用同一個觸發點；CLI `run()` 尾端不再額外 teardown，只負責串流 graph updates 與關閉 HTTP client。**`DONE` 會拆掉這個 run 的 terminal**（`CaoSession.teardown()`：先關自己擁有的，roster 空了才刪 tmux session）；`FAILED` 與 `HUMAN_REQUIRED` **刻意不拆**——前者的 pane 是證據，後者要 resume 且 reconcile 只能對活著的 terminal 回 `REUSED`。`--keep-terminals` 仍透過 `WorkflowConfig.teardown_on_done=False` 對 `DONE` 關掉 teardown；teardown 失敗只記 fact，不改 run 的終局狀態。 | → `__end__` |
 | `reconcile` | — | 每次啟動與 resume 的入口。盤點七個 terminal 還在不在、是不是還是原來那個角色，不在的重建。**只蒐集事實，不做決定**。乾淨收場時會**清掉自己上一輪留下的 escalation**——不清會閂鎖（`route_after_reconcile` 先讀 `escalation.roles`，任何 `--resume` 都會被彈回 escalate；2026-08-26 p5b 實際踩到） | 有 `NEEDS_DECISION` → escalate；否則 → `triage` |
 | `triage` | supervisor | 判 `SMALL/MEDIUM/LARGE` ＋ `TECHNICAL/BUSINESS/BOTH`。後者同時決定 planner 的技能軌**和**要跑幾份 review | SMALL → 直接 `implementation`；其餘 → `planning` |
 | `planning` | planner | 寫 `plan.md` | `PLAN_READY` → `plan_review` |
