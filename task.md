@@ -48,6 +48,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | 10 | **T2 select-only A/B** | 🔴 | T1＋P4＋P6 | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
 | 11 | **T3 單次 hold-out verdict** | 🔴 | T2＋P1＋P2 | 凍結在先、裁決在後，只跑一次 |
 | 12 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
+| 13 | **P9：orchestrator escalation 分流**（consultant 換成能裁決的角色＋deterministic gate 先跑 consultant 查因） | 🟡 | — | 2026-08-29 使用者裁示範圍，見下方「P9」小節；`tools/orchestrator/` 自己的待辦，不阻塞 T1/T2/T3 |
 | — | 外圈 `research_director` | ⏸️ | — | **刻意不排程**：現在需要的是確定性記帳，不是更聰明的 agent |
 
 **兩軌**：**P1–P8、G0 皆已完成**；#9–#11（T1/T2/T3）現在可以接上，不再等分點回補。
@@ -394,6 +395,59 @@ criteria、P1/P2 的 artifact gate），不是一個更聰明的 agent 來「感
 | 每輪要不要自動 commit | inner run `DONE` 且測試/gate 通過才自動 commit，**不 auto-push**；`FAILED`／`HUMAN_REQUIRED` 不 commit | director（已定） |
 | 迴圈上限與額度預算 | 保守起步：每次最多 3 個 queue item、**0 holdout look、0 registry booking**、固定 token/時間上限 | **需使用者定額度數字** |
 | `HUMAN_REQUIRED` | **一定停，不跳過、不自動選下一項**，寫死不給選項 | director（已定） |
+
+---
+
+## P9 — orchestrator escalation 分流（2026-08-29 使用者裁示範圍，尚未執行）🟡
+
+**動機**：2026-08-29 T1 run 期間，director 手動走了一次「codex plan_reviewer 裁決 → 驗證 →
+resume」流程（L-2/T1 holding gate 兩輪裁決）。這個三步驟目前完全是 director 手動操作，
+graph 本身不知道怎麼分辨「這個 escalation 只是需要有人（或有能力的角色）做個判斷」跟
+「這個 escalation 真的需要停給使用者」。使用者裁示要把這個手動流程的一部分搬進 graph。
+
+**範圍（使用者原話：「change 2 first, but i want to use agent to check first scenario.
+if it actually need human check, it can stop in that step, but ask consultant for help.
+Otherwise, it still be fixed by you now.」）**——分兩種 escalation 來源，處理方式不同：
+
+1. **worker/planner 一般性 escalation 階梯**（`graph.py` 現有的
+   worker → supervisor → consultant → `human_required` 問答階梯）：**這是本輪主要目標**。
+   `consultant` 角色目前的 role contract 明寫「拒絕做判斷、回 `NEEDS_HUMAN`」
+   （`/home/willy/.aws/cli-agent-orchestrator/agent-store/consultant.md`），所以階梯裡
+   任何真正需要裁決的問題還是會一路停到 `human_required`。要把這一格換成／新增一個
+   **有 codex 裁決能力**的角色（例如複用 `plan_reviewer`），讓它先試著回答；只有它自己
+   也回 `NEEDS_HUMAN`，或問題本身屬於花 alpha／花錢／不可逆，才真的進 `human_required`。
+2. **生死線第 1 層 deterministic gate**（碰 `universe/*.json`／`train/ledger.py` 就無條件
+   `human_required`，不看內容——`graph.py:891-901` 的 `escalation` 欄位、`escalate_node`）：
+   **不要拿掉「一定會停」這件事**，這是刻意設計成不給任何自動判斷留餘地的紅線
+   （A-1／S-3 都是這類事出過事）。但可以在它真正 `interrupt()` 之前，先自動跑一次
+   `consultant`（唯讀）去做**事實查核**（改了哪些檔、diff 內容是不是跟任務描述一致、
+   有沒有動到不該動的東西），把查核結果附進 escalation payload。如果查核顯示這就是
+   任務本身要做的事（跟現在 director 手動核對 diff 是同一件事），**director 拿到這份
+   查核結果後可以自己決定要不要 resume，不必每次都停下來問使用者**——但 graph 本身仍然
+   無條件停在 `human_required`，不會自己 resume。
+
+**明確不做**：不把 deterministic gate 改成「consultant／codex 覺得沒問題就自動放行」。
+第 2 類的「自動」只到「查核完附證據」為止，resume 的決定權仍在 director（人／director-loop
+主控端）手上。
+
+**已知的實作坑（2026-08-29 T1 run 踩到，寫下來給下一輪參考）**：`escalate_node`
+（`graph.py:924-964`）用的是 LangGraph 原生 `interrupt()`，正確的 resume 方式是
+`runs.create(thread_id, assistant_id, command={"resume": decision})`，**不是**
+`threads.update_state(values=decision, as_node=...)` 再開一個新 run——後者不會被
+`interrupt()` 消費，會導致 graph 從 checkpoint 重新進 `escalate_node`、原封不動地
+再 `interrupt()` 一次（payload 一模一樣，看起來像 resume 沒生效）。
+`director-loop/SKILL.md` 目前寫的 resume 範例是錯的，需要在做 P9 時一併修正
+（或至少先修文件，不用等 P9 落地）。
+
+**依賴**：無資料依賴，是 `tools/orchestrator/` 自己的待辦，跟 T1/T2/T3 平行、互不阻塞。
+
+**DoD（草案，執行前再細化）**：
+- worker escalation 階梯新增/替換一個裁決角色，且有測試釘住「階梯在該角色回答不了時仍然
+  落到 `human_required`」（不能變成裁決角色說了算、graph 自己 resume）。
+- deterministic gate 的 `interrupt()` payload 附上 consultant 查核結果，但 gate 本身
+  仍無條件觸發（測試釘住：任何碰 `universe/*.json`／`ledger.py` 的 diff 都還是進
+  `human_required`，不因查核結果是「看起來沒問題」就跳過）。
+- `tools/orchestrator/` 自己的測試套件全綠，數字只增不減。
 
 ---
 

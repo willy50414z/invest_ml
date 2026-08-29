@@ -153,8 +153,9 @@ Studio 就是本迴圈的執行入口：
   上跑，PTY 不排水時 log 寫入會塞滿 buffer、整個伺服器卡在 tty write，`/ok` 都不回應
   （2026-08-28 實踩，run 建立時把伺服器打死）。
 - 網頁 `http://127.0.0.1:2024` 即時顯示節點進度、state、context——這是換到 Studio 的目的。
-  同一 thread 也可以從網頁的 interrupt 編輯框 resume（與 SDK 的 `update_state` 等價，
-  同一個 store、同一份 decision JSON）。
+  同一 thread 也可以從網頁的 interrupt 編輯框 resume（與 SDK 的 `runs.create(...,
+  command={"resume": decision})` 等價，同一個 store、同一份 decision JSON；**不是**
+  `update_state`，見「4.(b) resume」的 2026-08-29 修正）。
 - CLI（`graph.py --run-id`）不再使用：它的 checkpointer 與 Studio store 分離，
   CLI 的 thread 在網頁上永遠看不到。
 - **同一 repo 不可並行兩個 run**（CLI 或 Studio 都算）：reconcile 開的 terminal 與
@@ -190,8 +191,8 @@ git diff --stat
 
 驗收沒過怎麼辦，**取決於這個 run 現在停在哪裡**——這一點踩過坑：
 
-- run **停在 `HUMAN_REQUIRED`**（graph 卡在 `interrupt()`）→ SDK `update_state` 回
-  `implementation`（見下 (b) 的 resume 範例），`note` 寫清楚差在哪。
+- run **停在 `HUMAN_REQUIRED`**（graph 卡在 `interrupt()`）→ SDK `command={"resume":
+  decision}` 回 `implementation`（見下 (b) 的 resume 範例），`note` 寫清楚差在哪。
 - run **已經走到 `DONE`** → **resume 對它無效**。resume 只吃 escalation 的決定
   （`graph.py:1282`：「JSON decision for a HUMAN_REQUIRED interrupt」），checkpoint 裡沒有
   待決的 `interrupt()` 時，`Command(resume=...)` 會**什麼都不做、靜默 exit 0**——
@@ -222,16 +223,28 @@ log 尾巴會印完整 escalation payload 與 resume 指令。分三類：
 
 resume（SDK，對應 CLI 時代的 `--resume`）：
 
+**2026-08-29 修正（T1 run 實踩）**：`escalate_node`（`graph.py:924-964`）用的是 LangGraph
+原生 `interrupt()`。`threads.update_state(values=decision, as_node=...)` 只是把值寫進
+state，**不會被 `interrupt()` 消費**——用它 resume 會讓 graph 從 checkpoint 重新進
+`escalate_node`、`interrupt()` 帶著同一份 payload 再暫停一次（看起來像沒生效，其實是
+從沒被正確 resume 過）。正確做法是 `runs.create` 帶 `command={"resume": decision}`：
+
 ```python
-st = await c.threads.get_state(thread_id)          # st["next"] = 停住的節點
+st = await c.threads.get_state(thread_id)          # st["next"] = 停住的節點（僅供確認）
 decision = {"next": "implementation", "note": "裁示：… 理由：…"}
-await c.threads.update_state(thread_id, values=decision, as_node=st["next"][0])
-# 之後用同一 thread_id 重新 runs.create + join
+run = await c.runs.create(
+    thread_id,
+    "invest_ml_dev_workflow",
+    command={"resume": decision},
+    config={"configurable": {"run_id": "<原 run_id>"}},
+)
+await c.runs.join(thread_id, run["run_id"])
 ```
 
 `next` 只吃 `triage`／`planning`／`implementation`／`code_review`／`done`／`failed`，
 其餘一律當 `failed`——**別打錯字**。resume 的形狀以實際 interrupt payload 為準
-（Studio 網頁的 interrupt 編輯框用同一份 decision JSON，網頁操作與 SDK 是同一 thread）。
+（Studio 網頁的 interrupt 編輯框用同一份 decision JSON，網頁操作與 SDK 是同一 thread，
+網頁那邊走的是同一個 `command={"resume": ...}` 機制，不是 `update_state`）。
 
 #### (c) `FAILED` → 停，讀 digest，回報
 
