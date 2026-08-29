@@ -63,6 +63,19 @@ def _timedelta_days(delta: pd.Timedelta) -> int:
     return int(delta / pd.Timedelta("1D"))
 
 
+#: Frozen-universe holding members with zero rows in ``finmind.holding_shares_per``
+#: across their entire tradable history — verified 2026-08-29 (ruling: notes/
+#: reviews/2026-08-29-l2-holding-cadence-full-universe-ruling.md, Ruling 1/M2).
+#: Only ``1311`` qualifies: its last trading day (2008-04-10) predates the
+#: source's global floor (2010-01-29), the same "no reachable overlap" shape as
+#: coverage_gate.BROKER_KNOWN_ABSENT. ``1523``/``1716``/``1757`` were
+#: DELIBERATELY NOT added — each has a real overlap window with the source
+#: floor (7mo / 11mo / ~6yr respectively) and no equivalent zero-overlap
+#: evidence, so per the ruling they stay open gate failures pending further
+#: source-side evidence. Do not add to this set without a matching ruling.
+HOLDING_KNOWN_ABSENT: frozenset[str] = frozenset({"1311"})
+
+
 def cadence_policy_digest() -> dict[str, Any]:
     """Return a JSON-ready digest of the holding cadence policy."""
     return {
@@ -71,12 +84,14 @@ def cadence_policy_digest() -> dict[str, Any]:
         "weekly_tolerance_days": _timedelta_days(HOLD_TOLERANCE_WEEKLY),
         "whitelist_gaps": [
             {
+                "symbol": symbol,
                 "prev_release": start.date().isoformat(),
                 "next_release": end.date().isoformat(),
                 "tolerance_days": _timedelta_days(tolerance),
             }
-            for start, end, tolerance in HOLD_WHITELIST_GAPS
+            for symbol, start, end, tolerance in HOLD_WHITELIST_GAPS
         ],
+        "known_absent": sorted(HOLDING_KNOWN_ABSENT),
         "semantics": (
             "tolerance expresses source disclosure cadence, not a data quality "
             "threshold; raw release-row NaN remains a violation"
@@ -84,14 +99,18 @@ def cadence_policy_digest() -> dict[str, Any]:
     }
 
 
-def classify_gap(prev_release: pd.Timestamp, next_release: pd.Timestamp) -> str:
-    """Classify one adjacent holding release-date gap."""
+def classify_gap(
+    symbol: str, prev_release: pd.Timestamp, next_release: pd.Timestamp
+) -> str:
+    """Classify one adjacent holding release-date gap for ``symbol``."""
     prev = _tz(prev_release)
     nxt = _tz(next_release)
     days = _gap_days(prev, nxt)
-    for start, end, _ in HOLD_WHITELIST_GAPS:
+    for wl_symbol, start, end, _ in HOLD_WHITELIST_GAPS:
+        if wl_symbol is not None and wl_symbol != symbol:
+            continue
         if prev == start and nxt == end:
-            return "holiday_whitelisted"
+            return "holiday_whitelisted" if wl_symbol is None else "outage_whitelisted"
     if days <= _timedelta_days(HOLD_TOLERANCE_WEEKLY):
         return "weekly_normal"
     if prev < HOLD_CADENCE_CUTOVER and days <= _timedelta_days(HOLD_TOLERANCE_MONTHLY):
@@ -167,7 +186,7 @@ def audit_symbol(
     counts: Counter[str] = Counter()
     for prev_release, next_release in zip(release_dates[:-1], release_dates[1:]):
         days = _gap_days(prev_release, next_release)
-        classification = classify_gap(prev_release, next_release)
+        classification = classify_gap(symbol, prev_release, next_release)
         counts[classification] += 1
         gap = {
             "symbol": symbol,
@@ -217,11 +236,22 @@ def run_holding_cadence_audit(
     *,
     data_root: str | Path | None = None,
     universe_selection=None,
+    known_absent: frozenset[str] | set[str] = HOLDING_KNOWN_ABSENT,
 ) -> dict[str, Any]:
-    """Audit all symbols and return a JSON-ready report."""
+    """Audit all symbols and return a JSON-ready report.
+
+    ``known_absent`` members (default :data:`HOLDING_KNOWN_ABSENT`) are
+    excluded from the audited set entirely — they contribute no rows and no
+    violations, only an ``excluded_known_absent`` entry, mirroring
+    ``coverage_gate.evaluate_broker_hard_gate``'s exclusion contract.
+    """
+    known_absent_str = frozenset(map(str, known_absent))
+    all_symbols = [str(symbol) for symbol in symbols]
+    excluded = sorted(known_absent_str & set(all_symbols))
+    audited_symbols = [s for s in all_symbols if s not in known_absent_str]
     rows = [
-        audit_symbol(str(symbol), window, data_root=data_root)
-        for symbol in symbols
+        audit_symbol(symbol, window, data_root=data_root)
+        for symbol in audited_symbols
     ]
     counts: Counter[str] = Counter()
     violations: list[dict[str, Any]] = []
@@ -232,7 +262,8 @@ def run_holding_cadence_audit(
         "schema": "invest_ml.holding_cadence_audit/v1",
         "ok": not violations,
         "window": [window[0], window[1]],
-        "symbol_count": len(symbols),
+        "symbol_count": len(audited_symbols),
+        "excluded_known_absent": excluded,
         "classification_counts": dict(sorted(counts.items())),
         "violations": violations,
         "cadence_policy_digest": cadence_policy_digest(),

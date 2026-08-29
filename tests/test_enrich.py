@@ -114,13 +114,19 @@ def test_holding_cadence_policy_constants_are_exported() -> None:
     assert HOLD_CADENCE_CUTOVER == pd.Timestamp("2015-05-08", tz=UTC)
     assert HOLD_TOLERANCE_MONTHLY == pd.Timedelta("40D")
     assert HOLD_TOLERANCE_WEEKLY == pd.Timedelta("14D")
-    assert HOLD_WHITELIST_GAPS == (
-        (
-            pd.Timestamp("2016-02-03", tz=UTC),
-            pd.Timestamp("2016-02-19", tz=UTC),
-            pd.Timedelta("16D"),
-        ),
+    # entry 0 is the market-wide (symbol=None) 2016 Lunar New Year pause;
+    # entries 1-9 are the 2026-08-29 ruling's symbol-scoped outage-cluster
+    # whitelist (notes/reviews/2026-08-29-l2-holding-cadence-full-universe-ruling.md)
+    assert HOLD_WHITELIST_GAPS[0] == (
+        None,
+        pd.Timestamp("2016-02-03", tz=UTC),
+        pd.Timestamp("2016-02-19", tz=UTC),
+        pd.Timedelta("16D"),
     )
+    assert len(HOLD_WHITELIST_GAPS) == 10
+    scoped_symbols = {entry[0] for entry in HOLD_WHITELIST_GAPS[1:]}
+    assert scoped_symbols == {"1469", "1613", "1729", "2025", "1107", "1606"}
+    assert all(entry[0] is not None for entry in HOLD_WHITELIST_GAPS[1:])
 
 
 def test_holding_asof_tolerance_drops_values_across_monthly_era_gap(

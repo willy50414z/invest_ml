@@ -40,17 +40,22 @@ def _write_holding(root: Path, symbol: str, dates: list[str], values: list[float
 
 
 @pytest.mark.parametrize(
-    ("prev_release", "next_release", "expected"),
+    ("symbol", "prev_release", "next_release", "expected"),
     [
-        ("2021-01-01", "2021-01-15", "weekly_normal"),
-        ("2014-06-30", "2014-08-09", "monthly_normal"),
-        ("2014-06-30", "2014-08-10", "unclassified"),
-        ("2016-02-03", "2016-02-19", "holiday_whitelisted"),
+        ("1111", "2021-01-01", "2021-01-15", "weekly_normal"),
+        ("1111", "2014-06-30", "2014-08-09", "monthly_normal"),
+        ("1111", "2014-06-30", "2014-08-10", "unclassified"),
+        ("1111", "2016-02-03", "2016-02-19", "holiday_whitelisted"),
+        # 2026-08-29 ruling: symbol-scoped outage-cluster whitelist entry.
+        ("1107", "2019-04-03", "2020-05-08", "outage_whitelisted"),
     ],
 )
-def test_classify_gap_boundaries(prev_release: str, next_release: str, expected: str) -> None:
+def test_classify_gap_boundaries(
+    symbol: str, prev_release: str, next_release: str, expected: str
+) -> None:
     assert (
         hc.classify_gap(
+            symbol,
             pd.Timestamp(prev_release, tz=UTC),
             pd.Timestamp(next_release, tz=UTC),
         )
@@ -61,8 +66,24 @@ def test_classify_gap_boundaries(prev_release: str, next_release: str, expected:
 def test_non_exact_holiday_pair_is_not_whitelisted() -> None:
     assert (
         hc.classify_gap(
+            "1111",
             pd.Timestamp("2016-02-02", tz=UTC),
             pd.Timestamp("2016-02-19", tz=UTC),
+        )
+        == "unclassified"
+    )
+
+
+def test_outage_whitelist_is_symbol_scoped_not_a_general_date_pass() -> None:
+    """The 2026-08-29 ruling requires symbol-scoping: a different symbol hitting
+    the exact same (prev, next) pair as a whitelisted outage-cluster entry must
+    NOT be whitelisted — only unrelated symbols independently proved the gap.
+    """
+    assert (
+        hc.classify_gap(
+            "9999",
+            pd.Timestamp("2019-04-03", tz=UTC),
+            pd.Timestamp("2020-05-08", tz=UTC),
         )
         == "unclassified"
     )
@@ -125,6 +146,34 @@ def test_known_monthly_and_holiday_cadence_fixture_passes(tmp_path: Path) -> Non
         "holiday_whitelisted": 1,
         "monthly_normal": 1,
     }
+
+
+def test_known_absent_member_is_excluded_not_audited(tmp_path: Path) -> None:
+    """1311 has no holding feather at all (verified source-side absence, 2026-08-29
+    ruling) — it must not appear as a missing_holding_feather violation, and must
+    be reported in excluded_known_absent rather than silently vanishing.
+    """
+    _write_holding(tmp_path, "1111", ["2014-06-30", "2014-07-30"], [60.0, 61.0])
+
+    report = hc.run_holding_cadence_audit(["1111", "1311"], data_root=tmp_path)
+
+    assert report["ok"] is True
+    assert report["symbol_count"] == 1
+    assert report["excluded_known_absent"] == ["1311"]
+    assert [row["symbol"] for row in report["symbols"]] == ["1111"]
+    assert all(v.get("symbol") != "1311" for v in report["violations"])
+
+
+def test_known_absent_override_is_respected(tmp_path: Path) -> None:
+    _write_holding(tmp_path, "1111", ["2014-06-30", "2014-07-30"], [60.0, 61.0])
+
+    report = hc.run_holding_cadence_audit(
+        ["1111"], data_root=tmp_path, known_absent={"1111"}
+    )
+
+    assert report["symbol_count"] == 0
+    assert report["excluded_known_absent"] == ["1111"]
+    assert report["ok"] is True
 
 
 def test_main_refuses_dynamic_universe(monkeypatch: pytest.MonkeyPatch) -> None:

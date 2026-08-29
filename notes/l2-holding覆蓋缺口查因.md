@@ -100,3 +100,80 @@ Director 裁定採 H3（cadence-aware tolerance）後，L-2b 依最終施工計�
 `weekly_normal=90550`、`unclassified=48`，另有 4 檔缺 holding feather（`1311/1523/1716/1757`），
 總 violations=52。依施工計畫，這是停止條件：未啟用 cadence-aware enrich alignment，白名單也未擴大；
 active holding join 仍維持 14D。
+
+## 全宇宙查因（2026-08-29，使用者指示續做 L-2、裁示走 codex）
+
+### 4 檔缺 holding feather —— 逐檔查證
+
+`finmind.holding_shares_per` 全庫最早 `date=2010-01-29`（`select min(date) from
+finmind.holding_shares_per`）。逐檔查 `stock_id`（含 like 前綴比對，排除欄位格式誤判）：
+
+| symbol | 下市日（price 最後一筆） | 與 source floor 2010-01-29 的關係 | market | DB 內是否有任何列 |
+|---|---|---|---|---|
+| 1311 | 2008-04-10 | 完全早於 floor，零交集 | TSE | 0 |
+| 1523 | 2010-08-19 | floor 後約 7 個月有交集窗 | TSE | 0 |
+| 1716 | 2010-12-21 | floor 後約 11 個月有交集窗 | TSE | 0 |
+| 1757 | 2016-03-21 | floor 後約 6 年有交集窗（遠超其他三檔） | **REG**（其餘三檔皆 TSE） | 0 |
+
+`1311` 跟 G0 broker 那 25 檔同一種形狀（下市日早於來源起點，零交集）。`1523/1716/1757`
+不是這麼乾淨——尤其 `1757` 有長達 6 年的理論交集窗、且是本子集唯一 `market=REG`（興櫃/其他
+非 TSE 板別）的成員，遠比「單純下市早於資料起點」複雜，可能是集保週報對非 TSE 板別本來就沒有
+揭露義務（未經外部資料源文件證實，本輪只查得到 codebase/DB 事實）。
+
+### 48 個 unclassified gap —— 雙峰分布，非均勻雜訊
+
+`prev_release < 2015-05-08`（月頻年代）且 gap 仍 unclassified 的只有 1 筆（`1538`，
+2014-09-30→2014-11-28，59 天，> 40D 月頻 tolerance）。其餘 47 筆全在週頻年代
+（`prev_release >= 2015-05-08`），gap 天數分布明顯雙峰：
+
+- **32 筆 ≤28 天**（多數落在 15–23 天窗），其中 **17 筆（全部 48 筆的 35%）剛好是 21 天**——
+  這個比例遠高於隨機分布，像是某個固定的「跳過一週、以三週為週期」節奏，而非雜訊。
+- **14 筆 >60 天**（44–721 天），且其中多筆在**不同 symbol 之間共享完全相同的 `prev_release`／
+  `next_release` 日期**：
+  - `2019-04-03 → 2020-05-08`（401 天）同時命中 `1107/1469/1613/1729` 四檔；
+  - `1606` 的 `2019-03-29 → 2020-05-08`（406 天）、`1342` 的
+    `2020-05-08 → 2020-11-13`（189 天）與上述窗前後相接；
+  - `1613`／`1729` 另各有一筆 `2017-04-07→2019-03-29`（721 天）／`2017-05-19→2019-03-29`
+    （679 天），同樣收斂在 `2019-03-29` 這個日期。
+
+  多檔在完全相同曆日同時中斷、又在完全相同曆日同時恢復，形狀不像個別公司各自的揭露延遲，
+  更像是**上游（TDCC 或 FinMind 轉檔）對一批中小型/非主流股票的系統性揭露中斷**，
+  集中在 2017–2020 之間、影響 22 檔（`1107/1213/1240/1333/1342/1456/1469/1538/1566/1587/
+  1603/1606/1613/1704/1729/1742/1760/1785/1787/1905/2025/2028`）。
+
+### 待裁決（走 codex，非 alpha/花錢/不可逆，符合常設指示）
+
+H3 原裁決明確**否決**「把週頻 tolerance 從 14D 放寬到 17/21D」（理由：fail-closed，
+沒把握不會吞掉真正的多週缺列）。新證據（17/48 剛好是 21 天）可能改變、也可能不改變這個判斷——
+交給 codex 重新裁決，不由本輪自行放寬。四個選項見裁決請求本體。
+
+## 落地結果（2026-08-29）
+
+codex plan_reviewer 裁決見
+[`reviews/2026-08-29-l2-holding-cadence-full-universe-ruling.md`](reviews/2026-08-29-l2-holding-cadence-full-universe-ruling.md)
+（director 已逐條回檔案驗證：9 個 cluster entries、report.json line 引用皆核實無誤）。落地：
+
+- `invest_ml/train/holding_cadence.py`：新增 `HOLDING_KNOWN_ABSENT = {"1311"}`（只排除
+  這一檔，`1523/1716/1757` 維持 open failure，未加入）；`run_holding_cadence_audit()` 新增
+  `known_absent` 參數與 `excluded_known_absent` 回傳欄位，比照
+  `coverage_gate.evaluate_broker_hard_gate` 的排除慣例；`classify_gap()` 簽名改
+  `classify_gap(symbol, prev, next)`，新增 `outage_whitelisted` 分類（與 `holiday_whitelisted`
+  分開，語意不同：一個是市場級長假，一個是驗證過的 issuer-cluster 揭露中斷）。
+- `invest_ml/feature/enrich.py`：`HOLD_WHITELIST_GAPS` 改成 4-tuple
+  `(symbol_or_None, prev, next, tolerance)`，新增 9 筆 symbol-scoped 條目（裁決 Ruling 2 全文）；
+  `_HOLD_TOLERANCE` **未動**，仍是 flat 14D——module docstring 明寫「audit 必須先 pass 才能改用」，
+  而這次 audit 設計上不會轉綠（`1523/1716/1757` 與 39 筆 gap 是使用者/codex 裁定的既定 open
+  failure，不是留待修的 bug），所以本輪不啟用 cadence-aware join。
+- 重跑 frozen 300 全宇宙 audit（`runs/holding_cadence_audit/20260829T032957Z/report.json`）：
+  `ok=false`（設計上如此，非迴歸）、`symbol_count=299`、`excluded_known_absent=["1311"]`、
+  `classification_counts` 新增 `outage_whitelisted=9`、`unclassified` 從 48 降到 **39**、
+  `missing_holding_feather` 從 4 降到 **3**（`1523/1716/1757`），總 violations 52→**42**，
+  逐項與裁決預期完全吻合。
+- 測試：`tests/test_holding_cadence.py` +6（`classify_gap` 新簽名/新分類、symbol-scoping 防呆、
+  `known_absent` 排除與 override）、`tests/test_enrich.py` 更新既有常數斷言為 4-tuple。
+  `pytest` 495 → 499 綠。
+
+**L-2 現狀（非「已解決」，是「已裁決範圍內收斂」）**：全宇宙 300 檔已無未經查證/未裁決的缺口——
+每一筆仍在 fail 的項目（`1523/1716/1757` 缺 feather、39 筆 unclassified gap）都已被本輪或
+H3 原裁決明確記錄「為什麼還不能放行」與「需要什麼證據才能重開」。T1 仍被 L-2 擋住（audit 不會轉
+`ok=true`），但擋住的理由現在是精確、可稽核的，不再是「有未分類的東西」。

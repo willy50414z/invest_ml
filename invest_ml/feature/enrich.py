@@ -72,12 +72,39 @@ _BROKER_COLS = ("broker_top15_net",)
 HOLD_CADENCE_CUTOVER = pd.Timestamp("2015-05-08", tz="UTC")
 HOLD_TOLERANCE_MONTHLY = pd.Timedelta("40D")
 HOLD_TOLERANCE_WEEKLY = pd.Timedelta("14D")
+#: Each entry is ``(symbol, prev_release, next_release, tolerance)``.  A
+#: ``symbol`` of ``None`` applies market-wide (the 2016 Lunar New Year entry —
+#: TDCC's whole disclosure calendar pauses, not an issuer-specific event); a
+#: specific ``symbol`` scopes the entry to that member only. The 2026-08-29
+#: ruling (notes/reviews/2026-08-29-l2-holding-cadence-full-universe-ruling.md)
+#: is explicit that the two upstream-outage clusters below must be
+#: symbol-scoped exact release-pairs, not a general tolerance widening: each
+#: pair is evidenced by *multiple unrelated symbols* sharing the exact same
+#: recovery date, which reads as a real TDCC/FinMind-side disclosure outage
+#: for that name — not proof that any OTHER symbol's same-length gap is safe.
+#: Everything else the 2026-08-29 audit found (32 gaps <=28D including the
+#: 21D-heavy cluster, the 1538 59D monthly-era gap, and 5 further large
+#: single-symbol gaps) is deliberately left unclassified/fail-closed — the
+#: ruling rejected widening 14D weekly tolerance generally (G3) on those
+#: grounds; see the ruling doc for what evidence would be needed to revisit.
 HOLD_WHITELIST_GAPS = (
     (
+        None,
         pd.Timestamp("2016-02-03", tz="UTC"),
         pd.Timestamp("2016-02-19", tz="UTC"),
         pd.Timedelta("16D"),
     ),
+    # "2019-03-29 recovery" cluster (ruling §Ruling 2, recovery date 1 of 2)
+    ("1469", pd.Timestamp("2018-07-13", tz="UTC"), pd.Timestamp("2019-03-29", tz="UTC"), pd.Timedelta("259D")),
+    ("1613", pd.Timestamp("2017-04-07", tz="UTC"), pd.Timestamp("2019-03-29", tz="UTC"), pd.Timedelta("721D")),
+    ("1729", pd.Timestamp("2017-05-19", tz="UTC"), pd.Timestamp("2019-03-29", tz="UTC"), pd.Timedelta("679D")),
+    ("2025", pd.Timestamp("2018-09-14", tz="UTC"), pd.Timestamp("2019-03-29", tz="UTC"), pd.Timedelta("196D")),
+    # "2020-05-08 recovery" cluster (ruling §Ruling 2, recovery date 2 of 2)
+    ("1107", pd.Timestamp("2019-04-03", tz="UTC"), pd.Timestamp("2020-05-08", tz="UTC"), pd.Timedelta("401D")),
+    ("1469", pd.Timestamp("2019-04-03", tz="UTC"), pd.Timestamp("2020-05-08", tz="UTC"), pd.Timedelta("401D")),
+    ("1606", pd.Timestamp("2019-03-29", tz="UTC"), pd.Timestamp("2020-05-08", tz="UTC"), pd.Timedelta("406D")),
+    ("1613", pd.Timestamp("2019-04-03", tz="UTC"), pd.Timestamp("2020-05-08", tz="UTC"), pd.Timedelta("401D")),
+    ("1729", pd.Timestamp("2019-04-03", tz="UTC"), pd.Timestamp("2020-05-08", tz="UTC"), pd.Timedelta("401D")),
 )
 _HOLD_TOLERANCE = HOLD_TOLERANCE_WEEKLY
 Window = tuple[str, str]
