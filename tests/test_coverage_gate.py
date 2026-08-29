@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
+
 from invest_ml.train import coverage_gate as gate
 
 
 WINDOW = ("2021-01-01", "2022-12-31")
+
+_REAL_ROOT = Path("/home/willy/code/invest_lab/data/tw_stock/1d")
+_UNIVERSE_FILE = Path(__file__).resolve().parents[1] / "universe" / "tw_long_tb_v1.json"
+_has_real_broker = _REAL_ROOT.is_dir() and _UNIVERSE_FILE.is_file()
 
 
 def _daily_row(
@@ -83,6 +91,53 @@ def test_broker_299_of_300_hard_fails_with_missing_symbol() -> None:
     assert result["available"] == 299
     assert result["missing_symbols"] == ["0299"]
     assert "0299" in result["message"]
+    assert result["excluded_known_absent"] == []
+
+
+def test_broker_known_absent_members_are_excluded_from_the_denominator() -> None:
+    """2026-08-29 ruling: 26 verified source-absent members drop out of the gate.
+
+    Neither of the two known-absent members in this universe has broker data
+    available, but they must not count as missing — the gate should read as
+    complete once every OTHER member is covered.
+    """
+    known_absent = next(iter(gate.BROKER_KNOWN_ABSENT)), sorted(gate.BROKER_KNOWN_ABSENT)[1]
+    members = list(known_absent) + [f"{i:04d}" for i in range(298)]
+    available = [f"{i:04d}" for i in range(298)]  # neither known-absent member present
+
+    result = gate.evaluate_broker_hard_gate(members, available)
+
+    assert result["ok"] is True
+    assert result["required"] == 298
+    assert result["available"] == 298
+    assert result["missing_symbols"] == []
+    assert result["excluded_known_absent"] == sorted(known_absent)
+
+
+def test_broker_known_absent_does_not_excuse_a_genuinely_missing_member() -> None:
+    """Excluding known-absent members must not mask an unrelated real gap."""
+    known_absent_member = next(iter(gate.BROKER_KNOWN_ABSENT))
+    members = [known_absent_member] + [f"{i:04d}" for i in range(299)]
+    available = [f"{i:04d}" for i in range(298)]  # "0298" missing, not known-absent
+
+    result = gate.evaluate_broker_hard_gate(members, available)
+
+    assert result["ok"] is False
+    assert result["required"] == 299
+    assert result["missing_symbols"] == ["0298"]
+    assert result["excluded_known_absent"] == [known_absent_member]
+
+
+def test_broker_known_absent_override_is_respected() -> None:
+    """A caller-supplied ``known_absent`` set replaces the module default."""
+    members = [f"{i:04d}" for i in range(3)]
+    available = ["0000", "0001"]
+
+    result = gate.evaluate_broker_hard_gate(members, available, known_absent={"0002"})
+
+    assert result["ok"] is True
+    assert result["required"] == 2
+    assert result["excluded_known_absent"] == ["0002"]
 
 
 def test_event_and_pit_sources_skip_daily_rate_gate() -> None:
@@ -268,3 +323,28 @@ def test_coverage_table_fails_when_pit_price_first_is_unknown() -> None:
             "pit_event_count": 1,
         },
     ]
+
+
+@pytest.mark.skipif(not _has_real_broker, reason="frozen universe or broker feathers absent")
+def test_real_frozen_universe_reaches_274_274_after_known_absent_exclusion() -> None:
+    """2026-08-29 G0: materialize closed the gap to exactly the achievable ceiling.
+
+    Coverage was 200/300 before the 2026-08-29 materialize run, 274/300 raw
+    after it, and every one of the 26 still-missing members is in
+    :data:`gate.BROKER_KNOWN_ABSENT` — so the gate must read complete once
+    those are excluded, and the achievable member count must not silently
+    grow or shrink on a stale feather set.
+    """
+    from invest_ml.feature.panel import available_symbols
+    from invest_ml.feature.universe import load_universe
+
+    members = load_universe(str(_UNIVERSE_FILE))
+    avail = available_symbols(source="broker", data_root=str(_REAL_ROOT))
+
+    result = gate.evaluate_broker_hard_gate(members, avail)
+
+    assert result["ok"] is True
+    assert result["required"] == 274
+    assert result["available"] == 274
+    assert result["missing_symbols"] == []
+    assert set(result["excluded_known_absent"]) == gate.BROKER_KNOWN_ABSENT

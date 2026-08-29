@@ -260,18 +260,55 @@ def evaluate_coverage_table(
     }
 
 
+#: Frozen-universe (``universe/tw_long_tb_v1.json``) members with zero rows in
+#: ``finmind.trading_daily_report`` across their *entire* tradable history —
+#: verified 2026-08-29 (docs/07 G0) as a genuine source-side absence, not a
+#: materialize gap: 25 delisted before FinMind's branch-level (分點) coverage
+#: starts (2021-06-30, no overlap with their trading history at all); the
+#: 26th (``1592``) traded within the window but had ``avg(value)==0`` across
+#: its final 147 sessions before delisting (already separately documented as
+#: trailing zero-volume/halted bars in the 缺-停牌 backlog item). Re-running
+#: materialize cannot produce data FinMind never recorded.
+#:
+#: User ruling 2026-08-29: exclude these from the coverage denominator rather
+#: than block G0 on an unreachable 300/300. A symbol only belongs in this set
+#: once someone has checked its price history against the branch-data start
+#: and confirmed there is no reachable data — this is a recorded exemption,
+#: not a general-purpose escape hatch (compare the L-2 holding-cadence
+#: decision not to freely expand whitelists).
+BROKER_KNOWN_ABSENT: frozenset[str] = frozenset({
+    "1107", "1262", "1311", "1333", "1469", "1523", "1566", "1573", "1577",
+    "1592", "1606", "1613", "1704", "1715", "1716", "1729", "1757", "1787",
+    "1794", "1807", "1814", "1816", "1818", "1819", "1902", "2056",
+})
+
+
 def evaluate_broker_hard_gate(
     universe_members: list[str] | tuple[str, ...],
     available_members: list[str] | tuple[str, ...],
+    *,
+    known_absent: frozenset[str] | set[str] = BROKER_KNOWN_ABSENT,
 ) -> dict[str, Any]:
-    """Require broker coverage for every frozen-universe member."""
+    """Require broker coverage for every frozen-universe member that can have it.
+
+    ``known_absent`` members (default :data:`BROKER_KNOWN_ABSENT`) are removed
+    from both the denominator and the missing-symbol report before the gate is
+    evaluated — they are excluded, not silently passed: :data:`BROKER_KNOWN_ABSENT`
+    documents the evidence for each one.
+    """
+    known_absent_str = frozenset(map(str, known_absent))
     available = set(map(str, available_members))
-    missing = [str(symbol) for symbol in universe_members if str(symbol) not in available]
+    required_members = [
+        str(symbol) for symbol in universe_members if str(symbol) not in known_absent_str
+    ]
+    missing = [symbol for symbol in required_members if symbol not in available]
+    excluded = sorted(known_absent_str & {str(symbol) for symbol in universe_members})
     return {
         "ok": not missing,
-        "required": len(universe_members),
-        "available": len(universe_members) - len(missing),
+        "required": len(required_members),
+        "available": len(required_members) - len(missing),
         "missing_symbols": missing,
+        "excluded_known_absent": excluded,
         "message": (
             "broker coverage is complete"
             if not missing
@@ -281,6 +318,7 @@ def evaluate_broker_hard_gate(
 
 
 __all__ = [
+    "BROKER_KNOWN_ABSENT",
     "DAILY_CONTINUOUS_SOURCES",
     "DAILY_IN_SPAN_MISSING_LIMITS",
     "EVENT_SOURCES",

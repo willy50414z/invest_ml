@@ -10,9 +10,10 @@
 ## 現在站在哪裡
 
 工具層已可信（A0/C1 八條、U3 六支入口、Q-6 零量 gate 與裁判端 terminal-fill 全部落地，
-invest_ml `pytest` 382 綠、invest_lab 2532 綠）。**唯一 booked verdict 仍是
+invest_ml `pytest` 495 綠、invest_lab 2532 綠 [上次驗證]）。**唯一 booked verdict 仍是
 `lgbm_pc_modreg_v3`**（U2 在凍結宇宙上重驗未翻盤）。六個新資料源已接上特徵層但
-**尚未進 finalist、尚未裁決**——下一次正式結論必須走完 **軌道 A2（P1–P8）＋ G0 ＋ T1 ＋ T2 ＋ T3**。
+**尚未進 finalist、尚未裁決**——下一次正式結論必須走完 **軌道 A2（P1–P8）✅ ＋ G0 ✅
+（2026-08-29，274/274）＋ T1 ＋ T2 ＋ T3**。
 
 2026-08-25 晚間經 codex 外部 review（`cao-invest-ml-review-20260825`）後，發現 **A-1 有第二版**：
 artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、對外上傳又只吃單檔，
@@ -41,7 +42,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P6**~~ | ~~**T2 trial matrix 預註冊**（含 label horizon 對齊、kill criteria）~~ | ✅ | — | 2026-08-27 `073dd65`（matrix＋可讀 JSON＋測試）；run `p6b-20260827` 2026-08-28 DONE，gate 無命中（director 依 codex 裁決把手術 base_ref 推進 808332b） |
 | ~~**P7**~~ | ~~**外圈 ①**：inner run 結束後拆 terminal~~ | ✅ | — | 2026-08-27 `ec2c189`，工具套件 174 → 183 綠；只在 `DONE` 拆，`FAILED`／`HUMAN_REQUIRED` 刻意留著 |
 | ~~**P8**~~ | ~~**外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/`~~ | ✅ | — | 2026-08-28 run `p8-20260828`、`12dec66`，466 綠；三份 kill-criteria 含四道 gate＋retroactive／預註冊分標＋amendments 記法；B2(a) family 待使用者裁示 |
-| 8 | **G0 對帳**：broker 兩階段回補/materialize | 🟠 | 300/300 gate 語意待裁示 | ① FinMind raw 回補 rc=0（不變）；② 2026-08-29 materialize 已執行，200/300 → **274/300**，缺 26 檔逐一查證為分點資料源結構性缺口（非回補失敗）；DoD 其餘各項（對帳/日期範圍/smoke test）全綠，只剩 300/300 硬門檻是否要因這 26 檔改判準需要人裁示 |
+| ~~8~~ | ~~**G0 對帳**：broker 兩階段回補/materialize~~ | ✅ | — | 2026-08-29 `4014bad`+後續：raw rc=0、materialize 200/300→274/300、26 檔結構性缺口經使用者裁示排除分母，`BROKER_KNOWN_ABSENT` 落地，274/274 gate 通過，495 綠 |
 | 8b | **搬 invest_lab DB volume 到 `/data`**（避免根分割區爆掉） | 🟡 | 備份＋清理（director 執行中） | ① 搬遷已完成：`/home/willy/pgdata/dev-postgres` → `/data/docker_data/dev/postgres-dev`；② 備份鏈中止（2026-08-28 使用者裁示：/data DB 正常運行即不動作）：zip 已完成＋CRC 驗證（43.7GB 於 `/data/backup`），pg_dump 放棄、raw 保留不刪、zip 不移回 `~/`；`/data` md0 仍 raid1 degraded `[2/1]` 單碟運作 |
 | 9 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0＋P5 | 重凍同時解掉 F-1／R-1 兩個指紋缺口 |
 | 10 | **T2 select-only A/B** | 🔴 | T1＋P4＋P6 | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
@@ -49,7 +50,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | 12 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
 | — | 外圈 `research_director` | ⏸️ | — | **刻意不排程**：現在需要的是確定性記帳，不是更聰明的 agent |
 
-**兩軌**：**P1–P8 已完成且不等分點回補**；#9–#11 等 G0 materialize 收斂後接上。
+**兩軌**：**P1–P8、G0 皆已完成**；#9–#11（T1/T2/T3）現在可以接上，不再等分點回補。
 `outer-loop-design.md` 的第 1／2／3 步已經拆成 P7／P4／P8 **排進 G0 之前**；第 4 步
 （`research_director`）判定為過度設計，**不做**（理由見下方「外圈的裁示」）。
 
@@ -396,9 +397,9 @@ criteria、P1/P2 的 artifact gate），不是一個更聰明的 agent 來「感
 
 ---
 
-# 軌道 B · 需等分點回補收斂（G0）
+# 軌道 B · G0 已收斂，T1 起跑
 
-## 7 — G0：broker 兩階段回補/materialize 對帳閘門 🟠（2026-08-29 materialize 已執行，300/300 結構性不可達）
+## 7 — G0：broker 兩階段回補/materialize 對帳閘門 ✅（2026-08-29）
 
 - **狀態（2026-08-29 收尾）**：
   - ① **FinMind 原始回補已完成**（不變，見下方細節）。
@@ -414,10 +415,13 @@ criteria、P1/P2 的 artifact gate），不是一個更聰明的 agent 來「感
     157 根零成交量」互相印證，下市前已停止真實交易。`finmind.trading_daily_report.log`
     最近 15＋輪 hourly cron 皆 `ok=0 err=0`，確認不是回補失敗，是資料源如實回報「無分點紀錄」。
   - ④ **DoD 其餘各項本輪一併完成**（見下方「本輪完成的驗證」）。
-  - **待裁示**：`evaluate_broker_hard_gate` 硬性要求 300/300；這 26 檔的缺口性質與
-    `short_suspension` 的「event-type，缺檔是常態」（P5 已有先例）相同。是否要把這 26 檔從
-    gate 分母排除（改成「274/274 可達成員」的 gate）、或維持 300/300 讓 G0 永久卡紅，
-    是 gate 語意變更，比照 L-2 慣例不由本輪自行決定，記在 `docs/07` G0 待裁示。
+  - **裁示（2026-08-29，使用者）**：把這 26 檔從 gate 分母排除，改成「274/274 可達成員」的
+    gate（比照 `short_suspension` 的 event-type「缺檔是常態」設計，P5 已有先例）。落地在
+    `invest_ml.train.coverage_gate.BROKER_KNOWN_ABSENT`（新 module-level 常數，逐檔記
+    evidence）＋ `evaluate_broker_hard_gate(..., known_absent=BROKER_KNOWN_ABSENT)`（新增
+    `known_absent` 參數，預設即此常數，回傳新增 `excluded_known_absent` 欄位以求透明、非靜默
+    排除）。真實 frozen universe 現在 `ok=True, required=274, available=274`，見
+    `tests/test_coverage_gate.py::test_real_frozen_universe_reaches_274_274_after_known_absent_exclusion`。
 - **materialize 指令（已於 2026-08-29 執行過一次；未來若有新缺口可重用，`--symbols` 可選）**：
 
 ```bash
@@ -476,14 +480,14 @@ missing: ['1107', '1262', '1311', '1333', '1469', '1523', '1566', '1573', '1577'
     `finmind_broker_backfill.sh` 的持續回補節奏。
   - financials/dividends 與 chip 下市股回補沿用 2026-08-21 P-3 收尾結論；本輪檔數複查為
     financial_statements 1953、financial_ratios 1953、dividends 2699、chip 3304，與既有文件一致。
-- **完成判準**：只以 frozen universe 成員 broker 交集 **300/300** 判定，不用「`broker/` 檔數穩定」判定。
-  **2026-08-29 更新**：實測 300/300 結構性不可達（26 檔無分點資料可補，見上方③），
-  是否降判準為「274/274 可達成員」待人裁示，本行判準文字暫不改。
+- **完成判準（2026-08-29 定案）**：frozen universe 成員 broker 交集 **274/274**（`BROKER_KNOWN_ABSENT`
+  26 檔排除分母後的可達上限），不用「`broker/` 檔數穩定」判定，也不再要求原始 300/300。
 - **DoD**：
   - ✅ FinMind raw 回補 rc=0、2830/2830、err=0。
   - ✅ broker feather materialize 已重跑（2026-08-29，200/300 → 274/300，+74 檔）。
-  - 🟠 frozen universe 300 檔的 broker coverage 達 300/300 — **實測上限 274/300，缺 26 檔結構性無解，待裁示 gate 語意**。
-  - ✅ 缺檔 symbol 清單（26 檔，逐檔查證見上方③）。
+  - ✅ frozen universe 可達成員 broker coverage 達 274/274（原始 300/300 硬門檻經使用者裁示
+    改為排除 26 檔結構性缺口後的可達 gate，見上方④）。
+  - ✅ 缺檔 symbol 清單（26 檔，逐檔查證見上方③，已寫入 `BROKER_KNOWN_ABSENT`）。
   - ✅ broker feature 的最早／最晚日期：2021-06-30 ～ 2026-07-27。
   - ✅ 全覆蓋的 `broker_top15_net == buy - sell` 對帳：274 檔、327,479 列、0 筆不符。
   - ✅ 至少 2 檔 real-symbol `enrich_panel` smoke：`2330`＋`1315`，`broker_net_norm` 皆有效填值。
@@ -491,7 +495,7 @@ missing: ['1107', '1262', '1311', '1333', '1469', '1523', '1566', '1573', '1577'
 - **證據來源**：log `/home/willy/code/invest_lab/data/finmind/logs/trading_daily_report.log`；
   feather 根 `/home/willy/code/invest_lab/data/tw_stock/1d/`；驗證函式
   `invest_ml.train.coverage_gate.evaluate_broker_hard_gate()`。
-- **生死線**：G0 對帳通過才標 done；軌道 A 與 T1-smoke 不必等，**T2/T3 正式結論與 booked verdict 必須等**。
+- **生死線（已通過）**：G0 對帳曾要求通過才標 done，本輪已達成；T2/T3 正式結論與 booked verdict 現在可以接上。
 
 ## 8b — 搬 invest_lab DB volume 到 `/data` 🟡（2026-08-28 director 記實）
 
@@ -549,9 +553,9 @@ artifact 上傳需要空間，根分割區只剩 32G 時不該再往上面塞 by
 
 ## 8 — T1：資料/特徵 readiness gate（正式通過）🔴
 
-- **依賴**：G0（全宇宙 coverage）＋ **P5 正式 T1 spec**。A3 已把流程跑通，這裡換成全宇宙、全來源。
+- **依賴**：G0（全宇宙 coverage）✅ 2026-08-29 已達成 ＋ **P5 正式 T1 spec**。A3 已把流程跑通，這裡換成全宇宙、全來源。
 - **不能用 A3 的 gate**：`t1_smoke` 的 `coverage_table()` 恆回 `ok=True`，**「五張表 all_ok」不是 coverage gate**；
-  正式版要有每源門檻與 broker 300/300 hard gate（P5 定義）。
+  正式版要有每源門檻與 broker **274/274**（`BROKER_KNOWN_ABSENT` 排除後）hard gate（P5 定義、2026-08-29 更新分母）。
 - **第一步（G0 收斂後立刻做）**：用
   `freeze_universe(..., manifest_sources=ALL_SOURCES, manifest_global_files=GLOBAL_FILES)` **重凍一版
   universe**（成員仍由 price∩chip 決定，只把指紋範圍擴到 10 個來源＋industry 兩檔）。
@@ -641,3 +645,4 @@ artifact 上傳需要空間，根分割區只剩 32G 時不該再往上面塞 by
 | **Q-6-impl ①** 裁判端 terminal-fill（invest_lab，opt-in、observed/null 同一開關、預設路徑逐位元不變） | 2026-08-25 | invest_lab `docs/research-workflow-v3/external-signal-adjudication.zh-TW.md`、`tests/test_q6_terminal_fill_seam.py` |
 | **DV** director-verify layer 3 gate（AGENTS.md 注入／pytest 數迴歸／未預期未追蹤檔／docs 同步四條硬擋＋`needs_independent_review` 旗標＋trial 記帳 gate＋CLI exit code 契約 0/1/2） | 2026-08-28 | run `dv-20260827`、[digest](./notes/workflow-runs/dv-20260827.md)；code review 三輪 APPROVED（fail-open 由 director 依 codex 裁決修正） |
 | **P8** B1/B2/B3 kill criteria（共用四道 gate 語彙、per-branch 閾值、retroactive 回填 vs 預註冊分標、改計畫=新 trial amendments 記法） | 2026-08-28 | run `p8-20260828`、[digest](./notes/workflow-runs/p8-20260828.md)；B1 v0 select p=0.074 caveat 誠實保留；B2(a) regime 定義寫死（Y9999/ma200/shift(1)）、`ext::tw_short_tb` family 待使用者裁示 |
+| **G0** broker 兩階段回補/materialize 對帳（raw rc=0 全綠；materialize 200/300→274/300；26 檔結構性缺口經使用者裁示排除分母，`BROKER_KNOWN_ABSENT`＋`known_absent` gate 參數落地，274/274 通過） | 2026-08-29 | [`docs/02`](./docs/02-資料源與資料現況.md)、[`docs/07` §二](./docs/07-缺料與阻塞問題.md)、`train/coverage_gate.py`、`tests/test_coverage_gate.py` |
