@@ -44,7 +44,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P8**~~ | ~~**外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/`~~ | ✅ | — | 2026-08-28 run `p8-20260828`、`12dec66`，466 綠；三份 kill-criteria 含四道 gate＋retroactive／預註冊分標＋amendments 記法；B2(a) family 待使用者裁示 |
 | ~~8~~ | ~~**G0 對帳**：broker 兩階段回補/materialize~~ | ✅ | — | 2026-08-29 `4014bad`+後續：raw rc=0、materialize 200/300→274/300、26 檔結構性缺口經使用者裁示排除分母，`BROKER_KNOWN_ABSENT` 落地，274/274 gate 通過，495 綠 |
 | 8b | **搬 invest_lab DB volume 到 `/data`**（避免根分割區爆掉） | 🟡 | 備份＋清理（director 執行中） | ① 搬遷已完成：`/home/willy/pgdata/dev-postgres` → `/data/docker_data/dev/postgres-dev`；② 備份鏈中止（2026-08-28 使用者裁示：/data DB 正常運行即不動作）：zip 已完成＋CRC 驗證（43.7GB 於 `/data/backup`），pg_dump 放棄、raw 保留不刪、zip 不移回 `~/`；`/data` md0 仍 raid1 degraded `[2/1]` 單碟運作 |
-| 9 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0＋P5 | 重凍同時解掉 F-1／R-1 兩個指紋缺口 |
+| 9 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0＋P5 | 2026-08-29 step 1 done（`24c4774`，run `t1a-20260829`）：universe 重凍 ALL_SOURCES 指紋、R-1 關閉、502 綠。剩 step 2：holding cadence-aware join（`notes/reviews/2026-08-29-t1-holding-coverage-gate-ruling.md` 選項 A），brief 已寫在 scratchpad，下一輪執行 |
 | 10 | **T2 select-only A/B** | 🔴 | T1＋P4＋P6 | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
 | 11 | **T3 單次 hold-out verdict** | 🔴 | T2＋P1＋P2 | 凍結在先、裁決在後，只跑一次 |
 | 12 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
