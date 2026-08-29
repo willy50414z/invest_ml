@@ -13,11 +13,13 @@ Leakage discipline (生死線):
 - Lending / broker are daily post-close series — joined ``"exact"`` on the trade
   date (an absent day is genuinely no activity, not a stale carry-forward), and
   the two reasons a day can be absent are kept apart (see below).
-- TDCC holding is joined ``"backward"`` (step-held) with the active 14-day
-  tolerance.  Cadence policy constants below document the candidate H3
-  tolerance model, but the frozen-300 ``invest_ml.train.holding_cadence`` audit
-  must pass before the join can be changed to use it.  Tolerance expresses
-  source disclosure cadence, not a data quality threshold.
+- TDCC holding is joined ``"backward"`` (step-held) with cadence-aware
+  tolerance.  The frozen-300 ``invest_ml.train.holding_cadence`` audit must
+  classify each adjacent release gap before the join can consume it:
+  classified gaps may extend the tolerance window, while ``unclassified`` gaps
+  and the tail after the last release stay fail-closed at the flat 14-day
+  tolerance.  Tolerance expresses source disclosure cadence, not a data quality
+  threshold.
 
 Missing semantics for the daily sources (C1-6).  A NaN used to mean two very
 different things: *no activity that day* (the name simply had no lending
@@ -363,6 +365,82 @@ def _align_daily(
     return out
 
 
+def _whitelisted_holding_tolerance(
+    symbol: str,
+    prev_release: pd.Timestamp,
+    next_release: pd.Timestamp,
+) -> pd.Timedelta:
+    """Return the exact tolerance attached to a classified whitelist gap."""
+    for wl_symbol, start, end, tolerance in HOLD_WHITELIST_GAPS:
+        if wl_symbol is not None and wl_symbol != symbol:
+            continue
+        if prev_release == start and next_release == end:
+            return tolerance
+    raise ValueError(
+        "classified holding whitelist gap is missing from HOLD_WHITELIST_GAPS: "
+        f"{symbol} {prev_release.date()}->{next_release.date()}"
+    )
+
+
+def _holding_gap_tolerance(
+    symbol: str,
+    prev_release: pd.Timestamp,
+    next_release: pd.Timestamp,
+) -> pd.Timedelta:
+    """Map ``holding_cadence.classify_gap`` to the join tolerance for one gap."""
+    from invest_ml.train.holding_cadence import classify_gap
+
+    classification = classify_gap(symbol, prev_release, next_release)
+    if classification == "weekly_normal":
+        return HOLD_TOLERANCE_WEEKLY
+    if classification == "monthly_normal":
+        return HOLD_TOLERANCE_MONTHLY
+    if classification in {"holiday_whitelisted", "outage_whitelisted"}:
+        return _whitelisted_holding_tolerance(symbol, prev_release, next_release)
+    if classification == "unclassified":
+        return HOLD_TOLERANCE_WEEKLY
+    raise ValueError(
+        f"unknown holding gap classification {classification!r} for {symbol}"
+    )
+
+
+def _align_holding_cadence_aware(
+    idx: pd.DatetimeIndex,
+    symbol: str,
+    hold: pd.DataFrame,
+    columns: tuple[str, ...],
+) -> pd.DataFrame:
+    """Backward-align TDCC holding while failing closed on unclassified gaps."""
+    cols = list(columns)
+    hold_sorted = hold.copy()
+    hold_sorted.index = pd.DatetimeIndex(pd.to_datetime(hold_sorted.index, utc=True))
+    hold_sorted = hold_sorted.sort_index()
+
+    out = align_by_date(
+        idx, hold_sorted, cols, direction="backward", tolerance=None
+    )
+    release_dates = pd.DatetimeIndex(hold_sorted.index)
+    if release_dates.empty:
+        return pd.DataFrame(np.nan, index=idx, columns=cols)
+
+    tolerances = [HOLD_TOLERANCE_WEEKLY] * len(release_dates)
+    for i, (prev_release, next_release) in enumerate(
+        zip(release_dates[:-1], release_dates[1:])
+    ):
+        tolerances[i] = _holding_gap_tolerance(symbol, prev_release, next_release)
+
+    idx_dates = pd.DatetimeIndex(pd.to_datetime(idx, utc=True))
+    positions = release_dates.searchsorted(idx_dates, side="right") - 1
+    matched = positions >= 0
+    allowed = np.zeros(len(idx_dates), dtype=bool)
+    for row_pos, release_pos in enumerate(positions):
+        if not matched[row_pos]:
+            continue
+        age = idx_dates[row_pos] - release_dates[release_pos]
+        allowed[row_pos] = age <= tolerances[release_pos]
+    return out.where(pd.Series(allowed, index=out.index), np.nan)
+
+
 def _symbol_extra(
     idx: pd.DatetimeIndex,
     symbol: str,
@@ -413,8 +491,7 @@ def _symbol_extra(
             date_column="date",
         )
         cols.append(
-            align_by_date(idx, hold, list(_HOLD_COLS),
-                          direction="backward", tolerance=_HOLD_TOLERANCE)
+            _align_holding_cadence_aware(idx, symbol, hold, _HOLD_COLS)
             if hold is not None and not hold.empty
             else pd.DataFrame(np.nan, index=idx, columns=list(_HOLD_COLS))
         )

@@ -10,12 +10,41 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from invest_lab.indicators import align_by_date
+from invest_lab.market_data.tw_stock import load_holding
+
 from invest_ml.feature.audit import build_windowed_data_manifest
 from invest_ml.feature.build import Feature, FeatureSpec
 from invest_ml.feature import enrich as enrich_mod
 from invest_ml.train import t1_smoke as t1
+from invest_ml.train.coverage_gate import evaluate_coverage_row
 from invest_ml.train.ledger import TrialLedger
 from invest_ml.train.universe_input import UniverseSelection
+
+_REAL = Path("/home/willy/code/invest_lab/data/tw_stock/1d")
+_REAL_HOLDING_OUTAGE_SYMBOL = "1613"
+_REAL_HOLDING_UNCLASSIFIED_SYMBOL = "1213"
+_REAL_MISSING_HOLDING_SYMBOLS = ("1523", "1716", "1757")
+_REAL_HOLDING_CASE_SYMBOLS = (
+    _REAL_HOLDING_OUTAGE_SYMBOL,
+    _REAL_HOLDING_UNCLASSIFIED_SYMBOL,
+    *_REAL_MISSING_HOLDING_SYMBOLS,
+)
+_has_real_holding_cases = (
+    all(
+        (_REAL / source / f"{symbol}.feather").exists()
+        for symbol in _REAL_HOLDING_CASE_SYMBOLS
+        for source in ("price", "chip")
+    )
+    and all(
+        (_REAL / "holding" / f"{symbol}.feather").exists()
+        for symbol in (_REAL_HOLDING_OUTAGE_SYMBOL, _REAL_HOLDING_UNCLASSIFIED_SYMBOL)
+    )
+    and all(
+        not (_REAL / "holding" / f"{symbol}.feather").exists()
+        for symbol in _REAL_MISSING_HOLDING_SYMBOLS
+    )
+)
 
 
 def _one_symbol_panel(dates: list[str]) -> pd.DataFrame:
@@ -303,6 +332,113 @@ def _observed_flag_coverage_table(
         }
     }
     return t1.coverage_table(manifest, enriched)
+
+
+def _real_holding_enriched(symbols: list[str]) -> pd.DataFrame:
+    from invest_ml.feature.panel import build_panel
+
+    panel = build_panel(
+        symbols,
+        start=t1.PANEL_START,
+        end=t1.PANEL_END_EXCLUSIVE,
+        data_root=_REAL,
+    )
+    return enrich_mod.enrich_panel(
+        panel,
+        financials=False,
+        dividends=False,
+        lending=False,
+        holding=True,
+        broker=False,
+        window=(t1.PANEL_START, t1.PANEL_END_EXCLUSIVE),
+        data_root=_REAL,
+    )
+
+
+def _holding_row(table: dict[str, Any], symbol: str) -> dict[str, Any]:
+    rows = [
+        row
+        for row in table["rows"]
+        if row["symbol"] == symbol and row["source"] == "holding"
+    ]
+    assert len(rows) == 1
+    return rows[0]
+
+
+def _with_flat_weekly_holding(enriched: pd.DataFrame, symbol: str) -> pd.DataFrame:
+    out = enriched.copy()
+    one = out.xs(symbol, level="symbol")
+    hold = load_holding(symbol, data_root=_REAL)
+    dates = pd.DatetimeIndex(pd.to_datetime(hold.index, utc=True))
+    lo = pd.Timestamp(t1.PANEL_START, tz="UTC")
+    hi = pd.Timestamp(t1.PANEL_END_EXCLUSIVE, tz="UTC")
+    hold = hold.loc[(dates >= lo) & (dates < hi)].copy()
+    aligned = align_by_date(
+        pd.DatetimeIndex(one.index),
+        hold,
+        ["big_holder_pct"],
+        direction="backward",
+        tolerance=enrich_mod.HOLD_TOLERANCE_WEEKLY,
+    )
+    out.loc[pd.IndexSlice[:, symbol], "big_holder_pct"] = aligned[
+        "big_holder_pct"
+    ].to_numpy()
+    return out
+
+
+# ── real-data holding coverage integration ───────────────────────────
+
+
+@pytest.mark.skipif(
+    not _has_real_holding_cases,
+    reason="real holding coverage fixtures absent or changed",
+)
+def test_real_holding_coverage_outage_whitelist_missing_declines() -> None:
+    symbol = _REAL_HOLDING_OUTAGE_SYMBOL
+    window = (t1.PANEL_START, t1.PANEL_END_EXCLUSIVE)
+    manifest = build_windowed_data_manifest([symbol], window, data_root=_REAL)
+    enriched = _real_holding_enriched([symbol])
+    old_enriched = _with_flat_weekly_holding(enriched, symbol)
+
+    new_row = _holding_row(t1.coverage_table(manifest, enriched, window=window), symbol)
+    old_row = _holding_row(t1.coverage_table(manifest, old_enriched, window=window), symbol)
+
+    assert new_row["missing_bars_in_span"] < old_row["missing_bars_in_span"]
+    assert evaluate_coverage_row(new_row)["ok"] is True
+
+
+@pytest.mark.skipif(
+    not _has_real_holding_cases,
+    reason="real holding coverage fixtures absent or changed",
+)
+def test_real_holding_coverage_missing_feathers_still_fail_unknown() -> None:
+    symbols = list(_REAL_MISSING_HOLDING_SYMBOLS)
+    window = (t1.PANEL_START, t1.PANEL_END_EXCLUSIVE)
+    manifest = build_windowed_data_manifest(symbols, window, data_root=_REAL)
+    enriched = _real_holding_enriched(symbols)
+    table = t1.coverage_table(manifest, enriched, window=window)
+
+    for symbol in symbols:
+        row = _holding_row(table, symbol)
+        assert row["coverage_status"] == t1.UNKNOWN_DAILY_COVERAGE_STATUS
+        assert evaluate_coverage_row(row)["ok"] is False
+
+
+@pytest.mark.skipif(
+    not _has_real_holding_cases,
+    reason="real holding coverage fixtures absent or changed",
+)
+def test_real_holding_coverage_unclassified_gap_still_fails() -> None:
+    symbol = _REAL_HOLDING_UNCLASSIFIED_SYMBOL
+    window = (t1.PANEL_START, t1.PANEL_END_EXCLUSIVE)
+    manifest = build_windowed_data_manifest([symbol], window, data_root=_REAL)
+    enriched = _real_holding_enriched([symbol])
+    table = t1.coverage_table(manifest, enriched, window=window)
+    row = _holding_row(table, symbol)
+    evaluation = t1.evaluate_coverage_table([row], window=window)
+
+    assert row["missing_bars_in_span"] > 0
+    assert evaluation["ok"] is False
 
 
 @pytest.mark.parametrize(

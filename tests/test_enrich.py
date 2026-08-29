@@ -92,9 +92,12 @@ def _enrich_one_holding(
     monkeypatch: pytest.MonkeyPatch,
     panel_dates: list[str],
     holding: pd.DataFrame,
+    *,
+    symbol: str = "1111",
+    window: tuple[str, str] = ("2014-06-01", "2016-03-01"),
 ) -> pd.DataFrame:
     idx = pd.MultiIndex.from_product(
-        [pd.to_datetime(panel_dates, utc=True), ["1111"]],
+        [pd.to_datetime(panel_dates, utc=True), [symbol]],
         names=["date", "symbol"],
     )
     panel = pd.DataFrame({"close": 10.0}, index=idx)
@@ -106,8 +109,8 @@ def _enrich_one_holding(
         lending=False,
         holding=True,
         broker=False,
-        window=("2014-06-01", "2016-03-01"),
-    ).xs("1111", level="symbol")
+        window=window,
+    ).xs(symbol, level="symbol")
 
 
 def test_holding_cadence_policy_constants_are_exported() -> None:
@@ -129,7 +132,7 @@ def test_holding_cadence_policy_constants_are_exported() -> None:
     assert all(entry[0] is not None for entry in HOLD_WHITELIST_GAPS[1:])
 
 
-def test_holding_asof_tolerance_drops_values_across_monthly_era_gap(
+def test_holding_cadence_keeps_values_across_monthly_normal_gap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     holding = _sym_df(
@@ -152,10 +155,30 @@ def test_holding_asof_tolerance_drops_values_across_monthly_era_gap(
     )
 
     assert enriched.loc[pd.Timestamp("2014-07-14", tz=UTC), "big_holder_pct"] == 60.0
-    assert pd.isna(enriched.loc[pd.Timestamp("2014-07-15", tz=UTC), "big_holder_pct"])
+    assert enriched.loc[pd.Timestamp("2014-07-15", tz=UTC), "big_holder_pct"] == 60.0
     assert enriched.loc[pd.Timestamp("2014-07-30", tz=UTC), "big_holder_pct"] == 61.0
     assert enriched.loc[pd.Timestamp("2015-05-14", tz=UTC), "big_holder_pct"] == 70.0
     assert enriched.loc[pd.Timestamp("2015-05-16", tz=UTC), "big_holder_pct"] == 71.0
+
+
+def test_holding_cadence_keeps_values_across_outage_whitelisted_gap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    holding = _sym_df(
+        {"big_holder_pct": [72.0, 73.0]},
+        ["2017-04-07", "2019-03-29"],
+    )
+    enriched = _enrich_one_holding(
+        monkeypatch,
+        ["2017-04-21", "2018-06-01", "2019-03-29"],
+        holding,
+        symbol="1613",
+        window=("2017-01-01", "2019-04-01"),
+    )
+
+    assert enriched.loc[pd.Timestamp("2017-04-21", tz=UTC), "big_holder_pct"] == 72.0
+    assert enriched.loc[pd.Timestamp("2018-06-01", tz=UTC), "big_holder_pct"] == 72.0
+    assert enriched.loc[pd.Timestamp("2019-03-29", tz=UTC), "big_holder_pct"] == 73.0
 
 
 def test_holding_monthly_era_41d_age_has_no_value(
