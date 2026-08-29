@@ -44,11 +44,12 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P8**~~ | ~~**外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/`~~ | ✅ | — | 2026-08-28 run `p8-20260828`、`12dec66`，466 綠；三份 kill-criteria 含四道 gate＋retroactive／預註冊分標＋amendments 記法；B2(a) family 待使用者裁示 |
 | ~~8~~ | ~~**G0 對帳**：broker 兩階段回補/materialize~~ | ✅ | — | 2026-08-29 `4014bad`+後續：raw rc=0、materialize 200/300→274/300、26 檔結構性缺口經使用者裁示排除分母，`BROKER_KNOWN_ABSENT` 落地，274/274 gate 通過，495 綠 |
 | 8b | **搬 invest_lab DB volume 到 `/data`**（避免根分割區爆掉） | 🟡 | 備份＋清理（director 執行中） | ① 搬遷已完成：`/home/willy/pgdata/dev-postgres` → `/data/docker_data/dev/postgres-dev`；② 備份鏈中止（2026-08-28 使用者裁示：/data DB 正常運行即不動作）：zip 已完成＋CRC 驗證（43.7GB 於 `/data/backup`），pg_dump 放棄、raw 保留不刪、zip 不移回 `~/`；`/data` md0 仍 raid1 degraded `[2/1]` 單碟運作 |
-| 9 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | G0＋P5 | 2026-08-29 step 1 done（`24c4774`，run `t1a-20260829`）：universe 重凍 ALL_SOURCES 指紋、R-1 關閉、502 綠。剩 step 2：holding cadence-aware join（`notes/reviews/2026-08-29-t1-holding-coverage-gate-ruling.md` 選項 A），brief 已寫在 scratchpad，下一輪執行 |
+| 9 | **T1 正式通過**（含重凍 all-source universe） | 🔴 | **新證據／新裁決** | step 1 ✅ `24c4774`（run `t1a-20260829`）universe 重凍 ALL_SOURCES 指紋、R-1 關閉；step 2 ✅ `cced75a`（run `t1b-20260829`）holding join 改 cadence-aware、506 綠。**兩步都做完了，但 T1 仍未「正式通過」**：`1523/1716/1757` 缺 feather ＋ 39 筆 unclassified gap 是裁定的 open failure，holding `coverage.ok` 仍 false。要轉綠只能靠 TDCC/FinMind 外部證據或新裁決，**不是再寫程式能解的** |
 | 10 | **T2 select-only A/B** | 🔴 | T1＋P4＋P6 | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
 | 11 | **T3 單次 hold-out verdict** | 🔴 | T2＋P1＋P2 | 凍結在先、裁決在後，只跑一次 |
 | 12 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
 | 13 | **P9：orchestrator escalation 分流**（consultant 換成能裁決的角色＋deterministic gate 先跑 consultant 查因） | 🟡 | — | 2026-08-29 使用者裁示範圍，見下方「P9」小節；`tools/orchestrator/` 自己的待辦，不阻塞 T1/T2/T3 |
+| 14 | **平行開發（P9 開第二個 worktree）** | 🟡 | — | 2026-08-29 **已執行**：使用者批准額度＋分支政策破例（僅工具層）。worktree `/home/willy/code/invest_ml-p9`（branch `p9-escalation`）已建、隔離已驗、Studio 起在 `:2025`；P9 run `p9-20260829` 已發。盤點與約束見下方「平行開發盤點」小節 |
 | — | 外圈 `research_director` | ⏸️ | — | **刻意不排程**：現在需要的是確定性記帳，不是更聰明的 agent |
 
 **兩軌**：**P1–P8、G0 皆已完成**；#9–#11（T1/T2/T3）現在可以接上，不再等分點回補。
@@ -448,6 +449,77 @@ Otherwise, it still be fixed by you now.」）**——分兩種 escalation 來�
   仍無條件觸發（測試釘住：任何碰 `universe/*.json`／`ledger.py` 的 diff 都還是進
   `human_required`，不因查核結果是「看起來沒問題」就跳過）。
 - `tools/orchestrator/` 自己的測試套件全綠，數字只增不減。
+
+---
+
+## 平行開發盤點（2026-08-29，**已執行**）🟡
+
+使用者提議：把可平行的待辦複製到另一個目錄／開 git worktree，各自推到不同分支。
+director 逐項回檔案盤點後，**2026-08-29 使用者批准額度並裁示開 P9 worktree**，已落地：
+
+- worktree **`/home/willy/code/invest_ml-p9`**，branch **`p9-escalation`**（自 `e1adbb9` 開出）。
+- 隔離已實測確認：`import invest_ml` → worktree 自己的樹（**不是**主 repo）、
+  `REPO_ROOT`／`AGENT_PYTHON` 指 worktree、`invest_lab` 與 `data_root` 共用 sibling repo。
+- 測試基線：worktree 全套 **502 passed**（與主線一致）、`tools/orchestrator/tests`
+  **235 passed, 1 skipped**。
+- 第二個 Studio 起在 **`:2025`**（`langgraph dev --port 2025 --allow-blocking --no-reload`），
+  主線的 `:2024` 不受影響。
+- `tools/orchestrator/account_rotation.json` 是 gitignored 的 per-dir 檔，
+  **round-robin cursor 兩邊互不知情**（`account_rotate.py:150-170` 明說沒有 occupancy tracking）。
+  已把 worktree 那份的 cursor 從 1 改成 0，讓兩條線起手用不同帳號——**這是降低碰撞，不是保證**。
+- 分支政策：2026-08-22 的「直接 commit main、不開 feature branch」**只破例工具層**——
+  P9 走 worktree+branch，T1/T2/T3 維持在 `main` 直接 commit。
+
+### 可平行度分類
+
+| # | 項目 | 可平行 | 判準 |
+|---|------|--------|------|
+| 13 | **P9** orchestrator escalation 分流 | ✅ **唯一可平行項** | 只碰 `tools/orchestrator/**`，與 T1/T2/T3 的 `invest_ml/**` **零檔案重疊**；有自己的測試套件（`tools/orchestrator/tests/`）；無資料依賴。P9 小節本來就寫了「跟 T1/T2/T3 平行、互不阻塞」 |
+| 9→10→11 | **T1 → T2 → T3** | ❌ **絕對不可** | 不是工程依賴，是**研究紀律**：T2 吃 T1 驗過的 readiness 資料、T3 吃 T2 產出的**唯一** finalist；且 T2/T3 都寫 TrialLedger、T3 花 online-FDR alpha。平行 = 靜默 multiple testing，正是生死線要擋的 |
+| 12 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | ❌ **最不該平行** | 工作內容是「回上游重匯」，會動 `/home/willy/code/invest_lab/data/`——那是**兩個 worktree 共用、且 T1/T2/T3 正在讀**的路徑，平行會污染在跑的 readiness gate |
+| 8b | DB volume 搬遷 | — | 已按 2026-08-28 裁示中止；剩 `/data` md0 raid1 degraded 是硬體事實，非 repo 開發工作 |
+| — | 外圈 `research_director` | — | ⏸️ 刻意不排程 |
+
+**所以平行的收益上限就是「P9 與主線 T1/T2/T3 同時跑」，沒有第三條。**
+
+### 執行時必須遵守的約束（都已回檔案確認，別重查）
+
+1. **worktree 必須放在 `/home/willy/code/` 底下**——`tools/orchestrator/config.py:47` 是
+   `INVEST_LAB_ROOT = REPO_ROOT.parent / "invest_lab"`，`REPO_ROOT` 由
+   `Path(__file__).resolve().parents[1]` 推導（`config.py:23-24`）。放別處就找不到 invest_lab。
+2. **每個 worktree 要自己的 `.venv`，不得 symlink 共用**——`AGENT_PYTHON =
+   REPO_ROOT/.venv/bin/python`（`config.py:44`），且 venv 裡 `invest_ml`／`invest_lab`
+   **都是 editable install**。共用 venv 會讓 worktree 的 agent `import invest_ml` 匯入
+   **主 repo** 的程式碼，是靜默污染，比沒隔離更糟。成本 5.4G（`/` 尚有 225G，不是限制）。
+3. **Studio 要起第二個**——`langgraph.json` 的 graph 路徑相對 CWD 解析，worktree 要自己的
+   `langgraph dev --port 2025 --allow-blocking --no-reload`，SDK client URL 改 `:2025`。
+   cao-server(:9889) 是共用 daemon，session 名帶 thread 前綴不會撞、`--working-directory`
+   是 per-launch，這部分不用動。
+4. **資料不用處理**——`resolve_data_root()` → `/home/willy/code/invest_lab/data/tw_stock/1d`，
+   在 repo 外，worktree 自動共用。反面是：兩條線都不得改 invest_lab（本來就是紅線）。
+5. **合併衝突面是 `task.md` 與 `docs/07`，不是程式碼**——`task.md` 已是 director 專屬
+   （brief 明文禁止 inner graph 改），只要 director 只在 main 改就沒事。`docs/07` 兩條線都會寫，
+   所以 **P9 那條不寫 `docs/07`**（它是工具層待辦、不是研究缺料），改寫
+   `tools/orchestrator/README.md` ＋ commit message。
+
+### 平行的收益到底是什麼（別高估）
+
+省的是 **agent 執行時間**，不是驗收時間。驗收（讀 diff、跑 pytest、逐條核 DoD）仍由 director
+序列手做，兩個 run 同時到 `DONE` 也得排隊驗；兩個同時停在 `HUMAN_REQUIRED` 反而容易把 thread 搞混。
+
+### 兩個待決（2026-08-29 使用者已裁示，記錄留存）
+
+- **額度** ✅ 已批准：兩個 run 同時 = 14 個 agent terminal 同時燒 codex/claude 額度。
+  S-3 那輪 iter-1 就是撞額度掛掉、換帳號才救回（見總表 S-3 那列）。
+- **分支政策** ✅ 已裁示只破例工具層（見上）。
+
+### 合併回 main 的規矩（P9 收工時照做）
+
+- P9 分支**不寫** `docs/07`／`task.md`——那兩個檔是主線在動的，寫了就是製造衝突。
+  工具層的說明寫 `tools/orchestrator/README.md` ＋ commit message。
+- 合併前先確認 `p9-escalation` 沒碰到 `invest_ml/**`（`git diff main...p9-escalation --stat`）。
+- 收工要拆的東西比平常多：worktree 的 `langgraph dev`(:2025)、該 run 的 cao session、
+  以及 `git worktree remove` —— 主線的 `:2024` 與 session 不要一起拆掉。
 
 ---
 
