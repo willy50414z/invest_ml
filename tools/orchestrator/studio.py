@@ -55,6 +55,8 @@ async def make_graph(config: Optional[Dict[str, Any]] = None):
         run_id=_run_id(config),
         interactive=bool(configurable.get("interactive", True)),
         enable_code_review=bool(configurable.get("enable_code_review", False)),
+        enable_adjudicator=bool(configurable.get("enable_adjudicator", True)),
+        enable_gate_factcheck=bool(configurable.get("enable_gate_factcheck", True)),
     )
     # new_workflow asserts layer 0 of the 生死線 gate (no REGISTRY_DB_URL
     # anywhere reachable) before anything else — a Studio server started from a

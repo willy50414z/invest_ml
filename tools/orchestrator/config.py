@@ -129,6 +129,23 @@ CONSULTANT_ROLE = "consultant"
 CONSULTANT_PROVIDER = "deepseek"
 CONSULTANT_TOOLS: Tuple[str, ...] = ("fs_read", "fs_list")
 
+#: The adjudicator is also NOT a workflow role: it has no outcome vocabulary,
+#: files no outcome, and writes only advisory facts.  It is the final rung after
+#: the consultant has classified a question as "not a factual answer I can
+#: provide"; what changes is what this role is allowed to answer, not what it
+#: can do.  It stays read-only with the same tool surface as consultant.
+#:
+#: Quota tradeoff: this role runs on codex, sharing the pool with
+#: plan_reviewer/reviewer/developer.  That is intentional judgement capacity,
+#: but it means a codex limit can block all four.  The answer path must continue
+#: to run detect_quota_block() and turn banners into NEEDS_HUMAN, never a
+#: ruling; --no-adjudicator is the escape hatch.  The adjacent rungs remain on
+#: different pools (claude_code -> deepseek -> codex) so a limit falls toward a
+#: different provider before it reaches a person.
+ADJUDICATOR_ROLE = "adjudicator"
+ADJUDICATOR_PROVIDER = "codex"
+ADJUDICATOR_TOOLS: Tuple[str, ...] = ("fs_read", "fs_list")
+
 ALLOWED_TOOLS: Dict[Role, Tuple[str, ...]] = {
     Role.SUPERVISOR: _REPORTING_TOOLS,
     Role.PLANNER: _REPORTING_TOOLS + ("fs_write",),
@@ -204,6 +221,19 @@ class WorkflowConfig:
     enable_consultant: bool = True
     max_consultations: int = 10
 
+    #: Final read-only ruling rung after the consultant declines.  Disable this
+    #: to return to the older behaviour where a consultant refusal stops for a
+    #: person immediately, useful when the codex quota pool is exhausted.
+    enable_adjudicator: bool = True
+    #: Rulings are costlier and more consequential than fact-finding, so they
+    #: have their own cap in addition to max_consultations.
+    max_rulings: int = 3
+
+    #: Add an advisory read-only factcheck to deterministic-gate interrupt
+    #: payloads.  It never routes and never suppresses the interrupt.
+    enable_gate_factcheck: bool = True
+    factcheck_timeout: float = 300.0
+
     #: Tear the run's terminals (and its tmux session, if it ends up empty)
     #: down when the run reaches DONE.  Only DONE: a FAILED run's panes are
     #: the evidence a human needs, and a HUMAN_REQUIRED run is going to be
@@ -228,6 +258,8 @@ class WorkflowConfig:
         names = [r.value for r in self.roles]
         if self.enable_consultant:
             names.append(CONSULTANT_ROLE)
+        if self.enable_adjudicator:
+            names.append(ADJUDICATOR_ROLE)
         return names
 
     @property
@@ -235,6 +267,8 @@ class WorkflowConfig:
         table = dict(self.provider_for)
         if self.enable_consultant:
             table[CONSULTANT_ROLE] = CONSULTANT_PROVIDER
+        if self.enable_adjudicator:
+            table[ADJUDICATOR_ROLE] = ADJUDICATOR_PROVIDER
         return table
 
     @property
@@ -242,6 +276,8 @@ class WorkflowConfig:
         table = {r.value: list(ALLOWED_TOOLS[r]) for r in self.roles}
         if self.enable_consultant:
             table[CONSULTANT_ROLE] = list(CONSULTANT_TOOLS)
+        if self.enable_adjudicator:
+            table[ADJUDICATOR_ROLE] = list(ADJUDICATOR_TOOLS)
         return table
 
     @property
@@ -279,6 +315,9 @@ __all__ = [
     "CONSULTANT_TOOLS",
     "ALLOWED_TOOLS",
     "CAO_BASE_URL",
+    "ADJUDICATOR_PROVIDER",
+    "ADJUDICATOR_ROLE",
+    "ADJUDICATOR_TOOLS",
     "INVEST_LAB_ROOT",
     "NOTES_RUNS_DIR",
     "ORCHESTRATOR_DIR",

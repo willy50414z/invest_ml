@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import gates  # noqa: E402
 import graph  # noqa: E402
 import reconcile as reconcile_mod  # noqa: E402
-from config import WorkflowConfig  # noqa: E402
+from config import ADJUDICATOR_ROLE, WorkflowConfig  # noqa: E402
 from contract import Role, State  # noqa: E402
 
 
@@ -483,6 +483,60 @@ async def test_a_gate_hit_stops_the_run_for_a_human(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
+async def test_a_clean_factcheck_does_not_open_the_deterministic_gate(monkeypatch) -> None:
+    wf = _wf()
+    hit = gates.GateHit("frozen-universe", gates.HUMAN_REQUIRED, "universe/x.json changed")
+
+    async def clean_factcheck(_state):
+        return {
+            "ran": True,
+            "advisory": True,
+            "verdict": "一致：這正是任務要做的事，沒有多動任何檔案",
+        }
+
+    monkeypatch.setattr(wf, "_gate_factcheck", clean_factcheck)
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "SMALL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+        gate=gates.GateReport(hits=(hit,), changed=("universe/x.json",), suite_ok=True),
+    )
+    final = await app.ainvoke(dict(_INITIAL), _THREAD)
+    assert "final_state" not in final
+    payload = final["__interrupt__"][0].value
+    assert payload["gate_hits"] == [str(hit)]
+    assert payload["factcheck"]["verdict"] == "一致：這正是任務要做的事，沒有多動任何檔案"
+
+
+@pytest.mark.asyncio
+async def test_a_factcheck_that_could_not_run_still_interrupts_and_says_so(monkeypatch) -> None:
+    wf = _wf()
+    hit = gates.GateHit("frozen-universe", gates.HUMAN_REQUIRED, "universe/x.json changed")
+
+    async def broken_factcheck(_state):
+        raise RuntimeError("factcheck crashed")
+
+    monkeypatch.setattr(wf, "_gate_factcheck", broken_factcheck)
+    app = _compiled(
+        wf,
+        {
+            ("code_supervisor", "TRIAGE"): "SMALL",
+            ("developer", "IMPLEMENTATION"): "IMPLEMENTATION_COMPLETE",
+        },
+        monkeypatch,
+        gate=gates.GateReport(hits=(hit,), changed=("universe/x.json",), suite_ok=True),
+    )
+    final = await app.ainvoke(dict(_INITIAL), _THREAD)
+    assert "final_state" not in final
+    fact = final["__interrupt__"][0].value["factcheck"]
+    assert fact["ran"] is False
+    assert fact["not_run_reason"]
+
+
+@pytest.mark.asyncio
 async def test_gate_escalation_carries_independent_review_reasons(monkeypatch) -> None:
     wf = _wf()
     hit = gates.GateHit("frozen-universe", gates.HUMAN_REQUIRED, "universe/x.json changed")
@@ -507,6 +561,39 @@ async def test_gate_escalation_carries_independent_review_reasons(monkeypatch) -
     assert payload["independent_review_reasons"] == [
         "layer 1 touched frozen universe or trial ledger"
     ]
+
+
+def test_the_factcheck_never_reaches_a_router() -> None:
+    state = {
+        "last_outcome": "IMPLEMENTATION_COMPLETE",
+        "gate_redirect": "HUMAN_REQUIRED",
+        "factcheck": {"ran": True, "verdict": "OK"},
+    }
+    assert _wf().route_after_implementation(state) == graph.N_ESCALATE
+
+
+@pytest.mark.asyncio
+async def test_a_non_gate_escalation_does_not_pay_for_a_factcheck(monkeypatch) -> None:
+    wf = _wf()
+    called = False
+
+    async def fake_factcheck(_state):
+        nonlocal called
+        called = True
+        return {"ran": True}
+
+    monkeypatch.setattr(wf, "_gate_factcheck", fake_factcheck)
+    monkeypatch.setattr(graph, "interrupt", lambda payload: {"next": "done"})
+    out = await wf.escalate_node(
+        {
+            "run_id": "r",
+            "task": "t",
+            "last_error": "reconciliation needs a decision",
+            "escalation": {"reason": "reconciliation needs a decision"},
+        }
+    )
+    assert out["human_decision"] == {"next": "done"}
+    assert called is False
 
 
 @pytest.mark.asyncio
@@ -721,6 +808,7 @@ def _with_agents(wf: graph.Workflow) -> graph.Workflow:
     class _Session:
         agents = {r.value: _Agent(r.value) for r in Role}
         agents[graph.CONSULTANT_ROLE] = _Agent(graph.CONSULTANT_ROLE)
+        agents[graph.ADJUDICATOR_ROLE] = _Agent(graph.ADJUDICATOR_ROLE)
 
     wf.session = _Session()  # type: ignore[assignment]
     return wf
@@ -939,11 +1027,11 @@ def test_resume_targets_are_the_only_way_back_in() -> None:
     assert wf.route_after_escalate({"human_decision": {"next": "arbitration"}}) == graph.N_FAILED
 
 
-# ── the consultant rung ──────────────────────────────────────────────
+# ── the read-only answer rungs ───────────────────────────────────────
 #
 # The consultant is an information source, not a flow participant: no outcome
 # vocabulary, no transition, no state. It gets one more search in before the
-# run stops for a person — and it may decline, which is the point.
+# adjudicator may make a cited judgement. Both may decline, which is the point.
 
 
 class _Reply:
@@ -993,10 +1081,38 @@ async def test_a_declining_consultant_still_reaches_the_human(monkeypatch) -> No
     monkeypatch.setattr(
         graph,
         "ask",
-        _scripted({"code_supervisor": "NEEDS_HUMAN", "consultant": "NEEDS_HUMAN"}, seen),
+        _scripted(
+            {
+                "code_supervisor": "NEEDS_HUMAN",
+                "consultant": "NEEDS_HUMAN",
+                "adjudicator": "`NEEDS_HUMAN`",
+            },
+            seen,
+        ),
     )
     assert await wf._supervisor_answers("should we spend alpha?") == graph.NEEDS_HUMAN
-    assert seen == ["code_supervisor", "consultant"]
+    assert seen == ["code_supervisor", "consultant", "adjudicator"]
+
+
+@pytest.mark.asyncio
+async def test_a_consultant_refusal_now_reaches_the_adjudicator(monkeypatch) -> None:
+    seen: List[str] = []
+    wf = _with_agents(_wf())
+    answer = "frames.py:92 says the local contract is B; tests/test_graph.py:44 pins it."
+    monkeypatch.setattr(
+        graph,
+        "ask",
+        _scripted(
+            {
+                "code_supervisor": "NEEDS_HUMAN",
+                "consultant": "NEEDS_HUMAN",
+                "adjudicator": answer,
+            },
+            seen,
+        ),
+    )
+    assert await wf._supervisor_answers("which option matches the tests?") == answer
+    assert seen == ["code_supervisor", "consultant", "adjudicator"]
 
 
 @pytest.mark.asyncio
@@ -1024,7 +1140,30 @@ async def test_consultations_are_capped_per_run(monkeypatch) -> None:
         graph.NEEDS_HUMAN,
     ]
     assert seen.count("consultant") == 2
+    assert seen.count("adjudicator") == 0
     assert any(e == "consultation_budget_exhausted" for e, _ in wf.facts.events)
+
+
+@pytest.mark.asyncio
+async def test_rulings_have_their_own_cap(monkeypatch) -> None:
+    seen: List[str] = []
+    wf = _with_agents(_wf(max_rulings=1))
+    monkeypatch.setattr(
+        graph,
+        "ask",
+        _scripted(
+            {
+                "code_supervisor": "NEEDS_HUMAN",
+                "consultant": "NEEDS_HUMAN",
+                "adjudicator": "frames.py:92 chooses B",
+            },
+            seen,
+        ),
+    )
+    assert await wf._supervisor_answers("q1") == "frames.py:92 chooses B"
+    assert await wf._supervisor_answers("q2") == graph.NEEDS_HUMAN
+    assert seen.count("adjudicator") == 1
+    assert any(e == "ruling_budget_exhausted" for e, _ in wf.facts.events)
 
 
 @pytest.mark.asyncio
@@ -1060,6 +1199,7 @@ async def test_the_consultant_is_never_given_a_question_handler(monkeypatch) -> 
     monkeypatch.setattr(graph, "ask", fake_ask)
     await wf._supervisor_answers("q")
     assert handlers["consultant"] is None
+    assert handlers["adjudicator"] is None
 
 
 @pytest.mark.asyncio
@@ -1097,6 +1237,16 @@ def test_the_consultant_is_read_only_and_shell_less() -> None:
     assert "consultant" in cfg.role_names
 
 
+def test_the_adjudicator_is_read_only_and_shell_less() -> None:
+    from config import ADJUDICATOR_TOOLS, WorkflowConfig
+
+    assert "execute_bash" not in ADJUDICATOR_TOOLS
+    assert "fs_write" not in ADJUDICATOR_TOOLS
+    cfg = WorkflowConfig(run_id="r")
+    assert cfg.tools["adjudicator"] == ["fs_read", "fs_list"]
+    assert "adjudicator" in cfg.role_names
+
+
 def test_the_consultant_is_not_a_workflow_role() -> None:
     from contract import ACTOR, OUTCOMES, Role as ContractRole
 
@@ -1105,11 +1255,42 @@ def test_the_consultant_is_not_a_workflow_role() -> None:
     assert all("consultant" != r.value for r in ACTOR.values())
 
 
+def test_the_adjudicator_is_not_a_workflow_role() -> None:
+    from contract import ACTOR, OUTCOMES, Role as ContractRole
+
+    assert ADJUDICATOR_ROLE not in {r.value for r in ContractRole}
+    assert all(ADJUDICATOR_ROLE != r.value for r in OUTCOMES)
+    assert all(ADJUDICATOR_ROLE != r.value for r in ACTOR.values())
+
+
 def test_the_consultant_prompt_carries_its_refusal_contract() -> None:
     text = (graph.PROMPTS_DIR / "consultant.md").read_text(encoding="utf-8")
     assert "NEEDS_HUMAN" in text
     assert "檔案:行號" in text
     assert "{{INVEST_LAB_ROOT}}" in text  # it may read the judge's source
+
+
+def test_the_adjudicator_prompt_carries_its_refusal_contract() -> None:
+    text = (graph.PROMPTS_DIR / "adjudicator.md").read_text(encoding="utf-8")
+    assert "NEEDS_HUMAN" in text
+    assert ("file:line" in text) or ("檔案:行號" in text)
+    assert "alpha" in text
+    assert "book()" in text
+    assert "不可逆" in text
+
+
+def test_the_adjudicator_profile_is_installed_and_matches_config() -> None:
+    path = Path(__file__).resolve().parents[1] / "agents" / "adjudicator.md"
+    text = path.read_text(encoding="utf-8")
+    assert "name: adjudicator" in text
+    assert "provider: codex" in text
+    assert "codexProfile: consultant_ro" in text
+    assert "  - fs_read" in text
+    assert "  - fs_list" in text
+    store = Path.home() / ".aws" / "cli-agent-orchestrator" / "agent-store" / "adjudicator.md"
+    if not store.exists():
+        pytest.skip("local CAO agent-store adjudicator profile is not installed")
+    assert store.read_text(encoding="utf-8") == text
 
 
 # ── running out of quota ─────────────────────────────────────────────
@@ -1177,8 +1358,52 @@ async def test_a_blocked_consultant_reaches_the_human(monkeypatch) -> None:
     seen: List[str] = []
     wf = _with_agents(_wf())
     monkeypatch.setattr(
-        graph, "ask", _scripted({"code_supervisor": "NEEDS_HUMAN", "consultant": _LIMIT}, seen)
+        graph,
+        "ask",
+        _scripted(
+            {
+                "code_supervisor": "NEEDS_HUMAN",
+                "consultant": _LIMIT,
+                "adjudicator": "NEEDS_HUMAN",
+            },
+            seen,
+        ),
     )
+    assert await wf._supervisor_answers("q") == graph.NEEDS_HUMAN
+
+
+@pytest.mark.asyncio
+async def test_a_blocked_adjudicator_reaches_the_human(monkeypatch) -> None:
+    seen: List[str] = []
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(
+        graph,
+        "ask",
+        _scripted(
+            {
+                "code_supervisor": "NEEDS_HUMAN",
+                "consultant": "NEEDS_HUMAN",
+                "adjudicator": _LIMIT,
+            },
+            seen,
+        ),
+    )
+    assert await wf._supervisor_answers("q") == graph.NEEDS_HUMAN
+    assert any(
+        e == "quota_blocked" and fields.get("role") == "adjudicator"
+        for e, fields in wf.facts.events
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_broken_adjudicator_does_not_lose_the_question(monkeypatch) -> None:
+    async def fake_ask(agent, prompt, **kw):
+        if agent.role == "adjudicator":
+            raise graph.CaoError("terminal died")
+        return _Reply("NEEDS_HUMAN")
+
+    wf = _with_agents(_wf())
+    monkeypatch.setattr(graph, "ask", fake_ask)
     assert await wf._supervisor_answers("q") == graph.NEEDS_HUMAN
 
 
@@ -1198,7 +1423,7 @@ def test_roles_are_spread_across_three_quota_pools() -> None:
     # reviewers stay on a brain.  arbiter is on deepseek because its own profile
     # says so, and consultant because search-and-cite is exactly labour.
     assert pools["claude_code"] == {"code_supervisor", "planner"}
-    assert pools["codex"] == {"plan_reviewer", "reviewer", "developer"}
+    assert pools["codex"] == {"plan_reviewer", "reviewer", "developer", "adjudicator"}
     assert pools["deepseek"] == {"arbiter", "consultant"}
     # The property the exact assignment above exists to serve: no pool holds
     # every role, so one pool running out of quota stalls part of a run, never
@@ -1227,6 +1452,12 @@ def test_the_consultant_is_not_on_the_developers_pool() -> None:
     assert CONSULTANT_PROVIDER == "deepseek"
     providers = WorkflowConfig(run_id="r").providers
     assert providers["consultant"] != providers["developer"]
+
+
+def test_no_two_adjacent_answer_rungs_share_a_quota_pool() -> None:
+    providers = WorkflowConfig(run_id="r").providers
+    assert providers["code_supervisor"] != providers["consultant"]
+    assert providers["consultant"] != providers["adjudicator"]
 
 
 def test_every_provider_used_is_installed_in_cao() -> None:

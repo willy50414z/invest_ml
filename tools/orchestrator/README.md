@@ -15,7 +15,7 @@ CAO 擁有**身分與權限**（agent profile、provider 啟動、tmux 生命週
 uv pip install --python .venv/bin/python "langgraph>=0.2" "langgraph-checkpoint-sqlite>=2.0" "httpx>=0.27"
 cao-server                                   # 必須從 source tree 跑
 curl -s localhost:9889/health
-cao profile list                             # 七個角色都要在（六個 workflow 角色 + consultant）
+cao profile list                             # 八個角色都要在（六個 workflow 角色 + consultant + adjudicator）
 ```
 
 ## 跑一個 run
@@ -38,7 +38,9 @@ cd /home/willy/code/invest_ml
 `done` / `failed`，其餘一律當 `failed`。
 
 其他旗標：`--no-interactive`（把 worker 的提問變成硬失敗；**預設是開啟互動**，
-見〈互動模式〉）、`--code-review`（強制開啟 code review）。
+見〈互動模式〉）、`--code-review`（強制開啟 code review）、`--no-adjudicator`
+（codex 額度用完時關掉最後一格唯讀裁決）、`--no-gate-factcheck`（deterministic gate
+payload 不附 advisory 查核）。
 
 ## LangGraph Studio（web 介面）
 
@@ -79,7 +81,7 @@ resume 一條 thread 會落回同一份 `claims.jsonl` / `facts.jsonl`。
 | provider | 角色 | 為什麼 |
 |---|---|---|
 | `claude_code` | `code_supervisor`、`planner` | 大腦一。supervisor 在**每一個** worker 提問的關鍵路徑上，又負責 triage／adjudication |
-| `codex` | `plan_reviewer`、`reviewer`、`developer` | 大腦二。**review 是判斷不是勞動**，兩個 reviewer 都留在大腦上 |
+| `codex` | `plan_reviewer`、`reviewer`、`developer`、`adjudicator` | 大腦二。**review 與裁決都是判斷不是勞動**；`adjudicator` 是唯讀答問階梯最後一格，不是 workflow role |
 | `deepseek` | `arbiter`、`consultant` | arbiter 在這裡是因為 `arbiter.md` 自己的 Provider/Integration Boundary 一節就這樣寫，不是因為仲裁是勞動；consultant 才是唯一真正低門檻高勞動的角色——它的契約明文禁止判斷，工作就是搜尋＋引用 `file:line` |
 
 這三個是**三個不同的額度池**（deepseek 是 Claude Code binary 打 DeepSeek 端點），
@@ -106,8 +108,9 @@ CLI 印出它的提示、回到 prompt，CAO 看到的是一個**健康的、已
 
 - **一輪沒有 outcome 時**才檢查（有 outcome 就代表沒被卡），所以「agent 在討論 API rate limit」
   永遠不可能被誤判成「agent 被 rate limit」。命中就把升級原因改成額度，附上 CLI 印的重置時間。
-- **答問階梯**上偵測到就當成「沒答出來」→ 往下試 consultant（**不同 provider = 不同額度池**）
-  → 還是不行才停給人。
+- **答問階梯**上偵測到就當成「沒答出來」→ 往下試 consultant（deepseek，另一個額度池）
+  → 若 consultant 拒答，再試 adjudicator（codex，判斷池）→ 還是不行才停給人。codex 額度用完時
+  adjudicator 的 banner 也會被轉成 `NEEDS_HUMAN`，不會被當成裁決。
 - **不自動重試、不睡等**：五小時的上限就是五小時的睡覺 graph。checkpointer 已經讓
   「等重置後 `--resume` 同一個 run」很便宜，所以誠實的做法是停下來講清楚等什麼。
   escalation payload 會直接寫：這是額度不是壞掉，重跑只會燒更多，另一條路是把角色換到別的 provider。
@@ -342,24 +345,32 @@ supervisor  翻 CLAUDE.md / docs / notes / task.md / 測試 / git log，引用 �
    ↓ 答不出來 → NEEDS_HUMAN
 consultant  唯讀顧問：讀實作本身、讀 ../invest_lab（裁判端）、git log -S、測試
    ↓ 還是答不出來，或這根本是「決策」 → NEEDS_HUMAN
+adjudicator 唯讀裁決：只能從 `file:line` 證據選可逆 workflow 方案
+   ↓ 花 alpha／花錢／不可逆／證據不足 → NEEDS_HUMAN
 worker 收到 NEEDS_HUMAN → 回報保守 outcome → ADJUDICATION → HUMAN_REQUIRED
 ```
 
 **consultant 為什麼存在**：多數「repo 裡沒有」其實是「沒人認真找」。
-**為什麼只有一階、而且有上限**（`max_consultations=10`）：階梯一直加下去，
+**為什麼階梯有上限**（`max_consultations=10`、`max_rulings=3`）：階梯一直加下去，
 等於讓「找人」變得更難——而 human escalation 存在的理由，正是擋住
 「**無法回答的判斷題被一個很有自信的瞎掰回答掉**」。
 
 consultant 的拒答契約寫死在 prompt 裡：**它回答「這是什麼」，不回答「我們該怎麼做」。**
 要不要花 alpha、要不要相信某個結果、要不要重凍宇宙、兩個方案選哪個——一律回
-`NEEDS_HUMAN`，escalation 路徑不會因為多了這一階而消失。
+`NEEDS_HUMAN`，再交給 adjudicator 判斷是不是有 repo 證據足以選一個可逆 workflow 方案。
 
-它的答案是 **advice**：寫 `facts.jsonl`，永遠不進 `claims.jsonl`（它從不 file outcome）。
+adjudicator 的拒答契約更窄：花 alpha（含 `universe/*.json`、產 verdict、online-FDR）、
+花錢或 `book()`、不可逆或難回復、以及證據不足，一律只回 `NEEDS_HUMAN`。它必須讓每一句
+判斷帶 `file:line` 或 `檔案:行號`；引不出來就不得回答。`--no-adjudicator` 會把流程退回
+「consultant 拒答後直接停人」。
 
-### consultant 是系統裡唯一「真的」唯讀的角色
+這兩格的答案都是 **advice**：寫 `facts.jsonl`，永遠不進 `claims.jsonl`
+（它們都不 file outcome，也不在 `contract.py` 的 outcome vocabulary 裡）。
+
+### consultant / adjudicator 是系統裡唯二「真的」唯讀的角色
 
 而且理由很精確：**它不需要跑 `cao_state.py`**（不回報 outcome，只回答），所以不需要 shell。
-其他每個角色都因為回報契約而必須有 `execute_bash`，有 shell 就能寫任何檔案。
+其他每個 workflow 角色都因為回報契約而必須有 `execute_bash`，有 shell 就能寫任何檔案。
 
 **現行強制手段（deepseek）**：`TOOL_MAPPING["deepseek"] = TOOL_MAPPING["claude_code"]`，
 而 deepseek **不在** `SOFT_ENFORCEMENT_PROVIDERS`，所以 `fs_read`+`fs_list` 會被翻成
@@ -367,11 +378,14 @@ consultant 的拒答契約寫死在 prompt 裡：**它回答「這是什麼」�
 WebFetch WebSearch` 交給 Claude Code binary 原生阻擋——連 subagent 逃逸路徑都堵掉
 （CAO 的註解記錄那是實測抓到的）。這是 **CLI 權限層**。
 
-**備案（codex，比較強一階）**：codex 自己的 OS 沙箱。把 `CONSULTANT_PROVIDER` 改回
-`"codex"` 就會啟用：
+**codex 唯讀路徑（adjudicator 現行使用；consultant 的備案）**：codex 自己的 OS 沙箱。
+adjudicator 現行跑在 codex，並沿用同一個 `consultant_ro` profile；把 `CONSULTANT_PROVIDER`
+改回 `"codex"` 也會讓 consultant 啟用這條路：
 
 ```
 ~/.aws/cli-agent-orchestrator/agent-store/consultant.md   codexProfile: consultant_ro
+                                                          allowedTools: fs_read, fs_list
+~/.aws/cli-agent-orchestrator/agent-store/adjudicator.md  codexProfile: consultant_ro
                                                           allowedTools: fs_read, fs_list
 ~/.codex/consultant_ro.config.toml                        sandbox_mode = "read-only"
 ```
@@ -390,6 +404,27 @@ CAO 在 profile 有 `codexProfile` **且** allowedTools 不含 `"*"` 時，會�
 （`codex sandbox` 這個子指令在本機跑不起來——`bwrap: loopback: Failed RTM_NEWADDR`，
 Ubuntu 的 `kernel.apparmor_restrict_unprivileged_userns=1`。但 `codex exec` 走的是另一條路徑，
 沙箱確實生效。要重驗就用 `codex exec --profile consultant_ro`，不要用 `codex sandbox`。）
+
+### deterministic gate 的 advisory factcheck
+
+`universe/*.json` 或 `invest_ml/train/ledger.py` 這類 deterministic gate **仍然無條件**
+進 `HUMAN_REQUIRED`。差別只是 `escalate_node` 在 `interrupt()` 前會嘗試跑一次唯讀查核，
+把結果附在 payload 的 `factcheck`：
+
+```json
+{
+  "ran": true,
+  "advisory": true,
+  "gate_hits": ["..."],
+  "changed": ["universe/x.json"],
+  "diff_stat": "...",
+  "verdict": "agent 原文",
+  "not_run_reason": null
+}
+```
+
+查核逾時、quota、agent 不存在或本機 diff 蒐集失敗時，`ran` 會是 `false` 並填
+`not_run_reason`；**照樣 interrupt**。沒有任何 router 讀 `factcheck`，它永遠不是放行條件。
 
 ## Artifact 與紀錄
 
@@ -413,7 +448,7 @@ claims 與 facts **一定分開兩個檔**；合在一起，事後就回答不�
 
 ```bash
 .venv/bin/python -m pytest -q                          # 研究套件（testpaths=["tests"]）
-.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（185+ passed, 1 skipped）
+.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（251+ passed, 1 skipped）
 .venv/bin/python tools/orchestrator/smoke_live.py      # 真 CAO 七步診斷
 ```
 

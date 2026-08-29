@@ -35,6 +35,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Optional, Sequence, TypedDict
 
+import factcheck
 import gates
 from limits import detect_quota_block
 import cao_client
@@ -46,6 +47,7 @@ from cao_client import (
     ask,
 )
 from config import (
+    ADJUDICATOR_ROLE,
     ALLOWED_TOOLS,
     CAO_BASE_URL,
     CONSULTANT_ROLE,
@@ -266,6 +268,9 @@ class Workflow:
         # The consultant has its own single terminal, so it needs its own lock
         # for the same reason the supervisor does.
         self._consultant_lock = asyncio.Lock()
+        # The adjudicator is the last read-only rung and also has one terminal;
+        # serialise it for the same reason as consultant.
+        self._adjudicator_lock = asyncio.Lock()
         # …and so does the plan reviewer, for the SAME reason one step earlier.
         # The comment above worried about the two reviews driving the one
         # SUPERVISOR terminal.  They also drive the one PLAN_REVIEWER terminal,
@@ -286,6 +291,7 @@ class Workflow:
         self._plan_reviewer_lock = asyncio.Lock()
         self._answer_seq = 0
         self._consultations = 0
+        self._rulings = 0
         #: A ``--resume`` note, delivered to the FIRST agent turn after the
         #: resume and then cleared.  The escalation payload advertises this
         #: field, so it has to actually arrive somewhere; without it a human
@@ -319,8 +325,8 @@ class Workflow:
         resolve — a mid-turn prompt.
 
         ``worker asks -> supervisor searches the repo -> (NEEDS_HUMAN) ->
-        consultant searches deeper -> (NEEDS_HUMAN) -> the run stops for a
-        person.``
+        consultant searches deeper -> (NEEDS_HUMAN) -> adjudicator gives a
+        cited read-only ruling or declines -> the run stops for a person.``
 
         The consultant rung exists because most "it is not in the repo" answers
         are really "nobody looked hard enough".  It is deliberately ONE rung and
@@ -372,10 +378,6 @@ class Workflow:
         """
         if not self.cfg.enable_consultant:
             return NEEDS_HUMAN
-        agent = self.session.agents.get(CONSULTANT_ROLE)
-        if agent is None:
-            self.facts.record("consultation_unavailable", n=seq)
-            return NEEDS_HUMAN
         async with self._consultant_lock:
             if self._consultations >= self.cfg.max_consultations:
                 self.facts.record(
@@ -387,6 +389,10 @@ class Workflow:
             self._consultations += 1
             used = self._consultations
             self.facts.record("consulted", n=seq, consultation=used)
+            agent = self.session.agents.get(CONSULTANT_ROLE)
+            if agent is None:
+                self.facts.record("consultation_unavailable", n=seq)
+                return await self._adjudicator_answers(question, seq)
             try:
                 result = await ask(
                     agent,
@@ -406,14 +412,14 @@ class Workflow:
                 )
             except CaoError as exc:
                 self.facts.record("consultation_failed", n=seq, error=str(exc))
-                return NEEDS_HUMAN
+                return await self._adjudicator_answers(question, seq)
         advice = result.output.strip()
         quota = detect_quota_block(advice)
         if quota:
             self.facts.record(
                 "quota_blocked", role=CONSULTANT_ROLE, n=seq, detail=quota
             )
-            return NEEDS_HUMAN
+            return await self._adjudicator_answers(question, seq)
         declined = _is_needs_human(advice)
         # Advice, never a claim: the consultant files no outcome and its answer
         # is not something an agent "said" about its own phase.
@@ -423,7 +429,145 @@ class Workflow:
             declined=declined,
             advice=advice[:500],
         )
+        if not declined:
+            return advice
+        return await self._adjudicator_answers(question, seq)
+
+    async def _adjudicator_answers(self, question: str, seq: int) -> str:
+        """The last rung: cited judgement, still read-only and refusable.
+
+        Read-only in exactly the consultant's sense: no outcome vocabulary, no
+        shell, no fs_write — what changed is what it is allowed to answer, not
+        what it can do. Its reply is advice (facts.jsonl), never a claim.
+        """
+        if not self.cfg.enable_adjudicator:
+            return NEEDS_HUMAN
+        agent = self.session.agents.get(ADJUDICATOR_ROLE)
+        if agent is None:
+            self.facts.record("ruling_unavailable", n=seq)
+            return NEEDS_HUMAN
+        async with self._adjudicator_lock:
+            if self._rulings >= self.cfg.max_rulings:
+                self.facts.record(
+                    "ruling_budget_exhausted",
+                    n=seq,
+                    limit=self.cfg.max_rulings,
+                )
+                return NEEDS_HUMAN
+            self._rulings += 1
+            used = self._rulings
+            self.facts.record("ruling_requested", n=seq, ruling=used)
+            try:
+                result = await ask(
+                    agent,
+                    render_prompt(
+                        "adjudicator",
+                        QUESTION=question,
+                        REPO_ROOT=REPO_ROOT,
+                        INVEST_LAB_ROOT=INVEST_LAB_ROOT,
+                    ),
+                    run_dir=self.run_dir,
+                    label=f"ruling.{seq:02d}",
+                    on_question=None,
+                    facts=self.facts,
+                    timeout=self.cfg.turn_timeout,
+                )
+            except CaoError as exc:
+                self.facts.record("ruling_failed", n=seq, error=str(exc))
+                return NEEDS_HUMAN
+        advice = result.output.strip()
+        quota = detect_quota_block(advice)
+        if quota:
+            self.facts.record(
+                "quota_blocked", role=ADJUDICATOR_ROLE, n=seq, detail=quota
+            )
+            return NEEDS_HUMAN
+        declined = _is_needs_human(advice)
+        self.facts.record(
+            "ruling_result",
+            n=seq,
+            declined=declined,
+            advice=advice[:500],
+        )
         return NEEDS_HUMAN if declined else advice
+
+    async def _gate_factcheck(self, state: DevState) -> Dict[str, Any]:
+        """ADVISORY ONLY. Never routes, never suppresses the interrupt."""
+        out: Dict[str, Any] = {
+            "ran": False,
+            "advisory": True,
+            "gate_hits": list(state.get("gate_hits", [])),
+            "changed": list(state.get("changed_files", [])),
+            "diff_stat": "",
+            "verdict": None,
+            "not_run_reason": None,
+        }
+        try:
+            evidence = await asyncio.to_thread(
+                factcheck.diff_evidence, state.get("base_ref"), repo_root=REPO_ROOT
+            )
+        except Exception as exc:  # pragma: no cover - defensive boundary
+            out["not_run_reason"] = f"{type(exc).__name__}: {exc}"
+            return out
+        out["diff_stat"] = evidence.get("diff_stat", "")
+        if evidence.get("error"):
+            out["not_run_reason"] = str(evidence["error"])
+            return out
+        if self.session is None:
+            out["not_run_reason"] = "no session"
+            return out
+
+        agents = getattr(self.session, "agents", {}) or {}
+        agent = None
+        prompt_name = "gate_factcheck"
+        if self.cfg.enable_adjudicator:
+            agent = agents.get(ADJUDICATOR_ROLE)
+        if agent is None and self.cfg.enable_consultant:
+            agent = agents.get(CONSULTANT_ROLE)
+            prompt_name = "gate_factcheck"
+        if agent is None:
+            out["not_run_reason"] = "no read-only agent"
+            return out
+
+        prompt = render_prompt(
+            prompt_name,
+            TASK=state.get("task", ""),
+            GATE_HITS="\n".join(out["gate_hits"]) or "(none)",
+            CHANGED_FILES="\n".join(out["changed"]) or "(none)",
+            DIFF_STAT=evidence.get("diff_stat", "") or "(empty)",
+            PATCH=evidence.get("patch", "") or "(empty)",
+        )
+        try:
+            result = await asyncio.wait_for(
+                ask(
+                    agent,
+                    prompt,
+                    run_dir=self.run_dir,
+                    label="gate-factcheck",
+                    on_question=None,
+                    facts=self.facts,
+                    timeout=self.cfg.factcheck_timeout,
+                ),
+                timeout=self.cfg.factcheck_timeout,
+            )
+        except asyncio.TimeoutError:
+            out["not_run_reason"] = f"timeout after {self.cfg.factcheck_timeout:g}s"
+            return out
+        except CaoError as exc:
+            out["not_run_reason"] = f"CaoError: {exc}"
+            return out
+        except Exception as exc:  # pragma: no cover - defensive boundary
+            out["not_run_reason"] = f"{type(exc).__name__}: {exc}"
+            return out
+
+        verdict = result.output.strip()
+        quota = detect_quota_block(verdict)
+        if quota:
+            out["not_run_reason"] = f"quota: {quota}"
+            return out
+        out["ran"] = True
+        out["verdict"] = verdict
+        return out
 
     async def _watch_control_file(
         self, phase: State, role: Role, label: str, deadline: float
@@ -956,6 +1100,27 @@ class Workflow:
                 "Reassigning the role to a different provider in config.py is the "
                 "other way out (each provider is a separate quota pool)."
             )
+        if (
+            (state.get("escalation") or {}).get("reason") == "deterministic gate"
+            and self.cfg.enable_gate_factcheck
+        ):
+            try:
+                payload["factcheck"] = await self._gate_factcheck(state)
+            except Exception as exc:  # advisory only: the gate still interrupts
+                payload["factcheck"] = {
+                    "ran": False,
+                    "advisory": True,
+                    "gate_hits": list(state.get("gate_hits", [])),
+                    "changed": list(state.get("changed_files", [])),
+                    "diff_stat": "",
+                    "verdict": None,
+                    "not_run_reason": f"{type(exc).__name__}: {exc}",
+                }
+            self.facts.record(
+                "gate_factcheck",
+                ran=payload["factcheck"]["ran"],
+                not_run_reason=payload["factcheck"].get("not_run_reason"),
+            )
         self.facts.record("escalated", **{"reason": json.dumps(payload["reason"])[:400]})
         decision = interrupt(payload)
         if not isinstance(decision, dict):
@@ -1386,6 +1551,13 @@ def main(argv: Optional[List[str]] = None) -> int:
                         help="leave the run's terminals and tmux session "
                              "standing after DONE. They are normally torn "
                              "down; keep them to inspect what an agent did")
+    parser.add_argument("--no-adjudicator", action="store_true",
+                        help="disable the final read-only ruling rung after "
+                             "consultant declines, useful when codex quota is "
+                             "exhausted")
+    parser.add_argument("--no-gate-factcheck", action="store_true",
+                        help="do not add the advisory read-only factcheck to "
+                             "deterministic-gate interrupt payloads")
     args = parser.parse_args(argv)
 
     task = args.task or ""
@@ -1400,6 +1572,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         enable_code_review=args.code_review,
         code_review_on_research_diff=not args.no_code_review,
         teardown_on_done=not args.keep_terminals,
+        enable_adjudicator=not args.no_adjudicator,
+        enable_gate_factcheck=not args.no_gate_factcheck,
     )
     resume = json.loads(args.resume) if args.resume else None
     if resume is None and not task:
