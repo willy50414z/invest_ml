@@ -27,6 +27,7 @@ class UniverseSelection:
     combined_sha256: str
     path: str | None
     verified: bool
+    members_sha256: str = ""
 
     def banner(self) -> str:
         if self.source == "dynamic":
@@ -94,6 +95,7 @@ def resolve_universe(
         combined_sha256=str(payload.get("combined_sha256") or ""),
         path=str(path),
         verified=True,
+        members_sha256=str(payload.get("members_sha256") or ""),
     )
 
 

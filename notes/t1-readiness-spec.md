@@ -82,6 +82,30 @@
 其他情況 `readiness_outcome=null`，不寫 readiness ledger；不得新增第三種 outcome（例如
 `not_ready`），也不得用 subset/count-only match 取代 exact-set match。
 
+### Holding residual manifest 的 universe 鎖定粒度
+
+`t1-holding-residual-20260829-v1` 鎖的是被裁決的 holding residual 母體，而不是 frozen universe
+artifact 的所有來源 bytes。`universe_digest.combined_sha256` 會繼續記錄在 `source_report.summary` 與
+`refrozen.summary` 作 provenance，但不參與 `qualified_pass` 的 `exact_match`。真正參與比對的
+locked projection 是：
+
+- `universe_digest.name`
+- `universe_digest.member_count`
+- `universe_digest.members_sha256`
+
+理由是 `holding_cadence_audit` 的輸出只由 universe membership、holding 資料與 cadence policy 決定；
+`combined_sha256` 覆蓋 ALL_SOURCES/GLOBAL_FILES，包含 financials、dividends、lending、broker 等不會
+影響 holding cadence audit 的 bytes。若把它納入 `exact_match`，任何無關來源刷新都會讓已裁決的
+42 筆 residual manifest 立即失效。
+
+這不是放寬 residual gate：42 筆 residual identity set 仍逐筆 exact-set match；`schema`、`ok`、
+`window`、`symbol_count`、`classification_counts`、`excluded_known_absent`、
+`cadence_policy_digest` 也必須和裁決基準一致。`refrozen` 區塊只保存目前 live audit 應比對的完整
+summary 與 locked projection；`source_report` 永遠指向 A′ 裁決當下的基準報告，不被重凍工具改寫。
+`freeze_residual_manifest.py` 是唯一重凍入口，只有在 residual set、非 universe summary 欄位、
+universe name/member_count、baseline membership bootstrap 全部相符時才會寫入；residual 多、少或換
+identity 一律 fail closed，要求新的 HUMAN_REQUIRED ruling。
+
 ## 五、已知簡化與殘留
 
 - `holding` 目前用代表欄 `big_holder_pct` 估覆蓋，沒有 `holding_observed` sidecar；2026-08-29

@@ -220,6 +220,7 @@ def _universe_digest(selection, symbols: list[str] | tuple[str, ...]) -> dict[st
             "path": None,
             "combined_sha256": None,
             "verified": None,
+            "members_sha256": None,
         }
     return {
         "name": selection.name,
@@ -227,6 +228,7 @@ def _universe_digest(selection, symbols: list[str] | tuple[str, ...]) -> dict[st
         "path": selection.path,
         "combined_sha256": selection.combined_sha256,
         "verified": selection.verified,
+        "members_sha256": selection.members_sha256,
     }
 
 
