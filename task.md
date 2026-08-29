@@ -50,7 +50,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | 12 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
 | ~~13~~ | ~~**P9：orchestrator escalation 分流**~~ | ✅ | — | 2026-08-29 `e0a7fcb`（run `p9b-20260829`）：新增唯讀 `adjudicator`（codex）當階梯最後一格，工具面與 consultant 相同、不 file outcome、`max_rulings=3`；deterministic gate **仍無條件 interrupt**，只多附 advisory `factcheck`。工具套件 235→251。**這份 diff 不觸發 code review**（不在 `CODE_REVIEW_TRIGGERS`），由 director 變異測試代行驗收；五條已知殘留寫在 commit message |
 | 14 | ~~**平行開發（P9 開第二個 worktree）**~~ | ⏸️ | — | 2026-08-29 **試過、已收掉**：worktree／分支／第二個 Studio 全部移除。收掉的原因不是機具不能用（隔離實測全部正確），而是**帳號隔離不存在**——兩條線共用同一份 `~/.codex`，平行只是把額度加倍集中燒在同一個帳號上。使用者裁示先不做平行，見下方「平行開發盤點」小節 |
-| 15 | **P10：P7 teardown 在 Studio 路徑上是死的** | 🟡 | — | 2026-08-29 director 實查：`done_node`→`_finish`（`graph.py:966-983`）只寫 digest；`session.teardown()`（`cao_client.py:491`）全 repo 只有一個呼叫點 `graph.py:1342`，而那個 helper 只被 **CLI 的 `main()`**（`:1402`）呼叫，`studio.py` 從不呼叫。2026-08-28 裁示後 Studio 是唯一在用的路徑 → **P7 等於沒生效**（t1a/t1b 兩輪都留 7 個 terminal，已手動拆）。跟 P9 同屬 `tools/orchestrator/`。**2026-08-29 使用者裁示：併進 `p9-escalation` 分支做**——同分支、**不同 run**（一個 brief 一個待辦項），brief 已寫好，等 P9 run 落地後在同一 worktree 接著發。**2026-08-29 裁示：不開分支，接在 P9 之後於 `main` 上做**，brief 已寫好 |
+| ~~15~~ | ~~**P10：P7 teardown 在 Studio 路徑上是死的**~~ | ✅ | — | 2026-08-29 `17a3ea8`（run `p10-20260829`）：觸發點搬到 `_finish()` → `_release_terminals()`，CLI 與 Studio 共用；CLI 尾端的呼叫點移除。P7 三條語義未動，teardown 失敗只記 fact。工具套件 251→257，六條新測試釘的是**觸發**不是機制 |
 | — | 外圈 `research_director` | ⏸️ | — | **刻意不排程**：現在需要的是確定性記帳，不是更聰明的 agent |
 
 **兩軌**：**P1–P8、G0 皆已完成**；#9–#11（T1/T2/T3）現在可以接上，不再等分點回補。
