@@ -35,7 +35,7 @@
 | **Q-6/P-3 決議與實測留底** | [`../notes/q6-下市股terminal-outcome.md`](../notes/q6-下市股terminal-outcome.md)、[`../notes/p3-籌碼欄位揭露時點.md`](../notes/p3-籌碼欄位揭露時點.md) | 下市股退場報酬怎麼標、董監/持股比率/主力欄位在哪張表與 `data_lag` 實測；兩份都是「決議 + 證據」留底 |
 | **T1 readiness gate 規格** | [`../notes/t1-readiness-spec.md`](../notes/t1-readiness-spec.md) | P5 正式釘住 coverage 分類/門檻、broker 300/300 hard gate、`enrich_window` load/warm-up 語義，以及 manifest informational vs gate tables |
 | **T2 trial matrix 預註冊** | [`../notes/t2-preregistration.md`](../notes/t2-preregistration.md)、[`../notes/t2-preregistration.matrix.json`](../notes/t2-preregistration.matrix.json) | P6 在看到 T2 結果前釘住 B→A→C 六格序列、kill criteria、finalist 選法與 `inner_metric.kind="select"` 記帳契約 |
-| **交易語彙 / 事件型態** | [`../notes/events.md`](../notes/events.md)、[空頭確認](../notes/空頭確認.md)、[高檔爆大量](../notes/高檔爆大量.md) | 進出場結構型態（多為空方確認/停損） |
+| **交易語彙 / 事件型態** | [`../notes/events.md`](../notes/活用技術分析寶典/events.md)、[空頭確認](../notes/活用技術分析寶典/空頭確認.md)、[高檔爆大量](../notes/活用技術分析寶典/高檔爆大量.md) | 進出場結構型態（多為空方確認/停損） |
 | **多 agent 開發工作流** | [`../tools/orchestrator/README.md`](../tools/orchestrator/README.md) | LangGraph 擁有流程、CAO 擁有 agent；把生死線與帳本紀律從 prompt 自律變成機器 gate。**開發工具，不是研究內容**，故不進 01–07 編號體系 |
 | **FinMind/FinLab 資料源參考** | [`../notes/data-sources/finmind-finlab-reference.md`](../notes/data-sources/finmind-finlab-reference.md) | 補資料時免再翻官網 |
 
