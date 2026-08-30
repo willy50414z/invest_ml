@@ -22,7 +22,8 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, TextIO
 from urllib.parse import urlsplit
 
-import pyarrow.feather as feather
+import pyarrow as pa
+import pyarrow.ipc as ipc
 
 from invest_lab.market_data.tw_stock import resolve_data_root
 from invest_ml.adjudicate.provenance import repo_state, sha256_file
@@ -236,8 +237,10 @@ def read_evidence(
 
 
 def _feather_row_count(path: Path) -> int:
-    """Read only one narrow column while determining whether a feather is empty."""
-    return int(feather.read_table(path, columns=["date"]).num_rows)
+    """Read IPC batch metadata while determining whether a feather is empty."""
+    with pa.memory_map(str(path), "r") as source:
+        reader = ipc.open_file(source)
+        return sum(reader.get_batch(index).num_rows for index in range(reader.num_record_batches))
 
 
 def reconcile_materialize(
