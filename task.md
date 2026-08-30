@@ -57,6 +57,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~13~~ | ~~**P9：orchestrator escalation 分流**~~ | ✅ | — | 2026-08-29 `e0a7fcb`（run `p9b-20260829`）：新增唯讀 `adjudicator`（codex）當階梯最後一格，工具面與 consultant 相同、不 file outcome、`max_rulings=3`；deterministic gate **仍無條件 interrupt**，只多附 advisory `factcheck`。工具套件 235→251。**這份 diff 不觸發 code review**（不在 `CODE_REVIEW_TRIGGERS`），由 director 變異測試代行驗收；五條已知殘留寫在 commit message |
 | 14 | ~~**平行開發（P9 開第二個 worktree）**~~ | ⏸️ | — | 2026-08-29 **試過、已收掉**：worktree／分支／第二個 Studio 全部移除。收掉的原因不是機具不能用（隔離實測全部正確），而是**帳號隔離不存在**——兩條線共用同一份 `~/.codex`，平行只是把額度加倍集中燒在同一個帳號上。使用者裁示先不做平行，見下方「平行開發盤點」小節 |
 | ~~15~~ | ~~**P10：P7 teardown 在 Studio 路徑上是死的**~~ | ✅ | — | 2026-08-29 `17a3ea8`（run `p10-20260829`）：觸發點搬到 `_finish()` → `_release_terminals()`，CLI 與 Studio 共用；CLI 尾端的呼叫點移除。P7 三條語義未動，teardown 失敗只記 fact。工具套件 251→257，六條新測試釘的是**觸發**不是機制 |
+| **P15** | **resume 會留下孤兒 CAO session**（P10 的補丁沒蓋到） | 🟡 | — | 2026-08-30 `t1full-20260830` 實踩：每次 `runs.create(command={"resume": …})` 都會**新開一個 `cao-invest-ml-studio-*` session**，而 `_finish()` → `_release_terminals()` 只拆最後那一個。一個 run 走完（1 次提交 ＋ 2 次 resume）留下三個 session，前兩個各帶 8／9 個 terminal 還活著，由 director 手動 `cao shutdown` 清掉。P10 修的是「Studio 路徑上 teardown 不觸發」，沒處理「同一個 thread 跨多次 resume 會產生多個 session」 |
 | — | 外圈 `research_director` | ⏸️ | — | **刻意不排程**：現在需要的是確定性記帳，不是更聰明的 agent |
 
 **兩軌**：**P1–P8、G0 皆已完成**；T1 的 driver 已就緒（`8de3398`），**正式 run 待 director 手動執行**。
