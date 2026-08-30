@@ -83,3 +83,63 @@ T1 要真的能過，lending 那 38 檔非解決不可，而那需要上面「�
   days 本來就不出 rows、且 materializer 故意省略全期零活動檔 → 可改走 (i)；
   若重跑 backfill 後 38 檔產生 feather → 證明原本是資料管線缺口；
   若某子集合有法規／市場別明確不適用借券 → 該子集合可進 `LENDING_KNOWN_ABSENT`。
+
+---
+
+# 追加：Q2 重裁（2026-08-30，同一 session）
+
+上一節的 Q2 (ii) **已被推翻**。推翻它的正是 codex 自己列的可證偽條件。
+
+## director 的 raw DB 唯讀查證
+
+`finmind.securities_lending`：1,571,154 rows／2001-03-18 ~ 2026-07-31／
+**2206 distinct `stock_id`**（與 lending feather 檔數相等）。
+
+| # | 證據 | 結果 |
+|---|---|---|
+| 1 | 38 檔在 DB 的 row 數 | **0**（非 materialize 漏掉，DB 本身沒有） |
+| 2 | 全表 `volume = 0` 的 row | **0 筆**；`volume` 範圍 `(1, 404000)` |
+| 3 | 全 2206 檔 distinct-date 分布 | 1 筆：**93 檔**／2–5：244／6–20：378／21–100：492／101–1000：767／>1000：232 |
+| 4 | 38 檔在其他 FinMind 表 | `holding_shares_per` **35/38**、`margin_short_sale_suspension` 13/38 |
+
+→ 這張表**從不寫零活動 row**，所以「沒有 row」是零活動的唯一表示法；
+row 數分布從 1 連續往上（光是「全期只有 1 天」就 93 檔），**0 是同一條分布的尾巴**；
+且 FinMind 確實涵蓋這 38 檔。
+
+## 重裁結論
+
+**Q2 改判**：38 檔的 lending 缺席＝**該檔全期零借券成交，是來源側事實，不是缺料**。
+
+**落地形狀選 (B)**，並加一道可稽核的 raw-source evidence gate：
+
+- **(A) 不採** —— 把 lending 整個移出 `DAILY_CONTINUOUS_SOURCES` 會連**有** feather 的檔
+  一併退出 coverage gate，等於放棄一道現在有效的檢查。
+- **(B) 採** —— 只處理「raw DB 全期 0 row」這個極端。director 已回檔驗證
+  `_align_daily()`（`invest_ml/feature/enrich.py:336-363`）：`frame is None or frame.empty`
+  才全 NaN；有 frame 的檔走 `in_span` 零填、`flag` 記 0.0（非 NaN），所以稀疏檔本來就能過。
+  **(B) 只動 `frame is None` 那一支，其餘行為完全不變。**
+- **(C) 不採為主機制** —— 手寫 `LENDING_KNOWN_ABSENT` 常數是靜態逃生門，
+  DB snapshot 改變或補資料後會過期。38 檔清單可以出現在 audit artifact，但不能當判準。
+
+**防誤判**：需要一支 lending zero-activity audit，輸出 frozen universe、window、
+DB snapshot/table stats、38 檔逐檔 raw count、其他 FinMind presence 佐證、sha256。
+`coverage_table()` **只在** audit 證明該 symbol 為 `lending_zero_activity_full_period`
+時才把 `unknown` 改成 zero-activity complete；**沒有 audit／audit 不匹配／raw count 非 0／
+DB stats 不匹配，一律維持 fail-closed。**
+
+**codex 否決了 director 提的一個條件**（記錄下來）：director 建議把「必須出現在其他
+FinMind 表」設為硬條件，codex 判定不可 —— 那會**錯殺**本來就沒有 holding／event 資料的
+全零活動檔。該條件只能當強佐證，不能當唯一判準。director 覆核後同意。
+
+## 覆核範圍的誠實聲明
+
+codex **無法直連 DB**（機器無 `psql`，且它不讀 `.env` 取憑證），所以它用 materialized
+feather 獨立覆核了：2206 檔／2206 distinct symbol／日期範圍／`zero_volume_rows=0`／
+`volume_minmax=(1,404000)`／distinct-date 分布，全部與 director 的 DB 查詢一致。
+**唯獨「38 檔 raw count = 0」這一項只有 director 的查詢作證**，codex 標記為採納而非獨立驗證。
+
+## 執行權限
+
+**需要使用者裁示採納語義** —— 這個改動把 lending 缺 feather 從 open failure 改成
+可通過的 source-side zero-activity 類別，**會解除 T1 阻塞並改變資料 readiness 語義**。
+採納後 director 方可自行執行（audit／fixture／接 `coverage_table()`／測試／docs）。
