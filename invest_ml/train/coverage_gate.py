@@ -45,6 +45,7 @@ UNKNOWN_DAILY_COVERAGE_STATUS = (
     "unknown_no_representative_column_or_observed_flag"
 )
 BROKER_KNOWN_ABSENT_STATUS = "broker_known_absent_excluded"
+LENDING_ZERO_ACTIVITY_STATUS = "lending_zero_activity_full_period"
 
 #: Frozen-universe (``universe/tw_long_tb_v1.json``) members with zero rows in
 #: ``finmind.trading_daily_report`` across their *entire* tradable history —
@@ -101,6 +102,7 @@ def evaluate_coverage_row(
     row: dict[str, Any],
     *,
     known_absent: frozenset[str] | set[str] = BROKER_KNOWN_ABSENT,
+    lending_zero_activity: frozenset[str] | set[str] = frozenset(),
 ) -> dict[str, Any]:
     """Evaluate one daily-continuous coverage row.
 
@@ -129,6 +131,28 @@ def evaluate_coverage_row(
             "coverage_status": BROKER_KNOWN_ABSENT_STATUS,
             "excluded_known_absent": True,
             "missing_bars_in_span": row.get("missing_bars_in_span"),
+        }
+
+    if (
+        source == "lending"
+        and symbol in frozenset(map(str, lending_zero_activity))
+        and row.get("source_file_absent") is True
+        and row.get("present") is False
+        and int(row.get("rows") or 0) == 0
+        and row.get("first") is None
+        and row.get("last") is None
+        and row.get("coverage_status") == UNKNOWN_DAILY_COVERAGE_STATUS
+    ):
+        return {
+            "symbol": symbol,
+            "source": source,
+            "gate": True,
+            "ok": True,
+            "reason": LENDING_ZERO_ACTIVITY_STATUS,
+            "coverage_status": LENDING_ZERO_ACTIVITY_STATUS,
+            "lending_zero_activity": True,
+            "missing_bars_in_span": 0,
+            "zero_activity_bars_in_span": None,
         }
 
     missing = row.get("missing_bars_in_span")
@@ -276,6 +300,7 @@ def evaluate_coverage_table(
     *,
     window: Window,
     known_absent: frozenset[str] | set[str] = BROKER_KNOWN_ABSENT,
+    lending_zero_activity: frozenset[str] | set[str] = frozenset(),
 ) -> dict[str, Any]:
     """Evaluate all gate-bearing coverage rows and return machine-readable detail.
 
@@ -285,15 +310,22 @@ def evaluate_coverage_table(
     row_results = []
     violations = []
     excluded_known_absent = []
+    lending_zero_activity_passed = []
     event_status_by_symbol: dict[str, dict[str, str]] = {}
 
     for row in rows:
         source = str(row.get("source"))
         if source in DAILY_CONTINUOUS_SOURCES:
-            result = evaluate_coverage_row(row, known_absent=known_absent)
+            result = evaluate_coverage_row(
+                row,
+                known_absent=known_absent,
+                lending_zero_activity=lending_zero_activity,
+            )
             row_results.append(result)
             if result.get("excluded_known_absent") is True:
                 excluded_known_absent.append(str(result["symbol"]))
+            if result.get("lending_zero_activity") is True:
+                lending_zero_activity_passed.append(str(result["symbol"]))
             if result["ok"] is False:
                 violations.append(result)
         elif source in EVENT_SOURCES:
@@ -311,6 +343,7 @@ def evaluate_coverage_table(
         "violations": violations,
         "row_results": row_results,
         "excluded_known_absent": sorted(set(excluded_known_absent)),
+        "lending_zero_activity_passed": sorted(set(lending_zero_activity_passed)),
         "event_status_by_symbol": event_status_by_symbol,
     }
 
@@ -352,6 +385,7 @@ def evaluate_broker_hard_gate(
 __all__ = [
     "BROKER_KNOWN_ABSENT",
     "BROKER_KNOWN_ABSENT_STATUS",
+    "LENDING_ZERO_ACTIVITY_STATUS",
     "DAILY_CONTINUOUS_SOURCES",
     "DAILY_IN_SPAN_MISSING_LIMITS",
     "EVENT_SOURCES",

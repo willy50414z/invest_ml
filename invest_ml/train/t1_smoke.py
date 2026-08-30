@@ -42,6 +42,10 @@ from invest_ml.train.coverage_gate import (
 from invest_ml.train.frames import load_universe_frames
 from invest_ml.train.holding_cadence import run_holding_cadence_audit
 from invest_ml.train.ledger import TrialLedger, feature_spec_id
+from invest_ml.train.lending_zero_activity import (
+    LendingZeroActivityResolution,
+    resolve_audit as resolve_lending_zero_activity_audit,
+)
 from invest_ml.train.t1_residual_readiness import evaluate_readiness_outcome
 from invest_ml.train.supervised import SupervisedSignalModel, proba_scorer
 from invest_ml.train.universe_input import (
@@ -350,6 +354,7 @@ def coverage_table(
     enriched: pd.DataFrame,
     *,
     window: tuple[str, str] = (PANEL_START, PANEL_END_EXCLUSIVE),
+    lending_zero_activity: LendingZeroActivityResolution | None = None,
 ) -> dict[str, Any]:
     daily_stats: dict[tuple[str, str], dict[str, Any]] = {}
     for sym, group in enriched.groupby(level="symbol", sort=False):
@@ -399,10 +404,21 @@ def coverage_table(
                 "missing_bars": denominator - observed,
             }
             entry = windowed_manifest["symbols"].get(symbol, {}).get(source)
-            if entry is None or entry.get("first") is None or entry.get("last") is None:
+            if entry is None:
                 stats.update(
                     {
                         "coverage_status": UNKNOWN_DAILY_COVERAGE_STATUS,
+                        "source_file_absent": True,
+                        "missing_bars_in_span": None,
+                        "zero_activity_bars_in_span": None,
+                        "out_of_coverage_bars": None,
+                    }
+                )
+            elif entry.get("first") is None or entry.get("last") is None:
+                stats.update(
+                    {
+                        "coverage_status": UNKNOWN_DAILY_COVERAGE_STATUS,
+                        "source_file_absent": False,
                         "missing_bars_in_span": None,
                         "zero_activity_bars_in_span": None,
                         "out_of_coverage_bars": None,
@@ -420,6 +436,7 @@ def coverage_table(
                         "missing_bars_in_span": int((missing_mask & in_span).sum()),
                         "zero_activity_bars_in_span": int((zero_activity & in_span).sum()),
                         "out_of_coverage_bars": int((missing_mask & ~in_span).sum()),
+                        "source_file_absent": False,
                     }
                 )
             daily_stats[(symbol, source)] = stats
@@ -476,6 +493,8 @@ def coverage_table(
                     row["coverage_status"] = UNKNOWN_DAILY_COVERAGE_STATUS
                 elif stats is not None and "coverage_status" in stats:
                     row["coverage_status"] = stats["coverage_status"]
+                if stats is not None and "source_file_absent" in stats:
+                    row["source_file_absent"] = stats["source_file_absent"]
                 denominator = stats["denominator"] if stats else None
                 observed = stats["observed_bars"] if stats else None
                 row.update(
@@ -503,7 +522,13 @@ def coverage_table(
                     }
                 )
             rows.append(row)
-    evaluation = evaluate_coverage_table(rows, window=window)
+    resolution = lending_zero_activity
+    allowed = resolution.symbols if resolution is not None and resolution.ok else frozenset()
+    evaluation = evaluate_coverage_table(
+        rows,
+        window=window,
+        lending_zero_activity=allowed,
+    )
     updates = {
         (result["symbol"], result["source"]): result
         for result in evaluation["row_results"]
@@ -517,6 +542,15 @@ def coverage_table(
         "rows": rows,
         "violations": evaluation["violations"],
         "excluded_known_absent": evaluation["excluded_known_absent"],
+        "lending_zero_activity_passed": evaluation["lending_zero_activity_passed"],
+        "lending_zero_activity_audit": (
+            resolution.report()
+            if resolution is not None
+            else LendingZeroActivityResolution(
+                ok=False,
+                reason="audit_not_resolved",
+            ).report()
+        ),
         "event_status_by_symbol": evaluation["event_status_by_symbol"],
     }
 
@@ -821,10 +855,15 @@ def run_t1_smoke(
         "repos": repos,
         **subset_meta,
     }
+    lending_zero_activity = resolve_lending_zero_activity_audit(
+        universe=selection,
+        window=(PANEL_START, PANEL_END_EXCLUSIVE),
+    )
     coverage = coverage_table(
         windowed,
         enriched,
         window=(PANEL_START, PANEL_END_EXCLUSIVE),
+        lending_zero_activity=lending_zero_activity,
     )
     boundary = boundary_warmup_table(x, enriched, spec, budgets)
     nans = nan_table(x, enriched, spec, budgets, boundary)
