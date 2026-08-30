@@ -35,9 +35,9 @@ rl = [
     # bare adjudication checkout never pulls torch.
     "sb3-contrib>=2.3",
 ]
-# Booking a verdict into invest_lab's online-FDR registry needs the Postgres
-# driver.  Kept optional so the core adjudication install stays psycopg-free
-# (the CLAUDE.md boundary) — only pulled in when actually spending alpha.
+# Booking a verdict into invest_lab's online-FDR registry and operator-run,
+# read-only DB audit tools share the Postgres driver.  Kept optional so the
+# core adjudication install stays psycopg-free (the CLAUDE.md boundary).
 booking = [
     "psycopg[binary]>=3.1",
 ]
