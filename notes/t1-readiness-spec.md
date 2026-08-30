@@ -1,6 +1,6 @@
 # T1 readiness gate 正式規格（P5）
 
-最後整理：2026-08-29。
+最後整理：2026-08-30。
 
 本文件釘住正式 T1 的資料 readiness gate。T1 只看 train/select readiness，不產生 verdict、不呼叫
 `adjudicate_*`、不 `book()`，報告必須維持 `holdout_look=false`。
@@ -9,7 +9,7 @@
 
 | 類別 | 來源 | 判準形式 | 理由 |
 |---|---|---|---|
-| daily continuous | `price`、`chip`、`holding`、`lending`、`broker` | `missing_bars_in_span == 0` | 門檻看 in-span 覆蓋，不看 raw coverage rate；來源起始日前的空白是結構性缺席。`lending`/`broker` 的 `*_observed==0.0` 是零活動，另列 `zero_activity_bars_in_span`，不算 in-span missing；span 內 `NaN` 才是真缺列。 |
+| daily continuous | `price`、`chip`、`holding`、`lending`、`broker` | `missing_bars_in_span == 0` | 門檻看 in-span 覆蓋，不看 raw coverage rate；來源起始日前的空白是結構性缺席。`lending`/`broker` 的 `*_observed==0.0` 是零活動，另列 `zero_activity_bars_in_span`，不算 in-span missing；span 內 `NaN` 才是真缺列。broker 另無條件套用 `BROKER_KNOWN_ABSENT`：清單內 symbol 是有證據記錄的排除，不是通過 coverage 判準。 |
 | event | `short_suspension` | 資訊性，不參與 `coverage.ok` | 禁空是事件源；低密度或缺檔可代表沒有事件。ingest 對 0 筆事件的 symbol 不寫 feather，所以不能把缺檔直接判成資料缺口。 |
 | PIT | `financial_statements`、`financial_ratios` | 對 window 內可見時間 `>=500` 天的 symbol，`pit_event_count > 0` | 財報/財比是季頻法定揭露；500 天沿用財報揭露延遲與 warm-up 推導，避免另設一組任意數字。 |
 | PIT | `revenue`、`dividends` | 不套 daily rate；只保留資訊欄位 | 月營收不在 `enrich_panel()` 的來源 vocabulary；股利不是每年必然配發，不能用 0 事件硬判資料缺口。 |
@@ -27,17 +27,19 @@
 `unknown_no_representative_column_or_observed_flag` 並 fail-closed；不得用來源檔列數猜
 `coverage_rate`。
 
-## 二、broker 300/300 hard gate
+## 二、broker 274/274 hard gate
 
-正式 T1 的 frozen universe 成員必須全數有 broker coverage：
+正式 T1 的 frozen universe 成員扣除 `BROKER_KNOWN_ABSENT` 後，必須全數有 broker coverage：
 
-- `required = 300`
-- `available = 300`
-- 少任一 symbol 就 fail
+- `required = 274`
+- `available = 274`
+- 扣除已裁示排除的 26 檔後，少任一 symbol 就 fail
 - 錯誤明細必須列出缺的 symbol
 
 可執行入口是 `coverage_gate.evaluate_broker_hard_gate(universe_members, available_members)`。這條 gate
-獨立於 daily in-span 門檻：前者問「300 檔有沒有 source file」，後者問「進入覆蓋 span 後有沒有日缺列」。
+獨立於 daily in-span 門檻：前者問「274 檔可達成員有沒有 source file」，後者問「進入覆蓋 span 後有沒有日缺列」。
+2026-08-30 起，daily in-span coverage 判準也套用同一張 `BROKER_KNOWN_ABSENT` 表與同一種無條件排除語義；
+排除項會列在 `coverage.excluded_known_absent`，且應與 hard gate 的 `excluded_known_absent` 集合相同。
 
 ## 三、`enrich_window` 語義
 

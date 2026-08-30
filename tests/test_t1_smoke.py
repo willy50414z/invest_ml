@@ -17,6 +17,7 @@ from invest_ml.feature.audit import build_windowed_data_manifest
 from invest_ml.feature.build import Feature, FeatureSpec
 from invest_ml.feature import enrich as enrich_mod
 from invest_ml.train import t1_smoke as t1
+from invest_ml.train import coverage_gate as gate
 from invest_ml.train.coverage_gate import evaluate_coverage_row
 from invest_ml.train.ledger import TrialLedger
 from invest_ml.train.universe_input import UniverseSelection
@@ -312,17 +313,18 @@ def _observed_flag_coverage_table(
     flag: str,
     values: list[float],
     *,
+    symbol: str = "1111",
     first: str | None = "2021-12-27",
     last: str | None = "2021-12-30",
 ) -> dict[str, Any]:
     idx = pd.MultiIndex.from_product(
-        [pd.date_range("2021-12-27", periods=len(values), tz="UTC"), ["1111"]],
+        [pd.date_range("2021-12-27", periods=len(values), tz="UTC"), [symbol]],
         names=["date", "symbol"],
     )
     enriched = pd.DataFrame({flag: values}, index=idx)
     manifest = {
         "symbols": {
-            "1111": {
+            symbol: {
                 source: {
                     "rows": sum(value == 1.0 for value in values),
                     "first": first,
@@ -510,6 +512,81 @@ def test_coverage_table_lending_unknown_manifest_span_fails_closed() -> None:
         {
             "symbol": "1111",
             "source": "lending",
+            "gate": True,
+            "ok": False,
+            "reason": "unknown_in_span_coverage",
+            "coverage_status": t1.UNKNOWN_DAILY_COVERAGE_STATUS,
+        }
+    ]
+
+
+def test_coverage_table_excludes_broker_known_absent_missing_feather() -> None:
+    symbol = sorted(gate.BROKER_KNOWN_ABSENT)[0]
+    table = _observed_flag_coverage_table(
+        "broker",
+        t1.BROKER_OBSERVED,
+        [1.0, 1.0, 1.0, 1.0],
+        symbol=symbol,
+        first=None,
+        last=None,
+    )
+    row = table["rows"][0]
+
+    assert table["ok"] is True
+    assert table["violations"] == []
+    assert table["excluded_known_absent"] == [symbol]
+    assert row["coverage_status"] == gate.BROKER_KNOWN_ABSENT_STATUS
+    assert row["excluded_known_absent"] is True
+
+
+def test_coverage_table_lending_missing_feather_still_fails_for_known_absent_symbol() -> None:
+    symbol = sorted(gate.BROKER_KNOWN_ABSENT)[0]
+    table = _observed_flag_coverage_table(
+        "lending",
+        t1.LENDING_OBSERVED,
+        [1.0, 1.0, 1.0, 1.0],
+        symbol=symbol,
+        first=None,
+        last=None,
+    )
+    row = table["rows"][0]
+
+    assert table["ok"] is False
+    assert row["coverage_status"] == t1.UNKNOWN_DAILY_COVERAGE_STATUS
+    assert row["missing_bars_in_span"] is None
+    assert row["zero_activity_bars_in_span"] is None
+    assert row["out_of_coverage_bars"] is None
+    assert table["excluded_known_absent"] == []
+    assert table["violations"] == [
+        {
+            "symbol": symbol,
+            "source": "lending",
+            "gate": True,
+            "ok": False,
+            "reason": "unknown_in_span_coverage",
+            "coverage_status": t1.UNKNOWN_DAILY_COVERAGE_STATUS,
+        }
+    ]
+
+
+def test_coverage_table_broker_missing_feather_outside_known_absent_fails_closed() -> None:
+    table = _observed_flag_coverage_table(
+        "broker",
+        t1.BROKER_OBSERVED,
+        [1.0, 1.0, 1.0, 1.0],
+        symbol="1111",
+        first=None,
+        last=None,
+    )
+    row = table["rows"][0]
+
+    assert table["ok"] is False
+    assert row["coverage_status"] == t1.UNKNOWN_DAILY_COVERAGE_STATUS
+    assert table["excluded_known_absent"] == []
+    assert table["violations"] == [
+        {
+            "symbol": "1111",
+            "source": "broker",
             "gate": True,
             "ok": False,
             "reason": "unknown_in_span_coverage",

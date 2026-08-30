@@ -516,6 +516,7 @@ def coverage_table(
         "ok": evaluation["ok"],
         "rows": rows,
         "violations": evaluation["violations"],
+        "excluded_known_absent": evaluation["excluded_known_absent"],
         "event_status_by_symbol": evaluation["event_status_by_symbol"],
     }
 

@@ -140,6 +140,145 @@ def test_broker_known_absent_override_is_respected() -> None:
     assert result["excluded_known_absent"] == ["0002"]
 
 
+def test_broker_known_absent_row_is_excluded_not_failed() -> None:
+    symbol = sorted(gate.BROKER_KNOWN_ABSENT)[0]
+    row = _daily_row(
+        "broker",
+        symbol=symbol,
+        coverage_rate=None,
+        missing_bars_in_span=None,
+        status=gate.UNKNOWN_DAILY_COVERAGE_STATUS,
+    )
+
+    result = gate.evaluate_coverage_row(row)
+
+    assert result["ok"] is None
+    assert result["gate"] is False
+    assert result["reason"] == "broker_known_absent_excluded"
+    assert result["coverage_status"] == gate.BROKER_KNOWN_ABSENT_STATUS
+    assert result["excluded_known_absent"] is True
+
+
+def test_coverage_table_records_excluded_known_absent_broker_row() -> None:
+    symbol = sorted(gate.BROKER_KNOWN_ABSENT)[0]
+    row = _daily_row(
+        "broker",
+        symbol=symbol,
+        coverage_rate=None,
+        missing_bars_in_span=None,
+        status=gate.UNKNOWN_DAILY_COVERAGE_STATUS,
+    )
+
+    result = gate.evaluate_coverage_table([row], window=WINDOW)
+
+    assert result["ok"] is True
+    assert result["violations"] == []
+    assert result["excluded_known_absent"] == [symbol]
+
+
+def test_broker_unknown_span_outside_known_absent_still_fails_closed() -> None:
+    row = _daily_row(
+        "broker",
+        symbol="1111",
+        coverage_rate=None,
+        missing_bars_in_span=None,
+        status=gate.UNKNOWN_DAILY_COVERAGE_STATUS,
+    )
+
+    result = gate.evaluate_coverage_table([row], window=WINDOW)
+
+    assert result["ok"] is False
+    assert result["violations"][0]["reason"] == "unknown_in_span_coverage"
+    assert result["excluded_known_absent"] == []
+
+
+def test_lending_row_is_never_excluded_even_for_broker_known_absent_symbol() -> None:
+    symbol = sorted(gate.BROKER_KNOWN_ABSENT)[0]
+    row = _daily_row(
+        "lending",
+        symbol=symbol,
+        coverage_rate=None,
+        missing_bars_in_span=None,
+        status=gate.UNKNOWN_DAILY_COVERAGE_STATUS,
+    )
+
+    result = gate.evaluate_coverage_table([row], window=WINDOW)
+
+    assert result["ok"] is False
+    assert result["violations"][0]["reason"] == "unknown_in_span_coverage"
+    assert result["excluded_known_absent"] == []
+
+
+def test_broker_known_absent_is_excluded_even_with_real_span_holes() -> None:
+    symbol = sorted(gate.BROKER_KNOWN_ABSENT)[0]
+    row = _daily_row(
+        "broker",
+        symbol=symbol,
+        coverage_rate=0.75,
+        missing_bars_in_span=1,
+    )
+
+    result = gate.evaluate_coverage_row(row)
+
+    assert result["ok"] is None
+    assert result["gate"] is False
+    assert result["coverage_status"] == gate.BROKER_KNOWN_ABSENT_STATUS
+    assert result["excluded_known_absent"] is True
+    assert result["missing_bars_in_span"] == 1
+
+
+def test_coverage_row_and_table_known_absent_override_is_respected() -> None:
+    row = _daily_row(
+        "broker",
+        symbol="0002",
+        coverage_rate=None,
+        missing_bars_in_span=None,
+        status=gate.UNKNOWN_DAILY_COVERAGE_STATUS,
+    )
+
+    row_result = gate.evaluate_coverage_row(row, known_absent={"0002"})
+    table_result = gate.evaluate_coverage_table([row], window=WINDOW, known_absent={"0002"})
+
+    assert row_result["ok"] is None
+    assert row_result["excluded_known_absent"] is True
+    assert table_result["ok"] is True
+    assert table_result["excluded_known_absent"] == ["0002"]
+
+
+def test_coverage_table_and_hard_gate_exclude_the_same_set() -> None:
+    known_absent = sorted(gate.BROKER_KNOWN_ABSENT)[:2]
+    members = [*known_absent, "0001", "0002", "0003"]
+    rows = [
+        _daily_row(
+            "broker",
+            symbol=known_absent[0],
+            coverage_rate=None,
+            missing_bars_in_span=None,
+            status=gate.UNKNOWN_DAILY_COVERAGE_STATUS,
+        ),
+        _daily_row(
+            "broker",
+            symbol=known_absent[1],
+            coverage_rate=0.75,
+            missing_bars_in_span=1,
+        ),
+        _daily_row("broker", symbol="0001", missing_bars_in_span=0),
+        _daily_row(
+            "broker",
+            symbol="0002",
+            coverage_rate=None,
+            missing_bars_in_span=None,
+            status=gate.UNKNOWN_DAILY_COVERAGE_STATUS,
+        ),
+        _daily_row("broker", symbol="0003", missing_bars_in_span=0),
+    ]
+
+    table = gate.evaluate_coverage_table(rows, window=WINDOW)
+    hard = gate.evaluate_broker_hard_gate(members, available_members=[])
+
+    assert set(table["excluded_known_absent"]) == set(hard["excluded_known_absent"])
+
+
 def test_event_and_pit_sources_skip_daily_rate_gate() -> None:
     rows = [
         {
