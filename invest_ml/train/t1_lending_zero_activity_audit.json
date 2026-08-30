@@ -1,0 +1,697 @@
+{
+  "schema": "invest_ml.lending_zero_activity_audit/v1",
+  "manifest_id": "t1-lending-zero-activity-20260830-v1",
+  "sha256_scope": "canonical JSON excluding top-level sha256",
+  "ruling": {
+    "path": "notes/reviews/2026-08-30-lending-broker-coverage-ruling.md",
+    "commit": "2c9b5d5",
+    "blocking_issue": "docs/07-缺料與阻塞問題.md#L-3"
+  },
+  "applies_to": {
+    "workflow": "T1",
+    "source": "lending",
+    "panel_window": [
+      "2014-06-01",
+      "2022-01-01"
+    ],
+    "universe": {
+      "name": "tw_long_tb_v1",
+      "member_count": 300,
+      "members_sha256": "4827d34defdf8f60235afeb49645e1f6c28825c87977a8aa5d38f9319d95647f"
+    }
+  },
+  "generation_integrity": {
+    "read_only": true,
+    "single_transaction": true,
+    "isolation_level": "repeatable read",
+    "statement_count": 7,
+    "tool": "invest_ml.train.freeze_lending_zero_activity_audit",
+    "generated_at": "2026-08-30T07:13:56.447093+00:00"
+  },
+  "provenance": {
+    "tool": "invest_ml.train.freeze_lending_zero_activity_audit",
+    "host": "localhost",
+    "port": 7500,
+    "dbname": "invest_lab",
+    "schema": "finmind",
+    "table": "securities_lending",
+    "repo": {
+      "head_sha": "eea8f2b68f7fb1686d9c9bed1178d8a49bbe3605",
+      "branch": "main",
+      "dirty": true
+    },
+    "code_identity": {
+      "gate_scope": [
+        "invest_ml",
+        "tests"
+      ],
+      "gate_clean": true,
+      "tool_file_sha256": "90cd36ace9fd6dfc5fd042902b47ccc3301b12da6ae6dcaf2a0c27055084e9c1",
+      "consumer_file_sha256": "74d57f466367a1b3cd77b3b11d68f0ddf2b46f9b5510187bf2939f80c1875730"
+    },
+    "universe_path": "universe/tw_long_tb_v1.json",
+    "universe_combined_sha256": "ac6353ab3b42669910826ade9a2ed8f2a10ea082529e3e42811d945692f1aedf",
+    "materialize_root": "/home/willy/code/invest_lab/data/tw_stock/1d",
+    "materialize_table_reconciliation": {
+      "db_symbols": 2206,
+      "file_symbols": 2206,
+      "db_only": [],
+      "file_only": []
+    }
+  },
+  "db_snapshot": {
+    "total_rows": 1571154,
+    "zero_volume_rows": 0,
+    "distinct_stock_id": 2206,
+    "volume_min": 1,
+    "volume_max": 404000,
+    "min_date": "2001-03-18",
+    "max_date": "2026-07-31"
+  },
+  "scan": {
+    "candidates_scanned": 300,
+    "members_with_lending_rows": 262,
+    "materialize_gap_candidates": [],
+    "zero_activity_files_absent": [
+      "1107",
+      "1213",
+      "1259",
+      "1260",
+      "1269",
+      "1271",
+      "1293",
+      "1311",
+      "1333",
+      "1343",
+      "1413",
+      "1418",
+      "1435",
+      "1441",
+      "1443",
+      "1465",
+      "1468",
+      "1469",
+      "1480",
+      "1523",
+      "1573",
+      "1577",
+      "1585",
+      "1594",
+      "1606",
+      "1742",
+      "1757",
+      "1780",
+      "1794",
+      "1805",
+      "1807",
+      "1813",
+      "1814",
+      "1816",
+      "1818",
+      "1819",
+      "2025",
+      "2056"
+    ]
+  },
+  "symbol_count": 38,
+  "symbols": [
+    {
+      "symbol": "1107",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2012-06-06"
+      ],
+      "price_bars": 1597,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1213",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2026-07-27"
+      ],
+      "price_bars": 4936,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": true,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1259",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2011-01-26",
+        "2026-07-27"
+      ],
+      "price_bars": 3790,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": true,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1260",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2012-11-26",
+        "2026-07-27"
+      ],
+      "price_bars": 3336,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1269",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2016-08-29",
+        "2026-07-27"
+      ],
+      "price_bars": 2414,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1271",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2021-01-18",
+        "2026-07-27"
+      ],
+      "price_bars": 1338,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1293",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2021-10-29",
+        "2026-07-27"
+      ],
+      "price_bars": 1149,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1311",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2008-04-10"
+      ],
+      "price_bars": 559,
+      "other_finmind_presence": {
+        "holding_shares_per": false,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1333",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2020-04-06"
+      ],
+      "price_bars": 3518,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1343",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2021-03-25",
+        "2026-07-27"
+      ],
+      "price_bars": 1298,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1413",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2026-07-27"
+      ],
+      "price_bars": 5053,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": true,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1418",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2026-07-27"
+      ],
+      "price_bars": 5053,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": true,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1435",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2026-07-27"
+      ],
+      "price_bars": 5053,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": true,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1441",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2026-07-27"
+      ],
+      "price_bars": 5053,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": true,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1443",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2026-07-27"
+      ],
+      "price_bars": 5053,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": true,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1465",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2026-07-27"
+      ],
+      "price_bars": 5053,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": true,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1468",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2026-07-27"
+      ],
+      "price_bars": 5053,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": true,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1469",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2018-07-10"
+      ],
+      "price_bars": 3096,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1480",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2023-10-27",
+        "2026-07-27"
+      ],
+      "price_bars": 665,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1523",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2010-08-19"
+      ],
+      "price_bars": 1151,
+      "other_finmind_presence": {
+        "holding_shares_per": false,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1573",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2008-04-21"
+      ],
+      "price_bars": 566,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1577",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2011-01-28"
+      ],
+      "price_bars": 1266,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1585",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2007-05-02",
+        "2025-05-26"
+      ],
+      "price_bars": 4443,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1594",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2010-10-13",
+        "2026-07-27"
+      ],
+      "price_bars": 3865,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1606",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2008-09-10"
+      ],
+      "price_bars": 666,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1742",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2026-07-27"
+      ],
+      "price_bars": 5038,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": true,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1757",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2009-10-22",
+        "2016-03-21"
+      ],
+      "price_bars": 1586,
+      "other_finmind_presence": {
+        "holding_shares_per": false,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1780",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2010-04-29",
+        "2026-07-27"
+      ],
+      "price_bars": 3982,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1794",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2008-02-18"
+      ],
+      "price_bars": 523,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1805",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2026-07-27"
+      ],
+      "price_bars": 5053,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": true,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1807",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2008-09-15"
+      ],
+      "price_bars": 669,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1813",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2007-11-16",
+        "2026-07-27"
+      ],
+      "price_bars": 4590,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": true,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "1814",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2019-10-23"
+      ],
+      "price_bars": 3411,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1816",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2011-01-27",
+        "2015-07-09"
+      ],
+      "price_bars": 1096,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1818",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2014-11-19",
+        "2018-05-30"
+      ],
+      "price_bars": 863,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "1819",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2015-06-24",
+        "2019-07-04"
+      ],
+      "price_bars": 989,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    },
+    {
+      "symbol": "2025",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2026-07-27"
+      ],
+      "price_bars": 4826,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": true,
+        "trading_daily_report": true
+      }
+    },
+    {
+      "symbol": "2056",
+      "lending_raw_rows_all_time": 0,
+      "lending_raw_rows_in_tradable_span": 0,
+      "price_tradable_span": [
+        "2006-01-02",
+        "2012-11-19"
+      ],
+      "price_bars": 1713,
+      "other_finmind_presence": {
+        "holding_shares_per": true,
+        "margin_short_sale_suspension": false,
+        "trading_daily_report": false
+      }
+    }
+  ],
+  "review_trigger": [
+    "securities_lending 補資料或重新 backfill",
+    "universe 重凍（members_sha256 變動）",
+    "panel window 變動",
+    "全表出現任何 volume = 0 的 row",
+    "lending feather 重新 materialize"
+  ],
+  "sha256": "4d76fd8ccf2c0207dc14577d8c78e9df420e7083654cfa88dc3f0c128109ab44"
+}

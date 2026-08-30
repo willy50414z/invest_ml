@@ -9,7 +9,7 @@
 
 | 類別 | 來源 | 判準形式 | 理由 |
 |---|---|---|---|
-| daily continuous | `price`、`chip`、`holding`、`lending`、`broker` | `missing_bars_in_span == 0` | 門檻看 in-span 覆蓋，不看 raw coverage rate；來源起始日前的空白是結構性缺席。`lending`/`broker` 的 `*_observed==0.0` 是零活動，另列 `zero_activity_bars_in_span`，不算 in-span missing；span 內 `NaN` 才是真缺列。broker 另無條件套用 `BROKER_KNOWN_ABSENT`：清單內 symbol 是有證據記錄的排除，不是通過 coverage 判準。 |
+| daily continuous | `price`、`chip`、`holding`、`lending`、`broker` | `missing_bars_in_span == 0` | 門檻看 in-span 覆蓋，不看 raw coverage rate；來源起始日前的空白是結構性缺席。`lending`/`broker` 的 `*_observed==0.0` 是零活動，另列 `zero_activity_bars_in_span`，不算 in-span missing；span 內 `NaN` 才是真缺列。broker 另無條件套用 `BROKER_KNOWN_ABSENT`：清單內 symbol 是有證據記錄的排除，不是通過 coverage 判準。lending 缺整份 feather 只有在已凍結 audit 證明該檔全期 raw count 為 0、沒有 materialize gap 且 DB 全表沒有 `volume=0` row 時，才可走逐檔零活動判準。 |
 | event | `short_suspension` | 資訊性，不參與 `coverage.ok` | 禁空是事件源；低密度或缺檔可代表沒有事件。ingest 對 0 筆事件的 symbol 不寫 feather，所以不能把缺檔直接判成資料缺口。 |
 | PIT | `financial_statements`、`financial_ratios` | 對 window 內可見時間 `>=500` 天的 symbol，`pit_event_count > 0` | 財報/財比是季頻法定揭露；500 天沿用財報揭露延遲與 warm-up 推導，避免另設一組任意數字。 |
 | PIT | `revenue`、`dividends` | 不套 daily rate；只保留資訊欄位 | 月營收不在 `enrich_panel()` 的來源 vocabulary；股利不是每年必然配發，不能用 0 事件硬判資料缺口。 |
@@ -40,6 +40,35 @@
 獨立於 daily in-span 門檻：前者問「274 檔可達成員有沒有 source file」，後者問「進入覆蓋 span 後有沒有日缺列」。
 2026-08-30 起，daily in-span coverage 判準也套用同一張 `BROKER_KNOWN_ABSENT` 表與同一種無條件排除語義；
 排除項會列在 `coverage.excluded_known_absent`，且應與 hard gate 的 `excluded_known_absent` 集合相同。
+
+## 二之一、lending 全期零活動 audit
+
+frozen universe 中 38 檔在 `finmind.securities_lending` 全期沒有 row，不能只因 feather 缺失就直接
+補 0；正式放行需要 committed artifact
+`invest_ml/train/t1_lending_zero_activity_audit.json`，並由
+`invest_ml.train.lending_zero_activity.resolve_audit()` 完整驗證。artifact 的產生入口是
+`invest_ml.train.freeze_lending_zero_activity_audit`，必須在同一個唯讀、`repeatable read` 交易中完成
+所有 DB SELECT，再對本機 materialize 結果做 decision-relevant 對帳；寫入 sibling temp 後由消費端
+自驗，只有 `ok=true` 才原子發布。
+
+證據契約包括：
+
+- `db_snapshot.zero_volume_rows == 0`：這是把「沒有 row」解讀成零活動的共同地基；一旦 DB 出現
+  `volume=0` row，所有豁免立即 fail-closed。
+- `applies_to.universe.members_sha256` 必須和本次 frozen membership 相同；`combined_sha256` 只記在
+  provenance，不把無關來源 bytes 納入判定。
+- `scan.candidates_scanned == 300`、有 row 與零 row 的 partition 必須覆蓋 300 檔，且
+  `materialize_gap_candidates == []`，從而分清上游零活動與漏 materialize。
+- 每個允許 symbol 的全期 raw count 與其 price tradable span 內 raw count都必須為 0，且必須有可交易
+  price history；runtime 只採用 audit 掃出的集合，不使用手寫 symbol 清單。
+- 38 檔中 35 檔另見於 `holding_shares_per`（3 檔沒有）；這是來源側存在性的強佐證，但
+  `other_finmind_presence` **不參與 pass/fail**。
+
+即使 artifact 合法，coverage row 仍必須同時滿足七個窄條件：source 是 lending、symbol 在已驗證集合、
+`source_file_absent=true`、`present=false`、`rows=0`、`first/last=null`，且原狀態是
+`unknown_no_representative_column_or_observed_flag`，才改判
+`lending_zero_activity_full_period`。通過的 symbol 必須留痕在
+`coverage.lending_zero_activity_passed`；artifact 缺失、過期、竄改或任一 row 條件不足都維持 violation。
 
 ## 三、`enrich_window` 語義
 
@@ -121,3 +150,7 @@ identity 一律 fail closed，要求新的 HUMAN_REQUIRED ruling。
 - 2026-08-28 L-2 修正後，`lending`/`broker` 的 observed-flag 分支改用 manifest span 判準；
   15 檔 smoke 子集唯讀重算顯示 `lending`/`broker` 的 `missing_bars_in_span` 皆為 0，`lending` 的
   502–1770 根原缺列改歸類為零活動日，真缺列仍 fail-closed。
+- 2026-08-30 lending zero-activity audit 已凍結：真實 DB snapshot 與 300 檔 universe 對帳為
+  262 檔有 row、38 檔全期 raw count 為 0，materialize gap 為空；38 檔均由 committed artifact
+  通過 consumer checks，coverage 留痕完整。lending 已不再形成 violation，T1 coverage 的已知
+  未解阻塞只剩 holding residual。

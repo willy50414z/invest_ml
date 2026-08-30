@@ -4,7 +4,7 @@
 > 索引全部。權威流水帳仍在 [`../notes/`](../notes/)，本文件集負責**橫向彙整 + 對照程式碼實況**。
 >
 > 快速上手另見 [`../README.md`](../README.md)；架構與硬約束見 [`../CLAUDE.md`](../CLAUDE.md)。
-> 最後整理：2026-08-29。
+> 最後整理：2026-08-30。
 
 ## 一句話
 
@@ -83,7 +83,7 @@
 | 4 | **8b 備份＋清理**：DB volume 搬遷已完成；director 仍在收尾 zip 驗證、pg_dump、dump 驗證、刪 `/home/willy/pgdata` raw、zip 移回 `~/` | 搬遷已解除 raw 回補磁碟瓶頸，但 `/data` md0 目前 raid1 degraded `[2/1]` 單碟運作；備份與 raw 清理完成前仍要顯性追蹤 | [07 G0](./07-缺料與阻塞問題.md)、[`../task.md`](../task.md) §8b |
 | 5 | **FinMind freshness 待查**：lending/holding/short_suspension 現有 DB snapshot 已 materialize 成 feather，但 repo 內查不到 freshness SLA 或每日更新 manifest | 避免把「DB↔feather 相符」誤判為「一定無缺料」；需由 director/使用者裁示是否建立持續回補節奏 | [07 FinMind freshness](./07-缺料與阻塞問題.md)、[02](./02-資料源與資料現況.md) |
 | 6 | **L-2 holding cadence blocker**：2026-08-29 codex 二次裁決落地——`1311` 排除分母、9 筆 outage-cluster gap symbol-scoped whitelist；cadence-aware enrich join 已啟用但只延展已分類 gap；全宇宙 audit 仍 `ok=false`（`unclassified=39`、缺 feather 3 檔 `1523/1716/1757`）。本輪已把 qualified-pass manifest 鎖到 membership fingerprint，並用 freezer 釘住 residual 不變才可重凍 | 正式 T1 coverage 仍被 holding 擋住；剩餘 42 筆 violations 已逐項裁定原因，且 `1523/1716/1757` 與 39 筆 unclassified gap 仍 fail-closed；若要再收斂需要 TDCC/FinMind 外部文件等本 repo 查不到的證據 | [07 §一 L-2](./07-缺料與阻塞問題.md)、[`../notes/l2-holding覆蓋缺口查因.md`](../notes/l2-holding覆蓋缺口查因.md)、[裁決](../notes/reviews/2026-08-29-l2-holding-cadence-full-universe-ruling.md) |
-| 7 | **T1 正式通過 / qualified pass**：universe all-source 重凍已完成；holding join 已消化 L-2 裁定的已分類 gap，剩下 `1523/1716/1757` 缺 feather 與 39 筆 unclassified gap 仍讓 coverage fail-closed。`t1-holding-residual-20260829-v1` 現在有 `refrozen` 證明，live holding residual exact-set match 且其他 gate 全綠時可寫 `readiness_outcome="qualified_pass"`；若 real T1-smoke 另有 lending 缺口，仍不得 qualified pass | 讓 `full_feature_spec()` 成為可稽核資料/特徵閘門，不碰 hold-out；coverage gate 依 P5 規格執行，qualified pass 只讓 T2/T3 帶 caveat 往下，不把 gate 改綠；holding 這段已可達，broker 26 檔已依 2026-08-29 裁示於 coverage 路徑排除，lending 仍待另一輪裁決 | [`../task.md`](../task.md) 軌道 B、[`../notes/t1-readiness-spec.md`](../notes/t1-readiness-spec.md)、[pass definition ruling](../notes/reviews/2026-08-29-t1-pass-definition-ruling.md) |
+| 7 | **T1 正式通過 / qualified pass**：universe all-source 重凍、broker 排除與 lending zero-activity audit 均已完成；lending 的 38 檔由 committed artifact 證明並留下 `lending_zero_activity_passed`，已不再形成 violation。holding join 已消化 L-2 裁定的已分類 gap，剩下 `1523/1716/1757` 缺 feather 與 39 筆 unclassified gap 仍讓 coverage fail-closed。`t1-holding-residual-20260829-v1` 有 `refrozen` 證明，live holding residual exact-set match 且其他 gate 全綠時可寫 `readiness_outcome="qualified_pass"` | 讓 `full_feature_spec()` 成為可稽核資料/特徵閘門，不碰 hold-out；coverage gate 依 P5 規格執行，qualified pass 只讓 T2/T3 帶 caveat 往下，不把 holding gate 改綠；目前已知 coverage violation source 應只剩 `{holding}` | [`../task.md`](../task.md) 軌道 B、[`../notes/t1-readiness-spec.md`](../notes/t1-readiness-spec.md)、[pass definition ruling](../notes/reviews/2026-08-29-t1-pass-definition-ruling.md) |
 | 8 | **T2 select-only A/B**：依 P6 預註冊 matrix 跑 baseline、feature blocks、exit variant 與成本 gate | 用 train/select 或內部 rolling validation 產出唯一 finalist 候選，不用 hold-out 選特徵；開跑前仍需 L-2/T1 與 S-3 真實 ledger apply | [`../task.md`](../task.md) 軌道 B、[`../notes/t2-preregistration.md`](../notes/t2-preregistration.md) |
 | 9 | **T3 單次 hold-out verdict**：唯一 finalist freeze 後裁決，輸出 p 值、matched-N null、成本敏感度與 overlap | hold-out 只用於凍結後的單次正式 verdict | [`../task.md`](../task.md) 軌道 B |
 | 10 | **docs 同步**：T3 後同步 `docs/05`、`docs/06`、`docs/07`、`task.md` 與本 TODO | 維持文件與程式碼/notes 一致 | [`../CLAUDE.md`](../CLAUDE.md) |
