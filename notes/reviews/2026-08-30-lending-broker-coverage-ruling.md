@@ -143,3 +143,17 @@ feather 獨立覆核了：2206 檔／2206 distinct symbol／日期範圍／`zero
 **需要使用者裁示採納語義** —— 這個改動把 lending 缺 feather 從 open failure 改成
 可通過的 source-side zero-activity 類別，**會解除 T1 阻塞並改變資料 readiness 語義**。
 採納後 director 方可自行執行（audit／fixture／接 `coverage_table()`／測試／docs）。
+
+---
+
+# 使用者裁示（2026-08-30）
+
+**採納 Q2 重裁的語義變更**，並指示建置 lending zero-activity audit。
+
+即：lending 缺 feather 若經 audit 證明為「該檔在其可交易期間 raw row 數為 0」，
+判為**來源側零活動**（可通過），而非缺料（fail-closed）。
+這解除 T1 的 lending 阻塞，並改變資料 readiness 的語義 —— 屬使用者權限，已裁示。
+
+**未被授權的部分**（仍維持禁區）：不放寬 `DAILY_IN_SPAN_MISSING_LIMITS` 對
+price/chip/holding/broker 的 0 門檻；不動 A′ holding manifest 的 `applies_to`；
+不把 `LENDING_KNOWN_ABSENT` 靜態清單當判準。
