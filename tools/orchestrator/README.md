@@ -120,6 +120,80 @@ CLI 印出它的提示、回到 prompt，CAO 看到的是一個**健康的、已
 比對規則是打在會變的 CLI 文案上，所以刻意**失敗往安全的方向倒**：沒比中的額度上限一樣會升級
 （只是原因比較模糊），比中了也只會讓流程更保守，**永遠不會讓一個 run 繼續下去**。
 
+## Telegram 通知（`notify.py`）
+
+一個 run 會停下來等人，但**沒有人會一直盯著 terminal**。這條通道就是為了讓「現在輪到人了」
+這件事自己找上門，而不是等人回來發現流程已經停了兩小時。
+
+**單向、只發不收**：沒有 bot polling、沒有 webhook、沒有任何從 Telegram 回寫流程的路徑。
+要回答 agent 的問題或恢復流程，還是回到 terminal 跑 `--resume`。這是刻意的——
+一條能改流程的手機通道，等於把生死線 gate 開了一個後門。
+
+### 設定（憑證放這裡，不進 repo）
+
+```jsonc
+// ~/.config/invest_ml/telegram.json
+{
+  "bot_token": "123456789:AA...",   // BotFather 給的
+  "chat_id":   "987654321",         // 你的 user id，或群組／頻道 id
+  "enabled":   true,                // 總開關，預設 true
+  "events":    ["run_start", "quota_blocked", "question_escalated",
+                "human_required", "run_finished", "manual"],  // 選填，省略就是這組預設
+  "timeout":   10.0
+}
+```
+
+- 路徑可用 `INVEST_ML_TELEGRAM_CONFIG` 換掉；`TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`
+  可蓋過檔案內容（一次性的 shell 或 CI 用）。
+- **沒設定就是整組 no-op**：不會 raise、不會影響流程、不會在 facts 留噪音。
+  這是刻意的——沒有憑證的 checkout 行為要跟加這個功能之前一模一樣。
+- 檢查與測試：
+
+```bash
+.venv/bin/python tools/orchestrator/notify.py check   # 只印狀態，不發訊息
+.venv/bin/python tools/orchestrator/notify.py test    # 發一則測試訊息
+```
+
+### 什麼時候會響
+
+| event | 觸發點 | 為什麼值得響 |
+|---|---|---|
+| `run_start` | `new_workflow()`——CLI 與 Studio 的**共同**入口 | 知道 run 真的起來了；同一個 run `--resume` 不會再響（以 run id 去重） |
+| `quota_blocked` | `limits.detect_quota_block()` 在 worker 一輪或問答階梯任一階命中 | 這是唯一「人只能等」的失敗，該做的事跟其他升級不同 |
+| `question_escalated` | supervisor → consultant → adjudicator **三階全部答不出來** | agent 還熱著的時候人就知道了，而不是等它已經回報保守 outcome 之後 |
+| `human_required` | `escalate_node()`，**在 `interrupt()` 之前** | 主線：gate 擋下、迴圈上限、契約違反……訊息帶 reason／gate hits／`--resume` 指令 |
+| `run_finished` | `_finish()`，DONE 或 FAILED | 帶 digest 路徑與變更檔案 |
+| `manual` | 人在 shell 裡手動跑 `notify.py send` | 跟流程無關，純粹是這條管道的手動入口 |
+| `node_enter` | 每進一個 node | **預設關閉**，要的話在 `events` 加上它 |
+
+`node_enter` 預設關掉不是省事：一個 run 會走十幾個 node 而且會在其中幾個之間繞圈，
+一輪響十幾次的頻道，人不會讀第十三則。**震動要有意義**，這條通道才有用。
+關掉時 `_announced()` 直接回傳沒包裝的 node function，所以連一次被略過的呼叫都不會有。
+
+去重是必要的而不是體貼：`escalate_node()` 呼叫 `interrupt()`，而 LangGraph 在 resume 時
+**會從 node body 的開頭重跑**——沒有標記的話，每次 `--resume` 都會把剛處理完的升級再發一次。
+標記寫在 run 目錄的 `.notified/` 裡（不是記憶體裡），因為 resume 是另一個 process。
+
+### 掛在對的層：不碰 role prompt
+
+這整條通道**完全在 orchestrator 端**：node 進入走 `_announced()` 包一層、升級走
+`escalate_node()`、額度走 `limits.detect_quota_block()` 已有的命中點。**七個 role prompt 一個字都沒改**，
+agent 也不知道有這件事——通知是流程對人講的話，不是 agent 的工作內容。
+
+`notify.py` 仍然是**純 stdlib**（跟 `cao_state.py` 同一個理由：它要能在任何地方跑），
+所以人在任何 shell、venv 之外也能直接發一則：
+
+```bash
+python tools/orchestrator/notify.py send --title '<一行>' --text '<細節>'
+```
+
+### 外圈（director）怎麼用：`telegram-notify` skill
+
+graph.py 發的是「**run 停了**」；director 看過之後要發的是「**輪到你了**」。後者走
+`.claude/skills/telegram-notify/`（何時該發、event 怎麼選、訊息要帶什麼、什麼時候**不要**發），
+`director-loop` skill 在四種終止條件、額度交接、`FAILED`、驗收 commit 與收工各處都指向它。
+兩層都用同一支 `notify.py`，所以憑證、去重與 no-op 行為完全一致。
+
 ## 流程
 
 ```
@@ -450,7 +524,7 @@ claims 與 facts **一定分開兩個檔**；合在一起，事後就回答不�
 
 ```bash
 .venv/bin/python -m pytest -q                          # 研究套件（testpaths=["tests"]）
-.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（251+ passed, 1 skipped）
+.venv/bin/python -m pytest tools/orchestrator/tests -q # 本工具（284 passed, 1 skipped）
 .venv/bin/python tools/orchestrator/smoke_live.py      # 真 CAO 七步診斷
 ```
 

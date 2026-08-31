@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-08-31T15:04:28.445426+00:00",
-  "git_head": "d0eb30e50332179e91576450637e5c3227c658a3",
+  "generated_at": "2026-08-31T19:01:52.027275+00:00",
+  "git_head": "b4fce50dfd8e8e1770779f00400b9d1f7f71a8eb",
   "expected_holdout": [
     "2024-01-01",
     "2026-07-27"
@@ -148,7 +148,7 @@
     {
       "path": "docs/README.md",
       "face": "code_windows",
-      "sha256": "bd2870f282cd1446a051a60444072bb31c7d19b95ba44b56d2773362cc84de70",
+      "sha256": "e07edabbe66991c7f37b0ca6e0b0868b87ac4555f75864d78822d0ca55f8c64d",
       "error": null
     },
     {
@@ -1280,7 +1280,7 @@
       "error": null
     }
   ],
-  "classifications_sha256": "b648b2f6945e283e9e0da153bf44ba5dc2d3995e8d64e89b22022b68b55fb481",
+  "classifications_sha256": "3b8ee4c3b084ea525d69362afe5e5513d37b56cfedc6c4859fe71dc865528869",
   "classifications_valid": true,
   "spanning_candidate_count": 45,
   "unclassified_count": 0,
@@ -4794,7 +4794,7 @@
           }
         },
         {
-          "locator": "docs/README.md:88",
+          "locator": "docs/README.md:89",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -4802,7 +4802,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "docs/README.md",
-            "line_no": 88,
+            "line_no": 89,
             "line_sha256": "c0ce0d47e4fc995d1ad6b172460d5ff417f80d1829fc59a80489b849b1ffe625",
             "dates": [
               "2024-02-29",
@@ -7490,7 +7490,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/README.md",
-            "file_sha256": "bd2870f282cd1446a051a60444072bb31c7d19b95ba44b56d2773362cc84de70",
+            "file_sha256": "e07edabbe66991c7f37b0ca6e0b0868b87ac4555f75864d78822d0ca55f8c64d",
             "before_dates": [
               "2021-06-30",
               "2023-12-31"
@@ -7504,7 +7504,8 @@
               "2026-08-27",
               "2026-08-28",
               "2026-08-29",
-              "2026-08-30"
+              "2026-08-30",
+              "2026-08-31"
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
@@ -8613,5 +8614,5 @@
       }
     ]
   },
-  "sha256": "21db5ac9e7f8e7afedeb1d8ec4cd22d8a68a29fdfa3e1924c2d8244831011c3e"
+  "sha256": "b3d00c6f520ac149e2417d8aae5cb2c163e726c1e58dc999265b1ba14fbfd424"
 }

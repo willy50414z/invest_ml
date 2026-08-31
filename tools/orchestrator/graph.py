@@ -37,6 +37,7 @@ from typing import Annotated, Any, Dict, List, Optional, Sequence, TypedDict
 
 import factcheck
 import gates
+import notify
 from limits import detect_quota_block
 import cao_client
 from cao_client import (
@@ -259,6 +260,14 @@ class Workflow:
         self.session = session
         self.cfg = cfg
         self.facts = facts
+        #: Telegram, and a no-op when nobody has configured it (see notify.py).
+        #: It fires only where a human becomes the NEXT ACTOR — quota hit,
+        #: answer ladder exhausted, gate parked the run, run finished — not on
+        #: every node, because a channel that buzzes a dozen times per run is
+        #: a channel nobody reads the thirteenth message of.
+        self.notifier = notify.Notifier(
+            run_id=cfg.run_id, run_dir=cfg.run_dir, facts=facts
+        )
         # Two plan reviews run CONCURRENTLY when nature=BOTH, and either may
         # park on a question.  They would then drive the ONE supervisor
         # terminal at the same time — interleaved keystrokes into a single
@@ -317,6 +326,21 @@ class Workflow:
             f"      --summary '<a few sentences>'{label_arg}"
         )
 
+    async def _notify_quota(self, where: str, detail: str, *, key: str) -> None:
+        """A provider limit is the one failure a human can only WAIT OUT.
+
+        Every other escalation asks someone to decide something; this one asks
+        them to come back later, or to move the role to another provider pool.
+        Worth its own message because the useful response is different.
+        """
+        await self.notifier.asend(
+            notify.EVENT_QUOTA_BLOCKED,
+            f"{where} 撞到 provider 額度",
+            detail,
+            fields={"where": where},
+            dedup_key=f"quota:{key}",
+        )
+
     async def _supervisor_answers(self, question: str) -> str:
         """Answer a worker's mid-turn question — the ladder, top to bottom.
 
@@ -361,12 +385,27 @@ class Workflow:
         quota = detect_quota_block(answer)
         if quota:
             self.facts.record("quota_blocked", role=Role.SUPERVISOR.value, n=seq, detail=quota)
+            await self._notify_quota(Role.SUPERVISOR.value, quota, key=f"supervisor:{seq}")
             answer = NEEDS_HUMAN
         else:
             self.facts.record("question_answered_by_supervisor", n=seq, answer=answer[:500])
         if not _is_needs_human(answer):
             return answer
-        return await self._consultant_answers(question, seq)
+        final = await self._consultant_answers(question, seq)
+        if _is_needs_human(final):
+            # Supervisor, consultant AND adjudicator all came back empty, so
+            # the worker will now report its conservative outcome and the run
+            # is headed for a person.  Saying so HERE rather than at the
+            # eventual interrupt is the difference between answering while the
+            # agent is still warm and reading about it afterwards.
+            await self.notifier.asend(
+                notify.EVENT_QUESTION_ESCALATED,
+                "答案階梯用盡，agent 的問題需要人回答",
+                question[-1500:],
+                fields={"question_no": seq, "run_dir": str(self.run_dir)},
+                dedup_key=f"question_escalated:{seq}",
+            )
+        return final
 
     async def _consultant_answers(self, question: str, seq: int) -> str:
         """One deeper search, by a read-only agent that may also decline.
@@ -419,6 +458,7 @@ class Workflow:
             self.facts.record(
                 "quota_blocked", role=CONSULTANT_ROLE, n=seq, detail=quota
             )
+            await self._notify_quota(CONSULTANT_ROLE, quota, key=f"consultant:{seq}")
             return await self._adjudicator_answers(question, seq)
         declined = _is_needs_human(advice)
         # Advice, never a claim: the consultant files no outcome and its answer
@@ -481,6 +521,7 @@ class Workflow:
             self.facts.record(
                 "quota_blocked", role=ADJUDICATOR_ROLE, n=seq, detail=quota
             )
+            await self._notify_quota(ADJUDICATOR_ROLE, quota, key=f"adjudicator:{seq}")
             return NEEDS_HUMAN
         declined = _is_needs_human(advice)
         self.facts.record(
@@ -757,6 +798,11 @@ class Workflow:
             if quota:
                 self.facts.record(
                     "quota_blocked", role=role.value, phase=phase.value, detail=quota
+                )
+                await self._notify_quota(
+                    f"{role.value}/{phase.value}",
+                    quota,
+                    key=f"turn:{role.value}:{phase.value}:{label}",
                 )
                 return None, claim, quota
             return None, claim, (
@@ -1122,6 +1168,33 @@ class Workflow:
                 not_run_reason=payload["factcheck"].get("not_run_reason"),
             )
         self.facts.record("escalated", **{"reason": json.dumps(payload["reason"])[:400]})
+        # Sent BEFORE interrupt(), which suspends the graph and never returns
+        # until a human resumes it.  De-duplicated on the reason because
+        # LangGraph re-executes a node body from the top on resume: without a
+        # marker every ``--resume`` would re-send the escalation that was just
+        # dealt with.
+        resume_cmd = (
+            f".venv/bin/python tools/orchestrator/graph.py "
+            f"--run-id {state.get('run_id')} --resume '{{\"next\": \"...\", \"note\": \"...\"}}'"
+        )
+        await self.notifier.asend(
+            notify.EVENT_HUMAN_REQUIRED,
+            "流程停下來等人裁示",
+            json.dumps(payload["reason"], ensure_ascii=False, default=str)[:1200],
+            fields={
+                "task": (state.get("task") or "").strip().splitlines()[:1],
+                "last_outcome": state.get("last_outcome"),
+                "gate_hits": state.get("gate_hits") or [],
+                "provider_quota": payload.get("provider_quota"),
+                "run_dir": str(self.run_dir),
+                "resume": resume_cmd,
+            },
+            dedup_key=(
+                "human_required:"
+                + json.dumps(payload["reason"], sort_keys=True, default=str)[:300]
+                + f":{state.get('last_outcome')}"
+            ),
+        )
         decision = interrupt(payload)
         if not isinstance(decision, dict):
             decision = {"next": str(decision)}
@@ -1144,6 +1217,18 @@ class Workflow:
             state=state,
         )
         self.facts.record("digest", path=str(path), final_state=final)
+        await self.notifier.asend(
+            notify.EVENT_RUN_FINISHED,
+            f"workflow 結束：{final}",
+            f"digest：{path}",
+            fields={
+                "final_state": final,
+                "changed_files": (state.get("changed_files") or [])[:20],
+                "gate_hits": state.get("gate_hits") or [],
+                "last_error": (state.get("last_error") or "")[:300],
+            },
+            dedup_key=f"finished:{final}",
+        )
         print(f"\n{final} — digest: {path}")
         await self._release_terminals(final)
         return {"final_state": final}
@@ -1329,24 +1414,55 @@ def _targets(state: State, *extra: str) -> List[str]:
     return sorted(nodes | {N_ESCALATE} | set(extra))
 
 
+def _announced(wf: Workflow, name: str, fn):
+    """Wrap a node so ENTERING it can be announced on Telegram.
+
+    Wrapped here rather than in ``run()``'s stream loop because Studio never
+    calls that loop: a notification that works on only one of the two entry
+    points is worse than none, because it teaches you to trust a channel that
+    goes quiet exactly when you switch tools.
+
+    Off unless ``node_enter`` is in the config's ``events`` — and when it is
+    off the node is returned UNWRAPPED, so a run that does not want the
+    play-by-play pays nothing for it, not even a skipped call per node.
+    """
+    if not (wf.notifier.configured and wf.notifier.cfg.wants(notify.EVENT_NODE_ENTER)):
+        return fn
+
+    async def announced(state: DevState, *args: Any, **kwargs: Any) -> Any:
+        await wf.notifier.asend(
+            notify.EVENT_NODE_ENTER,
+            f"進入 {name}",
+            fields={
+                "last_outcome": state.get("last_outcome"),
+                "plan_iter": state.get("plan_iter"),
+                "code_review_iter": state.get("code_review_iter"),
+            },
+        )
+        return await fn(state, *args, **kwargs)
+
+    announced.__name__ = getattr(fn, "__name__", name)
+    return announced
+
+
 def build_graph(wf: Workflow):
     """Wire the nodes.  All branching lives here, never in a node body."""
     from langgraph.graph import END, StateGraph
 
     g = StateGraph(DevState)
-    g.add_node(N_RECONCILE, wf.reconcile_node)
-    g.add_node(N_TRIAGE, wf.triage_node)
-    g.add_node(N_PLANNING, wf.planning_node)
-    g.add_node(N_REVIEW_ENG, wf.review_eng_node)
-    g.add_node(N_REVIEW_CEO, wf.review_ceo_node)
-    g.add_node(N_PLAN_REVIEW, wf.plan_review_join)
-    g.add_node(N_ARBITRATION, wf.arbitration_node)
-    g.add_node(N_ADJUDICATION, wf.adjudication_node)
-    g.add_node(N_IMPLEMENTATION, wf.implementation_node)
-    g.add_node(N_CODE_REVIEW, wf.code_review_node)
-    g.add_node(N_ESCALATE, wf.escalate_node)
-    g.add_node(N_DONE, wf.done_node)
-    g.add_node(N_FAILED, wf.failed_node)
+    g.add_node(N_RECONCILE, _announced(wf, N_RECONCILE, wf.reconcile_node))
+    g.add_node(N_TRIAGE, _announced(wf, N_TRIAGE, wf.triage_node))
+    g.add_node(N_PLANNING, _announced(wf, N_PLANNING, wf.planning_node))
+    g.add_node(N_REVIEW_ENG, _announced(wf, N_REVIEW_ENG, wf.review_eng_node))
+    g.add_node(N_REVIEW_CEO, _announced(wf, N_REVIEW_CEO, wf.review_ceo_node))
+    g.add_node(N_PLAN_REVIEW, _announced(wf, N_PLAN_REVIEW, wf.plan_review_join))
+    g.add_node(N_ARBITRATION, _announced(wf, N_ARBITRATION, wf.arbitration_node))
+    g.add_node(N_ADJUDICATION, _announced(wf, N_ADJUDICATION, wf.adjudication_node))
+    g.add_node(N_IMPLEMENTATION, _announced(wf, N_IMPLEMENTATION, wf.implementation_node))
+    g.add_node(N_CODE_REVIEW, _announced(wf, N_CODE_REVIEW, wf.code_review_node))
+    g.add_node(N_ESCALATE, _announced(wf, N_ESCALATE, wf.escalate_node))
+    g.add_node(N_DONE, _announced(wf, N_DONE, wf.done_node))
+    g.add_node(N_FAILED, _announced(wf, N_FAILED, wf.failed_node))
 
     g.set_entry_point(N_RECONCILE)
 
@@ -1428,7 +1544,19 @@ async def new_workflow(cfg: WorkflowConfig) -> Workflow:
     session = await CaoSession.connect(
         cfg.session_name, base_url=CAO_BASE_URL, run_dir=cfg.run_dir
     )
-    return Workflow(session, cfg, facts)
+    wf = Workflow(session, cfg, facts)
+    # THE entry point: both the CLI (``run()``) and Studio (``studio.make_graph``)
+    # come through here, so this is the one place that sees every run start.
+    # De-duplicated on the run id, so a ``--resume`` of the same run does not
+    # re-announce it — a resume is a human action and they already know.
+    await wf.notifier.asend(
+        notify.EVENT_RUN_START,
+        "workflow 開跑",
+        (cfg.task or "").strip()[:1500] or "(沒有新的任務描述——大概是 resume)",
+        fields={"run_dir": str(cfg.run_dir), "session": cfg.session_name},
+        dedup_key=f"run_start:{cfg.run_id}",
+    )
+    return wf
 
 
 async def run(cfg: WorkflowConfig, *, resume: Optional[Dict[str, Any]] = None) -> None:

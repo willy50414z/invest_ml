@@ -136,7 +136,7 @@
     {
       "candidate_type": "spanning_candidate",
       "path": "docs/README.md",
-      "file_sha256": "bd2870f282cd1446a051a60444072bb31c7d19b95ba44b56d2773362cc84de70",
+      "file_sha256": "e07edabbe66991c7f37b0ca6e0b0868b87ac4555f75864d78822d0ca55f8c64d",
       "category": "no_spanning_interval",
       "verdict": "clean",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
@@ -144,7 +144,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "docs/README.md",
-      "line_no": 88,
+      "line_no": 89,
       "line_sha256": "c0ce0d47e4fc995d1ad6b172460d5ff417f80d1829fc59a80489b849b1ffe625",
       "category": "doc_mirror_of_code_constant",
       "verdict": "clean",

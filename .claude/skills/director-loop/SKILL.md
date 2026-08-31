@@ -67,6 +67,29 @@ description: 以 director 身分把 task.md 的非阻塞待辦逐項交給 tools
 
 **絕對不要**為了讓迴圈繼續而降低 DoD、跳過測試、或把 `HUMAN_REQUIRED` 當成「換下一項做」。
 
+### 停下來就要通知使用者（`telegram-notify`）
+
+上面四種停法**都不是**你關掉 terminal 就結束的事——它們都在等人。使用者不會盯著這個視窗，
+一個停住的迴圈跟一個還在跑的迴圈，在外面**長得一模一樣**。所以：**每一次停，都要用
+`telegram-notify` skill 發一則通知。** 除了停，下面這幾種也要發：
+
+| 情況 | `--event` | 內文一定要有 |
+|---|---|---|
+| 需要使用者裁示（花 alpha／花錢／不可逆） | `human_required` | 選項、**你的建議**、為什麼你不能代決 |
+| 額度用完擋住流程 | `quota_blocked` | 哪個角色缺席、**重置時間**（抄自橫幅，不要推估）、交接還是等 |
+| run `FAILED`、或卡住不動 | `run_finished` | run id、digest 路徑、被什麼擋住 |
+| 一項待辦驗收通過並 commit | `manual` | commit sha、測試數字、下一項是什麼 |
+| 收工 | `run_finished` | 做完幾項、停在哪一項、還需要什麼決定 |
+
+**不要重複 graph 已經發過的。** `graph.py` 會在 run 起跑／額度命中／問答階梯用盡／
+`escalate_node()`／run 結束時各自發一則——那些說的是「**run 停了**」。你要發的是**你看過
+之後**的結論：「**輪到你了**，要決定的是這個」。你自己解得掉的（讀 repo 就有答案、或問常駐
+codex 就能定案的）**不要發**；一天響五次的通道，第六次就沒人看了。
+
+這是**單向**通道：發完不要等回覆，該停還是要停在 terminal 裡等使用者。憑證沒設定時
+`notify.py` 是 no-op、exit 0——**不算錯誤，但要在回報裡註明「通知沒發出去」**，
+否則使用者會以為他已經被通知過了。
+
 ## 開跑前的 preflight
 
 ```bash
@@ -91,6 +114,10 @@ python3 ~/.claude/skills/account-switch/bin/quota.py live --json   # 見下方�
 # 孤兒 session：開跑前先清乾淨，否則會跟本趟自己開的混在一起分不出來
 tmux list-sessions | grep cao-invest-ml-studio- || echo "無殘留"
 free -h | sed -n 2p                         # 記下基線；每個 session 約 8-9 個 agent 行程
+
+# 通知通道：確認發得出去（只印狀態，不發訊息）
+python3 tools/orchestrator/notify.py check   # configured: False → 不擋開跑，但整趟的通知都會是 no-op，
+                                             #   要在開跑回報裡先講一句，別讓使用者以為他會收到
 ```
 
 > **`quota.py status` 的「現在用」不是權威。** 它是帳本的信念；真正的 live 帳號只有
@@ -235,7 +262,9 @@ git diff --stat
   答不出具體輸入就是假 gate。
 
 驗收過了才 commit（**直接 commit 到 `main`，不開 feature branch，不 auto-push**），
-然後更新 `task.md`（劃掉該項、補一句話結論＋commit sha＋測試數字）。
+然後更新 `task.md`（劃掉該項、補一句話結論＋commit sha＋測試數字），
+並發一則 `manual` 通知（commit sha、測試數字、下一項要做什麼）——這是「重要進度」那一類，
+讓使用者不必回來翻 log 也知道迴圈推進到哪裡。
 
 驗收沒過怎麼辦，**取決於這個 run 現在停在哪裡**——這一點踩過坑：
 
@@ -260,7 +289,7 @@ log 尾巴會印完整 escalation payload 與 resume 指令。分三類：
 |---|---|---|
 | **(a) 我知道答案** | 資訊不足、agent 沒找到 repo 裡本來就有的事實、路徑選擇有明確前例 | 直接 `--resume`，`note` 寫清楚裁示與理由 |
 | **(b) 需要討論** | 設計取捨、兩個方案都說得通、agent 提的反對意見我判斷不了 | 開／複用**常駐 codex** 討論（見下），得到結論後 `--resume` |
-| **(c) 使用者的決定** | 花 alpha、花額度、任何不可逆的事、**任何額度導致的角色缺席** | **停**。攤選項＋建議給使用者，不要替他決定 |
+| **(c) 使用者的決定** | 花 alpha、花額度、任何不可逆的事、**任何額度導致的角色缺席** | **停**。攤選項＋建議給使用者，不要替他決定，並發一則 `human_required` 通知（見〈停下來就要通知使用者〉） |
 
 > **常設指示（2026-08-26，使用者）：「所有裁決都問 codex」。**
 > 所以預設路徑是 **(b)**——遇到要裁決的事（gate 命中、設計取捨、語義變更），
@@ -335,6 +364,9 @@ CAO terminal log 可以直接餵**，不需要先用 sed 清理（在那之前 r
    然後照常 commit。
 2. **等額度重置**——回報確切重置時間（從 CLI 橫幅抄，**不要推估**），暫停這一項。
 
+攤完選項**就發 `quota_blocked` 通知**：哪個角色缺席、重置時間、兩個選項與你的建議。
+這種停法最需要通知——使用者不知道你在等他，就會以為迴圈還在跑，可能一等好幾個小時。
+
 #### 為什麼這條要單獨寫
 
 踩過四輪：`t1c`（planner 掛）／`t1d`（developer＋**reviewer** 掛）／`t1e`／`t1f`。
@@ -358,6 +390,9 @@ director 每次都把它歸成「(a) 我知道答案」然後自己接手驗證�
 
 digest 在 `notes/workflow-runs/<run-id>.md`。裡面最有價值的是**被否決過的方案與理由**；
 重跑前一定要讀，否則重建的 planner 會很開心地重新提出剛被拒絕的東西。
+
+讀完 digest、確認是什麼被擋住之後，發一則 `run_finished` 通知：run id、被什麼擋住、
+digest 路徑、你判斷要不要重跑。**先讀再發**——只寫「跑掛了」的通知等於沒發。
 
 ### 5. 下一項
 
@@ -410,6 +445,9 @@ cao launch --agents plan_reviewer --provider codex \
    （那正是 P7 要修的），沒人拆就會一直留著。手動 `cao shutdown` 掉。
 3. 寫總結報告給使用者：做完哪幾項（各自 commit sha ＋ 測試數字）、
    停在哪一項／為什麼、剩下的阻塞項與阻塞源現況、**需要使用者決定的事**。
+4. 用 `telegram-notify` 發一則 `run_finished`：總結報告的**濃縮版**——做完幾項、
+   停在哪、有沒有等他決定的事。收工這則不能省：迴圈結束而使用者不知道，
+   等於整趟的產出躺在那裡沒人接手。
 
 ## 紅線（違反就是這趟迴圈失敗）
 
@@ -422,4 +460,6 @@ cao launch --agents plan_reviewer --provider codex \
 - **不得**在本 repo 重寫 outcome／null／metrics——那是 invest_lab 的單一事實來源。
 - **不得** auto-push、不得開 feature branch（本 repo 直接在 `main` 上開發）。
 - **不得**把 `HUMAN_REQUIRED` 自動跳過或降級成「先做下一項」。
+- **不得**在需要使用者決定、或迴圈停下來時**不通知**（見〈停下來就要通知使用者〉）——
+  停了而沒人知道，跟沒做完是一樣的結果。
 - 產出的 Markdown 一律**繁體中文**、UTF-8 無 BOM。

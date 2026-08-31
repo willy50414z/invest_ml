@@ -37,6 +37,7 @@ data/
 !.claude/skills/
 .claude/skills/*
 !.claude/skills/director-loop/
+!.claude/skills/telegram-notify/
 .codex/
 
 # Local research output: the trial ledger is append-only local state; the
