@@ -70,6 +70,53 @@ frozen universe 中 38 檔在 `finmind.securities_lending` 全期沒有 row，�
 `lending_zero_activity_full_period`。通過的 symbol 必須留痕在
 `coverage.lending_zero_activity_passed`；artifact 缺失、過期、竄改或任一 row 條件不足都維持 violation。
 
+## 二之二、T3 2024+ hold-out audit 前置契約
+
+T3 driver 尚未實作，但其裁決前置條件已固定：必須以顯式
+`expected_holdout=("2024-01-01", "2026-07-27")` 呼叫
+`invest_ml.train.holdout_audit.resolve_holdout_audit()`。只有 `artifact_valid=true` **且** `ok=true`
+才可載入 hold-out 或呼叫裁決；artifact 缺失、過期、竄改、結論與消費端重掃不符，或任一 evidence
+face 是 `violation`／`unverifiable`，都不得進行 T3 裁決。不得把「artifact 結構合法」誤寫成
+「hold-out 已證乾淨」。
+
+committed artifact 是 `invest_ml/train/t3_holdout_2024_audit.json`，機器可讀的
+`required_by=["T3_single_holdout_verdict"]`。產生端
+`invest_ml.train.freeze_t3_holdout_2024_audit` 只掃 repository records 與 metadata，不讀任何
+2024+ price bar／feature payload；`--check` 直接驗 committed target 與現地工作樹，artifact 有效即回 0、stale／invalid 回非 0，不會用新建的 dry-run payload冒充檢查。
+正式凍結仍先寫 sibling temp，再由消費端獨立重掃檔案清單、逐檔 sha256、各 face 結論與 hit sets，驗證通過後才 atomic replace。`violation_hits` 與
+`unverifiable_hits` 是獨立集合；同一筆可同時出現在兩邊，單一顯示狀態一律以 `violation` 優先。
+
+2026-08-31 iter-6 重凍結果是 artifact **有效、`status=violation`、`ok=false`**。第六個
+`code_windows` face 掃描 `invest_ml/**/*.py`、`tests/**/*.py`、`docs/**/*.md` 與根目錄 Markdown，
+如實找到三筆 horizon-tail `data_load_window` violation：`reverify_pc_modreg.py:60`、
+`revenue_signal.py:46`、`rl_train.py:71` 的半開載入窗都實際讀到 `2024-02-29`。相對地，
+`rl_train.py:58` 的右界恰為 `2024-01-01`，依 `[lo, hi)` 語義最後只讀到 `2023-12-31`，是
+`boundary_touch_excluded`，不得誤判。產生端從 hits 機械推導 `max_touched_date=2024-02-29` 與一個月
+embargo 後的 `earliest_clean_start=2024-04-01`；這些日期不是程式常數。
+
+freshness inventory 先依顯式 `SCAN_GLOBS` 列舉全部 regular files，再派給各 face/parser。現地共 201 檔，
+其中 `runs/**` 正好 30 檔，兩個 `policy.zip` 也有逐檔 sha256；未知 suffix 或 non-UTF-8 檔不會因無法解析
+而消失。consumer 要求六面 exact set，少 `code_windows` 或少 `binary_files_not_scanned` scope limit 都
+fail-closed；新增任意 runs suffix 或改動 policy bytes 都會使 artifact stale。
+
+notes 不再靠語意 regex 自動推測 clean。機械層列出 18 個候選窗內日期行（21 個日期 token）、21 個
+同檔含窗前＋窗後日期的 spanning candidate 與 5 個 binary asset；非法 ISO-shaped token 直接
+`malformed_iso_date → unverifiable`。人工判斷放在獨立且被 hash 鎖定的
+`t3_holdout_2024_audit_classifications.json`，每列有 `reason`，並以 line/file sha256 做雙向對帳；
+掃到未分類或表中 stale row 都 fail-closed。本輪逐張檢視 5 個 PNG 並固結 file sha256，故
+`unclassified_count=0`、`notes=clean`。Q6 的 2024-08-30／2025-05-26 維持下市股 terminal-outcome
+資料稽核分類，不是選模。
+
+此外 ledger 12 列的 `holdout_range` 全缺（P16）；
+`holdout_accel_k100.log` 與 `short_pc_v0_select.log` 記了 hold-out／adjudicate 行為卻沒有可機讀時間窗；
+invest_lab registry 又需要 layer-0 憑證、按邊界未連線。因此除了 `code_windows=violation`，另有
+`trials=unverifiable`、`reports=unverifiable`、`registry=unverifiable`；整份 audit 明確不乾淨。
+此外整個 `runs/` 都被
+`.gitignore` 排除，artifact 的 trial/report hashes 是 machine-local evidence；乾淨 clone 會因缺少這些
+檔案而 stale。下一步須由 director 裁示是否採用機械建議的 `2024-04-01` 起點，並把
+`trials.jsonl` 等判準輸入移到版控 evidence path 或發布 committed deterministic export，再另行補齊
+P16 與 registry evidence；在此之前 T3 必須停在這道 gate，或由人裁示改採 forward paper-trading period。
+
 ## 三、`enrich_window` 語義
 
 `enrich_window=(lo, hi)` 是 load/warm-up window，不是 hold-out window，也不等於 adjudicate range。

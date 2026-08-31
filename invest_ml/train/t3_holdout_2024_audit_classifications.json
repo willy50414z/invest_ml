@@ -1,0 +1,1611 @@
+{
+  "schema": "invest_ml.t3_holdout_audit_classifications/v1",
+  "classifications": [
+    {
+      "candidate_type": "in_range_token",
+      "path": "CLAUDE.md",
+      "line_no": 69,
+      "line_sha256": "33e75b7ba5093f5cdaed89f89e81fa37593fe741f6025e5bdf0e95363cdeeaa6",
+      "category": "doc_example",
+      "verdict": "clean",
+      "reason": "This is a documentation-only adjudication API example and is not an executed driver."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "CLAUDE.md",
+      "line_no": 112,
+      "line_sha256": "1ba924a7a8c477d125971cc8dcf8c1d714b25c41fdbc0470ed63384f9d50232a",
+      "category": "document_authoring_date",
+      "verdict": "clean",
+      "reason": "This is the dated design-decision provenance, not a market-data or selection window."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "README.md",
+      "line_no": 52,
+      "line_sha256": "bd1e540ddd604aa472df1970e5879ac40d79ae917b140f334bb11e60a24e1794",
+      "category": "doc_example",
+      "verdict": "clean",
+      "reason": "This is a documentation-only adjudication API example and is not an executed driver."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "docs/01-提案與邊界.md",
+      "line_no": 87,
+      "line_sha256": "1ba924a7a8c477d125971cc8dcf8c1d714b25c41fdbc0470ed63384f9d50232a",
+      "category": "document_authoring_date",
+      "verdict": "clean",
+      "reason": "This mirrors the dated design-decision provenance, not a market-data or selection window."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "docs/02-資料源與資料現況.md",
+      "file_sha256": "7d243d09274a7e1633ac4ea906b2e6e389a27d819251850493f6029278b7757d",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "docs/02-資料源與資料現況.md",
+      "line_no": 40,
+      "line_sha256": "04c206b5fd516d65992e17e1de282bbdf8e73c01346431cf9cf1c15aa77212bd",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "This row reports price-source coverage availability rather than hold-out use."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "docs/04-特徵.md",
+      "file_sha256": "ee97406748ea81969fd56b684599a150506479e3df5c21db024db5f5f654d6d6",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "docs/05-模型.md",
+      "file_sha256": "d11ec784e5e43ac9bdba601f74e8931da5ecc9eb2ae2b3d5e417d628aae2a231",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "docs/05-模型.md",
+      "line_no": 88,
+      "line_sha256": "706b79835eba9e64ca1bda745bb07269806c4664a80adb5a7a5fd69845270350",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "docs/06-測試與裁決摘要.md",
+      "line_no": 124,
+      "line_sha256": "2a2525195b1e061dea39260dccbf86c12f7a6520715af0988c945bab7239d1dc",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "docs/06-測試與裁決摘要.md",
+      "line_no": 138,
+      "line_sha256": "428f5f861726df5990aa48955b4275f123f22ac428e52fd5a8a5c15472ce999a",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "docs/06-測試與裁決摘要.md",
+      "line_no": 139,
+      "line_sha256": "654f45352df062f532ceddfd972a6db362ec669bf9a6639c594d6426faf291cd",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "docs/06-測試與裁決摘要.md",
+      "line_no": 140,
+      "line_sha256": "3db7e737e186c701b25432aef59f9f95ab1c2725aa8035eb9158ed9a6ccd048b",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "docs/06-測試與裁決摘要.md",
+      "line_no": 141,
+      "line_sha256": "e6ea209c9e499e7efe0e025d703b15fb92c2ee5ac7b71a387baf561cdeb1d559",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "docs/07-缺料與阻塞問題.md",
+      "line_no": 16,
+      "line_sha256": "ecf131b809394a631dddd79883a141016574bfd0116ef48da4d713df585af274",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "This blocker row reports source freshness and coverage availability rather than hold-out use."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "docs/07-缺料與阻塞問題.md",
+      "line_no": 23,
+      "line_sha256": "10d836912fc09fb06699d8c4bb09daeb11c9fde72eeddaf786168733d3b9d0e9",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "docs/README.md",
+      "file_sha256": "bd2870f282cd1446a051a60444072bb31c7d19b95ba44b56d2773362cc84de70",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "docs/README.md",
+      "line_no": 88,
+      "line_sha256": "c0ce0d47e4fc995d1ad6b172460d5ff417f80d1829fc59a80489b849b1ffe625",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "invest_ml/feature/enrich.py",
+      "file_sha256": "9b1dfeecab195ff3ac03248883329e3ac254600a3aeb887974dbce112661421c",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "invest_ml/train/coverage_gate.py",
+      "file_sha256": "33c13dc0c2d8590f90b80d1a0e2ab56cd87f5e827a836c5d6029cdc99b1ba9fe",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "invest_ml/train/finalist_pc_modreg.py",
+      "file_sha256": "ee26f14f79397aaaf7e7217769740cd6919f228e08a8f1c538f43f530610b1d9",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "invest_ml/train/freeze_lending_zero_activity_audit.py",
+      "file_sha256": "90cd36ace9fd6dfc5fd042902b47ccc3301b12da6ae6dcaf2a0c27055084e9c1",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "invest_ml/train/freeze_t3_holdout_2024_audit.py",
+      "line_no": 27,
+      "line_sha256": "4826744738c3931b39bfb52901a19ed9b42190d6c20c068253557d3ba0f2ecfd",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This constant defines the audit target supplied by the user; it does not load or evaluate market data."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "invest_ml/train/holding_cadence.py",
+      "file_sha256": "13f065b588f0e682376046044fcc09345b567bc12a85c341d90fe821c79fe7c6",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "invest_ml/train/revenue_signal.py",
+      "line_no": 46,
+      "line_sha256": "82d281eea7165a2a3ee2be06e3e1e487f279508f63e3049919115bff89315c87",
+      "category": "data_load_window",
+      "verdict": "violation",
+      "reason": "Revenue OOS evaluation loads bars through the half-open 2024-03-01 edge for its horizon buffer."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "invest_ml/train/reverify_pc_modreg.py",
+      "file_sha256": "fa66f95a34b954a4176192f4856e3888f3191f3214c213e0e974fb092821f593",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "invest_ml/train/reverify_pc_modreg.py",
+      "line_no": 60,
+      "line_sha256": "1c47cf5dc8213b8bf7aeb780832b5a2899b3703b5f56ecb47a3329418d87e505",
+      "category": "data_load_window",
+      "verdict": "violation",
+      "reason": "U2 re-verification of the booked verdict loads bars through the half-open 2024-03-01 edge for horizon-tail settlement."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "invest_ml/train/rl_train.py",
+      "line_no": 58,
+      "line_sha256": "5c84749c488435c4c2afd3bc20b43770e5b6333470c3f85c824f25d23c5a2ace",
+      "category": "boundary_touch_excluded",
+      "verdict": "clean",
+      "reason": "The loader uses [lo, hi), so the 2024-01-01 right edge excludes every candidate hold-out bar."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "invest_ml/train/rl_train.py",
+      "line_no": 71,
+      "line_sha256": "f684925d8c71661978439fdc4c873c55aa82ff1f5971f715ea254071410623c0",
+      "category": "data_load_window",
+      "verdict": "violation",
+      "reason": "RL hold-out evaluation loads bars through the half-open 2024-03-01 edge for horizon-tail settlement."
+    },
+    {
+      "candidate_type": "binary_asset",
+      "path": "notes/asset/2459_5-9.png",
+      "file_sha256": "c425dfc19647fe2f2d95981ebb4dc23a201ab674efb37b6e2f30acc1b6fe56a2",
+      "category": "binary_asset",
+      "verdict": "clean",
+      "reason": "人工檢視為宏達電日 K 與成交量截圖，僅標註 5/9 跳空及成交量，沒有 2024+ hold-out 使用紀錄。"
+    },
+    {
+      "candidate_type": "binary_asset",
+      "path": "notes/asset/2459_5-9_2.png",
+      "file_sha256": "bbc894b202e08358febc2a63fbcc3c42bf2b853da9239f8a6da376a1f1eb7989",
+      "category": "binary_asset",
+      "verdict": "clean",
+      "reason": "人工檢視為宏達電日 K 技術型態截圖，標示 5/9、水平線與成交量，沒有 2024+ hold-out 使用紀錄。"
+    },
+    {
+      "candidate_type": "binary_asset",
+      "path": "notes/asset/4804_2022-04-22.png",
+      "file_sha256": "fd2728bae454ca3cfaf55133c730d68cc90dcfab0a5ed5f1f11f2e6bd70143cb",
+      "category": "binary_asset",
+      "verdict": "clean",
+      "reason": "人工檢視為 4804 在 2022 年的均線買賣教學圖，日期早於候選 hold-out，沒有 2024+ 選擇紀錄。"
+    },
+    {
+      "candidate_type": "binary_asset",
+      "path": "notes/asset/中波.png",
+      "file_sha256": "671d41ab14292c03cdf033e71d5a0851897728f3efab8e6e1c7c723bff6bd222",
+      "category": "binary_asset",
+      "verdict": "clean",
+      "reason": "人工檢視為 2021 年 K 線橫盤與趨勢波教材，日期早於候選 hold-out，沒有 2024+ 選擇紀錄。"
+    },
+    {
+      "candidate_type": "binary_asset",
+      "path": "notes/asset/高低點判斷.png",
+      "file_sha256": "68ab87aab13be7bd3ab9fa3e3445de80b6e6a09fd620f79d3df9e6af98bd12ca",
+      "category": "binary_asset",
+      "verdict": "clean",
+      "reason": "人工檢視為 2018／2021 年短線轉折高低點教材，日期早於候選 hold-out，沒有 2024+ 選擇紀錄。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/data-sources/finmind-finlab-reference.md",
+      "file_sha256": "779381eb2077d2266a9d05db20abfc04d62e0206c41661554c3403605cdeab8d",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：2021-06-30 是資料源起點，2026-08-02 是文件建立日；兩者不是同一個 selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/l2-holding覆蓋缺口查因.md",
+      "file_sha256": "ab040741f5c64d40df3aaa7ce47fb8b02c4e4c7c2229fba9d65a8ecf43a9f068",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：窗前日期全是 holding 覆蓋與 cadence 缺口，窗後日期是 2026-08-28/29 查因紀錄日，沒有跨越候選窗的 selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/lgbm_pc_modreg_v3-裁決報告.md",
+      "file_sha256": "a2f03e32f3ab56b42bdbec7d031a7439f94bd3728c292cec662342774192be71",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：2015–2023 是舊 train/select/holdout，2026 日期是報告與重驗 provenance；沒有以窗外兩端包住 2024+ 的 selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/q6-下市股terminal-outcome.md",
+      "file_sha256": "a27f7675bec48585d2dbbdfc730cc746c2e4be7ecc6c294dcb0db90c1ebe6f06",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：窗前日期是下市日與舊 booked holdout，窗後日期是文件建立日；沒有跨越候選窗的 selection interval。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/q6-下市股terminal-outcome.md",
+      "line_no": 15,
+      "line_sha256": "47f8f7fdaa08265bf0bd52ecada290146fd9333a806a9df2a44cae94043e3223",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此列比較下市股與存活股的最後可用日線，是資料覆蓋盤點，不是模型或門檻選擇。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/q6-下市股terminal-outcome.md",
+      "line_no": 61,
+      "line_sha256": "17947f882e79fe548d886a2d4e70729b27cc6577766f7ab5aeb303c81fe17bee",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此列是 1701 的 terminal-date 資料稽核明細，未用於選模、特徵、門檻或方向決策。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/q6-下市股terminal-outcome.md",
+      "line_no": 62,
+      "line_sha256": "d0bd812a9609be65d031e593f20bd65fe9fa743e69ef3bce77a6a5dccc66ddf3",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此列是 1585 的 terminal-date 資料稽核明細，未用於選模、特徵、門檻或方向決策。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/research-branches/b2-supervised-breadth/results.md",
+      "file_sha256": "2595ebc3ba7cc2fcff100ea33625b09cc67fc8d98f0c0e42a14d726f98ddec63",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：所有研究窗都止於 2021-12-31，2026-08-01 只是結果紀錄日，沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/research-branches/b3-revenue-surprise/plan.md",
+      "file_sha256": "9514c0e365ecfcc5f6b19abdd9787fcf016ea0bc4b98c294c7e60809934e9615",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：規劃的 train/select/holdout 全止於 2023-12-31，2026-08-01 是文件日期；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/research-branches/b3-revenue-surprise/results.md",
+      "file_sha256": "4632434922c8ecb6a50d572a70b85846163b0afa028a1190202a74e2a071bb7f",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：2022-07-01~2023-12-31 是舊 OOS 段，2026-08-01 是結果紀錄日；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/reviews/2026-08-27-生死線-booked-verdict.md",
+      "file_sha256": "f4a49296975c1490fd84e2a8bcb635a1b5564d07b34a23883719858f6d7d8ba7",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：2022–2023 是被污染的舊 hold-out，2026 日期是審查與 git provenance；沒有跨越新候選窗的 selection interval。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/reviews/2026-08-27-生死線-booked-verdict.md",
+      "line_no": 50,
+      "line_sha256": "e79ff092a13d10637b7e248328bfdb5262db18580650bd5d9708c09bbcaf53fa",
+      "category": "document_authoring_date",
+      "verdict": "clean",
+      "reason": "日期是該審查用 git log 查找刪除檔案的 provenance 截止點，不是市場資料或 selection window。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/reviews/2026-08-28-l2-holding-cadence-ruling.md",
+      "file_sha256": "83b122f257be5aa6cafd604d74b172647f2a7836b746abd9539c4565cd2a36c1",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：窗前日期是 holding cadence 規則與缺口，2026-08-28 是裁示日；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/reviews/2026-08-29-l2-holding-cadence-full-universe-ruling.md",
+      "file_sha256": "07588ec17e0784647a7281f62b7a9923c0435e7cc2726460e394d5d9f30b22e2",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：窗前日期全為資料源 floor/cadence gap，2026-08-28/29 是審查引用日期；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/reviews/2026-08-29-t1-holding-coverage-gate-ruling.md",
+      "file_sha256": "a923914d22fc174b3b6948637fe0bfb2693b8782009883f355bfdc6a9eb020b0",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：2015-05-08 是 holding cadence 切點，2026-08-29 是裁示日與引用；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/reviews/2026-08-30-lending-broker-coverage-ruling.md",
+      "file_sha256": "5202df11c23f2a1a3c3b9a647440346308f4884926cbc4d519297e616aab7aec",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：窗前日期是 lending/broker 資料源 floor，窗後日期是資料 max 與裁示日；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/reviews/2026-08-30-t1-full-driver-ruling.md",
+      "file_sha256": "5d0eaee4f2d4b2ee900d48f7848493489f62e819f209083d1bbbeca5c8ea4dda",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：所有窗前日期是 T1 readiness/enrich/train/select 常數，2026-08-30 是裁示日；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/t1-readiness-spec.md",
+      "file_sha256": "e9f8adfa75f16e7a819382a7d822f2480687c78672695b0af4b0fca3837e92f0",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human line-by-line review found no single selection or load interval spanning the hold-out; readiness windows and document revision dates are unrelated."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/t1-readiness-spec.md",
+      "line_no": 76,
+      "line_sha256": "64fe61b0e5133be8ef3475256ebe07ab2dfae21a78240d2f256f7706d8d2e7c2",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This line states the T3 audit API contract and does not load or evaluate hold-out data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/t1-readiness-spec.md",
+      "line_no": 92,
+      "line_sha256": "7092c9ea25a8df39b4384508bc6935585566933210a4e6594c67127ac60dbaac",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This line mirrors the reviewed code-window audit finding or remediation date; the executable windows are classified separately."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/t1-readiness-spec.md",
+      "line_no": 93,
+      "line_sha256": "dbe16e1abb2ebe7d43063db4eef23920d4f5aa6007057e1ae5faad23e65d1e60",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This line mirrors the reviewed code-window audit finding or remediation date; the executable windows are classified separately."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/t1-readiness-spec.md",
+      "line_no": 94,
+      "line_sha256": "9a19f05e59ca7adde217c37cd2db38431fb727ec31103ee4e6df5f1200dcc5d2",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This line mirrors the reviewed code-window audit finding or remediation date; the executable windows are classified separately."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/t1-readiness-spec.md",
+      "line_no": 95,
+      "line_sha256": "2439f4a22dae4edacd4fad02453b55e02fa7226f2d49ab3836cca7163f9a1b53",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This line mirrors the reviewed code-window audit finding or remediation date; the executable windows are classified separately."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/t1-readiness-spec.md",
+      "line_no": 107,
+      "line_sha256": "a004a3aaf27a6a3fbfb306841b461c5da43048c75627e2477825c90d1592ff26",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "This line explicitly records Q6 terminal-outcome availability auditing, not model selection."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/t1-readiness-spec.md",
+      "line_no": 116,
+      "line_sha256": "cd93d851df74639174c9b6c2c50651e24350257eabcc3e06f9dad14c57926871",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This line mirrors the reviewed code-window audit finding or remediation date; the executable windows are classified separately."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/t2-preregistration.matrix.json",
+      "file_sha256": "5bab6f61fa0608fd584c668693db5e357a504dcaf3551b751528e02a2a5b4e9e",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐欄檢視：矩陣的 train/select/holdout_reserved_for_t3 全止於 2023-12-31，2026-08-27 是建立日；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/workflow-runs/l2-20260828.md",
+      "file_sha256": "1fdfd3d5755e4e2b6a2700ad8ec65e978853a14da1d9ae193e72662ba1e57bdd",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：2014-06-30 是 holding coverage 起點，2026-08-28 是 workflow 產生時間；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/workflow-runs/p5-20260826.md",
+      "file_sha256": "8cb5d44e923c03b580f70e2431b1b2824d1b5395e14a416e7c11303d8f2b3062",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：窗前日期是 panel 與 broker 資料起點，窗後日期是 workflow 記錄時間；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/workflow-runs/t1b-20260829.md",
+      "file_sha256": "dfe0a7cb8751e9d5c0395641918b04fab306615e205e47d300ee2cf55ee388da",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：2015-05-08 是 holding cadence 規則切點，2026-08-29 是 workflow 與裁示日期；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/workflow-runs/t1e-20260830.md",
+      "file_sha256": "2fcc11b04b65ce7cd4132eb3064bf2772bdb26163b335fd0027a95f86d6d8ea4",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：2010-01-29 是 broker source floor，2026-08-29/30 是裁示與 workflow 日期；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/workflow-runs/t1full-20260830.md",
+      "file_sha256": "f2e77ee7efa6537e01f4828e6b9cb33f94a085fb42dc6246d20a69c76b502231",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：窗前日期全是 T1 readiness/enrich/train 的固定範圍，窗後日期是 workflow 與裁示日期；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/特徵盤點與RL資料集設計.md",
+      "line_no": 3,
+      "line_sha256": "804103a2bbe41aa6c188cf115b9d3385abc4e3961372ba11ca3f8fe8879fe6dd",
+      "category": "document_authoring_date",
+      "verdict": "clean",
+      "reason": "這是文件的盤點日期，不是任何資料使用區間。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/特徵盤點與RL資料集設計.md",
+      "line_no": 72,
+      "line_sha256": "9fe26805b256114b8d11d55cbc2d2bc67844bfab5ce8ce1cc0856ed8381d4095",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此列描述 2303 檔還原股價的資料覆蓋終點，不是模型選擇或評估區間。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/特徵盤點與RL資料集設計.md",
+      "line_no": 104,
+      "line_sha256": "8a1b53794480e4777a233370eeea38b51064d43fd16af75cbc52b87e029a6d83",
+      "category": "document_authoring_date",
+      "verdict": "clean",
+      "reason": "此日期標記資料風險盤點的實測時間，是文件 provenance，不是 hold-out 使用。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/特徵盤點與RL資料集設計.md",
+      "line_no": 113,
+      "line_sha256": "b1af0946948b4d38c934fedb93f17b25d2f7610e4e9981e91554264675d19ce4",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "日期是全資料最後一根 bar，用來記錄存活者偏差覆蓋缺口，不是 selection window。"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/資料稽核報表.md",
+      "file_sha256": "291fd7cc0e4a24da83cb20e9a1ded1a7af193939f94805d3079106c72d54c4e2",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "人工逐行檢視：窗前日期是 price/chip 覆蓋起點，窗後日期是 baseline 與資料 max 的稽核紀錄；沒有 spanning selection interval。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/資料稽核報表.md",
+      "line_no": 37,
+      "line_sha256": "444913f01bb6215becf17b39eba03c11c3a26db9a0ba4e0dc9ba5f6c541306cf",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此列是 price 資料覆蓋範圍與終點的稽核比較，不是建模或選擇使用紀錄。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/資料稽核報表.md",
+      "line_no": 65,
+      "line_sha256": "75494d5bb18a4494e7a26d1e0a610f14c9e6c930a3ecada50671650bed9ab08e",
+      "category": "document_authoring_date",
+      "verdict": "clean",
+      "reason": "日期標記已作廢 baseline 的盤點版本，是文件 provenance，不是 hold-out 使用區間。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/資料稽核報表.md",
+      "line_no": 71,
+      "line_sha256": "84cda080faaa07e8b4fd2d52bacc5b32a230832a2aae09080476f8798b497df6",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此列記錄舊 baseline 的 price 資料覆蓋終點，不是 selection window。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_adjudicate_smoke.py",
+      "line_no": 27,
+      "line_sha256": "4a13be123f7743384eb8f0416023d6505b68ffa4556a56b1f89c93a7428fd451",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_adjudicate_smoke.py",
+      "line_no": 31,
+      "line_sha256": "b4c2cacee85f4784aae85109fe45aa777448e482d14a0b8b843d3fdd496a153f",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_adjudicate_smoke.py",
+      "line_no": 83,
+      "line_sha256": "e8d745794ce4430003391cd2e1ed14982ea2c4f66d1261f52c40f07ccb1ba61f",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_adjudicate_smoke.py",
+      "line_no": 84,
+      "line_sha256": "3b615119e0b73cc821f6beec355fb8c2129ad8bdeee5d238bdba2f7d514066b0",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_adjudicate_smoke.py",
+      "line_no": 244,
+      "line_sha256": "9c0a09aefe5e1322af334dbcde7821bd3331261389d716593973347c6cda3132",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_artifact_durability.py",
+      "line_no": 44,
+      "line_sha256": "af7d118fe67b95bc6e4a048a8e59e54fe209088b17a052d98cdb26745233ca20",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "tests/test_coverage_gate.py",
+      "file_sha256": "fbea06ea86ca3915dfa2967a9d1951b2028705f2ef2868f39da3eb088fd9ba31",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "tests/test_enrich.py",
+      "file_sha256": "bbc8595bc302457ae301ffd9313c1c2aa123afd829b0936f1e783cc7b3aa6a59",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 317,
+      "line_sha256": "f4fb44d8ed42c9003de24073492e422e6bcb2995ad6578a208db8d38c5f74adc",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 318,
+      "line_sha256": "5cf34ea1cc6facf75f6c96ec68c783387c869332607189fcd60c2815b7e08af3",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 319,
+      "line_sha256": "fb066e9b4b0669e11ad967d782289d88cd3879b94aa74dfb9d92e9f2938b7a22",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 331,
+      "line_sha256": "c570d91d5cae12cd2cbfebed9e5a4c08bb94d79423e4d89f0c0b62bb1f0d498c",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 332,
+      "line_sha256": "75907989201218b6a8385adf6f362eab0594cce7f0a08e34eba21820642c3903",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 333,
+      "line_sha256": "fb066e9b4b0669e11ad967d782289d88cd3879b94aa74dfb9d92e9f2938b7a22",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 345,
+      "line_sha256": "3a0772cde72dbbb532af64298b3f7eeb720a2982236a433298fdad6125eb67c3",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 346,
+      "line_sha256": "75907989201218b6a8385adf6f362eab0594cce7f0a08e34eba21820642c3903",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 347,
+      "line_sha256": "fb066e9b4b0669e11ad967d782289d88cd3879b94aa74dfb9d92e9f2938b7a22",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 356,
+      "line_sha256": "79044e63b74b65a1935864aece9343e310fa3e074b3153245f746370669e4c50",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 357,
+      "line_sha256": "32c61c6ceb4daac4d293f154ada7f3cfb9963f16362b5bb0d22bfdf5deceafe9",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 358,
+      "line_sha256": "ae8d4c647fca264fe1a636b2c8f51aa14334b3486ce5a33e16a6682f8fc6065f",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 368,
+      "line_sha256": "9d8bedf811d2e28c22101c5cb48cd18a0e76a39985bc1e40703bd11abd57b102",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 369,
+      "line_sha256": "75907989201218b6a8385adf6f362eab0594cce7f0a08e34eba21820642c3903",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_enrich.py",
+      "line_no": 370,
+      "line_sha256": "fb066e9b4b0669e11ad967d782289d88cd3879b94aa74dfb9d92e9f2938b7a22",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_feature_m_series.py",
+      "line_no": 39,
+      "line_sha256": "0e1de671200271b43b914795ac02220df3ad4473610c7e561a5e34a2443bc85d",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_frames.py",
+      "line_no": 20,
+      "line_sha256": "7f7e4ff684724656abb6b807b3acd306dfbba1c603a9b139c9d77a0d2d9ae36a",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "tests/test_freeze_lending_zero_activity_audit.py",
+      "file_sha256": "e1805fe4365a2e44527d7640ebb51c3474da91ab5938b9e1ef6ed439c44a15b7",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "tests/test_freeze_residual_manifest.py",
+      "file_sha256": "3f7dbe79bb4f6fa7a1a8f209ed2d7d0f98c924ab1f0e25e1a858aec29d880383",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "tests/test_holding_cadence.py",
+      "file_sha256": "90d51a20b3dca3fcb72c2b2f8ed16e1420cf1d98f80a5f1c98cdbc9abe80e049",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 24,
+      "line_sha256": "2ff46984db3393b7ed52880e34782f775aefede1a1ca1f8d7d1d2f71010f045d",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 104,
+      "line_sha256": "47b8a3f75501d07028dff671155808fa6b5980756e608b4a41c8256e8d9d0c30",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 206,
+      "line_sha256": "5dab056a0f69ff78d53f053c2a5e79ef942d60bc0704c54d532b0defb5dd275a",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 225,
+      "line_sha256": "04857fdba0d70126ac419568b42e1771cf4dddd5668d0d9d52991d227da041f4",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 240,
+      "line_sha256": "e9dbcb037392409a247216bb23fd2b13a15c0b5c5a14ea91b71252201a0c6ded",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 269,
+      "line_sha256": "84dbe32e962e49fc321d7a2302afdead6dd46f92daece6d03b63446346bb065a",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 403,
+      "line_sha256": "4242142b590db09c93e2588bf588a599c6f96a02b22aba879173634761901c97",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 416,
+      "line_sha256": "b2b305fd1e3a40421ef3e29f9c35b6ebc08c6528a7cccbc53d94714be580ffef",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 424,
+      "line_sha256": "3843a48a5311bb23d7755dc5edb61527211e34f5594dcc3b8de92d7c5b354d8c",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 441,
+      "line_sha256": "c9c2abe02776100b5643f6506978a338de4e5c7ae2f44b79a61185129308c542",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 461,
+      "line_sha256": "3c82c51e4a819f453c8f876711793706bca2ba41aadbae7f87be433252571ba1",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 467,
+      "line_sha256": "efb3d68d8f6871b731ddf993b8416c6fb590232daa6360e8fac42f51d4a78188",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 527,
+      "line_sha256": "4739fd4910fd51f63575a0ac9a1c7db46be150bb05bc0812ccafb78528e158d4",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 535,
+      "line_sha256": "6f3c50a5df926a1e965423515824097eba4d9a4ad9503e9d11f669e066339100",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 556,
+      "line_sha256": "5cb08534dcfaae75010549073d326d4004f9412e4cc4a970659c9d9e6033e93e",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 563,
+      "line_sha256": "45b4d9107de8fdf218648297617b28655986f68e3058677dc9acec194fe97812",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 572,
+      "line_sha256": "91636be09573a35a73d1f7954a2dd44b7c13248353b366045cc1e29d1fc08e14",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 579,
+      "line_sha256": "e6a853761ee4d77631cb2a48d06c03e50cb23a92914d9da75020f74a7ffa6163",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 587,
+      "line_sha256": "869cdb61e0e05b0f4f00a3d1afde6975b9aac86affdea023cd0eb3f93a8d14c7",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 594,
+      "line_sha256": "e6a853761ee4d77631cb2a48d06c03e50cb23a92914d9da75020f74a7ffa6163",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 629,
+      "line_sha256": "0c9df7a00b41dce014d83597a987e78008d79f8a9c139fba1e5c028b954942a2",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 640,
+      "line_sha256": "015f147159305f031ca7b6111cbacb622be0b7320428403b891f269304d25ebf",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 683,
+      "line_sha256": "c9c2abe02776100b5643f6506978a338de4e5c7ae2f44b79a61185129308c542",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 710,
+      "line_sha256": "524862624bb8013661e89d03bec00fe09038465db91849dcd9ea9f208ef800dd",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 737,
+      "line_sha256": "656152283beaaba3ccdbff9d2ee6c99e89a9a859ae0535f42b149da01c676eb3",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 738,
+      "line_sha256": "f3dbf64ff310abb60b900f4943b66c6ec7dfb8472fc1736b5ec16460c1c17cc7",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 762,
+      "line_sha256": "0191d9b12f4eb366bd8e5ff17526940027f98a979e60885f77b0a3642d41c6b5",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 778,
+      "line_sha256": "4d8f74baa2f22edd701adc8d9b64c10c4077d09aa3050fb25f1ee7a5a067ed80",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 802,
+      "line_sha256": "034ed492b4f43301f6f990abfe2178af9da43be1d0c05f1749ef3e21da4c34dd",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 845,
+      "line_sha256": "8ed04991eff9599ff47abb9a1f1f113f272e6844024d838d8b3c903b9035bc92",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 858,
+      "line_sha256": "e8b1230083ac93ef45b6000014a3366c36c92bc6560f9a1bb35d2e7609d66889",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 859,
+      "line_sha256": "112a2f675ef1bc4c7f98df86cfe85a86549819449b384ec6d7b547b23e4a3845",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 870,
+      "line_sha256": "09d5ae1e53ca9158cc30b3f15c38ea0c4c9c6221f854fc1ef67d33558518c0a7",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 871,
+      "line_sha256": "d4ff69d61dcfea5286ac0a0714c8c803ba62b5fa67b6fb63b3e8854328dd2d56",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 880,
+      "line_sha256": "973a887cfad714bcc84678700ecf88d7848f372ca355a5710241d20f5f0b0a6b",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 891,
+      "line_sha256": "34d12b841c7ce623f5111f8ae86b9b7e7741afaaf9b2832b200a1367342b014a",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 907,
+      "line_sha256": "0483b13531cc320ab86037493cebce54b78fa44580a55c14f3b36791b676bbfe",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 959,
+      "line_sha256": "5334bfce5d26116c6e803dfc947ac2e38871018e816785fc4f9058e86a07742a",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 963,
+      "line_sha256": "d52b482956671cc4d97cc8818cbaa104941582271fa3418b42c68f7cb8dc87f1",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 967,
+      "line_sha256": "a14e2dda8873d6e7f6c9dd87747995714b06b636036221832d25f115fe13484b",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 994,
+      "line_sha256": "cf50528f051af08c7a9adacedfdd3a72548f10e766d9a0ed073448540720f1be",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 995,
+      "line_sha256": "198ae742b82ad155d3371b5369882b5eb871c3e748a9e50a3dddbdd4f383399b",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1001,
+      "line_sha256": "865a0695883765d24f2e2f86fba1cb9c04a1eb2a05c791b0ae0bbd3b269a60fa",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1047,
+      "line_sha256": "d7c0da2914d536e45b1144be6b78c28f4153b3a4cabcf1b1dc6bfd48288348cd",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "tests/test_lending_zero_activity.py",
+      "file_sha256": "7120ec2881f4fd712633f7414126812b6bb13eeef725b6d37a481ba6d0a7e8f5",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_policy_mask_artifact.py",
+      "line_no": 57,
+      "line_sha256": "7d943f6e8864a666a9488df1ed94d5e8bd7be2d7a4928d7bd9fc5838ac20fcf7",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_policy_mask_artifact.py",
+      "line_no": 179,
+      "line_sha256": "f925804696d390f81abbd619788e90cba9613893e49a55f2920c129f7620532a",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_policy_mask_artifact.py",
+      "line_no": 358,
+      "line_sha256": "66ddce7a682ae19a0357406caf3692165eb9478d7b3808a3e05b66acc0b7fbf3",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_policy_mask_artifact.py",
+      "line_no": 366,
+      "line_sha256": "257c68c1c067d23cae0663574fabd9104a218e1c5aac4f72de54db4e83a98d10",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_policy_mask_artifact.py",
+      "line_no": 374,
+      "line_sha256": "fcdf0186ceb7e75e81b1246ac8b2650bdb01ea0b10b14338729d7ff3c40c0895",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_provenance.py",
+      "line_no": 36,
+      "line_sha256": "4a13be123f7743384eb8f0416023d6505b68ffa4556a56b1f89c93a7428fd451",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_provenance.py",
+      "line_no": 40,
+      "line_sha256": "b4c2cacee85f4784aae85109fe45aa777448e482d14a0b8b843d3fdd496a153f",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_q6_terminal_fill_seam.py",
+      "line_no": 25,
+      "line_sha256": "51408dc67ff52e6d18f27a81f6a9ac9cb9760f1b1dde603e3bd46bc1e091b2cc",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_q6_terminal_fill_seam.py",
+      "line_no": 29,
+      "line_sha256": "70e8f8f9bfd5fead77a13a76ea1c99d10adc9d8a20cc62d081a69ba793250542",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_q6_terminal_fill_seam.py",
+      "line_no": 67,
+      "line_sha256": "f154009b60b5e52191b17bbd7f2effa71902d6338592f97ed0d07e72f60eeb4c",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_q6_terminal_fill_seam.py",
+      "line_no": 91,
+      "line_sha256": "e0519cb1f1ca7f3d73ba4ed6521442dcac8be2665838bb15b027df854ed9f41e",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "tests/test_t1_residual_readiness.py",
+      "file_sha256": "76e331d193a631a5e409ecd9c7e653a0a5801212e0100b69f07d4e50b610d196",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_t1_smoke.py",
+      "line_no": 134,
+      "line_sha256": "e4da8ca7124ea3acf5bf689f5a4535fbb18c168eb55670002e80b32f57844f4d",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_t1_smoke.py",
+      "line_no": 172,
+      "line_sha256": "c77d7077c8cdfb55ac31dcdae64654c1ba7895a81db62448fe50cbc3f2d789ac",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_tradability.py",
+      "line_no": 39,
+      "line_sha256": "0e1de671200271b43b914795ac02220df3ad4473610c7e561a5e34a2443bc85d",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_train_env_cost.py",
+      "line_no": 55,
+      "line_sha256": "e919bf626793aee7c48c2bc31921f05f7d3de0f2dad74a24448b8431e3c411a2",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_train_env_cost.py",
+      "line_no": 135,
+      "line_sha256": "fcdf0186ceb7e75e81b1246ac8b2650bdb01ea0b10b14338729d7ff3c40c0895",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "tests/test_trial_ledger.py",
+      "file_sha256": "193afe4ca4668c2edb6b3eb3d36ebc97da02d4267db8c251158c5bb1161b8c35",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_trial_ledger.py",
+      "line_no": 141,
+      "line_sha256": "4d97ef394a3eb4c80f75484bdf9eea258ea452190161ac5f681cac5fc3678c49",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_trial_ledger.py",
+      "line_no": 244,
+      "line_sha256": "4d97ef394a3eb4c80f75484bdf9eea258ea452190161ac5f681cac5fc3678c49",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_trial_ledger.py",
+      "line_no": 348,
+      "line_sha256": "4d97ef394a3eb4c80f75484bdf9eea258ea452190161ac5f681cac5fc3678c49",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_trial_ledger.py",
+      "line_no": 389,
+      "line_sha256": "c06e18a5b032419ec680ce7081b57aa14ef11d5c9cb1e20a9c9b2bbbcb7913d5",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_trial_ledger.py",
+      "line_no": 526,
+      "line_sha256": "4d97ef394a3eb4c80f75484bdf9eea258ea452190161ac5f681cac5fc3678c49",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_trial_ledger.py",
+      "line_no": 553,
+      "line_sha256": "4d97ef394a3eb4c80f75484bdf9eea258ea452190161ac5f681cac5fc3678c49",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_trial_ledger.py",
+      "line_no": 692,
+      "line_sha256": "4d97ef394a3eb4c80f75484bdf9eea258ea452190161ac5f681cac5fc3678c49",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "tests/test_tw_stock_loader.py",
+      "file_sha256": "549fbf3893ac1be2fd40e51f66b2c91c70ddb08c835e778acad6f19c96bc0e5d",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "docs/06-測試與裁決摘要.md",
+      "file_sha256": "5fee5422f0d4ab0697c88a4772bf5b98cb0c67ef41ffd027e80a6579b469461f",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Pre-window dates are historical evaluation ranges recorded per test/verdict entry; post-window dates are 2026-08 authoring dates. Human review found no single selection or load interval spanning the candidate hold-out."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "docs/07-缺料與阻塞問題.md",
+      "file_sha256": "6444d3228fb3d23452f2569cb7fdaac3d03a9f10e5c135113f6a9c7bc1319c50",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Pre-window dates are historical data-coverage and range endpoints; post-window dates are 2026-08/09 authoring and reset dates. Human review found no single selection or load interval spanning the candidate hold-out."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/workflow-runs/r1a-20260830.md",
+      "file_sha256": "b4e5814859216dfea60930c2d28b562e6b144123a8c58f9252d5597dd30efd9c",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Pre-window dates are the old 2015-2023 train/select/holdout ranges; post-window dates are the 2026-08-30/31 authoring and ruling dates. Human review found no single interval spanning the candidate hold-out."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/workflow-runs/r1a-20260830.md",
+      "line_no": 17,
+      "line_sha256": "c05e8d3a008f0b33efbb9958f4156b1cb88581d38b7fcf4a7554f23e20240049",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "Run digest restating the candidate hold-out window under audit (2024-01-01~2026-07-27) and why the old segment was burned. Records the audit contract, not any use of the window for model, feature, threshold or direction selection."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/workflow-runs/r1a-20260830.md",
+      "line_no": 32,
+      "line_sha256": "395e4973792ef98fc22e8c799ee8b9e7d3b23030ae76e864ce85b62c51836e83",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "Run digest quoting the q6 delisted-stock terminal-outcome data-audit row (1701 2024-08-30) as an example of a coverage record. Data availability accounting, not selection use."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "notes/workflow-runs/r1a-20260830.md",
+      "line_no": 83,
+      "line_sha256": "2787ea964552545acae0d5e4b4258a36a1b369d00c43611c59f0d719a9cfd84c",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "Run digest describing the scanner rule itself (whether inner_metric date fields intersect 2024-01-01~2026-07-27). Mirrors the audit logic, not a record of consuming the window."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "task.md",
+      "line_no": 50,
+      "line_sha256": "9f29e42dd65fecab866d7806532cbc07d910bdc5dcbb7b35459bbff483e661c6",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "Director bookkeeping row recording the R1a audit outcome: it restates the audited window, the three driver load windows found in violation, and the derived max_touched_date/earliest_clean_start. It documents the audit result and therefore mirrors the contract; it is not itself a record of using the hold-out for selection."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "task.md",
+      "line_no": 644,
+      "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "This task inventory records broker-source coverage availability rather than hold-out use."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "task.md",
+      "line_no": 667,
+      "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "This task inventory records broker-source coverage availability rather than hold-out use."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "task.md",
+      "line_no": 670,
+      "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "This task inventory records a broker loader coverage audit rather than hold-out use."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "tests/test_holdout_audit.py",
+      "file_sha256": "d95cd6019af3c4b88f11b03e728792113f9e72e71a59d9562a35822baee3b7f5",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "This file DOES contain date pairs that span the candidate hold-out (e.g. the 2023-01-01/2027-01-01 cross-window fixture), but every one of them is synthetic test data constructed to exercise the scanner, not a record of research use. Human review confirmed no real selection or load interval is recorded here."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "task.md",
+      "file_sha256": "a66ad2685f50857263b029966e096335e37ada207a1d8f8e87e64ba41d27f69b",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Pre-window dates are historical train/select/holdout ranges and data-coverage endpoints; post-window dates are 2026-08/09 bookkeeping and ruling dates. Human review found no single selection or load interval spanning the candidate hold-out."
+    }
+  ]
+}

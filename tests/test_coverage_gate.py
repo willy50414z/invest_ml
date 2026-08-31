@@ -101,7 +101,7 @@ def test_broker_known_absent_members_are_excluded_from_the_denominator() -> None
     available, but they must not count as missing — the gate should read as
     complete once every OTHER member is covered.
     """
-    known_absent = next(iter(gate.BROKER_KNOWN_ABSENT)), sorted(gate.BROKER_KNOWN_ABSENT)[1]
+    known_absent = sorted(gate.BROKER_KNOWN_ABSENT)[:2]
     members = list(known_absent) + [f"{i:04d}" for i in range(298)]
     available = [f"{i:04d}" for i in range(298)]  # neither known-absent member present
 
@@ -116,7 +116,7 @@ def test_broker_known_absent_members_are_excluded_from_the_denominator() -> None
 
 def test_broker_known_absent_does_not_excuse_a_genuinely_missing_member() -> None:
     """Excluding known-absent members must not mask an unrelated real gap."""
-    known_absent_member = next(iter(gate.BROKER_KNOWN_ABSENT))
+    known_absent_member = sorted(gate.BROKER_KNOWN_ABSENT)[0]
     members = [known_absent_member] + [f"{i:04d}" for i in range(299)]
     available = [f"{i:04d}" for i in range(298)]  # "0298" missing, not known-absent
 
