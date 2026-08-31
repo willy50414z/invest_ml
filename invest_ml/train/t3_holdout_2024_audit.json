@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-08-31T12:39:41.995056+00:00",
-  "git_head": "597250dec8c50064016038e3e50d3f5dcdf3b168",
+  "generated_at": "2026-08-31T15:04:28.445426+00:00",
+  "git_head": "d0eb30e50332179e91576450637e5c3227c658a3",
   "expected_holdout": [
     "2024-01-01",
     "2026-07-27"
@@ -845,24 +845,6 @@
       "path": "notes/指標開發執行計畫.md",
       "face": "notes",
       "sha256": "c505dacb316f8a7afbc1cc8fec51c1f908f8eae99d5411fa3ea6a758b97e8b93",
-      "error": null
-    },
-    {
-      "path": "notes/活用技術分析寶典/events.md",
-      "face": "notes",
-      "sha256": "5c3b042c802fe11eea640c0d947e8ed0b8d168b713eb1fc092fd0c237cb9f8d3",
-      "error": null
-    },
-    {
-      "path": "notes/活用技術分析寶典/空頭確認.md",
-      "face": "notes",
-      "sha256": "79f8d0caff36f88f797a647a3a91dc60f69476e20cf27b216c673486f38af913",
-      "error": null
-    },
-    {
-      "path": "notes/活用技術分析寶典/高檔爆大量.md",
-      "face": "notes",
-      "sha256": "4f8f6888a471126ff0dfd2dd75ca92c53dea71225c61d9fd4698c5e60ede644b",
       "error": null
     },
     {
@@ -2972,9 +2954,6 @@
         "notes/workflow-runs/u3-20260824d.md",
         "notes/待解問題與待補資料.md",
         "notes/指標開發執行計畫.md",
-        "notes/活用技術分析寶典/events.md",
-        "notes/活用技術分析寶典/空頭確認.md",
-        "notes/活用技術分析寶典/高檔爆大量.md",
         "notes/特徵盤點與RL資料集設計.md",
         "notes/資料稽核報表.md"
       ],
@@ -8634,5 +8613,5 @@
       }
     ]
   },
-  "sha256": "0d51e83fd3c11397b5086ac9dae0057a599a597f7f3c452a60ccf6d4e3a3c09b"
+  "sha256": "21db5ac9e7f8e7afedeb1d8ec4cd22d8a68a29fdfa3e1924c2d8244831011c3e"
 }
