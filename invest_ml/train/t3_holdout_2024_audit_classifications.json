@@ -1106,33 +1106,6 @@
       "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
     },
     {
-      "candidate_type": "in_range_token",
-      "path": "task.md",
-      "line_no": 646,
-      "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
-      "category": "data_availability",
-      "verdict": "clean",
-      "reason": "This task inventory records a broker loader coverage audit rather than hold-out use."
-    },
-    {
-      "candidate_type": "in_range_token",
-      "path": "task.md",
-      "line_no": 669,
-      "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
-      "category": "data_availability",
-      "verdict": "clean",
-      "reason": "This task inventory records a broker loader coverage audit rather than hold-out use."
-    },
-    {
-      "candidate_type": "in_range_token",
-      "path": "task.md",
-      "line_no": 672,
-      "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
-      "category": "data_availability",
-      "verdict": "clean",
-      "reason": "This task inventory records a broker loader coverage audit rather than hold-out use."
-    },
-    {
       "candidate_type": "spanning_candidate",
       "path": "docs/07-缺料與阻塞問題.md",
       "file_sha256": "dd7ce7b1af913c038c4349ec4714be90ae67b05418fcc3745bcdcfde9b93226c",
@@ -1143,16 +1116,52 @@
     {
       "candidate_type": "in_range_token",
       "path": "task.md",
-      "line_no": 67,
+      "line_no": 59,
+      "line_sha256": "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "task.md",
+      "line_no": 647,
+      "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "This task inventory records broker-source coverage availability rather than hold-out use."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "task.md",
+      "line_no": 670,
+      "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "This task inventory records broker-source coverage availability rather than hold-out use."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "task.md",
+      "line_no": 673,
+      "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "This task inventory records a broker loader coverage audit rather than hold-out use."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "task.md",
+      "line_no": 68,
       "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
       "category": "doc_mirror_of_code_constant",
       "verdict": "clean",
-      "reason": "Director bookkeeping row recording that R1a-2 is complete. It restates the ruled hold-out (2024-04-01~2026-07-27), the audit face statuses, and the fact that the three driver load windows now fall outside the window because the window moved -- not because the constants were changed. Documents the audit contract and its outcome; not a record of using the hold-out for model, feature, threshold or direction selection."
+      "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection."
     },
     {
       "candidate_type": "spanning_candidate",
       "path": "task.md",
-      "file_sha256": "47b48d7b59ab14cc2454c43c6ed0081dafeb59f76b240e3baf4b2fa8296d6b24",
+      "file_sha256": "88765b56392e3f047df9f35f22ed81b3655cefff954a65712d9cd33077a50580",
       "category": "no_spanning_interval",
       "verdict": "clean",
       "reason": "Pre-window dates are historical train/select/holdout ranges and data-coverage endpoints; post-window dates are 2026-08/09 bookkeeping and ruling dates. Human review found no single selection or load interval spanning the candidate hold-out."
