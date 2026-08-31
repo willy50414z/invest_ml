@@ -134,15 +134,6 @@
       "reason": "This blocker row reports source freshness and coverage availability rather than hold-out use."
     },
     {
-      "candidate_type": "in_range_token",
-      "path": "docs/07-缺料與阻塞問題.md",
-      "line_no": 23,
-      "line_sha256": "10d836912fc09fb06699d8c4bb09daeb11c9fde72eeddaf786168733d3b9d0e9",
-      "category": "doc_mirror_of_code_constant",
-      "verdict": "clean",
-      "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
-    },
-    {
       "candidate_type": "spanning_candidate",
       "path": "docs/README.md",
       "file_sha256": "bd2870f282cd1446a051a60444072bb31c7d19b95ba44b56d2773362cc84de70",
@@ -1514,14 +1505,6 @@
     },
     {
       "candidate_type": "spanning_candidate",
-      "path": "docs/07-缺料與阻塞問題.md",
-      "file_sha256": "6444d3228fb3d23452f2569cb7fdaac3d03a9f10e5c135113f6a9c7bc1319c50",
-      "category": "no_spanning_interval",
-      "verdict": "clean",
-      "reason": "Pre-window dates are historical data-coverage and range endpoints; post-window dates are 2026-08/09 authoring and reset dates. Human review found no single selection or load interval spanning the candidate hold-out."
-    },
-    {
-      "candidate_type": "spanning_candidate",
       "path": "notes/workflow-runs/r1a-20260830.md",
       "file_sha256": "b4e5814859216dfea60930c2d28b562e6b144123a8c58f9252d5597dd30efd9c",
       "category": "no_spanning_interval",
@@ -1565,33 +1548,6 @@
       "reason": "Director bookkeeping row recording the R1a audit outcome: it restates the audited window, the three driver load windows found in violation, and the derived max_touched_date/earliest_clean_start. It documents the audit result and therefore mirrors the contract; it is not itself a record of using the hold-out for selection."
     },
     {
-      "candidate_type": "in_range_token",
-      "path": "task.md",
-      "line_no": 644,
-      "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
-      "category": "data_availability",
-      "verdict": "clean",
-      "reason": "This task inventory records broker-source coverage availability rather than hold-out use."
-    },
-    {
-      "candidate_type": "in_range_token",
-      "path": "task.md",
-      "line_no": 667,
-      "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
-      "category": "data_availability",
-      "verdict": "clean",
-      "reason": "This task inventory records broker-source coverage availability rather than hold-out use."
-    },
-    {
-      "candidate_type": "in_range_token",
-      "path": "task.md",
-      "line_no": 670,
-      "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
-      "category": "data_availability",
-      "verdict": "clean",
-      "reason": "This task inventory records a broker loader coverage audit rather than hold-out use."
-    },
-    {
       "candidate_type": "spanning_candidate",
       "path": "tests/test_holdout_audit.py",
       "file_sha256": "d95cd6019af3c4b88f11b03e728792113f9e72e71a59d9562a35822baee3b7f5",
@@ -1600,9 +1556,62 @@
       "reason": "This file DOES contain date pairs that span the candidate hold-out (e.g. the 2023-01-01/2027-01-01 cross-window fixture), but every one of them is synthetic test data constructed to exercise the scanner, not a record of research use. Human review confirmed no real selection or load interval is recorded here."
     },
     {
+      "candidate_type": "in_range_token",
+      "path": "docs/07-缺料與阻塞問題.md",
+      "line_no": 23,
+      "line_sha256": "67e044e8a594e521364c312e03fa6bd3fb410817767189541b61052f8e916544",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "task.md",
+      "line_no": 645,
+      "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "This task inventory records a broker loader coverage audit rather than hold-out use."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "task.md",
+      "line_no": 668,
+      "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "This task inventory records a broker loader coverage audit rather than hold-out use."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "task.md",
+      "line_no": 67,
+      "line_sha256": "43ba9e3baef0d2319d3b5cc025104d692f7b2855fc329c957349ca1acca5352c",
+      "category": "doc_mirror_of_code_constant",
+      "verdict": "clean",
+      "reason": "Director bookkeeping row recording the 2026-08-31 ruling that adopts 2024-04-01 as the hold-out start. It restates the newly ruled window (2024-04-01~2026-07-27), the extended embargo segments, and the dry-run outcome. Documents the audit contract; not a record of using the hold-out for model, feature, threshold or direction selection."
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "task.md",
+      "line_no": 671,
+      "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "This task inventory records a broker loader coverage audit rather than hold-out use."
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "docs/07-缺料與阻塞問題.md",
+      "file_sha256": "2784cf6fde5ae68f4c3ac1a717b62f7886e1de2403de2be4223323f2b70509a7",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "Pre-window dates are historical data-coverage and range endpoints; post-window dates are 2026-08/09 authoring and reset dates. Human review found no single selection or load interval spanning the candidate hold-out."
+    },
+    {
       "candidate_type": "spanning_candidate",
       "path": "task.md",
-      "file_sha256": "a66ad2685f50857263b029966e096335e37ada207a1d8f8e87e64ba41d27f69b",
+      "file_sha256": "7ea7dcabaa739eb5ea90c52087aed8740194111042aec17ffdb00435e1fed8e1",
       "category": "no_spanning_interval",
       "verdict": "clean",
       "reason": "Pre-window dates are historical train/select/holdout ranges and data-coverage endpoints; post-window dates are 2026-08/09 bookkeeping and ruling dates. Human review found no single selection or load interval spanning the candidate hold-out."

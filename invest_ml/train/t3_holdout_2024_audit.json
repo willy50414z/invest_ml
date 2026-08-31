@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-08-31T12:07:56.058833+00:00",
-  "git_head": "4eeb2ce21e9430ec3c9d5e30d036d895ed0ed1af",
+  "generated_at": "2026-08-31T12:39:41.995056+00:00",
+  "git_head": "597250dec8c50064016038e3e50d3f5dcdf3b168",
   "expected_holdout": [
     "2024-01-01",
     "2026-07-27"
@@ -142,7 +142,7 @@
     {
       "path": "docs/07-缺料與阻塞問題.md",
       "face": "code_windows",
-      "sha256": "6444d3228fb3d23452f2569cb7fdaac3d03a9f10e5c135113f6a9c7bc1319c50",
+      "sha256": "2784cf6fde5ae68f4c3ac1a717b62f7886e1de2403de2be4223323f2b70509a7",
       "error": null
     },
     {
@@ -1060,7 +1060,7 @@
     {
       "path": "task.md",
       "face": "code_windows",
-      "sha256": "a66ad2685f50857263b029966e096335e37ada207a1d8f8e87e64ba41d27f69b",
+      "sha256": "7ea7dcabaa739eb5ea90c52087aed8740194111042aec17ffdb00435e1fed8e1",
       "error": null
     },
     {
@@ -1298,7 +1298,7 @@
       "error": null
     }
   ],
-  "classifications_sha256": "10c992bd3d3b9d43bae520b50a07349d4d7441c512d79365a1651d84ebe8efa4",
+  "classifications_sha256": "b648b2f6945e283e9e0da153bf44ba5dc2d3995e8d64e89b22022b68b55fb481",
   "classifications_valid": true,
   "spanning_candidate_count": 45,
   "unclassified_count": 0,
@@ -4312,12 +4312,12 @@
         "tests/test_universe_entrypoints.py",
         "tests/test_warmup.py"
       ],
-      "record_count": 136,
+      "record_count": 137,
       "counts_are_independent": true,
       "counts": {
         "violation": 3,
         "unverifiable": 0,
-        "clean": 133
+        "clean": 134
       },
       "violation_hits": [
         {
@@ -4799,14 +4799,16 @@
             "candidate_type": "in_range_token",
             "path": "docs/07-缺料與阻塞問題.md",
             "line_no": 23,
-            "line_sha256": "10d836912fc09fb06699d8c4bb09daeb11c9fde72eeddaf786168733d3b9d0e9",
+            "line_sha256": "67e044e8a594e521364c312e03fa6bd3fb410817767189541b61052f8e916544",
             "dates": [
               "2024-01-01",
               "2024-02-29",
               "2024-03-01",
-              "2024-04-01"
+              "2024-03-31",
+              "2024-04-01",
+              "2026-07-27"
             ],
-            "line": "| **H-1** | **T3 的 2022–2023 hold-out 已不是未見資料；2024+ 審計找到 violation** | 🔴 committed audit `status=violation`、`ok=false`，T3 必須停 | 舊段至少被 S-3 選模、RL v0/v1 hold-out dry 與 revenue accel OOS 查看過，故不得再稱 clean confirmatory hold-out。iter-6 補回核准 plan 的第六面 `code_windows` 後，機械掃描如實找到三筆 horizon-tail `data_load_window`：`invest_ml/train/reverify_pc_modreg.py:60`、`revenue_signal.py:46`、`rl_train.py:71` 都宣告半開窗 `[2021-06-01, 2024-03-01)`，實際讀到候選窗內的 `2024-01-01~2024-02-29` bar；其中第一筆是唯一 booked verdict `lgbm_pc_modreg_v3` 的 U2 重驗。`rl_train.py:58` 的 `[2014-06-01, 2024-01-01)` 最後只讀到 `2023-12-31`，依半開語義分類為 `boundary_touch_excluded`。產生端從 hits 推導 `max_touched_date=2024-02-29` 與一個月 embargo 後的 `earliest_clean_start=2024-04-01`，未硬編日期。freshness inventory 改為依顯式 `SCAN_GLOBS` 先列舉再解析，現地共 201 檔；`runs/**` 全部 30 個 regular files（含兩個 `policy.zip`）都有 sha256，未知 suffix／non-UTF-8 不再靜默消失，`scope_limits` 亦明列 `binary_files_not_scanned`。consumer 要求六面 exact set，少任一面即拒收。notes 與 code candidates 共用獨立人工分類表並雙向對帳。除了 `code_windows=violation`，ledger 12 列仍缺 `holdout_range`（P16）、兩份 run log 仍無可機讀時間窗、registry 仍是 layer-0 `unverifiable`，且 `runs/` 是 machine-local gitignored evidence；因此 artifact 雖有效仍絕不可裁決。下一步由 director 裁示是否採 `2024-04-01` 起點，再另補 committed run evidence、P16 與 registry read-only evidence；不得修改三支 driver 常數來讓審計變綠。`2022-2023` 保持延長 embargo。 |",
+            "line": "| **H-1** | **T3 的 2022–2023 hold-out 已不是未見資料；2024+ 審計找到 violation** | 🔴 committed audit `status=violation`、`ok=false`，T3 必須停 | 舊段至少被 S-3 選模、RL v0/v1 hold-out dry 與 revenue accel OOS 查看過，故不得再稱 clean confirmatory hold-out。iter-6 補回核准 plan 的第六面 `code_windows` 後，機械掃描如實找到三筆 horizon-tail `data_load_window`：`invest_ml/train/reverify_pc_modreg.py:60`、`revenue_signal.py:46`、`rl_train.py:71` 都宣告半開窗 `[2021-06-01, 2024-03-01)`，實際讀到候選窗內的 `2024-01-01~2024-02-29` bar；其中第一筆是唯一 booked verdict `lgbm_pc_modreg_v3` 的 U2 重驗。`rl_train.py:58` 的 `[2014-06-01, 2024-01-01)` 最後只讀到 `2023-12-31`，依半開語義分類為 `boundary_touch_excluded`。產生端從 hits 推導 `max_touched_date=2024-02-29` 與一個月 embargo 後的 `earliest_clean_start=2024-04-01`，未硬編日期。freshness inventory 改為依顯式 `SCAN_GLOBS` 先列舉再解析，現地共 201 檔；`runs/**` 全部 30 個 regular files（含兩個 `policy.zip`）都有 sha256，未知 suffix／non-UTF-8 不再靜默消失，`scope_limits` 亦明列 `binary_files_not_scanned`。consumer 要求六面 exact set，少任一面即拒收。notes 與 code candidates 共用獨立人工分類表並雙向對帳。除了 `code_windows=violation`，ledger 12 列仍缺 `holdout_range`（P16）、兩份 run log 仍無可機讀時間窗、registry 仍是 layer-0 `unverifiable`，且 `runs/` 是 machine-local gitignored evidence；因此 artifact 雖有效仍絕不可裁決。**2026-08-31 使用者裁示：採 `2024-04-01` 起點**，新 hold-out = `2024-04-01 ~ 2026-07-27`，`2024-01-01~2024-03-31` 併入延長 embargo；重凍與測試改動見 `task.md` R1a-2。**移動起點的理由就是本列記載的 violation，新 artifact 將顯示 clean，理由只存在於本列與 git `597250d`，不得抹除。** 後續仍須，再另補 committed run evidence、P16 與 registry read-only evidence；不得修改三支 driver 常數來讓審計變綠。`2022-2023` 保持延長 embargo。 |",
             "category": "doc_mirror_of_code_constant",
             "verdict": "clean",
             "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
@@ -4920,7 +4922,7 @@
           }
         },
         {
-          "locator": "task.md:644",
+          "locator": "task.md:645",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -4928,7 +4930,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 644,
+            "line_no": 645,
             "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
             "dates": [
               "2026-07-27"
@@ -4936,7 +4938,7 @@
             "line": "  - broker feature 最早/最晚日期：**2021-06-30 ～ 2026-07-27**（274 檔聯集）。",
             "category": "data_availability",
             "verdict": "clean",
-            "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
+            "reason": "This task inventory records a broker loader coverage audit rather than hold-out use.",
             "window": {
               "declared": [
                 "2021-06-30",
@@ -4952,7 +4954,7 @@
           }
         },
         {
-          "locator": "task.md:667",
+          "locator": "task.md:668",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -4960,7 +4962,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 667,
+            "line_no": 668,
             "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
             "dates": [
               "2026-07-27"
@@ -4968,7 +4970,7 @@
             "line": "  - ✅ broker feature 的最早／最晚日期：2021-06-30 ～ 2026-07-27。",
             "category": "data_availability",
             "verdict": "clean",
-            "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
+            "reason": "This task inventory records a broker loader coverage audit rather than hold-out use.",
             "window": {
               "declared": [
                 "2021-06-30",
@@ -4984,7 +4986,31 @@
           }
         },
         {
-          "locator": "task.md:670",
+          "locator": "task.md:67",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "task.md",
+            "line_no": 67,
+            "line_sha256": "43ba9e3baef0d2319d3b5cc025104d692f7b2855fc329c957349ca1acca5352c",
+            "dates": [
+              "2024-01-01",
+              "2024-03-01",
+              "2024-03-31",
+              "2024-04-01",
+              "2026-07-27"
+            ],
+            "line": "| **R1a-2** | **採 `2024-04-01` 起點並重凍審計** | 🟡 | — | **2026-08-31 使用者裁示：採 `2024-04-01`。** 新 hold-out = **`2024-04-01 ~ 2026-07-27`**；`2022-02-01~2023-12-31` 與 `2024-01-01~2024-03-31` 都成為延長 embargo（後者是 R1a 查到的三支 driver horizon-tail 實際讀到的範圍，見 `597250d`）。**director 已用新窗跑過 dry-run**（read-only，未寫入）：三支 driver 的 `[2021-06-01, 2024-03-01)` 不再交集，`code_windows` 不再是 violation；但出現 **40 筆 stale 分類**（舊窗候選在較窄的新窗下不再存在，具結懸空）→ `code_windows`／`notes` 皆為 `unverifiable`。**關鍵：`unclassified_count=0`，代表新窗下沒有任何新候選需要人工判斷**，工作是「丟掉失效具結 ＋ 重凍」而非重做分類。要改的地方：`freeze_t3_holdout_2024_audit.py:27` 的 `EXPECTED_HOLDOUT`、`tests/test_holdout_audit.py:24` 的 `EXPECTED`、斷言 `code_windows=violation` 與三支 driver 的那幾條測試（**改這幾條時最容易把剛建立的迴歸保護刪掉，必須改成釘住新語義而不是刪掉**）、分類表、以及 `docs/06`／`docs/07`／`docs/README`／`notes/t1-readiness-spec.md`。**R1a 那份 violation 審計是移動起點的理由，不可被靜默抹掉**——新 artifact 會說 clean，所以理由必須留在 `docs/07` H-1 與 git history（`597250d`）。**已知代價**：樣本從每檔 619 根降到約 560 根（推估，非實測），仍多於舊 hold-out 的約 470 根 |",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Director bookkeeping row recording the 2026-08-31 ruling that adopts 2024-04-01 as the hold-out start. It restates the newly ruled window (2024-04-01~2026-07-27), the extended embargo segments, and the dry-run outcome. Documents the audit contract; not a record of using the hold-out for model, feature, threshold or direction selection."
+          }
+        },
+        {
+          "locator": "task.md:671",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -4992,7 +5018,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 670,
+            "line_no": 671,
             "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
             "dates": [
               "2026-07-27"
@@ -7443,7 +7469,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/07-缺料與阻塞問題.md",
-            "file_sha256": "6444d3228fb3d23452f2569cb7fdaac3d03a9f10e5c135113f6a9c7bc1319c50",
+            "file_sha256": "2784cf6fde5ae68f4c3ac1a717b62f7886e1de2403de2be4223323f2b70509a7",
             "before_dates": [
               "2010-01-29",
               "2014-06-01",
@@ -7663,7 +7689,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "task.md",
-            "file_sha256": "a66ad2685f50857263b029966e096335e37ada207a1d8f8e87e64ba41d27f69b",
+            "file_sha256": "7ea7dcabaa739eb5ea90c52087aed8740194111042aec17ffdb00435e1fed8e1",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
@@ -8608,5 +8634,5 @@
       }
     ]
   },
-  "sha256": "5e19faaf83117548617b6befef1c370c23cd01237d9fbc070340281366151c26"
+  "sha256": "0d51e83fd3c11397b5086ac9dae0057a599a597f7f3c452a60ccf6d4e3a3c09b"
 }
