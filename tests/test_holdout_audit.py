@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 import shutil
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +22,21 @@ from invest_ml.train.holdout_audit import (
     scan_repository,
 )
 
-EXPECTED = ("2024-01-01", "2026-07-27")
+EXPECTED = ("2024-04-01", "2026-07-27")
+HOLDOUT_START = date.fromisoformat(EXPECTED[0])
+HOLDOUT_END = date.fromisoformat(EXPECTED[1])
+
+
+def _inside(day: date) -> date:
+    """Fail fast when a fixture date drifts outside the candidate hold-out."""
+    assert HOLDOUT_START <= day <= HOLDOUT_END, f"{day} is outside {EXPECTED}"
+    return day
+
+
+def _outside(day: date) -> date:
+    """Fail fast when an out-of-window fixture date drifts into the hold-out."""
+    assert day < HOLDOUT_START or day > HOLDOUT_END, f"{day} is inside {EXPECTED}"
+    return day
 
 
 def _write(path: Path, text: str) -> None:
@@ -411,9 +426,12 @@ def test_report_overlap_is_a_violation(tmp_path: Path) -> None:
 
 def test_top_level_window_overlap_is_a_violation(tmp_path: Path) -> None:
     root = _fixture_repo(tmp_path)
+    window_start = _outside(HOLDOUT_START - timedelta(days=31))
+    window_end = _inside(HOLDOUT_START + timedelta(days=29))
+    assert window_start < window_end
     _write(
         root / "runs/untracked/report.json",
-        json.dumps({"window": ["2023-12-01", "2024-01-31"]}) + "\n",
+        json.dumps({"window": [window_start.isoformat(), window_end.isoformat()]}) + "\n",
     )
 
     face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["reports"]
@@ -421,7 +439,7 @@ def test_top_level_window_overlap_is_a_violation(tmp_path: Path) -> None:
     assert face["status"] == "violation"
     detail = face["violation_hits"][0]["violation_details"][0]
     assert detail["field"] == "window"
-    assert detail["overlap"] == ["2024-01-01", "2024-01-31"]
+    assert detail["overlap"] == [HOLDOUT_START.isoformat(), window_end.isoformat()]
 
 
 def test_malformed_top_level_window_is_unverifiable(tmp_path: Path) -> None:
@@ -438,7 +456,8 @@ def test_malformed_top_level_window_is_unverifiable(tmp_path: Path) -> None:
 
 def test_note_selection_heading_ties_next_line_range_to_use(tmp_path: Path) -> None:
     root = _fixture_repo(tmp_path)
-    range_line = "Range: 2024-01-01 to 2024-12-31"
+    selection_end = _inside(date(HOLDOUT_START.year, 12, 31))
+    range_line = f"Range: {HOLDOUT_START.isoformat()} to {selection_end.isoformat()}"
     _write(
         root / "notes/multiline-selection.md",
         "## Holdout evaluation used for model selection\n"
@@ -458,13 +477,17 @@ def test_note_selection_heading_ties_next_line_range_to_use(tmp_path: Path) -> N
 
     hit = next(row for row in face["violation_hits"] if "multiline-selection" in row["locator"])
     assert hit["classification"] == "selection_decision"
-    assert hit["evidence"]["dates"] == ["2024-01-01", "2024-12-31"]
+    assert hit["evidence"]["dates"] == [
+        HOLDOUT_START.isoformat(),
+        selection_end.isoformat(),
+    ]
     assert "preceding heading" in hit["evidence"]["reason"]
 
 
 def test_note_holdout_definition_links_to_later_selection_evidence(tmp_path: Path) -> None:
     root = _fixture_repo(tmp_path)
-    holdout_line = "Holdout: 2024-01-01 to 2024-12-31"
+    definition_end = _inside(date(HOLDOUT_START.year, 12, 31))
+    holdout_line = f"Holdout: {HOLDOUT_START.isoformat()} to {definition_end.isoformat()}"
     _write(
         root / "notes/cross-section-selection.md",
         "## Evaluation split\n"
@@ -733,10 +756,10 @@ def test_explicit_terminal_audit_negation_stays_clean_near_selection_context(
 @pytest.mark.parametrize(
     ("timestamp", "expected_status"),
     [
-        ("2023-12-31T23:30:00-01:00", "violation"),
-        ("2024-01-01T00:30:00+01:00", "clean"),
-        ("2026-07-27T23:30:00-01:00", "clean"),
-        ("2026-07-28T00:30:00+01:00", "violation"),
+        (f"{(HOLDOUT_START - timedelta(days=1)).isoformat()}T23:30:00-01:00", "violation"),
+        (f"{HOLDOUT_START.isoformat()}T00:30:00+01:00", "clean"),
+        (f"{HOLDOUT_END.isoformat()}T23:30:00-01:00", "clean"),
+        (f"{(HOLDOUT_END + timedelta(days=1)).isoformat()}T00:30:00+01:00", "violation"),
     ],
 )
 def test_inner_metric_offset_timestamp_uses_utc_date(
@@ -759,7 +782,7 @@ def test_inner_metric_naive_timestamp_near_holdout_boundary_is_unverifiable(
 ) -> None:
     root = _fixture_repo(tmp_path)
     trial = json.loads((root / "runs/trials.jsonl").read_text(encoding="utf-8"))
-    trial["inner_metric"]["evaluation_timestamp"] = "2024-01-01T12:00:00"
+    trial["inner_metric"]["evaluation_timestamp"] = f"{HOLDOUT_START.isoformat()}T12:00:00"
     _write(root / "runs/trials.jsonl", json.dumps(trial) + "\n")
 
     face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["trials"]
@@ -853,9 +876,13 @@ def test_generic_yaml_evaluation_window_is_checked(tmp_path: Path) -> None:
 
 def test_multiline_yaml_evaluation_window_is_field_local(tmp_path: Path) -> None:
     root = _fixture_repo(tmp_path)
+    window_start = _inside(HOLDOUT_START + timedelta(days=30))
+    window_end = _inside(date(HOLDOUT_START.year, 10, 31))
+    assert window_start < window_end
     _write(
         root / "runs/untracked/evaluation-block.yaml",
-        "evaluation_window:\n  start: 2024-02-01\n  end: 2024-10-31\n"
+        f"evaluation_window:\n  start: {window_start.isoformat()}\n"
+        f"  end: {window_end.isoformat()}\n"
         "unrelated_date: 2025-12-31\n",
     )
 
@@ -867,8 +894,8 @@ def test_multiline_yaml_evaluation_window_is_field_local(tmp_path: Path) -> None
     assert hit["violation_details"] == [
         {
             "field": "line[1].evaluation_window",
-            "recorded_range": ["2024-02-01", "2024-10-31"],
-            "overlap": ["2024-02-01", "2024-10-31"],
+            "recorded_range": [window_start.isoformat(), window_end.isoformat()],
+            "overlap": [window_start.isoformat(), window_end.isoformat()],
         }
     ]
 
@@ -933,72 +960,119 @@ def test_stale_classification_is_unverifiable(tmp_path: Path) -> None:
     )
 
 
-def test_committed_audit_resolves_as_valid_but_not_clean() -> None:
-    resolution = resolve_holdout_audit(
-        expected_holdout=EXPECTED,
-        repo_root=Path(__file__).resolve().parents[1],
-        audit_path=HOLDOUT_AUDIT_PATH,
-    )
+def test_working_tree_scan_is_clean_on_code_windows_but_still_not_ok() -> None:
+    """The moved window clears code use, while P16/reports/registry keep T3 closed.
 
-    assert resolution.artifact_valid is True
-    assert resolution.ok is False
-    assert resolution.face_statuses == {
+    This deliberately scans the working tree rather than the committed artifact.
+    The final ``--check`` gates artifact freshness and window binding after refreeze.
+    """
+    scan = scan_repository(Path(__file__).resolve().parents[1], expected_holdout=EXPECTED)
+
+    assert scan["ok"] is False
+    assert scan["status"] == "unverifiable"
+    assert {name: face["status"] for name, face in scan["faces"].items()} == {
         "trials": "unverifiable",
         "reports": "unverifiable",
         "notes": "clean",
-        "code_windows": "violation",
+        "code_windows": "clean",
         "artifacts": "clean",
         "registry": "unverifiable",
     }
+    assert scan["unclassified_count"] == 0
 
 
-def test_code_windows_find_all_three_known_horizon_tail_violations(tmp_path: Path) -> None:
+def test_known_horizon_tail_load_windows_stop_before_the_ruled_holdout(
+    tmp_path: Path,
+) -> None:
+    """The R1a drivers are clean only because the ruled window moved past them.
+
+    The old-window violation remains documented in docs/07 and git 597250d; none
+    of the three driver constants is changed here.
+    """
     root = _fixture_repo(tmp_path)
-    evidence = {
+    drivers = {
         "invest_ml/train/reverify_pc_modreg.py": (
-            'LOAD_WINDOW = ("2021-06-01", "2024-03-01")',
-            "U2 re-verification loads candidate hold-out bars for horizon-tail settlement.",
+            'LOAD_WINDOW = ("2021-06-01", "2024-03-01")'
         ),
         "invest_ml/train/revenue_signal.py": (
-            'HOLDOUT_LOAD = ("2021-06-01", "2024-03-01")',
-            "Revenue OOS evaluation loads candidate hold-out bars for horizon-tail settlement.",
+            'HOLDOUT_LOAD = ("2021-06-01", "2024-03-01")'
         ),
         "invest_ml/train/rl_train.py": (
-            '    "holdout": (HOLDOUT, ("2021-06-01", "2024-03-01")),',
-            "RL hold-out evaluation loads candidate hold-out bars for horizon-tail settlement.",
+            '    "holdout": (HOLDOUT, ("2021-06-01", "2024-03-01")),'
         ),
     }
-    for relative, (line, reason) in evidence.items():
+    for relative, line in drivers.items():
         _write(root / relative, f"{line}\n")
-        _classify_line(
-            root,
-            relative,
-            1,
-            line,
-            category="data_load_window",
-            verdict="violation",
-            reason=reason,
-        )
+
+    # A face with no observations is unverifiable, never clean. One reviewed
+    # boundary record keeps the face honest while the drivers remain out of range.
+    boundary_relative = "invest_ml/train/coverage_gate.py"
+    boundary_line = f'TRAIN_LOAD_WINDOW = ("2014-06-01", "{HOLDOUT_START.isoformat()}")'
+    _write(root / boundary_relative, f"{boundary_line}\n")
+    _classify_line(
+        root,
+        boundary_relative,
+        1,
+        boundary_line,
+        category="boundary_touch_excluded",
+        verdict="clean",
+        reason="The loader uses [lo, hi), so the last loaded bar is the day before the hold-out.",
+    )
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+
+    face = scan["faces"]["code_windows"]
+    assert face["status"] == "clean"
+    assert face["violation_hits"] == []
+    assert face["unverifiable_hits"] == []
+    assert scan["findings"] == []
+    assert scan["unclassified_count"] == 0
+    assert scan["max_touched_date"] is None
+    assert scan["earliest_clean_start"] is None
+    touched = {
+        hit["locator"].split(":")[0]
+        for key in ("clean_hits", "unverifiable_hits", "violation_hits")
+        for hit in face[key]
+    }
+    assert touched.isdisjoint(drivers)
+
+
+def test_load_window_crossing_the_ruled_holdout_is_still_a_violation(
+    tmp_path: Path,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    load_end = _inside(HOLDOUT_START + timedelta(days=61))
+    last_bar = _inside(load_end - timedelta(days=1))
+    embargo_end = date(load_end.year, load_end.month + 1, load_end.day)
+    relative = "invest_ml/train/revenue_signal.py"
+    line = f'HOLDOUT_LOAD = ("2021-06-01", "{load_end.isoformat()}")'
+    _write(root / relative, f"{line}\n")
+    _classify_line(
+        root,
+        relative,
+        1,
+        line,
+        category="data_load_window",
+        verdict="violation",
+        reason="Revenue OOS evaluation loads candidate hold-out bars for horizon-tail settlement.",
+    )
 
     scan = scan_repository(root, expected_holdout=EXPECTED)
 
     face = scan["faces"]["code_windows"]
     assert face["status"] == "violation"
-    assert {hit["locator"] for hit in face["violation_hits"]} == {
-        "invest_ml/train/reverify_pc_modreg.py:1",
-        "invest_ml/train/revenue_signal.py:1",
-        "invest_ml/train/rl_train.py:1",
-    }
-    assert all(hit["classification"] == "data_load_window" for hit in face["violation_hits"])
-    assert scan["findings"]
-    assert scan["max_touched_date"] == "2024-02-29"
-    assert scan["earliest_clean_start"] == "2024-04-01"
+    window = face["violation_hits"][0]["evidence"]["window"]
+    assert window["actual_last_date"] == last_bar.isoformat()
+    assert window["holdout_overlap"] == [HOLDOUT_START.isoformat(), last_bar.isoformat()]
+    assert scan["max_touched_date"] == last_bar.isoformat()
+    assert scan["earliest_clean_start"] == embargo_end.isoformat()
 
 
 def test_code_window_half_open_right_boundary_is_clean(tmp_path: Path) -> None:
     root = _fixture_repo(tmp_path)
     relative = "invest_ml/train/rl_train.py"
-    line = 'TRAIN_LOAD_WINDOW = ("2014-06-01", "2024-01-01")'
+    last_bar = _outside(HOLDOUT_START - timedelta(days=1))
+    line = f'TRAIN_LOAD_WINDOW = ("2014-06-01", "{HOLDOUT_START.isoformat()}")'
     _write(root / relative, f"{line}\n")
     _classify_line(
         root,
@@ -1007,7 +1081,7 @@ def test_code_window_half_open_right_boundary_is_clean(tmp_path: Path) -> None:
         line,
         category="boundary_touch_excluded",
         verdict="clean",
-        reason="The loader uses [lo, hi), so the last loaded bar is 2023-12-31.",
+        reason="The loader uses [lo, hi), so the last loaded bar is the day before the hold-out.",
     )
 
     face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["code_windows"]
@@ -1016,7 +1090,35 @@ def test_code_window_half_open_right_boundary_is_clean(tmp_path: Path) -> None:
     assert face["violation_hits"] == []
     reviewed = next(hit for hit in face["clean_hits"] if hit["locator"].endswith(":1"))
     assert reviewed["classification"] == "boundary_touch_excluded"
-    assert reviewed["evidence"]["window"]["actual_last_date"] == "2023-12-31"
+    assert reviewed["evidence"]["window"]["actual_last_date"] == last_bar.isoformat()
+
+
+def test_half_open_right_boundary_one_day_later_is_a_violation(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    relative = "invest_ml/train/rl_train.py"
+    load_end = _inside(HOLDOUT_START + timedelta(days=1))
+    embargo_end = date(load_end.year, load_end.month + 1, load_end.day)
+    line = f'TRAIN_LOAD_WINDOW = ("2014-06-01", "{load_end.isoformat()}")'
+    _write(root / relative, f"{line}\n")
+    _classify_line(
+        root,
+        relative,
+        1,
+        line,
+        category="data_load_window",
+        verdict="violation",
+        reason="The load window crosses one day into the candidate hold-out.",
+    )
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+
+    face = scan["faces"]["code_windows"]
+    assert face["status"] == "violation"
+    window = face["violation_hits"][0]["evidence"]["window"]
+    assert window["actual_last_date"] == HOLDOUT_START.isoformat()
+    assert window["holdout_overlap"] == [HOLDOUT_START.isoformat(), HOLDOUT_START.isoformat()]
+    assert scan["max_touched_date"] == HOLDOUT_START.isoformat()
+    assert scan["earliest_clean_start"] == embargo_end.isoformat()
 
 
 def test_consumer_rejects_artifact_without_code_windows_face(tmp_path: Path) -> None:
@@ -1117,10 +1219,19 @@ def test_real_runs_inventory_covers_every_regular_file() -> None:
     assert "runs/rl_maskppo_v1/policy.zip" in scan_paths
 
 
+def test_fixture_dates_are_never_derived_by_string_patching() -> None:
+    """Reject silent no-op month patching when the ruled window moves again."""
+    banned = "EXPECTED[0]" + ".replace("
+    source = Path(__file__).read_text(encoding="utf-8")
+
+    assert banned not in source
+
+
 def test_json_report_split_start_end_fields_are_consumed_as_interval(tmp_path: Path) -> None:
     root = _fixture_repo(tmp_path)
-    evaluation_start = EXPECTED[0].replace("-01-01", "-02-01")
-    evaluation_end = EXPECTED[0].replace("-01-01", "-10-31")
+    evaluation_start = _inside(HOLDOUT_START + timedelta(days=30)).isoformat()
+    evaluation_end = _inside(date(HOLDOUT_START.year, 10, 31)).isoformat()
+    assert evaluation_start < evaluation_end
     _write(
         root / "runs/untracked/report.json",
         json.dumps(
@@ -1215,7 +1326,7 @@ def test_json_report_duplicate_normalized_start_is_unverifiable(
 
 def test_json_report_single_date_like_field_is_consumed_as_point(tmp_path: Path) -> None:
     root = _fixture_repo(tmp_path)
-    evaluated_on = EXPECTED[0].replace("-01-01", "-08-30")
+    evaluated_on = _inside(date(HOLDOUT_START.year, 8, 30)).isoformat()
     _write(
         root / "runs/untracked/report.json",
         json.dumps({"evaluated_on": evaluated_on}) + "\n",
@@ -1231,8 +1342,9 @@ def test_json_report_single_date_like_field_is_consumed_as_point(tmp_path: Path)
 
 def test_unkeyed_utf8_report_interval_is_not_silently_clean(tmp_path: Path) -> None:
     root = _fixture_repo(tmp_path)
-    evaluation_start = EXPECTED[0].replace("-01-01", "-02-01")
-    evaluation_end = EXPECTED[0].replace("-01-01", "-10-31")
+    evaluation_start = _inside(HOLDOUT_START + timedelta(days=30)).isoformat()
+    evaluation_end = _inside(date(HOLDOUT_START.year, 10, 31)).isoformat()
+    assert evaluation_start < evaluation_end
     _write(
         root / "runs/untracked/evaluation.txt",
         f"evaluation period {evaluation_start} to {evaluation_end}\n",
@@ -1308,3 +1420,28 @@ def test_classification_table_rejects_row_without_supported_surface(tmp_path: Pa
     ]
     assert invalid_hits
     assert any("unsupported evidence surface" in reason for reason in invalid_hits[0]["unverifiable_details"])
+
+
+def test_committed_holdout_audit_is_fresh_but_not_clean() -> None:
+    """Protect the real frozen artifact against unrefrozen repository edits."""
+    resolution = resolve_holdout_audit(
+        expected_holdout=EXPECTED,
+        repo_root=Path(__file__).resolve().parents[1],
+        audit_path=HOLDOUT_AUDIT_PATH,
+    )
+
+    failed_checks = sorted(
+        name for name, passed in resolution.checks.items() if not passed
+    )
+    assert resolution.artifact_valid is True
+    assert failed_checks == []
+    assert resolution.face_statuses == {
+        "trials": "unverifiable",
+        "reports": "unverifiable",
+        "notes": "clean",
+        "code_windows": "clean",
+        "artifacts": "clean",
+        "registry": "unverifiable",
+    }
+    assert resolution.status == "unverifiable"
+    assert resolution.ok is False

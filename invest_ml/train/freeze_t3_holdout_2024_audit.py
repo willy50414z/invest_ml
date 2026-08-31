@@ -24,7 +24,7 @@ from invest_ml.train.holdout_audit import (
     scope_limits_contract,
 )
 
-EXPECTED_HOLDOUT = ("2024-01-01", "2026-07-27")
+EXPECTED_HOLDOUT = ("2024-04-01", "2026-07-27")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 

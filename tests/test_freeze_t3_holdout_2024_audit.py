@@ -11,6 +11,12 @@ from invest_ml.train.holdout_audit import audit_payload_sha256, resolve_holdout_
 from tests.test_holdout_audit import EXPECTED, _fixture_repo
 
 
+def test_expected_holdout_constants_agree() -> None:
+    # The final --check binds this shared value to the frozen artifact. This
+    # assertion only prevents the production and test constants from drifting.
+    assert freeze.EXPECTED_HOLDOUT == EXPECTED
+
+
 def _payload(root: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     monkeypatch.setattr(freeze, "_git_head", lambda repo_root: "a" * 40)
     return freeze.build_payload(
