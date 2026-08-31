@@ -83,7 +83,21 @@ curl -s -m 5 localhost:2024/ok              # 不通 → 先起 langgraph dev（
 cao profile list                            # 七個角色都要在
 git status --short                          # 必須乾淨；髒的話先問使用者
 .venv/bin/python -m pytest -q 2>&1 | tail -3   # 記下基線數字，brief 的 DoD 要引用它
+
+# 額度：兩邊都要看，並記下「還剩幾個帳號」——它決定這一趟能跑幾輪
+python3 ~/.claude/skills/account-switch/bin/quota.py status
+python3 ~/.claude/skills/account-switch/bin/quota.py live --json   # 見下方警告
+
+# 孤兒 session：開跑前先清乾淨，否則會跟本趟自己開的混在一起分不出來
+tmux list-sessions | grep cao-invest-ml-studio- || echo "無殘留"
+free -h | sed -n 2p                         # 記下基線；每個 session 約 8-9 個 agent 行程
 ```
+
+> **`quota.py status` 的「現在用」不是權威。** 它是帳本的信念；真正的 live 帳號只有
+> `quota.py live --json` 的 `name` 能回答，兩者會不一致。2026-08-31 實踩：帳本說
+> `codex-netflix`，實際 live 是 `codex-willy50414z`，於是把封鎖記到無辜的帳號上，
+> 接著開的 terminal 一啟動就是 `5h 0% left`。**`handle-terminal <profile>` 的 profile
+> 一律取自 `live --json`，不要取自 `status` 的「現在用」。**
 
 同時確認**阻塞源現在的狀態**（現在是 G0 的 broker 回補）：進度、ETA、錯誤性質。
 這決定哪些項目要跳過，也是最後回報給使用者的內容之一。
@@ -275,6 +289,18 @@ run = await c.runs.create(
 await c.runs.join(thread_id, run["run_id"])
 ```
 
+**每次 resume 之後，立刻清掉上一個 session。** 這是 P15 未修之前的固定動作，不是收工才做：
+每次 `runs.create(command={"resume": ...})` 都會**新開一個 `cao-invest-ml-studio-*` session**
+（各 8-9 個 terminal），而 teardown 只拆最後一個。2026-08-31 `r1a-20260830` 因 review 反覆
+迭代 resume 了六次，留下五個孤兒／44 個 tmux 視窗／51 個 codex ＋ 31 個 claude 行程，
+把 15Gi 記憶體吃到只剩 2.0Gi——**那會拖垮同時還在跑的 run**，不是單純佔位。
+
+```bash
+# 等新 session 起來（約 60-90 秒的 reconcile）再清掉舊的，只清本趟自己開的
+NEW=$(tmux list-sessions -F '#{session_name}' | grep '^cao-invest-ml-studio-' | grep -v "$OLD" | head -1)
+[ -n "$NEW" ] && cao shutdown --session "$OLD"
+```
+
 `next` 只吃 `triage`／`planning`／`implementation`／`code_review`／`done`／`failed`，
 其餘一律當 `failed`——**別打錯字**。resume 的形狀以實際 interrupt payload 為準
 （Studio 網頁的 interrupt 編輯框用同一份 decision JSON，網頁操作與 SDK 是同一 thread，
@@ -284,6 +310,24 @@ await c.runs.join(thread_id, run["run_id"])
 
 **2026-08-30 使用者裁示。** 觸發條件：escalation 的 reason 以
 `provider quota/rate limit:` 開頭（`limits.py:70`），或任何**因額度而缺席的角色**。
+
+**先做分類，再談交接。** 分類走 account-switch 的 SOP，**不要用眼睛讀 banner**：
+
+```bash
+Q=~/.claude/skills/account-switch/bin/quota.py
+COND="$HOME/.hasna/accounts/last-terminal-condition.json"
+LIVE=$(python3 $Q live --json | python3 -c "import json,sys; print(json.load(sys.stdin)['name'])")
+tmux capture-pane -p -e -t <session>:<window> | tail -40 > /tmp/term.txt   # 原始輸出即可
+python3 $Q handle-terminal --file /tmp/term.txt --dry-run "$LIVE" > "$COND"
+```
+
+`quota.py` 自 2026-08-31 起會自行剝除 ANSI／OSC 逃逸序列，**原始 tmux capture 或
+CAO terminal log 可以直接餵**，不需要先用 sed 清理（在那之前 raw 輸入一律回
+`quota_without_safe_reset_time`，會把人推上 SOP 明文禁止的人工路徑）。
+`reset_time` 只能來自 condition file；`--at` 手打會被 hook 擋下，而且擋得對。
+
+**如果還有其他帳號可用，切帳號不等於交接**——角色沒有缺席，迴圈可以繼續。
+只有在**所有帳號都被擋**、該角色真的無人執行時，才是下面這個必須問使用者的岔路。
 
 停下來，把兩個選項攤給使用者，**不要替他選**：
 
