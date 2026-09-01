@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-01T04:13:24.620136+00:00",
-  "git_head": "6261add4471e54c519a774a889596071354e4d63",
+  "generated_at": "2026-09-01T04:47:31.718956+00:00",
+  "git_head": "69e5691b654315a1ba20e4944b3ca92529ffc99e",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -824,6 +824,12 @@
       "error": null
     },
     {
+      "path": "notes/workflow-runs/r1a3a-20260901.md",
+      "face": "notes",
+      "sha256": "7f6bf44fbcb0aa174ea03a475aa9cb074226e5a7e3e6946b1442d87f93f395bc",
+      "error": null
+    },
+    {
       "path": "notes/workflow-runs/s3-20260827.md",
       "face": "notes",
       "sha256": "38be09cc0a1d5464d3879f8987aa22fd3e5074d7aa784a1b01b55b9c7b27cf09",
@@ -1066,7 +1072,7 @@
     {
       "path": "task.md",
       "face": "code_windows",
-      "sha256": "ffaf6ecaf2ffc4fbafc4ff4b96d7e44ed3177c3de198e6e0c695d0d84005008c",
+      "sha256": "404a80c9425d7e1948d31902addcf2098c4cd20e2e13dda8e1d0a40c5325f53f",
       "error": null
     },
     {
@@ -1304,9 +1310,9 @@
       "error": null
     }
   ],
-  "classifications_sha256": "d8807485eaa2c8e9ac5bf2f5309cf4321518b52f406eb03ab10c94bfcf79d66a",
+  "classifications_sha256": "a85a778fd819ddc40e40a18d48bb73413a7cbea4965a2228b397346dc8784c74",
   "classifications_valid": true,
-  "spanning_candidate_count": 46,
+  "spanning_candidate_count": 47,
   "unclassified_count": 0,
   "faces": {
     "trials": {
@@ -2764,6 +2770,7 @@
         "notes/workflow-runs/p9b-20260829.md",
         "notes/workflow-runs/q6-20260824.md",
         "notes/workflow-runs/r1a-20260830.md",
+        "notes/workflow-runs/r1a3a-20260901.md",
         "notes/workflow-runs/s3-20260827.md",
         "notes/workflow-runs/t1a-20260829.md",
         "notes/workflow-runs/t1b-20260829.md",
@@ -2775,12 +2782,12 @@
         "notes/特徵盤點與RL資料集設計.md",
         "notes/資料稽核報表.md"
       ],
-      "record_count": 49,
+      "record_count": 56,
       "counts_are_independent": true,
       "counts": {
         "violation": 0,
         "unverifiable": 0,
-        "clean": 49
+        "clean": 56
       },
       "violation_hits": [],
       "unverifiable_hits": [],
@@ -3214,6 +3221,178 @@
                 "2026-07-26"
               ]
             }
+          }
+        },
+        {
+          "locator": "notes/workflow-runs/r1a3a-20260901.md:126",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/workflow-runs/r1a3a-20260901.md",
+            "line_no": 126,
+            "line_sha256": "b53215bf87d7c6a187ad3ab001ebeb5810c1facbfebf752be74bea3d5428b713",
+            "dates": [
+              "2024-04-01"
+            ],
+            "line": "才可就「未碰 `2024-04-01`+」判 clean；**任一 identity 對不上，維持 `unverifiable`**。",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Digest prose restating the frozen hold-out start EXPECTED_HOLDOUT[0] as the boundary a retroactive attestation must prove it never crossed; it mirrors the constant and loads nothing."
+          }
+        },
+        {
+          "locator": "notes/workflow-runs/r1a3a-20260901.md:135",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/workflow-runs/r1a3a-20260901.md",
+            "line_no": 135,
+            "line_sha256": "4a85b28faa770a9f9d6f090b9c4f6dc930e791048ce7baaf8da8f3315ec523bf",
+            "dates": [
+              "2024-04-01",
+              "2026-07-27"
+            ],
+            "line": "  `EXPECTED_HOLDOUT = (\"2024-04-01\", \"2026-07-27\")` 已由使用者裁示定案。",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Digest quoting freeze_t3_holdout_2024_audit.py:27 EXPECTED_HOLDOUT verbatim as a boundary the run must not change.",
+            "window": {
+              "declared": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/workflow-runs/r1a3a-20260901.md:148",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/workflow-runs/r1a3a-20260901.md",
+            "line_no": 148,
+            "line_sha256": "f5a22c3d548f8164c36b68c79a4b84fe4be6dce0768a1e6e9b36cec61254b9d2",
+            "dates": [
+              "2024-04-01",
+              "2026-07-27"
+            ],
+            "line": "- `python -m invest_ml.train.freeze_t3_holdout_2024_audit --check --expected-holdout 2024-04-01 2026-07-27`",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Digest quoting the --check CLI invocation whose arguments mirror EXPECTED_HOLDOUT; it is a verification command, not a data-load window.",
+            "window": {
+              "declared": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/workflow-runs/r1a3a-20260901.md:52",
+          "status": "clean",
+          "classification": "doc_example",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/workflow-runs/r1a3a-20260901.md",
+            "line_no": 52,
+            "line_sha256": "79d2d069175aa72b98b5b6add0d70d646a5873874a5423ed0c3d3ecdae6f7cab",
+            "dates": [
+              "2024-04-01",
+              "2024-12-31"
+            ],
+            "line": "一個把 `window: 5` 排除掉的規則，寫壞一點就會把 `window: [\"2024-04-01\",\"2024-12-31\"]` 也排除掉——",
+            "category": "doc_example",
+            "verdict": "clean",
+            "reason": "Illustrative acceptance-test literal quoted from the R1a-3a brief, showing the ISO date-pair that must still be detected; it is not a data-load or selection window.",
+            "window": {
+              "declared": [
+                "2024-04-01",
+                "2024-12-31"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-12-30",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-12-30"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/workflow-runs/r1a3a-20260901.md:81",
+          "status": "clean",
+          "classification": "doc_example",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/workflow-runs/r1a3a-20260901.md",
+            "line_no": 81,
+            "line_sha256": "687a5c76f695c2637c9d4b0ded039cd328028a127ebfa843b3d2438c6cafa978",
+            "dates": [
+              "2024-04-01",
+              "2024-12-31"
+            ],
+            "line": "- `window: 5` → **非候選**；`window: [\"2024-04-01\",\"2024-12-31\"]` → **必被掃到且落在 hold-out 內**。",
+            "category": "doc_example",
+            "verdict": "clean",
+            "reason": "Illustrative acceptance-test literal in the run digest's reverse-mutation list; it is not a data-load or selection window.",
+            "window": {
+              "declared": [
+                "2024-04-01",
+                "2024-12-31"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-12-30",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-12-30"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/workflow-runs/r1a3a-20260901.md:83",
+          "status": "clean",
+          "classification": "doc_example",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/workflow-runs/r1a3a-20260901.md",
+            "line_no": 83,
+            "line_sha256": "18c232ad3f0d500d1434abdd2bedc6c791b1b9f3c0f873c45cc7fa8da4a97ddb",
+            "dates": [
+              "2024-04-01"
+            ],
+            "line": "  `evaluation_start: \"2024-04-01\"` 缺 end → **必 `unverifiable`**。",
+            "category": "doc_example",
+            "verdict": "clean",
+            "reason": "Illustrative acceptance-test literal showing a temporal field missing its sibling end; it is not a data-load or selection window."
           }
         },
         {
@@ -3949,6 +4128,29 @@
           }
         },
         {
+          "locator": "notes/workflow-runs/r1a3a-20260901.md",
+          "status": "clean",
+          "classification": "no_spanning_interval",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "spanning_candidate",
+            "path": "notes/workflow-runs/r1a3a-20260901.md",
+            "file_sha256": "7f6bf44fbcb0aa174ea03a475aa9cb074226e5a7e3e6946b1442d87f93f395bc",
+            "before_dates": [
+              "2022-02-01",
+              "2022-07-01",
+              "2023-12-31"
+            ],
+            "after_dates": [
+              "2026-09-01"
+            ],
+            "category": "no_spanning_interval",
+            "verdict": "clean",
+            "reason": "Pre-window dates are quoted producer constants from the two retroactive attestations and the post-window date is the digest's 2026-09-01 authoring date; no pre/post pair forms a selection interval."
+          }
+        },
+        {
           "locator": "notes/workflow-runs/t1b-20260829.md",
           "status": "clean",
           "classification": "no_spanning_interval",
@@ -4420,7 +4622,7 @@
           }
         },
         {
-          "locator": "task.md:62",
+          "locator": "task.md:63",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -4428,7 +4630,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 62,
+            "line_no": 63,
             "line_sha256": "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f",
             "dates": [
               "2024-04-01",
@@ -4441,7 +4643,7 @@
           }
         },
         {
-          "locator": "task.md:650",
+          "locator": "task.md:652",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -4449,7 +4651,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 650,
+            "line_no": 652,
             "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
             "dates": [
               "2026-07-27"
@@ -4473,7 +4675,7 @@
           }
         },
         {
-          "locator": "task.md:673",
+          "locator": "task.md:675",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -4481,7 +4683,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 673,
+            "line_no": 675,
             "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
             "dates": [
               "2026-07-27"
@@ -4505,7 +4707,7 @@
           }
         },
         {
-          "locator": "task.md:676",
+          "locator": "task.md:678",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -4513,7 +4715,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 676,
+            "line_no": 678,
             "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
             "dates": [
               "2026-07-27"
@@ -4537,7 +4739,7 @@
           }
         },
         {
-          "locator": "task.md:71",
+          "locator": "task.md:72",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -4545,7 +4747,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 71,
+            "line_no": 72,
             "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
             "dates": [
               "2024-04-01",
@@ -6202,7 +6404,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "task.md",
-            "file_sha256": "ffaf6ecaf2ffc4fbafc4ff4b96d7e44ed3177c3de198e6e0c695d0d84005008c",
+            "file_sha256": "404a80c9425d7e1948d31902addcf2098c4cd20e2e13dda8e1d0a40c5325f53f",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
@@ -6783,5 +6985,5 @@
       }
     ]
   },
-  "sha256": "2beb2d1477d7ec37fb1322e7252dac23433517f678637dec98b6eab960bf9b59"
+  "sha256": "05c27dc3aabec6fbaac98ebfc925e3581234dfa9dde3272c6c1f6ebafd9cf57d"
 }

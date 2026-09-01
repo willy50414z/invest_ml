@@ -1132,7 +1132,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 62,
+      "line_no": 63,
       "line_sha256": "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -1141,7 +1141,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 71,
+      "line_no": 72,
       "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -1150,7 +1150,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 650,
+      "line_no": 652,
       "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -1159,7 +1159,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 673,
+      "line_no": 675,
       "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -1168,7 +1168,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 676,
+      "line_no": 678,
       "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
       "path": "task.md",
       "reason": "This task inventory records a broker loader coverage audit rather than hold-out use.",
@@ -1177,7 +1177,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "ffaf6ecaf2ffc4fbafc4ff4b96d7e44ed3177c3de198e6e0c695d0d84005008c",
+      "file_sha256": "404a80c9425d7e1948d31902addcf2098c4cd20e2e13dda8e1d0a40c5325f53f",
       "path": "task.md",
       "reason": "Pre-window dates are historical train/select/holdout ranges and data-coverage endpoints; post-window dates are 2026-08/09 bookkeeping and ruling dates. Human review found no single selection or load interval spanning the candidate hold-out.",
       "verdict": "clean"
@@ -1242,6 +1242,68 @@
       "path": "runs/short_pc_v0_select.log",
       "reason": "The adjudicate/select-dry log omits its date window and exact producer identity is unavailable: the run predates 715cebc by about three hours and that commit did not contain the later HOLDOUT_RANGE constant. R1a-3a-2 requires an exact validator plus committed evidence; this audit-grade note is not replay proof and does not erase prior old-hold-out use.",
       "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_mirror_of_code_constant",
+      "line_no": 126,
+      "line_sha256": "b53215bf87d7c6a187ad3ab001ebeb5810c1facbfebf752be74bea3d5428b713",
+      "path": "notes/workflow-runs/r1a3a-20260901.md",
+      "reason": "Digest prose restating the frozen hold-out start EXPECTED_HOLDOUT[0] as the boundary a retroactive attestation must prove it never crossed; it mirrors the constant and loads nothing.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_mirror_of_code_constant",
+      "line_no": 135,
+      "line_sha256": "4a85b28faa770a9f9d6f090b9c4f6dc930e791048ce7baaf8da8f3315ec523bf",
+      "path": "notes/workflow-runs/r1a3a-20260901.md",
+      "reason": "Digest quoting freeze_t3_holdout_2024_audit.py:27 EXPECTED_HOLDOUT verbatim as a boundary the run must not change.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_mirror_of_code_constant",
+      "line_no": 148,
+      "line_sha256": "f5a22c3d548f8164c36b68c79a4b84fe4be6dce0768a1e6e9b36cec61254b9d2",
+      "path": "notes/workflow-runs/r1a3a-20260901.md",
+      "reason": "Digest quoting the --check CLI invocation whose arguments mirror EXPECTED_HOLDOUT; it is a verification command, not a data-load window.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_example",
+      "line_no": 52,
+      "line_sha256": "79d2d069175aa72b98b5b6add0d70d646a5873874a5423ed0c3d3ecdae6f7cab",
+      "path": "notes/workflow-runs/r1a3a-20260901.md",
+      "reason": "Illustrative acceptance-test literal quoted from the R1a-3a brief, showing the ISO date-pair that must still be detected; it is not a data-load or selection window.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_example",
+      "line_no": 81,
+      "line_sha256": "687a5c76f695c2637c9d4b0ded039cd328028a127ebfa843b3d2438c6cafa978",
+      "path": "notes/workflow-runs/r1a3a-20260901.md",
+      "reason": "Illustrative acceptance-test literal in the run digest's reverse-mutation list; it is not a data-load or selection window.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_example",
+      "line_no": 83,
+      "line_sha256": "18c232ad3f0d500d1434abdd2bedc6c791b1b9f3c0f873c45cc7fa8da4a97ddb",
+      "path": "notes/workflow-runs/r1a3a-20260901.md",
+      "reason": "Illustrative acceptance-test literal showing a temporal field missing its sibling end; it is not a data-load or selection window.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "7f6bf44fbcb0aa174ea03a475aa9cb074226e5a7e3e6946b1442d87f93f395bc",
+      "path": "notes/workflow-runs/r1a3a-20260901.md",
+      "reason": "Pre-window dates are quoted producer constants from the two retroactive attestations and the post-window date is the digest's 2026-09-01 authoring date; no pre/post pair forms a selection interval.",
+      "verdict": "clean"
     }
   ],
   "schema": "invest_ml.t3_holdout_audit_classifications/v1"
