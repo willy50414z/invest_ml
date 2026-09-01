@@ -1132,7 +1132,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 63,
+      "line_no": 64,
       "line_sha256": "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -1141,7 +1141,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 72,
+      "line_no": 73,
       "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -1150,7 +1150,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 652,
+      "line_no": 653,
       "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -1159,7 +1159,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 675,
+      "line_no": 676,
       "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -1168,7 +1168,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 678,
+      "line_no": 679,
       "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
       "path": "task.md",
       "reason": "This task inventory records a broker loader coverage audit rather than hold-out use.",
@@ -1177,7 +1177,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "4c9a7b3d80ffb1ef3f8f848ff3865e3a29eacb9e91c212242c426526cf2b7b21",
+      "file_sha256": "742a55b800a819208198e710502fe9ed76512e2b30525fc1157fc4d50e774541",
       "path": "task.md",
       "reason": "Pre-window dates are historical train/select/holdout ranges and data-coverage endpoints; post-window dates are 2026-08/09 bookkeeping and ruling dates. Human review found no single selection or load interval spanning the candidate hold-out.",
       "verdict": "clean"
@@ -1371,9 +1371,9 @@
       "candidate_type": "in_range_token",
       "category": "data_availability",
       "line_no": 53,
-      "line_sha256": "86e5f0f22d9f37d0cc7582a9f195e7ca937e42c383ee5619579a5dbcfce75d2a",
+      "line_sha256": "9f74abeff2e9a40a0745d8ab5c31d3f96dfbb74c13124663db17ca7db7a0a50e",
       "path": "task.md",
-      "reason": "Director bookkeeping row quoting invest_lab's declared xs_momentum train split and the audit's computed overlap, as the scope note for R1a-3a-2; it records an external declared window, not an invest_ml data load.",
+      "reason": "Director bookkeeping row for R1a-3a-2, rewritten on 2026-09-01 when the item was split. Its in-window dates are (a) the ruled hold-out window itself and (b) external ranges read out of the invest_lab registry export: declared date_splits and the externally observed event_time endpoint 2024-06-23 of xs_momentum_binance_1d. These record what other research lines declared or consumed; they are not an invest_ml selection or load window.",
       "verdict": "clean"
     }
   ],

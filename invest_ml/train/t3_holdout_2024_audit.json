@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-01T05:56:57.419944+00:00",
-  "git_head": "1f51ecc990068971202549f4cd7b57a09b8a8fc7",
+  "generated_at": "2026-09-01T06:26:30.826326+00:00",
+  "git_head": "2d605fec8151795c8dba5dc9a5c026bdecc7374b",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -1078,7 +1078,7 @@
     {
       "path": "task.md",
       "face": "code_windows",
-      "sha256": "4c9a7b3d80ffb1ef3f8f848ff3865e3a29eacb9e91c212242c426526cf2b7b21",
+      "sha256": "742a55b800a819208198e710502fe9ed76512e2b30525fc1157fc4d50e774541",
       "error": null
     },
     {
@@ -1316,7 +1316,7 @@
       "error": null
     }
   ],
-  "classifications_sha256": "806e79c03ee0630b9d6889ea9fdaddba38f8eb1f24d7c0dce2dc80d160dacb34",
+  "classifications_sha256": "8b2f034de1680ff6533128bfb9f422cc353ea433fbacd27b977725e9073e0599",
   "classifications_valid": true,
   "spanning_candidate_count": 48,
   "unclassified_count": 0,
@@ -4822,19 +4822,20 @@
             "candidate_type": "in_range_token",
             "path": "task.md",
             "line_no": 53,
-            "line_sha256": "86e5f0f22d9f37d0cc7582a9f195e7ca937e42c383ee5619579a5dbcfce75d2a",
+            "line_sha256": "9f74abeff2e9a40a0745d8ab5c31d3f96dfbb74c13124663db17ca7db7a0a50e",
             "dates": [
               "2024-04-01",
-              "2024-06-30"
+              "2024-06-23",
+              "2026-07-27"
             ],
-            "line": "| **R1a-3a-2** | **`reports` 面的 S4／S5**（exact validator ＋ committed evidence root） | 🔴 | — | R1a-3a 收斂了噪音，剩下 4 筆是**誠實的缺口**：兩份 log 沒有 exact producer identity。director 逐條查證屬實——`short_pc_v0_select.log` mtime 19:10 早於 `715cebc`(22:06) 約三小時，且該 commit 當時 `b2_short_side_v0.py` **尚無 `HOLDOUT_RANGE` 常數**；`holdout_accel_k100.log` mtime 18:10 早於 `d55a1ba`(18:53) 43 分鐘。**教訓**：R1a-3a 的 brief 原本把 `HOLDOUT_RANGE` 當可用佐證交下去，但那個常數在 log 產生時還不存在——**brief 給錯了佐證，是三態契約把它擋下來的**（實作端查了時序後維持 unverifiable，沒拿錯誤佐證湊 clean）。S4＝exact producer identity validator；S5＝committed evidence root（`runs/` 是 gitignored machine-local，`policy.zip` 只記 hash／sidecar 不提交 bytes），目標是 clean clone 只靠 committed evidence 就能重驗。**2026-09-01 codex 裁決追加一項範圍**（`notes/reviews/2026-09-01-xsmom-cross-market-ruling.md`，director 已逐條回檔案驗證）：`artifacts` 面也要接上 hash-bound 雙向 exact-set 人工具結表。起因是 director 試放 registry export 進 `invest_ml/train/`，`artifacts` 面立刻判 **violation**（`rows.4.spec_json.date_splits.train=[\"2021-01-01\",\"2024-06-30\"]`，xs_momentum 加密貨幣，與窗重疊 `2024-04-01~2024-06-30`），而該面**沒有具結途徑**（`holdout_audit.py:1547-1551` 的 `allowed_types` 只收 reports/notes/code_windows）。裁決**明確否決**「機械按 `market.exchange` 分流」，理由是那會把**市場辨識錯誤變成靜默假 clean**——正是 R1a-3a 剛修掉的那類病；也否決「把 export 移出掃描路徑」，因為那只是讓證據逃出 inventory、製造盲區。**所以 registry export 的歸屬是：留在會被掃到的路徑，逐筆具結** |",
+            "line": "| **R1a-3a-2** | **registry 匯出納入掃描語料 ＋ `artifacts` 面的具結途徑** | 🔴 | — | **2026-09-01 director 拆分**：原 R1a-3a-2 同時背著 S4/S5 與裁決追加的 artifacts 具結，兩者耦合度低而設計負擔差很多，S4/S5 拆去 **R1a-3a-3**；本項先做「讓證據看得見、可具結」這半，因為它同時是 **R1a-3c 的前置**（consumer 要有 committed export 才有東西可消費）。**發 brief 前 director 自己量出一個比原記載嚴重一級的缺口**：`holdout_audit.py:495-503` 的 `_is_range_key` 是**鍵名白名單**（`_SHORT_RANGE_KEYS` 只有 train/select/holdout/adjudicate/oos），所以 `date_splits.train` 看得見、**同一個 dict 裡形狀與語義完全相同的 `date_splits.valid`／`date_splits.test` 完全隱形**。read-only dry-run 實測（拿 R1a-3c 匯出當輸入、窗 2024-04-01~2026-07-27）：現行掃描器只認出 **1** 筆重疊，把 `valid`/`test` 納入後是 **11** 筆——被漏掉的 10 筆裡有 **4 筆是 `bbh_twstock_1d`（同市場同日頻台股）**，宣告的 valid/test 兩段都落在 hold-out 內。**這正是 R1a-3a 剛修掉的那一類靜默假 clean。**擴張的代價實測為零：對今天的語料六面結果一模一樣，也就是說這修正現在不花具結成本，但決定了匯出落地時是「看得見」還是「瞎著」——**所以順序不可交換：先修可見性，再提交匯出**，否則會凍結一份帶簽章的錯誤結論。第二個缺口：`:1546-1550` 的 `allowed_types` 沒有 `artifacts`，`_scan_artifacts()`（`:1791-1852`）一個檔案只產一筆 record、重疊全擠在一個 list 裡，**沒有候選鍵、沒有 reconcile、沒有人能具結的地方**。**director 已把 11 筆重疊的消耗證據查好交進 brief**（唯讀讀 invest_lab 報表 `event_time` 極值，只讀時間欄不讀 bar 內容）：row 0 `bbh_ladder_ethusdt_1h` →2023-12-30／row 1 `bbh_dn_ethusdt_1h` →2023-12-26／row 2 `bbh_ladder_twstock_1d` →2023-12-26／row 3 `..._run2` →2023-12-28／row 4 `xs_momentum_binance_1d` →2024-06-23。**row 0–3 的具結理由比 row 4 強**：宣告區間從未被消耗、實際全部終止於 2023-12，嚴格早於 2024-04-01，**不依賴市場身分**（row 2/3 確實是同市場台股，結論一樣）；只有 row 4 真的消耗到窗內，靠的是跨市場裁決。兩類理由不得混成同一個 category——日後重新檢討跨市場判準時要能一眼看出只有 row 4 會被影響。裁決否決的「機械按 `market.exchange` 分流」實測也不可行：**匯出裡根本沒有這種欄位**，市場身分只在 `research_line`／`batch_id` 字串裡，要分流就得 parse 名字子字串＝猜 |",
             "category": "data_availability",
             "verdict": "clean",
-            "reason": "Director bookkeeping row quoting invest_lab's declared xs_momentum train split and the audit's computed overlap, as the scope note for R1a-3a-2; it records an external declared window, not an invest_ml data load."
+            "reason": "Director bookkeeping row for R1a-3a-2, rewritten on 2026-09-01 when the item was split. Its in-window dates are (a) the ruled hold-out window itself and (b) external ranges read out of the invest_lab registry export: declared date_splits and the externally observed event_time endpoint 2024-06-23 of xs_momentum_binance_1d. These record what other research lines declared or consumed; they are not an invest_ml selection or load window."
           }
         },
         {
-          "locator": "task.md:63",
+          "locator": "task.md:64",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -4842,7 +4843,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 63,
+            "line_no": 64,
             "line_sha256": "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f",
             "dates": [
               "2024-04-01",
@@ -4855,7 +4856,7 @@
           }
         },
         {
-          "locator": "task.md:652",
+          "locator": "task.md:653",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -4863,7 +4864,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 652,
+            "line_no": 653,
             "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
             "dates": [
               "2026-07-27"
@@ -4887,7 +4888,7 @@
           }
         },
         {
-          "locator": "task.md:675",
+          "locator": "task.md:676",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -4895,7 +4896,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 675,
+            "line_no": 676,
             "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
             "dates": [
               "2026-07-27"
@@ -4919,7 +4920,7 @@
           }
         },
         {
-          "locator": "task.md:678",
+          "locator": "task.md:679",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -4927,7 +4928,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 678,
+            "line_no": 679,
             "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
             "dates": [
               "2026-07-27"
@@ -4951,7 +4952,7 @@
           }
         },
         {
-          "locator": "task.md:72",
+          "locator": "task.md:73",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -4959,7 +4960,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 72,
+            "line_no": 73,
             "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
             "dates": [
               "2024-04-01",
@@ -6616,14 +6617,13 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "task.md",
-            "file_sha256": "4c9a7b3d80ffb1ef3f8f848ff3865e3a29eacb9e91c212242c426526cf2b7b21",
+            "file_sha256": "742a55b800a819208198e710502fe9ed76512e2b30525fc1157fc4d50e774541",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
               "2015-01-01",
               "2020-05-25",
               "2020-12-31",
-              "2021-01-01",
               "2021-02-01",
               "2021-06-01",
               "2021-06-30",
@@ -6631,6 +6631,9 @@
               "2022-01-01",
               "2022-01-26",
               "2022-02-01",
+              "2023-12-26",
+              "2023-12-28",
+              "2023-12-30",
               "2023-12-31",
               "2024-01-01",
               "2024-02-29",
@@ -7198,5 +7201,5 @@
       }
     ]
   },
-  "sha256": "7865603bf4432a5518f6c1b8ec5583ecb725e1c56bb4fdbd3fb2f6bcc526e218"
+  "sha256": "7369d2c4dc24408ae4e03b18beac9f8d908ec24462cdd583fe8d20f33ed0dea7"
 }
