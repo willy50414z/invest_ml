@@ -25,6 +25,7 @@ from invest_ml.train.holdout_audit import (
 EXPECTED = ("2024-04-01", "2026-07-27")
 HOLDOUT_START = date.fromisoformat(EXPECTED[0])
 HOLDOUT_END = date.fromisoformat(EXPECTED[1])
+FIRST_HOLDOUT_YEAR_END = date(HOLDOUT_START.year, 12, 31)
 
 
 def _inside(day: date) -> date:
@@ -50,6 +51,16 @@ def _line_sha256(line: str) -> str:
 
 def _file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _value_sha256(value: Any) -> str:
+    encoded = json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def _write_classifications(root: Path, rows: list[dict[str, Any]]) -> Path:
@@ -98,6 +109,29 @@ def _classify_line(
             "reason": reason,
         },
     )
+
+
+def _classify_report_window(
+    root: Path,
+    relative_path: str,
+    locator: str,
+    digest: str,
+    *,
+    category: str = "unverifiable",
+    verdict: str = "unverifiable",
+    reason: str = "The report does not record enough producer identity to recover this window.",
+) -> dict[str, Any]:
+    row = {
+        "candidate_type": "report_window",
+        "path": relative_path,
+        "locator": locator,
+        "digest": digest,
+        "category": category,
+        "verdict": verdict,
+        "reason": reason,
+    }
+    _append_classification(root, row)
+    return row
 
 
 def _fixture_repo(tmp_path: Path) -> Path:
@@ -209,6 +243,470 @@ def test_unreadable_evidence_face_is_unverifiable_and_not_ok(tmp_path: Path) -> 
     assert scan["faces"]["reports"]["status"] == "unverifiable"
     assert scan["faces"]["reports"]["counts"]["unverifiable"] == 1
     assert scan["ok"] is False
+
+
+def test_report_known_window_list_path_numeric_scalar_is_not_a_candidate(
+    tmp_path: Path,
+) -> None:
+    """A1: the known feature schema proves a bounded integer is non-temporal."""
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "runs/untracked/report.json",
+        json.dumps(
+            {
+                "feature_spec": {
+                    "features": [{"params": {"window": 5}}],
+                }
+            }
+        )
+        + "\n",
+    )
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    face = scan["faces"]["reports"]
+
+    assert face["status"] == "clean"
+    assert face["counts"]["unverifiable"] == 0
+    assert scan["unclassified_count"] == 0
+
+
+def test_report_status_enum_no_sibling_is_not_a_candidate(tmp_path: Path) -> None:
+    """A2: a closed producer enum is not a temporal ``*_start`` field."""
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "runs/untracked/report.json",
+        json.dumps(
+            {
+                "boundary_warmup": {
+                    "rows": [{"coverage_status_at_select_start": "available"}],
+                }
+            }
+        )
+        + "\n",
+    )
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    face = scan["faces"]["reports"]
+
+    assert face["status"] == "clean"
+    assert face["counts"]["unverifiable"] == 0
+    assert scan["unclassified_count"] == 0
+
+
+def test_classified_binary_asset_report_is_clean(tmp_path: Path) -> None:
+    """A3: non-UTF-8 reports become hash-bound candidates, never parse errors."""
+    root = _fixture_repo(tmp_path)
+    policy = root / "runs/model/policy.zip"
+    policy.parent.mkdir(parents=True, exist_ok=True)
+    policy.write_bytes(b"PK\x03\x04\xff\xfe\x80fixture-policy")
+    _append_classification(
+        root,
+        {
+            "candidate_type": "binary_asset",
+            "path": "runs/model/policy.zip",
+            "file_sha256": _file_sha256(policy),
+            "category": "binary_asset",
+            "verdict": "clean",
+            "reason": "The hash-bound SB3 policy blob contains no UTF-8 report metadata.",
+        },
+    )
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    face = scan["faces"]["reports"]
+
+    assert scan["classifications_valid"] is True
+    assert scan["unclassified_count"] == 0
+    assert face["status"] == "clean"
+    assert any(
+        hit["locator"] == "runs/model/policy.zip"
+        and hit["classification"] == "binary_asset"
+        for hit in face["clean_hits"]
+    )
+
+
+def _assert_unclassified_report_window(
+    root: Path,
+    *,
+    relative_path: str,
+    locator: str,
+) -> dict[str, Any]:
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    hit = next(
+        row
+        for row in scan["faces"]["reports"]["unverifiable_hits"]
+        if row["classification"] == "unclassified"
+        and row["evidence"].get("candidate_type") == "report_window"
+        and row["evidence"].get("path") == relative_path
+        and row["evidence"].get("locator") == locator
+    )
+    assert scan["ok"] is False
+    return hit
+
+
+def test_report_window_iso_pair_is_detected_as_holdout_violation(tmp_path: Path) -> None:
+    """B1: a date interval must not be hidden by the numeric-window exclusion."""
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "runs/untracked/report.json",
+        json.dumps(
+            {"window": [HOLDOUT_START.isoformat(), FIRST_HOLDOUT_YEAR_END.isoformat()]}
+        )
+        + "\n",
+    )
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["reports"]
+
+    detail = face["violation_hits"][0]["violation_details"][0]
+    assert detail["field"] == "window"
+    assert detail["overlap"] == [
+        HOLDOUT_START.isoformat(),
+        FIRST_HOLDOUT_YEAR_END.isoformat(),
+    ]
+
+
+def test_report_window_iso_string_is_detected_as_holdout_violation(tmp_path: Path) -> None:
+    """B2: two ordered ISO tokens in a string remain an interval."""
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "runs/untracked/report.json",
+        json.dumps(
+            {
+                "window": (
+                    f"{HOLDOUT_START.isoformat()}..{FIRST_HOLDOUT_YEAR_END.isoformat()}"
+                )
+            }
+        )
+        + "\n",
+    )
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["reports"]
+
+    detail = face["violation_hits"][0]["violation_details"][0]
+    assert detail["field"] == "window"
+    assert detail["recorded_range"] == [
+        HOLDOUT_START.isoformat(),
+        FIRST_HOLDOUT_YEAR_END.isoformat(),
+    ]
+
+
+def test_report_window_malformed_date_like_value_is_unverifiable(tmp_path: Path) -> None:
+    """B3: partial parse failure is evidence uncertainty, never non-temporal proof."""
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "runs/untracked/report.json",
+        json.dumps({"window": [HOLDOUT_START.isoformat(), "oops"]}) + "\n",
+    )
+
+    _assert_unclassified_report_window(
+        root,
+        relative_path="runs/untracked/report.json",
+        locator="window",
+    )
+
+
+@pytest.mark.parametrize(
+    ("payload", "locator"),
+    [
+        pytest.param({"params": {"window": 5}}, "params.window", id="B4-unknown-path"),
+        pytest.param(
+            {"feature_spec": {"features": [{"params": {"window": 20240401}}]}},
+            "feature_spec.features.0.params.window",
+            id="B5-out-of-shape-scalar",
+        ),
+        pytest.param(
+            {"feature_spec": {"features": [{"params": {"window": [20240401, 20241231]}}]}},
+            "feature_spec.features.0.params.window",
+            id="B6-numeric-pair",
+        ),
+        pytest.param(
+            {"feature_spec": {"features": {"0": {"params": {"window": 5}}}}},
+            "feature_spec.features.0.params.window",
+            id="B23-numeric-key-object",
+        ),
+    ],
+)
+def test_report_numeric_window_exclusion_is_schema_and_container_scoped(
+    tmp_path: Path,
+    payload: dict[str, Any],
+    locator: str,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    _write(root / "runs/untracked/report.json", json.dumps(payload) + "\n")
+
+    _assert_unclassified_report_window(
+        root,
+        relative_path="runs/untracked/report.json",
+        locator=locator,
+    )
+
+
+@pytest.mark.parametrize(
+    ("payload", "locator"),
+    [
+        pytest.param(
+            {"evaluation_start": HOLDOUT_START.isoformat()},
+            "evaluation_start",
+            id="B7-start-only",
+        ),
+        pytest.param({"phase_start": "not-a-date"}, "phase_start", id="B8-unknown-string"),
+        pytest.param(
+            {"boundary_warmup": {"rows": [{"coverage_status_at_select_start": "brand_new_status"}]}},
+            "boundary_warmup.rows.0.coverage_status_at_select_start",
+            id="B9-unknown-enum",
+        ),
+        pytest.param({"evaluation_start": None}, "evaluation_start", id="B10-null"),
+        pytest.param({"evaluation_start": 1712000000}, "evaluation_start", id="B11-epoch"),
+        pytest.param({"evaluation_start": {"y": 2024}}, "evaluation_start", id="B12-object"),
+        pytest.param(
+            {"evaluation_start": [HOLDOUT_START.isoformat()]},
+            "evaluation_start",
+            id="B12-list",
+        ),
+        pytest.param(
+            {"evaluation_end": HOLDOUT_START.isoformat()},
+            "evaluation_end",
+            id="B13-end-only",
+        ),
+        pytest.param(
+            {
+                "boundary_warmup": {
+                    "rows": {"0": {"coverage_status_at_select_start": "available"}},
+                }
+            },
+            "boundary_warmup.rows.0.coverage_status_at_select_start",
+            id="B24-status-numeric-key-object",
+        ),
+    ],
+)
+def test_report_start_end_fields_fail_closed_except_exact_status_schema(
+    tmp_path: Path,
+    payload: dict[str, Any],
+    locator: str,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    _write(root / "runs/untracked/report.json", json.dumps(payload) + "\n")
+
+    _assert_unclassified_report_window(
+        root,
+        relative_path="runs/untracked/report.json",
+        locator=locator,
+    )
+
+
+def test_binary_report_without_classification_is_unverifiable(tmp_path: Path) -> None:
+    """B14: binary detection creates a candidate; it does not imply clean."""
+    root = _fixture_repo(tmp_path)
+    policy = root / "runs/model/policy.zip"
+    policy.parent.mkdir(parents=True, exist_ok=True)
+    policy.write_bytes(b"PK\x03\x04\xff\xfe\x80fixture-policy")
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    hit = next(
+        row
+        for row in scan["faces"]["reports"]["unverifiable_hits"]
+        if row["locator"] == "runs/model/policy.zip"
+    )
+
+    assert hit["classification"] == "unclassified"
+    assert hit["evidence"]["candidate_type"] == "binary_asset"
+
+
+def test_binary_report_hash_drift_is_unverifiable(tmp_path: Path) -> None:
+    """B15: a classification is bound to exact bytes."""
+    root = _fixture_repo(tmp_path)
+    policy = root / "runs/model/policy.zip"
+    policy.parent.mkdir(parents=True, exist_ok=True)
+    policy.write_bytes(b"PK\x03\x04\xff\xfe\x80fixture-policy-v1")
+    _append_classification(
+        root,
+        {
+            "candidate_type": "binary_asset",
+            "path": "runs/model/policy.zip",
+            "file_sha256": _file_sha256(policy),
+            "category": "binary_asset",
+            "verdict": "clean",
+            "reason": "The policy bytes were reviewed at this exact digest.",
+        },
+    )
+    policy.write_bytes(b"PK\x03\x04\xff\xfe\x80fixture-policy-v2")
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["reports"]
+
+    assert any(hit["classification"] == "classification_stale" for hit in face["unverifiable_hits"])
+    assert any(hit["classification"] == "unclassified" for hit in face["unverifiable_hits"])
+
+
+def test_report_window_without_classification_is_unverifiable(tmp_path: Path) -> None:
+    """B16: every unresolved report field requires an exact-set row."""
+    root = _fixture_repo(tmp_path)
+    line = "[holdout dry] n=100 observed=0.01 p=0.03"
+    _write(root / "runs/untracked/holdout.log", line + "\n")
+
+    _assert_unclassified_report_window(
+        root,
+        relative_path="runs/untracked/holdout.log",
+        locator="line[1].holdout",
+    )
+
+
+def test_report_window_digest_drift_is_unverifiable(tmp_path: Path) -> None:
+    """B17: textual report rows are bound to the complete source line."""
+    root = _fixture_repo(tmp_path)
+    path = root / "runs/untracked/holdout.log"
+    old_line = "[holdout dry] n=100 observed=0.01 p=0.03"
+    _write(path, old_line + "\n")
+    _classify_report_window(
+        root,
+        "runs/untracked/holdout.log",
+        "line[1].holdout",
+        _line_sha256(old_line),
+    )
+    _write(path, old_line + " null_mean=0.001\n")
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["reports"]
+
+    assert any(hit["classification"] == "classification_stale" for hit in face["unverifiable_hits"])
+    assert any(hit["classification"] == "unclassified" for hit in face["unverifiable_hits"])
+
+
+@pytest.mark.parametrize("direction", ["report-on-notes", "note-on-reports"])
+def test_classification_table_rejects_cross_surface_candidate_types(
+    tmp_path: Path,
+    direction: str,
+) -> None:
+    """B18: a valid digest cannot move a candidate vocabulary across surfaces."""
+    root = _fixture_repo(tmp_path)
+    if direction == "report-on-notes":
+        _append_classification(
+            root,
+            {
+                "candidate_type": "report_window",
+                "path": "notes/data-audit.md",
+                "locator": "line[2].holdout",
+                "digest": "a" * 64,
+                "category": "unverifiable",
+                "verdict": "unverifiable",
+                "reason": "A report candidate type cannot classify notes evidence.",
+            },
+        )
+    else:
+        _append_classification(
+            root,
+            {
+                "candidate_type": "in_range_token",
+                "path": "runs/untracked/report.json",
+                "line_no": 1,
+                "line_sha256": "a" * 64,
+                "category": "data_availability",
+                "verdict": "clean",
+                "reason": "A notes candidate type cannot classify reports evidence.",
+            },
+        )
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+
+    assert scan["classifications_valid"] is False
+    assert any(
+        "candidate type is not allowed" in detail
+        for face in scan["faces"].values()
+        for hit in face["unverifiable_hits"]
+        if hit["classification"] == "classification_table_invalid"
+        for detail in hit["unverifiable_details"]
+    )
+
+
+def test_report_window_classification_rejects_unknown_category(tmp_path: Path) -> None:
+    """B19: report_window has no clean category in this contract revision."""
+    root = _fixture_repo(tmp_path)
+    _classify_report_window(
+        root,
+        "runs/untracked/report.json",
+        "params.window",
+        "a" * 64,
+        category="non_temporal_field_confirmed",
+        verdict="clean",
+    )
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+
+    assert scan["classifications_valid"] is False
+    assert any(
+        "closed vocabulary" in detail
+        for face in scan["faces"].values()
+        for hit in face["unverifiable_hits"]
+        if hit["classification"] == "classification_table_invalid"
+        for detail in hit["unverifiable_details"]
+    )
+
+
+def test_duplicate_report_window_classification_is_invalid(tmp_path: Path) -> None:
+    """B20: duplicate keys cannot overwrite or wash a report candidate."""
+    root = _fixture_repo(tmp_path)
+    line = "[holdout dry] n=100 observed=0.01 p=0.03"
+    _write(root / "runs/untracked/holdout.log", line + "\n")
+    row = _classify_report_window(
+        root,
+        "runs/untracked/holdout.log",
+        "line[1].holdout",
+        _line_sha256(line),
+    )
+    _append_classification(root, copy.deepcopy(row))
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+
+    assert scan["classifications_valid"] is False
+    assert any(
+        "duplicate classification key" in detail
+        for face in scan["faces"].values()
+        for hit in face["unverifiable_hits"]
+        if hit["classification"] == "classification_table_invalid"
+        for detail in hit["unverifiable_details"]
+    )
+
+
+def test_report_json_and_io_errors_never_enter_binary_classification(
+    tmp_path: Path,
+) -> None:
+    """B21: only Unicode decoding failures are binary candidates."""
+    root = _fixture_repo(tmp_path)
+    _write(root / "runs/untracked/bad.json", "{not-json}\n")
+    _write(root / "runs/untracked/denied.log", "holdout=unknown\n")
+
+    def reader(path: Path) -> str:
+        if path.name == "denied.log":
+            raise PermissionError("fixture denied")
+        return path.read_text(encoding="utf-8")
+
+    scan = scan_repository(root, expected_holdout=EXPECTED, read_text=reader)
+    hits = {
+        hit["locator"]: hit
+        for hit in scan["faces"]["reports"]["unverifiable_hits"]
+        if hit["locator"] in {"runs/untracked/bad.json", "runs/untracked/denied.log"}
+    }
+
+    assert set(hits) == {"runs/untracked/bad.json", "runs/untracked/denied.log"}
+    assert all(hit["classification"] == "report_unreadable" for hit in hits.values())
+    assert all(hit["evidence"].get("candidate_type") is None for hit in hits.values())
+
+
+def test_non_report_faces_and_locator_strings_are_byte_stable(tmp_path: Path) -> None:
+    """B22: typed JSON paths must not alter any non-reports face payload."""
+    root = _fixture_repo(tmp_path)
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    snapshot = {
+        name: scan["faces"][name]
+        for name in ("trials", "artifacts", "notes", "code_windows", "registry")
+    }
+    encoded = json.dumps(
+        snapshot,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+
+    assert hashlib.sha256(encoded).hexdigest() == (
+        "323e67c3ddf78f7dc6d6cf0d2e51043e04e7711bc2f4ea4a744fbd3d5f5833c7"
+    )
 
 
 def test_mixed_trial_keeps_violation_and_unverifiable_independently(tmp_path: Path) -> None:
@@ -446,12 +944,13 @@ def test_malformed_top_level_window_is_unverifiable(tmp_path: Path) -> None:
     root = _fixture_repo(tmp_path)
     _write(root / "runs/untracked/report.json", json.dumps({"window": "not-a-range"}) + "\n")
 
-    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["reports"]
+    hit = _assert_unclassified_report_window(
+        root,
+        relative_path="runs/untracked/report.json",
+        locator="window",
+    )
 
-    assert face["status"] == "unverifiable"
-    assert face["unverifiable_hits"][0]["unverifiable_details"] == [
-        "malformed explicit range: window"
-    ]
+    assert hit["evidence"]["value"] == "not-a-range"
 
 
 def test_note_selection_heading_ties_next_line_range_to_use(tmp_path: Path) -> None:
@@ -617,7 +1116,7 @@ def test_run_csv_header_and_data_row_candidate_holdout_is_a_violation(tmp_path: 
     assert hit["violation_details"][0]["recorded_range"] == ["2024-01-01", "2024-12-31"]
 
 
-def test_run_csv_ambiguous_candidate_window_is_unverifiable(tmp_path: Path) -> None:
+def test_run_csv_unresolved_window_is_an_unclassified_candidate(tmp_path: Path) -> None:
     root = _fixture_repo(tmp_path)
     _write(
         root / "runs/untracked/ambiguous.csv",
@@ -625,10 +1124,10 @@ def test_run_csv_ambiguous_candidate_window_is_unverifiable(tmp_path: Path) -> N
         "2015-01-01 to 2020-12-31,not-recorded\n",
     )
 
-    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["reports"]
-
-    hit = next(row for row in face["unverifiable_hits"] if row["locator"].endswith("ambiguous.csv"))
-    assert hit["unverifiable_details"] == ["malformed explicit range: line[2].holdout_range"]
+    _assert_unclassified_report_window(
+        root, relative_path="runs/untracked/ambiguous.csv", locator="line[2].holdout_range"
+    )
+    # The helper proves this CSV cell increments the hash-bound unclassified set.
 
 
 def test_run_text_log_without_machine_readable_range_is_unverifiable(tmp_path: Path) -> None:
@@ -638,11 +1137,13 @@ def test_run_text_log_without_machine_readable_range_is_unverifiable(tmp_path: P
         "[holdout dry] n=100 observed=0.01 p=0.03\n",
     )
 
-    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["reports"]
+    hit = _assert_unclassified_report_window(
+        root,
+        relative_path="runs/untracked/holdout.log",
+        locator="line[1].holdout",
+    )
 
-    hit = next(row for row in face["unverifiable_hits"] if row["locator"].endswith("holdout.log"))
-    assert hit["classification"] == "run_report_text_metadata"
-    assert hit["unverifiable_details"] == ["malformed explicit range: line[1].holdout"]
+    assert hit["evidence"]["value"].startswith("[holdout dry]")
 
 
 def test_text_artifact_metadata_overlap_is_a_violation(tmp_path: Path) -> None:
@@ -1394,27 +1895,47 @@ def test_scope_limits_require_each_remaining_plan_limit(
     assert resolution.checks[check_name] is False
 
 
-def test_classification_table_rejects_row_without_supported_surface(tmp_path: Path) -> None:
-    root = _fixture_repo(tmp_path)
-    _append_classification(
+def test_classification_table_accepts_reports_and_rejects_unsupported_surface(
+    tmp_path: Path,
+) -> None:
+    root = _fixture_repo(tmp_path / "reports")
+    line = "[holdout dry] n=100 observed=0.01 p=0.03"
+    _write(root / "runs/untracked/holdout.log", line + "\n")
+    _classify_report_window(
         root,
+        "runs/untracked/holdout.log",
+        "line[1].holdout",
+        _line_sha256(line),
+    )
+
+    accepted = scan_repository(root, expected_holdout=EXPECTED)
+
+    assert accepted["classifications_valid"] is True
+    assert accepted["unclassified_count"] == 0
+    assert any(
+        hit["classification"] == "unverifiable"
+        for hit in accepted["faces"]["reports"]["unverifiable_hits"]
+    )
+
+    unsupported_root = _fixture_repo(tmp_path / "unsupported")
+    _append_classification(
+        unsupported_root,
         {
-            "candidate_type": "in_range_token",
-            "path": "runs/typo/selection.md",
-            "line_no": 1,
-            "line_sha256": "a" * 64,
-            "category": "selection_decision",
-            "verdict": "violation",
+            "candidate_type": "binary_asset",
+            "path": "artifacts/unsupported.bin",
+            "file_sha256": "a" * 64,
+            "category": "binary_asset",
+            "verdict": "clean",
             "reason": "A digest-valid row on an unsupported surface must invalidate the table.",
         },
     )
 
-    scan = scan_repository(root, expected_holdout=EXPECTED)
+    scan = scan_repository(unsupported_root, expected_holdout=EXPECTED)
 
     assert scan["classifications_valid"] is False
     invalid_hits = [
         hit
-        for face_name in ("notes", "code_windows")
+        for face_name in ("reports", "notes", "code_windows")
         for hit in scan["faces"][face_name]["unverifiable_hits"]
         if hit["classification"] == "classification_table_invalid"
     ]
@@ -1445,3 +1966,130 @@ def test_committed_holdout_audit_is_fresh_but_not_clean() -> None:
     }
     assert resolution.status == "unverifiable"
     assert resolution.ok is False
+
+
+def test_runs_absent_probe_rejects_false_green_mutations() -> None:
+    """ENG-011: checker success or a copied runs/ tree must fail the probe."""
+    import subprocess
+
+    root = Path(__file__).resolve().parents[1]
+    probe = root / "tools/verify_runs_absent_audit.sh"
+
+    result = subprocess.run(
+        [str(probe), "--self-test"],
+        cwd=root,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "mutation=checker_success exit=20" in result.stdout
+    assert "mutation=copy_contains_runs exit=22" in result.stdout
+    assert "OK: probe mutation self-test passed" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "status_value",
+    [
+        pytest.param(["available"], id="list"),
+        pytest.param({"k": "available"}, id="dict"),
+        pytest.param(1, id="int"),
+        pytest.param(None, id="null"),
+    ],
+)
+def test_report_status_enum_non_string_value_is_unverifiable(
+    tmp_path: Path,
+    status_value: Any,
+) -> None:
+    """Known enum paths exclude only exact string members, never other JSON types."""
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "runs/untracked/report.json",
+        json.dumps(
+            {
+                "boundary_warmup": {
+                    "rows": [
+                        {"coverage_status_at_select_start": status_value},
+                    ],
+                }
+            }
+        )
+        + "\n",
+    )
+
+    hit = _assert_unclassified_report_window(
+        root,
+        relative_path="runs/untracked/report.json",
+        locator="boundary_warmup.rows.0.coverage_status_at_select_start",
+    )
+
+    assert hit["evidence"]["value"] == status_value
+
+
+def test_report_status_enum_literal_dotted_bracket_key_does_not_match_schema(
+    tmp_path: Path,
+) -> None:
+    """A literal dict key cannot impersonate multiple typed schema segments."""
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "runs/untracked/report.json",
+        json.dumps(
+            {
+                "boundary_warmup": {
+                    "rows[].coverage_status_at_select_start": "available",
+                }
+            }
+        )
+        + "\n",
+    )
+
+    hit = _assert_unclassified_report_window(
+        root,
+        relative_path="runs/untracked/report.json",
+        locator="boundary_warmup.rows[].coverage_status_at_select_start",
+    )
+
+    assert hit["evidence"]["value"] == "available"
+
+
+def test_run_csv_unresolved_window_accepts_exact_classification(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    cell = f"{HOLDOUT_START.isoformat()}..notadate"
+    _write(root / "runs/untracked/ambiguous.csv", f"window\n{cell}\n")
+    _classify_report_window(
+        root,
+        "runs/untracked/ambiguous.csv",
+        "line[2].window",
+        _line_sha256(cell),
+    )
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    face = scan["faces"]["reports"]
+
+    assert scan["unclassified_count"] == 0
+    assert any(
+        hit["classification"] == "unverifiable"
+        and hit["evidence"].get("locator") == "line[2].window"
+        for hit in face["unverifiable_hits"]
+    )
+
+
+def test_run_csv_unresolved_window_digest_drift_is_unverifiable(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    path = root / "runs/untracked/ambiguous.csv"
+    old_cell = f"{HOLDOUT_START.isoformat()}..notadate"
+    _write(path, f"window\n{old_cell}\n")
+    _classify_report_window(
+        root,
+        "runs/untracked/ambiguous.csv",
+        "line[2].window",
+        _line_sha256(old_cell),
+    )
+    changed_cell = f"{(HOLDOUT_START + timedelta(days=1)).isoformat()}..notadate"
+    _write(path, f"window\n{changed_cell}\n")
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["reports"]
+
+    assert any(hit["classification"] == "classification_stale" for hit in face["unverifiable_hits"])
+    assert any(hit["classification"] == "unclassified" for hit in face["unverifiable_hits"])

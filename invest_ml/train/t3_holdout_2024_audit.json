@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-01T00:26:14.074467+00:00",
-  "git_head": "4cc4a0cc109349110d2eda085a7cc02062ba55c4",
+  "generated_at": "2026-09-01T04:13:24.620136+00:00",
+  "git_head": "6261add4471e54c519a774a889596071354e4d63",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -58,7 +58,25 @@
       "clean"
     ],
     "registry_rule": "Always unverifiable without operator-provided layer-0 credentials.",
-    "report_rules": "Inventory every regular file under runs/** before parsing; parse JSON and every UTF-8 text-like record regardless of suffix, then check top-level window, explicit *_range or *_window, and ranges.{train,select,holdout,adjudicate,oos} intervals. Mechanically enumerate in-range ISO tokens, malformed ISO-shaped tokens, and cross-window candidates; any candidate not consumed by a known structured parser is unverifiable.",
+    "report_rules": {
+      "binary_files": "Unicode decoding failures become hash-bound binary_asset candidates. JSON and I/O errors remain report_unreadable and unverifiable.",
+      "candidate_keys": {
+        "binary_asset": [
+          "path",
+          "file_sha256"
+        ],
+        "report_window": [
+          "path",
+          "locator",
+          "digest"
+        ]
+      },
+      "classification": "Reports use the shared independently hashed classification table. Candidate and table key sets must match exactly; absent, duplicate, cross-surface, or stale rows are unverifiable.",
+      "inventory": "Hash every regular file under runs/** before parsing.",
+      "range_fields": "Recognise ordered two-ISO-date lists or strings as intervals. Exclude a bounded integer only at feature_spec.features[].params.window; every other unresolved range field is a hash-bound report_window candidate.",
+      "start_end_fields": "Exclude only values in the closed status enum at boundary_warmup.rows[].coverage_status_at_select_start. Valid paired dates remain intervals; all other unpaired or malformed values fail closed as report_window candidates.",
+      "typed_paths": "Retain dict-key versus list-index segments internally; render legacy locators unchanged, and normalize only genuine list indexes to [] for closed producer schemas."
+    },
     "scan_excluded_paths": [
       "invest_ml/train/t3_holdout_2024_audit.json",
       "invest_ml/train/t3_holdout_2024_audit_classifications.json"
@@ -136,19 +154,19 @@
     {
       "path": "docs/06-測試與裁決摘要.md",
       "face": "code_windows",
-      "sha256": "603689c444b86b062f96e2dbf9faa283d50deade6646dd37fa2347c3b384dd81",
+      "sha256": "1c84a6ab8e4218d7f845372c98fe1fcc9281930856a6eefbbab294d94f1da3a2",
       "error": null
     },
     {
       "path": "docs/07-缺料與阻塞問題.md",
       "face": "code_windows",
-      "sha256": "dd7ce7b1af913c038c4349ec4714be90ae67b05418fcc3745bcdcfde9b93226c",
+      "sha256": "873b3fd5c55ab31bd37cee10a6a4498005c7879b4c72523070299bb0ea9ecf72",
       "error": null
     },
     {
       "path": "docs/README.md",
       "face": "code_windows",
-      "sha256": "4247049d04f4a72218e0f806472c5ab8695753ff118d037b4a2c78cf3f777388",
+      "sha256": "fbd9e95e0aef346c2d9027a88e7da8874b813a6fc50bbacf17b5454965235387",
       "error": null
     },
     {
@@ -364,7 +382,7 @@
     {
       "path": "invest_ml/train/holdout_audit.py",
       "face": "code_windows",
-      "sha256": "a791dfc13c8d8eafa7c2b5f2e3a6501a1169d555829b6fe20208c62e47888455",
+      "sha256": "829648e5ff4ebdd02460ce408ba226491192a1bd0a8f4c02c39a84049958e0a5",
       "error": null
     },
     {
@@ -1144,7 +1162,7 @@
     {
       "path": "tests/test_holdout_audit.py",
       "face": "code_windows",
-      "sha256": "7e9387edcd8b9531df7d9af52d2040ae1c655cd77b0ae92112549e88948578f9",
+      "sha256": "69cb266db0b98cf58ec994083dd89d9ddbacd104d764bee04d8f0358009d0f4e",
       "error": null
     },
     {
@@ -1286,7 +1304,7 @@
       "error": null
     }
   ],
-  "classifications_sha256": "f9a0470df1d1ae806f98034a16727359681e79a2c12d1501aa13f5909b8e7dda",
+  "classifications_sha256": "d8807485eaa2c8e9ac5bf2f5309cf4321518b52f406eb03ab10c94bfcf79d66a",
   "classifications_valid": true,
   "spanning_candidate_count": 46,
   "unclassified_count": 0,
@@ -1568,23 +1586,215 @@
         "runs/t1_smoke/p5-coverage-check/report.json",
         "runs/t1_smoke/p5b-coverage-check/report.json"
       ],
-      "record_count": 29,
+      "record_count": 33,
       "counts_are_independent": true,
       "counts": {
         "violation": 0,
-        "unverifiable": 15,
-        "clean": 14
+        "unverifiable": 4,
+        "clean": 29
       },
       "violation_hits": [],
       "unverifiable_hits": [
         {
-          "locator": "runs/rev_surprise_v0/holdout_accel_k100.log",
+          "locator": "runs/rev_surprise_v0/holdout_accel_k100.log:line[1].holdout",
           "status": "unverifiable",
-          "classification": "run_report_text_metadata",
+          "classification": "unverifiable",
           "violation_details": [],
           "unverifiable_details": [
-            "malformed explicit range: line[1].holdout"
+            "The log omits its date window and exact producer identity is unavailable: the run predates d55a1ba by 43 minutes, the ledger has no commit field, and no matching trial row exists. R1a-3a-2 requires an exact validator plus committed evidence; this audit-grade note is not replay proof and does not erase prior old-hold-out use."
           ],
+          "evidence": {
+            "candidate_type": "report_window",
+            "path": "runs/rev_surprise_v0/holdout_accel_k100.log",
+            "locator": "line[1].holdout",
+            "digest": "3b5fa20795675dcc5c3c647d877be39ee7f66e9f72b337efc3b65fbcdba79a3d",
+            "value": "[holdout dry] accel K=100  n=36300  observed=0.005326394115569937  net@0.5%=0.0003263941155699371  PF=1.474  p=9.999000099990002e-05  null_mean=0.004099594379229179  fdr_eligible=False",
+            "category": "unverifiable",
+            "verdict": "unverifiable",
+            "reason": "The log omits its date window and exact producer identity is unavailable: the run predates d55a1ba by 43 minutes, the ledger has no commit field, and no matching trial row exists. R1a-3a-2 requires an exact validator plus committed evidence; this audit-grade note is not replay proof and does not erase prior old-hold-out use."
+          }
+        },
+        {
+          "locator": "runs/short_pc_v0_select.log:line[2].train",
+          "status": "unverifiable",
+          "classification": "unverifiable",
+          "violation_details": [],
+          "unverifiable_details": [
+            "The log omits its date window and exact producer identity is unavailable: the run predates 715cebc by about three hours and that commit did not contain the later HOLDOUT_RANGE constant. R1a-3a-2 requires an exact validator plus committed evidence; this audit-grade note is not replay proof and does not erase prior old-hold-out use."
+          ],
+          "evidence": {
+            "candidate_type": "report_window",
+            "path": "runs/short_pc_v0_select.log",
+            "locator": "line[2].train",
+            "digest": "ff28ad146df8ff3420ce37e6d1bc030a6a3fa8568e28dffe219fea1333bdbcca",
+            "value": "[train] rows=317176 short_fav_pos=45945 neg=271231 base_rate=0.145",
+            "category": "unverifiable",
+            "verdict": "unverifiable",
+            "reason": "The log omits its date window and exact producer identity is unavailable: the run predates 715cebc by about three hours and that commit did not contain the later HOLDOUT_RANGE constant. R1a-3a-2 requires an exact validator plus committed evidence; this audit-grade note is not replay proof and does not erase prior old-hold-out use."
+          }
+        },
+        {
+          "locator": "runs/short_pc_v0_select.log:line[4].adjudicate",
+          "status": "unverifiable",
+          "classification": "unverifiable",
+          "violation_details": [],
+          "unverifiable_details": [
+            "The adjudicate/select-dry log omits its date window and exact producer identity is unavailable: the run predates 715cebc by about three hours and that commit did not contain the later HOLDOUT_RANGE constant. R1a-3a-2 requires an exact validator plus committed evidence; this audit-grade note is not replay proof and does not erase prior old-hold-out use."
+          ],
+          "evidence": {
+            "candidate_type": "report_window",
+            "path": "runs/short_pc_v0_select.log",
+            "locator": "line[4].adjudicate",
+            "digest": "baacc9ec6628748bdd59ed72c2adb49f82fdb31c80c45564e52c639fb1713f78",
+            "value": "[adjudicate] short_pc_v0 (dry, select, direction=short) ...",
+            "category": "unverifiable",
+            "verdict": "unverifiable",
+            "reason": "The adjudicate/select-dry log omits its date window and exact producer identity is unavailable: the run predates 715cebc by about three hours and that commit did not contain the later HOLDOUT_RANGE constant. R1a-3a-2 requires an exact validator plus committed evidence; this audit-grade note is not replay proof and does not erase prior old-hold-out use."
+          }
+        },
+        {
+          "locator": "runs/short_pc_v0_select.log:line[4].select",
+          "status": "unverifiable",
+          "classification": "unverifiable",
+          "violation_details": [],
+          "unverifiable_details": [
+            "The select-dry log omits its date window and exact producer identity is unavailable: the run predates 715cebc by about three hours and that commit did not contain the later HOLDOUT_RANGE constant. R1a-3a-2 requires an exact validator plus committed evidence; this audit-grade note is not replay proof and does not erase prior old-hold-out use."
+          ],
+          "evidence": {
+            "candidate_type": "report_window",
+            "path": "runs/short_pc_v0_select.log",
+            "locator": "line[4].select",
+            "digest": "baacc9ec6628748bdd59ed72c2adb49f82fdb31c80c45564e52c639fb1713f78",
+            "value": "[adjudicate] short_pc_v0 (dry, select, direction=short) ...",
+            "category": "unverifiable",
+            "verdict": "unverifiable",
+            "reason": "The select-dry log omits its date window and exact producer identity is unavailable: the run predates 715cebc by about three hours and that commit did not contain the later HOLDOUT_RANGE constant. R1a-3a-2 requires an exact validator plus committed evidence; this audit-grade note is not replay proof and does not erase prior old-hold-out use."
+          }
+        }
+      ],
+      "clean_hits": [
+        {
+          "locator": "runs/holding_cadence_audit/20260828T145613Z/report.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "window"
+            ],
+            "date_candidate_count": 187627,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/holding_cadence_audit/20260829T032957Z/report.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "window"
+            ],
+            "date_candidate_count": 187609,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/holding_cadence_audit/20260829T152338Z/baseline_universe_24c4774_parent.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "created_at"
+            ],
+            "date_candidate_count": 1,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/holding_cadence_audit/20260829T152338Z/report.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "window"
+            ],
+            "date_candidate_count": 187609,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/rev_surprise_v0/holdout_accel_k100.log",
+          "status": "clean",
+          "classification": "run_report_text_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/rev_surprise_v0/m4_hybrid_select.log",
+          "status": "clean",
+          "classification": "run_report_text_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/rev_surprise_v0/select_sweep.csv",
+          "status": "clean",
+          "classification": "run_report_text_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/rev_surprise_v0/select_sweep.log",
+          "status": "clean",
+          "classification": "run_report_text_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/rev_surprise_v0/select_sweep_m3.csv",
+          "status": "clean",
+          "classification": "run_report_text_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/rev_surprise_v0/select_sweep_m3.log",
+          "status": "clean",
+          "classification": "run_report_text_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
           "evidence": {
             "ranges_checked": [],
             "date_candidate_count": 0,
@@ -1593,14 +1803,10 @@
         },
         {
           "locator": "runs/rl_maskppo_v0/artifact.json",
-          "status": "unverifiable",
+          "status": "clean",
           "classification": "run_report_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "malformed explicit range: feature_spec.features.0.params.window",
-            "malformed explicit range: feature_spec.features.1.params.window",
-            "malformed explicit range: feature_spec.features.2.params.window"
-          ],
+          "unverifiable_details": [],
           "evidence": {
             "ranges_checked": [
               "ranges.holdout",
@@ -1612,25 +1818,37 @@
           }
         },
         {
-          "locator": "runs/rl_maskppo_v0/policy.zip",
-          "status": "unverifiable",
-          "classification": "report_unreadable",
+          "locator": "runs/rl_maskppo_v0/freeze_info.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "report parse failed: UnicodeDecodeError"
-          ],
-          "evidence": {}
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "created_at"
+            ],
+            "date_candidate_count": 1,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/rl_maskppo_v0/scaler.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
         },
         {
           "locator": "runs/rl_maskppo_v1/artifact.json",
-          "status": "unverifiable",
+          "status": "clean",
           "classification": "run_report_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "malformed explicit range: feature_spec.features.0.params.window",
-            "malformed explicit range: feature_spec.features.1.params.window",
-            "malformed explicit range: feature_spec.features.2.params.window"
-          ],
+          "unverifiable_details": [],
           "evidence": {
             "ranges_checked": [
               "ranges.holdout",
@@ -1642,25 +1860,51 @@
           }
         },
         {
-          "locator": "runs/rl_maskppo_v1/policy.zip",
-          "status": "unverifiable",
-          "classification": "report_unreadable",
+          "locator": "runs/rl_maskppo_v1/freeze_info.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "report parse failed: UnicodeDecodeError"
-          ],
-          "evidence": {}
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "created_at"
+            ],
+            "date_candidate_count": 1,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/rl_maskppo_v1/scaler.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/s3-registry-mirror-payload.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "credibility_patch.decided_at"
+            ],
+            "date_candidate_count": 4,
+            "unconsumed_date_candidates": []
+          }
         },
         {
           "locator": "runs/short_pc_v0_select.log",
-          "status": "unverifiable",
+          "status": "clean",
           "classification": "run_report_text_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "malformed explicit range: line[2].train",
-            "malformed explicit range: line[4].adjudicate",
-            "malformed explicit range: line[4].select"
-          ],
+          "unverifiable_details": [],
           "evidence": {
             "ranges_checked": [],
             "date_candidate_count": 0,
@@ -1669,41 +1913,10 @@
         },
         {
           "locator": "runs/t1_smoke/20260825T094608Z/report.json",
-          "status": "unverifiable",
+          "status": "clean",
           "classification": "run_report_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "malformed explicit range: boundary_warmup.rows.0.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.1.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.2.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.3.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.4.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.5.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.6.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.7.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.8.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.9.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.10.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.11.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.12.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.13.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.14.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.15.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.16.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.17.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.18.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.19.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.20.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.21.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.22.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.23.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.24.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.25.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.26.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.27.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.28.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.29.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)"
-          ],
+          "unverifiable_details": [],
           "evidence": {
             "ranges_checked": [
               "manifest.windowed_source_fingerprint.window",
@@ -1717,41 +1930,10 @@
         },
         {
           "locator": "runs/t1_smoke/20260825T094742Z/report.json",
-          "status": "unverifiable",
+          "status": "clean",
           "classification": "run_report_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "malformed explicit range: boundary_warmup.rows.0.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.1.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.2.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.3.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.4.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.5.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.6.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.7.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.8.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.9.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.10.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.11.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.12.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.13.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.14.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.15.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.16.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.17.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.18.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.19.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.20.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.21.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.22.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.23.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.24.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.25.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.26.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.27.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.28.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.29.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)"
-          ],
+          "unverifiable_details": [],
           "evidence": {
             "ranges_checked": [
               "manifest.windowed_source_fingerprint.window",
@@ -1765,41 +1947,10 @@
         },
         {
           "locator": "runs/t1_smoke/20260825T094916Z/report.json",
-          "status": "unverifiable",
+          "status": "clean",
           "classification": "run_report_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "malformed explicit range: boundary_warmup.rows.0.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.1.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.2.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.3.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.4.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.5.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.6.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.7.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.8.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.9.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.10.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.11.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.12.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.13.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.14.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.15.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.16.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.17.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.18.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.19.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.20.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.21.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.22.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.23.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.24.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.25.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.26.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.27.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.28.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.29.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)"
-          ],
+          "unverifiable_details": [],
           "evidence": {
             "ranges_checked": [
               "manifest.windowed_source_fingerprint.window",
@@ -1813,41 +1964,10 @@
         },
         {
           "locator": "runs/t1_smoke/20260825T102010Z/report.json",
-          "status": "unverifiable",
+          "status": "clean",
           "classification": "run_report_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "malformed explicit range: boundary_warmup.rows.0.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.1.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.2.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.3.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.4.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.5.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.6.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.7.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.8.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.9.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.10.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.11.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.12.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.13.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.14.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.15.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.16.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.17.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.18.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.19.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.20.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.21.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.22.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.23.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.24.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.25.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.26.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.27.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.28.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.29.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)"
-          ],
+          "unverifiable_details": [],
           "evidence": {
             "ranges_checked": [
               "coverage.rows.2.first_pit_date",
@@ -1981,41 +2101,10 @@
         },
         {
           "locator": "runs/t1_smoke/20260829T041146Z/report.json",
-          "status": "unverifiable",
+          "status": "clean",
           "classification": "run_report_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "malformed explicit range: boundary_warmup.rows.0.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.1.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.2.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.3.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.4.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.5.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.6.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.7.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.8.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.9.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.10.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.11.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.12.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.13.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.14.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.15.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.16.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.17.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.18.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.19.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.20.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.21.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.22.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.23.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.24.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.25.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.26.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.27.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.28.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.29.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)"
-          ],
+          "unverifiable_details": [],
           "evidence": {
             "ranges_checked": [
               "coverage.rows.2.first_pit_date",
@@ -2149,41 +2238,10 @@
         },
         {
           "locator": "runs/t1_smoke/coverage-check/report.json",
-          "status": "unverifiable",
+          "status": "clean",
           "classification": "run_report_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "malformed explicit range: boundary_warmup.rows.0.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.1.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.2.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.3.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.4.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.5.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.6.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.7.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.8.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.9.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.10.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.11.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.12.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.13.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.14.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.15.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.16.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.17.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.18.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.19.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.20.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.21.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.22.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.23.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.24.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.25.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.26.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.27.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.28.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.29.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)"
-          ],
+          "unverifiable_details": [],
           "evidence": {
             "ranges_checked": [
               "coverage.rows.2.first_pit_date",
@@ -2317,41 +2375,10 @@
         },
         {
           "locator": "runs/t1_smoke/determinism-check/report.json",
-          "status": "unverifiable",
+          "status": "clean",
           "classification": "run_report_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "malformed explicit range: boundary_warmup.rows.0.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.1.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.2.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.3.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.4.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.5.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.6.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.7.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.8.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.9.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.10.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.11.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.12.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.13.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.14.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.15.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.16.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.17.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.18.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.19.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.20.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.21.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.22.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.23.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.24.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.25.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.26.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.27.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.28.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.29.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)"
-          ],
+          "unverifiable_details": [],
           "evidence": {
             "ranges_checked": [
               "manifest.windowed_source_fingerprint.window",
@@ -2365,41 +2392,10 @@
         },
         {
           "locator": "runs/t1_smoke/p5-coverage-check/report.json",
-          "status": "unverifiable",
+          "status": "clean",
           "classification": "run_report_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "malformed explicit range: boundary_warmup.rows.0.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.1.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.2.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.3.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.4.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.5.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.6.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.7.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.8.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.9.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.10.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.11.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.12.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.13.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.14.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.15.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.16.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.17.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.18.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.19.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.20.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.21.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.22.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.23.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.24.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.25.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.26.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.27.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.28.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.29.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)"
-          ],
+          "unverifiable_details": [],
           "evidence": {
             "ranges_checked": [
               "coverage.rows.2.first_pit_date",
@@ -2533,41 +2529,10 @@
         },
         {
           "locator": "runs/t1_smoke/p5b-coverage-check/report.json",
-          "status": "unverifiable",
+          "status": "clean",
           "classification": "run_report_metadata",
           "violation_details": [],
-          "unverifiable_details": [
-            "malformed explicit range: boundary_warmup.rows.0.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.1.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.2.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.3.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.4.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.5.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.6.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.7.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.8.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.9.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.10.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.11.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.12.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.13.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.14.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.15.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.16.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.17.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.18.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.19.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.20.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.21.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.22.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.23.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.24.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.25.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.26.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.27.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.28.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)",
-            "malformed explicit range: boundary_warmup.rows.29.coverage_status_at_select_start/coverage_status_at_select_end (missing sibling interval end)"
-          ],
+          "unverifiable_details": [],
           "evidence": {
             "ranges_checked": [
               "coverage.rows.2.first_pit_date",
@@ -2698,189 +2663,35 @@
             "date_candidate_count": 728,
             "unconsumed_date_candidates": []
           }
-        }
-      ],
-      "clean_hits": [
+        },
         {
-          "locator": "runs/holding_cadence_audit/20260828T145613Z/report.json",
+          "locator": "runs/rl_maskppo_v0/policy.zip",
           "status": "clean",
-          "classification": "run_report_metadata",
+          "classification": "binary_asset",
           "violation_details": [],
           "unverifiable_details": [],
           "evidence": {
-            "ranges_checked": [
-              "window"
-            ],
-            "date_candidate_count": 187627,
-            "unconsumed_date_candidates": []
+            "candidate_type": "binary_asset",
+            "path": "runs/rl_maskppo_v0/policy.zip",
+            "file_sha256": "12c0f69c4a4ee904ccc283656dfc5359eb8f786ee62637a3dd376e4de666c255",
+            "category": "binary_asset",
+            "verdict": "clean",
+            "reason": "Hash-bound SB3 policy weights blob; it is non-UTF-8 and contains no readable date metadata. Machine-local producer sidecars are runs/rl_maskppo_v0/artifact.json sha256=d50345fdfc5a17cfdaa892317f43dd1deb1b785f9bd0fe0a6705309ffeed760e and freeze_info.json sha256=e8e9fa7ccdfbff6170750b32f09e6141d69054c1b0309211b8f6ef52fdbf0c6b."
           }
         },
         {
-          "locator": "runs/holding_cadence_audit/20260829T032957Z/report.json",
+          "locator": "runs/rl_maskppo_v1/policy.zip",
           "status": "clean",
-          "classification": "run_report_metadata",
+          "classification": "binary_asset",
           "violation_details": [],
           "unverifiable_details": [],
           "evidence": {
-            "ranges_checked": [
-              "window"
-            ],
-            "date_candidate_count": 187609,
-            "unconsumed_date_candidates": []
-          }
-        },
-        {
-          "locator": "runs/holding_cadence_audit/20260829T152338Z/baseline_universe_24c4774_parent.json",
-          "status": "clean",
-          "classification": "run_report_metadata",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "ranges_checked": [
-              "created_at"
-            ],
-            "date_candidate_count": 1,
-            "unconsumed_date_candidates": []
-          }
-        },
-        {
-          "locator": "runs/holding_cadence_audit/20260829T152338Z/report.json",
-          "status": "clean",
-          "classification": "run_report_metadata",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "ranges_checked": [
-              "window"
-            ],
-            "date_candidate_count": 187609,
-            "unconsumed_date_candidates": []
-          }
-        },
-        {
-          "locator": "runs/rev_surprise_v0/m4_hybrid_select.log",
-          "status": "clean",
-          "classification": "run_report_text_metadata",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "ranges_checked": [],
-            "date_candidate_count": 0,
-            "unconsumed_date_candidates": []
-          }
-        },
-        {
-          "locator": "runs/rev_surprise_v0/select_sweep.csv",
-          "status": "clean",
-          "classification": "run_report_text_metadata",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "ranges_checked": [],
-            "date_candidate_count": 0,
-            "unconsumed_date_candidates": []
-          }
-        },
-        {
-          "locator": "runs/rev_surprise_v0/select_sweep.log",
-          "status": "clean",
-          "classification": "run_report_text_metadata",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "ranges_checked": [],
-            "date_candidate_count": 0,
-            "unconsumed_date_candidates": []
-          }
-        },
-        {
-          "locator": "runs/rev_surprise_v0/select_sweep_m3.csv",
-          "status": "clean",
-          "classification": "run_report_text_metadata",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "ranges_checked": [],
-            "date_candidate_count": 0,
-            "unconsumed_date_candidates": []
-          }
-        },
-        {
-          "locator": "runs/rev_surprise_v0/select_sweep_m3.log",
-          "status": "clean",
-          "classification": "run_report_text_metadata",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "ranges_checked": [],
-            "date_candidate_count": 0,
-            "unconsumed_date_candidates": []
-          }
-        },
-        {
-          "locator": "runs/rl_maskppo_v0/freeze_info.json",
-          "status": "clean",
-          "classification": "run_report_metadata",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "ranges_checked": [
-              "created_at"
-            ],
-            "date_candidate_count": 1,
-            "unconsumed_date_candidates": []
-          }
-        },
-        {
-          "locator": "runs/rl_maskppo_v0/scaler.json",
-          "status": "clean",
-          "classification": "run_report_metadata",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "ranges_checked": [],
-            "date_candidate_count": 0,
-            "unconsumed_date_candidates": []
-          }
-        },
-        {
-          "locator": "runs/rl_maskppo_v1/freeze_info.json",
-          "status": "clean",
-          "classification": "run_report_metadata",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "ranges_checked": [
-              "created_at"
-            ],
-            "date_candidate_count": 1,
-            "unconsumed_date_candidates": []
-          }
-        },
-        {
-          "locator": "runs/rl_maskppo_v1/scaler.json",
-          "status": "clean",
-          "classification": "run_report_metadata",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "ranges_checked": [],
-            "date_candidate_count": 0,
-            "unconsumed_date_candidates": []
-          }
-        },
-        {
-          "locator": "runs/s3-registry-mirror-payload.json",
-          "status": "clean",
-          "classification": "run_report_metadata",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "ranges_checked": [
-              "credibility_patch.decided_at"
-            ],
-            "date_candidate_count": 4,
-            "unconsumed_date_candidates": []
+            "candidate_type": "binary_asset",
+            "path": "runs/rl_maskppo_v1/policy.zip",
+            "file_sha256": "b6cf721c08f916d6e8b65ee01d0b72472275e77c4d627e9db4797d3eb59655df",
+            "category": "binary_asset",
+            "verdict": "clean",
+            "reason": "Hash-bound SB3 policy weights blob; it is non-UTF-8 and contains no readable date metadata. Machine-local producer sidecars are runs/rl_maskppo_v1/artifact.json sha256=4aab24cc2f7b543027958519c8d9c6aa0bf02fdc32d06c3b3a621fe57edfb800 and freeze_info.json sha256=2145e5bcaa7d97acbcd07a06d5276a1ff185341a09f776ce890eac0d3702b934."
           }
         }
       ],
@@ -4337,12 +4148,12 @@
         "tests/test_universe_entrypoints.py",
         "tests/test_warmup.py"
       ],
-      "record_count": 90,
+      "record_count": 89,
       "counts_are_independent": true,
       "counts": {
         "violation": 0,
         "unverifiable": 0,
-        "clean": 90
+        "clean": 89
       },
       "violation_hits": [],
       "unverifiable_hits": [],
@@ -4544,32 +4355,11 @@
             "candidate_type": "in_range_token",
             "path": "docs/07-缺料與阻塞問題.md",
             "line_no": 23,
-            "line_sha256": "2082ff541d20109ebb1c763ac3ff11fd77ec12705c75aa049ce89099adcdaf0c",
-            "dates": [
-              "2024-04-01",
-              "2026-07-27"
-            ],
-            "line": "| **H-1** | **T3 的舊 hold-out 已不是未見資料；新窗審計仍不可驗證** | 🔴 committed audit `status=unverifiable`、`ok=false`，T3 必須停 | 舊段至少被 S-3 選模、RL v0/v1 hold-out dry 與 revenue accel OOS 查看過，故不得再稱 clean confirmatory hold-out。iter-6 補回核准 plan 的第六面 `code_windows` 後，機械掃描如實找到三筆 horizon-tail `data_load_window`：`invest_ml/train/reverify_pc_modreg.py:60`、`revenue_signal.py:46`、`rl_train.py:71` 都宣告半開窗 `[2021-06-01, 2024-03-01)`，實際讀到候選窗內的 `2024-01-01~2024-02-29` bar；其中第一筆是唯一 booked verdict `lgbm_pc_modreg_v3` 的 U2 重驗。`rl_train.py:58` 的 `[2014-06-01, 2024-01-01)` 最後只讀到 `2023-12-31`，依半開語義分類為 `boundary_touch_excluded`。產生端從 hits 推導 `max_touched_date=2024-02-29` 與一個月 embargo 後的 `earliest_clean_start=2024-04-01`，未硬編日期。freshness inventory 改為依顯式 `SCAN_GLOBS` 先列舉再解析，現地共 199 檔；`runs/**` 全部 30 個 regular files（含兩個 `policy.zip`）都有 sha256，未知 suffix／non-UTF-8 不再靜默消失，`scope_limits` 亦明列 `binary_files_not_scanned`。consumer 要求六面 exact set，少任一面即拒收。notes 與 code candidates 共用獨立人工分類表並雙向對帳。**2026-08-31 使用者裁示：採 `2024-04-01` 起點**，新 hold-out = `2024-04-01 ~ 2026-07-27`；`2022-02-01~2023-12-31` 與 `2024-01-01~2024-03-31` 都列為已看過的延長 embargo。R1a-2 移窗重凍後 `code_windows=clean`、`notes=clean`、`unclassified_count=0`，但 ledger 12 列仍缺 `holdout_range`（P16）、兩份 run log 仍無可機讀時間窗、registry 仍是 layer-0 `unverifiable`，且 `runs/` 是 machine-local gitignored evidence；所以整體仍是 `status=unverifiable`、`ok=false`，artifact 雖有效也絕不可裁決。**移動起點的理由就是本列記載的 violation；新 artifact 顯示 clean 只代表候選窗已移開，理由只存在於本列與 git `597250d`，不得抹除。** 後續仍須另補 committed run evidence、P16 與 registry read-only evidence；不得修改三支 driver 常數來讓審計變綠。 |",
-            "category": "doc_mirror_of_code_constant",
-            "verdict": "clean",
-            "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
-          }
-        },
-        {
-          "locator": "docs/README.md:89",
-          "status": "clean",
-          "classification": "doc_mirror_of_code_constant",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "docs/README.md",
-            "line_no": 89,
-            "line_sha256": "7a93df766974c84816e51634d3c86da6a986f5adbac4738673870d79662a3ef4",
+            "line_sha256": "cf52f907949cc52234ee4b22608d12674bf3a7f04b1de5fc53149a86f8f068db",
             "dates": [
               "2024-04-01"
             ],
-            "line": "| 7a | **R1a-2 已採 `2024-04-01` 起點重凍，但 H-1 仍未解**：R1a 曾由第六個 `code_windows` face 找到 `reverify_pc_modreg.py:60`、`revenue_signal.py:46`、`rl_train.py:71` 三筆 horizon-tail 載入窗實際讀到 `2024-02-29`；`rl_train.py:58` 的半開右界只讀到 `2023-12-31`。移窗後 inventory 先列舉再解析，現地 199 檔中包含 `runs/**` 全部 30 個 regular files與兩個 `policy.zip`；consumer 要求六面 exact set 與 `binary_files_not_scanned` scope limit。現行 artifact 為 `artifact_valid=true`、`code_windows=clean`、`notes=clean`、`status=unverifiable`、`ok=false`，trials/reports/registry 仍為 `unverifiable` | H-1 維持開啟，T3 不得裁決；另補 committed run evidence、P16 與 registry evidence。不得修改三支 driver 常數來洗掉歷史 violation；`2022-02-01~2023-12-31` 與 `2024-01-01~2024-03-31` 都保持延長 embargo | [07 §一 H-1](./07-缺料與阻塞問題.md)、[`../notes/t1-readiness-spec.md`](../notes/t1-readiness-spec.md)、[`../task.md`](../task.md) R1a-2 |",
+            "line": "| **H-1** | **T3 的舊 hold-out 已不是未見資料；新窗審計仍不可驗證** | 🔴 committed audit `status=unverifiable`、`ok=false`，T3 必須停 | 舊段至少被 S-3 選模、RL v0/v1 hold-out dry 與 revenue accel OOS 查看過，故不得再稱 clean confirmatory hold-out；`code_windows` 曾如實找到三筆 horizon-tail load，並機械推導新窗起點 `2024-04-01`，舊段與 `2024-01-01~2024-03-31` 均維持延長 embargo。**2026-09-01 R1a-3a Partial 進度**：`reports` 的 typed path、封閉 schema 與 binary 候選具結已把 13 筆啟發式噪音收斂為可具結候選；2 個 `policy.zip` 為 hash-bound clean，兩份缺窗 log 剩 4 筆 `report_window → unverifiable`，6 筆候選全部具結且 `unclassified_count=0`。真正缺口仍是兩份 log 沒有 exact producer identity，以及整棵 `runs/` 為 machine-local gitignored evidence；S4 exact validator 與 S5 committed evidence root 均未施工，所以 `reports` **仍是 `unverifiable`**。另有 ledger 12 列缺 `holdout_range`（P16）與 registry layer-0 證據未取，故整體仍不可裁決。後續 blocking 項 `R1a-3a-2` 必須完成 S4/S5；不得修改三支 driver 常數、抹除舊 hold-out 使用史，或把解析失敗折成 clean。 |",
             "category": "doc_mirror_of_code_constant",
             "verdict": "clean",
             "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately."
@@ -5082,7 +4872,7 @@
           }
         },
         {
-          "locator": "tests/test_holdout_audit.py:1149",
+          "locator": "tests/test_holdout_audit.py:1049",
           "status": "clean",
           "classification": "synthetic_fixture",
           "violation_details": [],
@@ -5090,12 +4880,232 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "tests/test_holdout_audit.py",
-            "line_no": 1149,
-            "line_sha256": "d7c0da2914d536e45b1144be6b78c28f4153b3a4cabcf1b1dc6bfd48288348cd",
+            "line_no": 1049,
+            "line_sha256": "4739fd4910fd51f63575a0ac9a1c7db46be150bb05bc0812ccafb78528e158d4",
+            "dates": [
+              "2024-06-03"
+            ],
+            "line": "    trial[\"inner_metric\"][\"evaluation_date\"] = \"2024-06-03T00:00:00Z\"",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1057",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1057,
+            "line_sha256": "6f3c50a5df926a1e965423515824097eba4d9a4ad9503e9d11f669e066339100",
+            "dates": [
+              "2024-06-03"
+            ],
+            "line": "    assert detail[\"recorded_range\"] == [\"2024-06-03\", \"2024-06-03\"]",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1078",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1078,
+            "line_sha256": "5cb08534dcfaae75010549073d326d4004f9412e4cc4a970659c9d9e6033e93e",
+            "dates": [
+              "2024-09-30"
+            ],
+            "line": "        \"[holdout selection] range: 2024-03-01 to 2024-09-30\\n\",",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
+            "window": {
+              "declared": [
+                "2024-03-01",
+                "2024-09-30"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-09-29",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-09-29"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1085",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1085,
+            "line_sha256": "45b4d9107de8fdf218648297617b28655986f68e3058677dc9acec194fe97812",
+            "dates": [
+              "2024-09-30"
+            ],
+            "line": "    assert hit[\"violation_details\"][0][\"recorded_range\"] == [\"2024-03-01\", \"2024-09-30\"]",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
+            "window": {
+              "declared": [
+                "2024-03-01",
+                "2024-09-30"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-09-29",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-09-29"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1094",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1094,
+            "line_sha256": "91636be09573a35a73d1f7954a2dd44b7c13248353b366045cc1e29d1fc08e14",
+            "dates": [
+              "2024-12-31"
+            ],
+            "line": "        \"holdout_range: 2024-01-01 to 2024-12-31\\n\",",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
+            "window": {
+              "declared": [
+                "2024-01-01",
+                "2024-12-31"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-12-30",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-12-30"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1101",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1101,
+            "line_sha256": "e6a853761ee4d77631cb2a48d06c03e50cb23a92914d9da75020f74a7ffa6163",
+            "dates": [
+              "2024-12-31"
+            ],
+            "line": "    assert hit[\"violation_details\"][0][\"recorded_range\"] == [\"2024-01-01\", \"2024-12-31\"]",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
+            "window": {
+              "declared": [
+                "2024-01-01",
+                "2024-12-31"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-12-30",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-12-30"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1109",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1109,
+            "line_sha256": "869cdb61e0e05b0f4f00a3d1afde6975b9aac86affdea023cd0eb3f93a8d14c7",
+            "dates": [
+              "2024-12-31"
+            ],
+            "line": "        \"2015-01-01 to 2020-12-31,2024-01-01 to 2024-12-31\\n\",",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1116",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1116,
+            "line_sha256": "e6a853761ee4d77631cb2a48d06c03e50cb23a92914d9da75020f74a7ffa6163",
+            "dates": [
+              "2024-12-31"
+            ],
+            "line": "    assert hit[\"violation_details\"][0][\"recorded_range\"] == [\"2024-01-01\", \"2024-12-31\"]",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
+            "window": {
+              "declared": [
+                "2024-01-01",
+                "2024-12-31"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-12-30",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-12-30"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1153",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1153,
+            "line_sha256": "0c9df7a00b41dce014d83597a987e78008d79f8a9c139fba1e5c028b954942a2",
             "dates": [
               "2024-10-31"
             ],
-            "line": "        'selection_window = [\"2024-02-01\", \"2024-10-31\"]\\n',",
+            "line": "        \"holdout_range: [2024-02-01, 2024-10-31]\\n\",",
             "category": "synthetic_fixture",
             "verdict": "clean",
             "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
@@ -5114,7 +5124,7 @@
           }
         },
         {
-          "locator": "tests/test_holdout_audit.py:119",
+          "locator": "tests/test_holdout_audit.py:1164",
           "status": "clean",
           "classification": "synthetic_fixture",
           "violation_details": [],
@@ -5122,52 +5132,12 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "tests/test_holdout_audit.py",
-            "line_no": 119,
-            "line_sha256": "47b8a3f75501d07028dff671155808fa6b5980756e608b4a41c8256e8d9d0c30",
-            "dates": [
-              "2024-08-30"
-            ],
-            "line": "    note_line = \"| 1701 | 2024-08-30 | 資料稽核 |\"",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:221",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 221,
-            "line_sha256": "5dab056a0f69ff78d53f053c2a5e79ef942d60bc0704c54d532b0defb5dd275a",
-            "dates": [
-              "2024-06-03"
-            ],
-            "line": "        \"inner_metric\": {\"evaluation_date\": \"2024-06-03\", \"kind\": \"selection\"},",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:240",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 240,
-            "line_sha256": "04857fdba0d70126ac419568b42e1771cf4dddd5668d0d9d52991d227da041f4",
+            "line_no": 1164,
+            "line_sha256": "015f147159305f031ca7b6111cbacb622be0b7320428403b891f269304d25ebf",
             "dates": [
               "2024-12-31"
             ],
-            "line": "    contaminated[\"holdout_range\"] = [\"2024-01-01\", \"2024-12-31\"]",
+            "line": "    line = \"Model selection used holdout evaluation 2024-01-01 to 2024-12-31.\"",
             "category": "synthetic_fixture",
             "verdict": "clean",
             "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
@@ -5181,6 +5151,287 @@
               "holdout_overlap": [
                 "2024-04-01",
                 "2024-12-30"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1207",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1207,
+            "line_sha256": "c9c2abe02776100b5643f6506978a338de4e5c7ae2f44b79a61185129308c542",
+            "dates": [
+              "2024-12-31"
+            ],
+            "line": "    range_line = \"Range: 2024-01-01 to 2024-12-31\"",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
+            "window": {
+              "declared": [
+                "2024-01-01",
+                "2024-12-31"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-12-30",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-12-30"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1234",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1234,
+            "line_sha256": "524862624bb8013661e89d03bec00fe09038465db91849dcd9ea9f208ef800dd",
+            "dates": [
+              "2024-08-30"
+            ],
+            "line": "    audit_line = \"1701 2024-08-30 is a terminal-outcome data audit, not model selection.\"",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1302",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1302,
+            "line_sha256": "4d8f74baa2f22edd701adc8d9b64c10c4077d09aa3050fb25f1ee7a5a067ed80",
+            "dates": [
+              "2024-12-31"
+            ],
+            "line": "        \"Model selection window: 2024-01-01 to 2024-12-31\\n\",",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
+            "window": {
+              "declared": [
+                "2024-01-01",
+                "2024-12-31"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-12-30",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-12-30"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1326",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1326,
+            "line_sha256": "034ed492b4f43301f6f990abfe2178af9da43be1d0c05f1749ef3e21da4c34dd",
+            "dates": [],
+            "line": "    _write(root / \"notes/malformed.md\", \"candidate date: 2024-19-99\\n\")",
+            "malformed_dates": [
+              "2024-19-99"
+            ],
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1369",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1369,
+            "line_sha256": "8ed04991eff9599ff47abb9a1f1f113f272e6844024d838d8b3c903b9035bc92",
+            "dates": [
+              "2024-10-31"
+            ],
+            "line": "        \"evaluation_window: [2024-02-01, 2024-10-31]\\n\",",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
+            "window": {
+              "declared": [
+                "2024-02-01",
+                "2024-10-31"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-10-30",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-10-30"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1387",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1387,
+            "line_sha256": "112a2f675ef1bc4c7f98df86cfe85a86549819449b384ec6d7b547b23e4a3845",
+            "dates": [
+              "2025-12-31"
+            ],
+            "line": "        \"unrelated_date: 2025-12-31\\n\",",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1408",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1408,
+            "line_sha256": "973a887cfad714bcc84678700ecf88d7848f372ca355a5710241d20f5f0b0a6b",
+            "dates": [
+              "2024-10-31"
+            ],
+            "line": "        \"validation_range\\n2024-02-01 to 2024-10-31\\n\",",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
+            "window": {
+              "declared": [
+                "2024-02-01",
+                "2024-10-31"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-10-30",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-10-30"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1419",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1419,
+            "line_sha256": "34d12b841c7ce623f5111f8ae86b9b7e7741afaaf9b2832b200a1367342b014a",
+            "dates": [
+              "2025-02-03"
+            ],
+            "line": "    _write(root / \"notes/new-candidate.md\", \"observed 2025-02-03\\n\")",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1435",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1435,
+            "line_sha256": "0483b13531cc320ab86037493cebce54b78fa44580a55c14f3b36791b676bbfe",
+            "dates": [
+              "2025-02-03"
+            ],
+            "line": "    _write(note, \"observed 2025-02-03\\n\")",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:153",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 153,
+            "line_sha256": "47b8a3f75501d07028dff671155808fa6b5980756e608b4a41c8256e8d9d0c30",
+            "dates": [
+              "2024-08-30"
+            ],
+            "line": "    note_line = \"| 1701 | 2024-08-30 | 資料稽核 |\"",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:1650",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 1650,
+            "line_sha256": "d7c0da2914d536e45b1144be6b78c28f4153b3a4cabcf1b1dc6bfd48288348cd",
+            "dates": [
+              "2024-10-31"
+            ],
+            "line": "        'selection_window = [\"2024-02-01\", \"2024-10-31\"]\\n',",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
+            "window": {
+              "declared": [
+                "2024-02-01",
+                "2024-10-31"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-10-30",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-10-30"
               ]
             }
           }
@@ -5219,7 +5470,7 @@
           }
         },
         {
-          "locator": "tests/test_holdout_audit.py:255",
+          "locator": "tests/test_holdout_audit.py:719",
           "status": "clean",
           "classification": "synthetic_fixture",
           "violation_details": [],
@@ -5227,7 +5478,59 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "tests/test_holdout_audit.py",
-            "line_no": 255,
+            "line_no": 719,
+            "line_sha256": "5dab056a0f69ff78d53f053c2a5e79ef942d60bc0704c54d532b0defb5dd275a",
+            "dates": [
+              "2024-06-03"
+            ],
+            "line": "        \"inner_metric\": {\"evaluation_date\": \"2024-06-03\", \"kind\": \"selection\"},",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:738",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 738,
+            "line_sha256": "04857fdba0d70126ac419568b42e1771cf4dddd5668d0d9d52991d227da041f4",
+            "dates": [
+              "2024-12-31"
+            ],
+            "line": "    contaminated[\"holdout_range\"] = [\"2024-01-01\", \"2024-12-31\"]",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
+            "window": {
+              "declared": [
+                "2024-01-01",
+                "2024-12-31"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-12-30",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-12-30"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "tests/test_holdout_audit.py:753",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_holdout_audit.py",
+            "line_no": 753,
             "line_sha256": "e9dbcb037392409a247216bb23fd2b13a15c0b5c5a14ea91b71252201a0c6ded",
             "dates": [
               "2024-12-31"
@@ -5251,7 +5554,7 @@
           }
         },
         {
-          "locator": "tests/test_holdout_audit.py:284",
+          "locator": "tests/test_holdout_audit.py:782",
           "status": "clean",
           "classification": "synthetic_fixture",
           "violation_details": [],
@@ -5259,7 +5562,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "tests/test_holdout_audit.py",
-            "line_no": 284,
+            "line_no": 782,
             "line_sha256": "84dbe32e962e49fc321d7a2302afdead6dd46f92daece6d03b63446346bb065a",
             "dates": [
               "2024-08-30"
@@ -5271,7 +5574,7 @@
           }
         },
         {
-          "locator": "tests/test_holdout_audit.py:418",
+          "locator": "tests/test_holdout_audit.py:916",
           "status": "clean",
           "classification": "synthetic_fixture",
           "violation_details": [],
@@ -5279,7 +5582,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "tests/test_holdout_audit.py",
-            "line_no": 418,
+            "line_no": 916,
             "line_sha256": "4242142b590db09c93e2588bf588a599c6f96a02b22aba879173634761901c97",
             "dates": [
               "2025-01-01",
@@ -5301,519 +5604,6 @@
                 "2025-06-29"
               ]
             }
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:550",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 550,
-            "line_sha256": "4739fd4910fd51f63575a0ac9a1c7db46be150bb05bc0812ccafb78528e158d4",
-            "dates": [
-              "2024-06-03"
-            ],
-            "line": "    trial[\"inner_metric\"][\"evaluation_date\"] = \"2024-06-03T00:00:00Z\"",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:558",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 558,
-            "line_sha256": "6f3c50a5df926a1e965423515824097eba4d9a4ad9503e9d11f669e066339100",
-            "dates": [
-              "2024-06-03"
-            ],
-            "line": "    assert detail[\"recorded_range\"] == [\"2024-06-03\", \"2024-06-03\"]",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:579",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 579,
-            "line_sha256": "5cb08534dcfaae75010549073d326d4004f9412e4cc4a970659c9d9e6033e93e",
-            "dates": [
-              "2024-09-30"
-            ],
-            "line": "        \"[holdout selection] range: 2024-03-01 to 2024-09-30\\n\",",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-            "window": {
-              "declared": [
-                "2024-03-01",
-                "2024-09-30"
-              ],
-              "semantics": "half-open [lo, hi)",
-              "actual_last_date": "2024-09-29",
-              "holdout_overlap": [
-                "2024-04-01",
-                "2024-09-29"
-              ]
-            }
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:586",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 586,
-            "line_sha256": "45b4d9107de8fdf218648297617b28655986f68e3058677dc9acec194fe97812",
-            "dates": [
-              "2024-09-30"
-            ],
-            "line": "    assert hit[\"violation_details\"][0][\"recorded_range\"] == [\"2024-03-01\", \"2024-09-30\"]",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-            "window": {
-              "declared": [
-                "2024-03-01",
-                "2024-09-30"
-              ],
-              "semantics": "half-open [lo, hi)",
-              "actual_last_date": "2024-09-29",
-              "holdout_overlap": [
-                "2024-04-01",
-                "2024-09-29"
-              ]
-            }
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:595",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 595,
-            "line_sha256": "91636be09573a35a73d1f7954a2dd44b7c13248353b366045cc1e29d1fc08e14",
-            "dates": [
-              "2024-12-31"
-            ],
-            "line": "        \"holdout_range: 2024-01-01 to 2024-12-31\\n\",",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-            "window": {
-              "declared": [
-                "2024-01-01",
-                "2024-12-31"
-              ],
-              "semantics": "half-open [lo, hi)",
-              "actual_last_date": "2024-12-30",
-              "holdout_overlap": [
-                "2024-04-01",
-                "2024-12-30"
-              ]
-            }
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:602",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 602,
-            "line_sha256": "e6a853761ee4d77631cb2a48d06c03e50cb23a92914d9da75020f74a7ffa6163",
-            "dates": [
-              "2024-12-31"
-            ],
-            "line": "    assert hit[\"violation_details\"][0][\"recorded_range\"] == [\"2024-01-01\", \"2024-12-31\"]",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-            "window": {
-              "declared": [
-                "2024-01-01",
-                "2024-12-31"
-              ],
-              "semantics": "half-open [lo, hi)",
-              "actual_last_date": "2024-12-30",
-              "holdout_overlap": [
-                "2024-04-01",
-                "2024-12-30"
-              ]
-            }
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:610",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 610,
-            "line_sha256": "869cdb61e0e05b0f4f00a3d1afde6975b9aac86affdea023cd0eb3f93a8d14c7",
-            "dates": [
-              "2024-12-31"
-            ],
-            "line": "        \"2015-01-01 to 2020-12-31,2024-01-01 to 2024-12-31\\n\",",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:617",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 617,
-            "line_sha256": "e6a853761ee4d77631cb2a48d06c03e50cb23a92914d9da75020f74a7ffa6163",
-            "dates": [
-              "2024-12-31"
-            ],
-            "line": "    assert hit[\"violation_details\"][0][\"recorded_range\"] == [\"2024-01-01\", \"2024-12-31\"]",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-            "window": {
-              "declared": [
-                "2024-01-01",
-                "2024-12-31"
-              ],
-              "semantics": "half-open [lo, hi)",
-              "actual_last_date": "2024-12-30",
-              "holdout_overlap": [
-                "2024-04-01",
-                "2024-12-30"
-              ]
-            }
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:652",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 652,
-            "line_sha256": "0c9df7a00b41dce014d83597a987e78008d79f8a9c139fba1e5c028b954942a2",
-            "dates": [
-              "2024-10-31"
-            ],
-            "line": "        \"holdout_range: [2024-02-01, 2024-10-31]\\n\",",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-            "window": {
-              "declared": [
-                "2024-02-01",
-                "2024-10-31"
-              ],
-              "semantics": "half-open [lo, hi)",
-              "actual_last_date": "2024-10-30",
-              "holdout_overlap": [
-                "2024-04-01",
-                "2024-10-30"
-              ]
-            }
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:663",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 663,
-            "line_sha256": "015f147159305f031ca7b6111cbacb622be0b7320428403b891f269304d25ebf",
-            "dates": [
-              "2024-12-31"
-            ],
-            "line": "    line = \"Model selection used holdout evaluation 2024-01-01 to 2024-12-31.\"",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-            "window": {
-              "declared": [
-                "2024-01-01",
-                "2024-12-31"
-              ],
-              "semantics": "half-open [lo, hi)",
-              "actual_last_date": "2024-12-30",
-              "holdout_overlap": [
-                "2024-04-01",
-                "2024-12-30"
-              ]
-            }
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:706",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 706,
-            "line_sha256": "c9c2abe02776100b5643f6506978a338de4e5c7ae2f44b79a61185129308c542",
-            "dates": [
-              "2024-12-31"
-            ],
-            "line": "    range_line = \"Range: 2024-01-01 to 2024-12-31\"",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-            "window": {
-              "declared": [
-                "2024-01-01",
-                "2024-12-31"
-              ],
-              "semantics": "half-open [lo, hi)",
-              "actual_last_date": "2024-12-30",
-              "holdout_overlap": [
-                "2024-04-01",
-                "2024-12-30"
-              ]
-            }
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:733",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 733,
-            "line_sha256": "524862624bb8013661e89d03bec00fe09038465db91849dcd9ea9f208ef800dd",
-            "dates": [
-              "2024-08-30"
-            ],
-            "line": "    audit_line = \"1701 2024-08-30 is a terminal-outcome data audit, not model selection.\"",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:801",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 801,
-            "line_sha256": "4d8f74baa2f22edd701adc8d9b64c10c4077d09aa3050fb25f1ee7a5a067ed80",
-            "dates": [
-              "2024-12-31"
-            ],
-            "line": "        \"Model selection window: 2024-01-01 to 2024-12-31\\n\",",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-            "window": {
-              "declared": [
-                "2024-01-01",
-                "2024-12-31"
-              ],
-              "semantics": "half-open [lo, hi)",
-              "actual_last_date": "2024-12-30",
-              "holdout_overlap": [
-                "2024-04-01",
-                "2024-12-30"
-              ]
-            }
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:825",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 825,
-            "line_sha256": "034ed492b4f43301f6f990abfe2178af9da43be1d0c05f1749ef3e21da4c34dd",
-            "dates": [],
-            "line": "    _write(root / \"notes/malformed.md\", \"candidate date: 2024-19-99\\n\")",
-            "malformed_dates": [
-              "2024-19-99"
-            ],
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:868",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 868,
-            "line_sha256": "8ed04991eff9599ff47abb9a1f1f113f272e6844024d838d8b3c903b9035bc92",
-            "dates": [
-              "2024-10-31"
-            ],
-            "line": "        \"evaluation_window: [2024-02-01, 2024-10-31]\\n\",",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-            "window": {
-              "declared": [
-                "2024-02-01",
-                "2024-10-31"
-              ],
-              "semantics": "half-open [lo, hi)",
-              "actual_last_date": "2024-10-30",
-              "holdout_overlap": [
-                "2024-04-01",
-                "2024-10-30"
-              ]
-            }
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:886",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 886,
-            "line_sha256": "112a2f675ef1bc4c7f98df86cfe85a86549819449b384ec6d7b547b23e4a3845",
-            "dates": [
-              "2025-12-31"
-            ],
-            "line": "        \"unrelated_date: 2025-12-31\\n\",",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:907",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 907,
-            "line_sha256": "973a887cfad714bcc84678700ecf88d7848f372ca355a5710241d20f5f0b0a6b",
-            "dates": [
-              "2024-10-31"
-            ],
-            "line": "        \"validation_range\\n2024-02-01 to 2024-10-31\\n\",",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-            "window": {
-              "declared": [
-                "2024-02-01",
-                "2024-10-31"
-              ],
-              "semantics": "half-open [lo, hi)",
-              "actual_last_date": "2024-10-30",
-              "holdout_overlap": [
-                "2024-04-01",
-                "2024-10-30"
-              ]
-            }
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:918",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 918,
-            "line_sha256": "34d12b841c7ce623f5111f8ae86b9b7e7741afaaf9b2832b200a1367342b014a",
-            "dates": [
-              "2025-02-03"
-            ],
-            "line": "    _write(root / \"notes/new-candidate.md\", \"observed 2025-02-03\\n\")",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
-          }
-        },
-        {
-          "locator": "tests/test_holdout_audit.py:934",
-          "status": "clean",
-          "classification": "synthetic_fixture",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "tests/test_holdout_audit.py",
-            "line_no": 934,
-            "line_sha256": "0483b13531cc320ab86037493cebce54b78fa44580a55c14f3b36791b676bbfe",
-            "dates": [
-              "2025-02-03"
-            ],
-            "line": "    _write(note, \"observed 2025-02-03\\n\")",
-            "category": "synthetic_fixture",
-            "verdict": "clean",
-            "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data."
           }
         },
         {
@@ -6147,7 +5937,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/06-測試與裁決摘要.md",
-            "file_sha256": "603689c444b86b062f96e2dbf9faa283d50deade6646dd37fa2347c3b384dd81",
+            "file_sha256": "1c84a6ab8e4218d7f845372c98fe1fcc9281930856a6eefbbab294d94f1da3a2",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
@@ -6184,22 +5974,19 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/07-缺料與阻塞問題.md",
-            "file_sha256": "dd7ce7b1af913c038c4349ec4714be90ae67b05418fcc3745bcdcfde9b93226c",
+            "file_sha256": "873b3fd5c55ab31bd37cee10a6a4498005c7879b4c72523070299bb0ea9ecf72",
             "before_dates": [
               "2010-01-29",
               "2014-06-01",
               "2015-01-01",
               "2020-12-31",
               "2021-02-01",
-              "2021-06-01",
               "2021-06-30",
               "2021-12-31",
               "2022-01-01",
               "2022-02-01",
               "2023-12-31",
               "2024-01-01",
-              "2024-02-29",
-              "2024-03-01",
               "2024-03-31"
             ],
             "after_dates": [
@@ -6214,6 +6001,7 @@
               "2026-08-29",
               "2026-08-30",
               "2026-08-31",
+              "2026-09-01",
               "2026-09-30"
             ],
             "category": "no_spanning_interval",
@@ -6230,13 +6018,12 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/README.md",
-            "file_sha256": "4247049d04f4a72218e0f806472c5ab8695753ff118d037b4a2c78cf3f777388",
+            "file_sha256": "fbd9e95e0aef346c2d9027a88e7da8874b813a6fc50bbacf17b5454965235387",
             "before_dates": [
               "2021-06-30",
               "2022-02-01",
               "2023-12-31",
               "2024-01-01",
-              "2024-02-29",
               "2024-03-31"
             ],
             "after_dates": [
@@ -6249,7 +6036,8 @@
               "2026-08-28",
               "2026-08-29",
               "2026-08-30",
-              "2026-08-31"
+              "2026-08-31",
+              "2026-09-01"
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
@@ -6629,7 +6417,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "tests/test_holdout_audit.py",
-            "file_sha256": "7e9387edcd8b9531df7d9af52d2040ae1c655cd77b0ae92112549e88948578f9",
+            "file_sha256": "69cb266db0b98cf58ec994083dd89d9ddbacd104d764bee04d8f0358009d0f4e",
             "before_dates": [
               "2014-06-01",
               "2015-01-01",
@@ -6995,5 +6783,5 @@
       }
     ]
   },
-  "sha256": "cbc78003faa35bd986515b4099d0194695abf0ff02b7b2c8288cffb77cf5a05a"
+  "sha256": "2beb2d1477d7ec37fb1322e7252dac23433517f678637dec98b6eab960bf9b59"
 }

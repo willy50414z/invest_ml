@@ -85,13 +85,35 @@ AUDIT_DEFINITION: dict[str, Any] = {
         "required_ranges": ["train_range", "select_range", "holdout_range"],
         "inner_metric": "every ISO date field is checked as a point or interval",
     },
-    "report_rules": (
-        "Inventory every regular file under runs/** before parsing; parse JSON and every UTF-8 "
-        "text-like record regardless of suffix, then check top-level window, explicit *_range or *_window, and "
-        "ranges.{train,select,holdout,adjudicate,oos} intervals. Mechanically enumerate in-range "
-        "ISO tokens, malformed ISO-shaped tokens, and cross-window candidates; any candidate not "
-        "consumed by a known structured parser is unverifiable."
-    ),
+    "report_rules": {
+        "inventory": "Hash every regular file under runs/** before parsing.",
+        "typed_paths": (
+            "Retain dict-key versus list-index segments internally; render legacy locators unchanged, "
+            "and normalize only genuine list indexes to [] for closed producer schemas."
+        ),
+        "range_fields": (
+            "Recognise ordered two-ISO-date lists or strings as intervals. Exclude a bounded integer "
+            "only at feature_spec.features[].params.window; every other unresolved range field is a "
+            "hash-bound report_window candidate."
+        ),
+        "start_end_fields": (
+            "Exclude only values in the closed status enum at "
+            "boundary_warmup.rows[].coverage_status_at_select_start. Valid paired dates remain "
+            "intervals; all other unpaired or malformed values fail closed as report_window candidates."
+        ),
+        "binary_files": (
+            "Unicode decoding failures become hash-bound binary_asset candidates. JSON and I/O errors "
+            "remain report_unreadable and unverifiable."
+        ),
+        "classification": (
+            "Reports use the shared independently hashed classification table. Candidate and table key "
+            "sets must match exactly; absent, duplicate, cross-surface, or stale rows are unverifiable."
+        ),
+        "candidate_keys": {
+            "report_window": ["path", "locator", "digest"],
+            "binary_asset": ["path", "file_sha256"],
+        },
+    },
     "scan_globs": list(SCAN_GLOBS),
     "scan_excluded_paths": sorted(SCAN_EXCLUDED_PATHS),
     "notes_rules": {
@@ -265,6 +287,26 @@ SPANNING_CATEGORY_VERDICTS = {
     "unverifiable": "unverifiable",
 }
 BINARY_CATEGORY_VERDICTS = {"binary_asset": "clean", "unverifiable": "unverifiable"}
+REPORT_WINDOW_CATEGORY_VERDICTS = {"unverifiable": "unverifiable"}
+PathSegment = tuple[str, str]
+TypedPath = tuple[PathSegment, ...]
+REPORT_NON_TEMPORAL_RANGE_PATHS = {
+    (
+        ("key", "feature_spec"),
+        ("key", "features"),
+        ("index", "*"),
+        ("key", "params"),
+        ("key", "window"),
+    ): "rolling_window_bars",
+}
+REPORT_STATUS_ENUM_PATHS = {
+    (
+        ("key", "boundary_warmup"),
+        ("key", "rows"),
+        ("index", "*"),
+        ("key", "coverage_status_at_select_start"),
+    ): frozenset({"available", "mixed", "source_not_started"}),
+}
 _TEXT_FIELD_TOKEN_RE = re.compile(
     r"(?i)(?<![A-Za-z0-9_])(?P<field>[A-Za-z][A-Za-z0-9_-]*)(?![A-Za-z0-9_])"
 )
@@ -423,14 +465,37 @@ def _overlaps(interval: tuple[date, date], holdout: tuple[date, date]) -> bool:
     return max(interval[0], holdout[0]) <= min(interval[1], holdout[1])
 
 
-def _path_key(path: tuple[str, ...]) -> str:
-    return ".".join(path)
+def _path_key(path: TypedPath) -> str:
+    """Render the legacy locator while retaining container kinds internally."""
+    return ".".join(text for _, text in path)
 
 
-def _is_range_key(path: tuple[str, ...]) -> bool:
+def _schema_value_for_path(
+    path: TypedPath,
+    schema: dict[TypedPath, Any],
+) -> Any | None:
+    """Look up a closed schema without flattening typed path segments."""
+    for pattern, schema_value in schema.items():
+        if len(path) != len(pattern):
+            continue
+        if all(
+            actual_kind == pattern_kind
+            and (
+                actual_text == pattern_text
+                or (pattern_kind == "index" and pattern_text == "*")
+            )
+            for (actual_kind, actual_text), (pattern_kind, pattern_text) in zip(
+                path, pattern, strict=True
+            )
+        ):
+            return schema_value
+    return None
+
+
+def _is_range_key(path: TypedPath) -> bool:
     if not path:
         return False
-    key = path[-1].lower()
+    key = path[-1][1].lower()
     if key == "window" or key in _SHORT_RANGE_KEYS:
         return True
     if _RANGE_KEY_RE.search(key):
@@ -438,18 +503,58 @@ def _is_range_key(path: tuple[str, ...]) -> bool:
     return False
 
 
-def _is_date_like_key(path: tuple[str, ...]) -> bool:
+def _is_date_like_key(path: TypedPath) -> bool:
     """Return whether an inner-metric field promises a date/time value."""
-    return bool(path and _DATE_LIKE_KEY_RE.search(path[-1]))
+    return bool(path and _DATE_LIKE_KEY_RE.search(path[-1][1]))
+
+
+def _range_key_disposition(
+    path: TypedPath,
+    value: Any,
+) -> tuple[str, tuple[date, date] | None]:
+    """Classify a report range field, excluding only schema-proven bar counts."""
+    if isinstance(value, (list, tuple)) and len(value) == 2:
+        lo, hi = map(_iso_date, value)
+        if lo is not None and hi is not None and lo <= hi:
+            return "interval", (lo, hi)
+    elif isinstance(value, str):
+        tokens = [match.group(1) for match in _ISO_DATE_RE.finditer(value)]
+        parsed = [_iso_date(token) for token in tokens]
+        if (
+            len(tokens) == 2
+            and all(item is not None for item in parsed)
+            and parsed[0] <= parsed[1]
+        ):
+            return "interval", (parsed[0], parsed[1])  # type: ignore[return-value]
+
+    schema_kind = _schema_value_for_path(path, REPORT_NON_TEMPORAL_RANGE_PATHS)
+    if (
+        schema_kind == "rolling_window_bars"
+        and isinstance(value, int)
+        and not isinstance(value, bool)
+        and 1 <= value <= 1000
+    ):
+        return "non_temporal", None
+    return "unresolved", None
+
+
+def _append_report_window_candidate(
+    candidates: list[dict[str, Any]],
+    *,
+    locator: str,
+    value: Any,
+) -> None:
+    candidates.append({"locator": locator, "value": copy.deepcopy(value)})
 
 
 def _usage_windows(
     value: Any,
     *,
-    path: tuple[str, ...] = (),
+    path: TypedPath = (),
     inside_inner_metric: bool = False,
     holdout: tuple[date, date] | None = None,
     consume_date_like_points: bool = False,
+    report_window_candidates: list[dict[str, Any]] | None = None,
 ) -> tuple[list[tuple[str, tuple[date, date]]], list[str]]:
     """Extract decision-relevant intervals and malformed explicit fields."""
     intervals: list[tuple[str, tuple[date, date]]] = []
@@ -464,6 +569,16 @@ def _usage_windows(
         ]
         sibling_groups: dict[str, dict[str, list[tuple[str, Any]]]] = {}
         for display_key, normalized_key, raw_key in key_entries:
+            child_path = (*path, ("key", display_key))
+            status_values = _schema_value_for_path(child_path, REPORT_STATUS_ENUM_PATHS)
+            if (
+                report_window_candidates is not None
+                and status_values is not None
+                and isinstance(value[raw_key], str)
+                and value[raw_key] in status_values
+            ):
+                paired_keys.add(raw_key)
+                continue
             if normalized_key in {"start", "end"}:
                 base = ""
                 side = normalized_key
@@ -488,8 +603,19 @@ def _usage_windows(
             normalized_start_key = f"{base}_start" if base else "start"
             normalized_end_key = f"{base}_end" if base else "end"
             group_locator = _path_key(
-                (*path, f"{normalized_start_key}/{normalized_end_key}")
+                (*path, ("key", f"{normalized_start_key}/{normalized_end_key}"))
             )
+            if (
+                report_window_candidates is not None
+                and len(start_matches) + len(end_matches) == 1
+            ):
+                display_key, raw_key = (start_matches or end_matches)[0]
+                _append_report_window_candidate(
+                    report_window_candidates,
+                    locator=_path_key((*path, ("key", display_key))),
+                    value=value[raw_key],
+                )
+                continue
             if len(start_matches) != 1:
                 problem = (
                     "ambiguous sibling interval start"
@@ -509,7 +635,7 @@ def _usage_windows(
 
             start_key, raw_start_key = start_matches[0]
             end_key, raw_end_key = end_matches[0]
-            locator = _path_key((*path, f"{start_key}/{end_key}"))
+            locator = _path_key((*path, ("key", f"{start_key}/{end_key}")))
             endpoints = (value[raw_start_key], value[raw_end_key])
             if any(_naive_datetime_near_boundary(item, holdout) for item in endpoints):
                 malformed.append(f"{locator} (naive datetime near hold-out boundary)")
@@ -517,6 +643,12 @@ def _usage_windows(
             lo, hi = map(_iso_date, endpoints)
             if lo is not None and hi is not None and lo <= hi:
                 intervals.append((locator, (lo, hi)))
+            elif report_window_candidates is not None:
+                _append_report_window_candidate(
+                    report_window_candidates,
+                    locator=locator,
+                    value={start_key: endpoints[0], end_key: endpoints[1]},
+                )
             else:
                 malformed.append(locator)
 
@@ -524,9 +656,31 @@ def _usage_windows(
             key = str(raw_key)
             if raw_key in paired_keys:
                 continue
-            child_path = (*path, key)
+            child_path = (*path, ("key", key))
             inner = inside_inner_metric or key == "inner_metric"
             if _is_range_key(child_path):
+                if report_window_candidates is not None:
+                    disposition, interval = _range_key_disposition(child_path, child)
+                    if disposition == "interval":
+                        assert interval is not None
+                        if any(
+                            _naive_datetime_near_boundary(item, holdout)
+                            for item in (
+                                child if isinstance(child, (list, tuple)) else [child]
+                            )
+                        ):
+                            malformed.append(
+                                f"{_path_key(child_path)} (naive datetime near hold-out boundary)"
+                            )
+                        else:
+                            intervals.append((_path_key(child_path), interval))
+                    elif disposition == "unresolved":
+                        _append_report_window_candidate(
+                            report_window_candidates,
+                            locator=_path_key(child_path),
+                            value=child,
+                        )
+                    continue
                 if isinstance(child, (list, tuple)) and len(child) == 2:
                     locator = _path_key(child_path)
                     if any(_naive_datetime_near_boundary(item, holdout) for item in child):
@@ -567,17 +721,19 @@ def _usage_windows(
                 inside_inner_metric=inner,
                 holdout=holdout,
                 consume_date_like_points=consume_date_like_points,
+                report_window_candidates=report_window_candidates,
             )
             intervals.extend(child_intervals)
             malformed.extend(child_malformed)
-    elif isinstance(value, list):
+    elif isinstance(value, (list, tuple)):
         for index, child in enumerate(value):
             child_intervals, child_malformed = _usage_windows(
                 child,
-                path=(*path, str(index)),
+                path=(*path, ("index", str(index))),
                 inside_inner_metric=inside_inner_metric,
                 holdout=holdout,
                 consume_date_like_points=consume_date_like_points,
+                report_window_candidates=report_window_candidates,
             )
             intervals.extend(child_intervals)
             malformed.extend(child_malformed)
@@ -589,7 +745,7 @@ def _text_range_fields(line: str) -> list[tuple[re.Match[str], str]]:
     fields: list[tuple[re.Match[str], str]] = []
     for match in _TEXT_FIELD_TOKEN_RE.finditer(line):
         normalized = match.group("field").lower().replace("-", "_")
-        if _is_range_key((normalized,)):
+        if _is_range_key((("key", normalized),)):
             fields.append((match, normalized))
     return fields
 
@@ -610,7 +766,11 @@ def _parsed_text_interval(
     return None, locator
 
 
-def _csv_usage_windows(text: str) -> tuple[list[tuple[str, tuple[date, date]]], list[str]] | None:
+def _csv_usage_windows(
+    text: str,
+    *,
+    report_window_candidates: list[dict[str, Any]] | None = None,
+) -> tuple[list[tuple[str, tuple[date, date]]], list[str]] | None:
     """Bind CSV data cells to named window headers, or decline non-window CSV."""
     try:
         rows = list(csv.reader(io.StringIO(text)))
@@ -621,14 +781,23 @@ def _csv_usage_windows(text: str) -> tuple[list[tuple[str, tuple[date, date]]], 
     fields: list[tuple[int, str]] = []
     for index, header in enumerate(rows[0]):
         normalized = header.strip().lower().replace("-", "_")
-        if _is_range_key((normalized,)):
+        if _is_range_key((("key", normalized),)):
             fields.append((index, normalized))
     if not fields:
         return None
     intervals: list[tuple[str, tuple[date, date]]] = []
     malformed: list[str] = []
     if len(rows) == 1:
-        malformed.extend(f"line[1].{field}" for _, field in fields)
+        for _, field in fields:
+            locator = f"line[1].{field}"
+            if report_window_candidates is not None:
+                _append_report_window_candidate(
+                    report_window_candidates,
+                    locator=locator,
+                    value="",
+                )
+            else:
+                malformed.append(locator)
         return intervals, malformed
     for line_number, row in enumerate(rows[1:], 2):
         for column, field in fields:
@@ -638,7 +807,14 @@ def _csv_usage_windows(text: str) -> tuple[list[tuple[str, tuple[date, date]]], 
             if interval is not None:
                 intervals.append(interval)
             if bad is not None:
-                malformed.append(bad)
+                if report_window_candidates is not None:
+                    _append_report_window_candidate(
+                        report_window_candidates,
+                        locator=bad,
+                        value=cell,
+                    )
+                else:
+                    malformed.append(bad)
     return intervals, malformed
 
 
@@ -646,10 +822,14 @@ def _text_usage_windows(
     text: str,
     *,
     csv_mode: bool = False,
+    report_window_candidates: list[dict[str, Any]] | None = None,
 ) -> tuple[list[tuple[str, tuple[date, date]]], list[str]]:
     """Extract explicit decision-window metadata from non-JSON text artifacts."""
     if csv_mode:
-        csv_result = _csv_usage_windows(text)
+        csv_result = _csv_usage_windows(
+            text,
+            report_window_candidates=report_window_candidates,
+        )
         if csv_result is not None:
             return csv_result
     intervals: list[tuple[str, tuple[date, date]]] = []
@@ -681,7 +861,14 @@ def _text_usage_windows(
             if interval is not None:
                 intervals.append(interval)
             if bad is not None:
-                malformed.append(bad)
+                if report_window_candidates is not None:
+                    _append_report_window_candidate(
+                        report_window_candidates,
+                        locator=bad,
+                        value=line,
+                    )
+                else:
+                    malformed.append(bad)
     return intervals, malformed
 
 
@@ -889,19 +1076,19 @@ def _scan_trials(
 def _report_date_candidates(
     value: Any,
     *,
-    path: tuple[str, ...] = (),
+    path: TypedPath = (),
 ) -> list[dict[str, Any]]:
     """Mechanically enumerate ISO-shaped tokens without inferring prose semantics."""
     candidates: list[dict[str, Any]] = []
     if isinstance(value, dict):
         for raw_key, child in value.items():
             candidates.extend(
-                _report_date_candidates(child, path=(*path, str(raw_key)))
+                _report_date_candidates(child, path=(*path, ("key", str(raw_key))))
             )
-    elif isinstance(value, list):
+    elif isinstance(value, (list, tuple)):
         for index, child in enumerate(value):
             candidates.extend(
-                _report_date_candidates(child, path=(*path, str(index)))
+                _report_date_candidates(child, path=(*path, ("index", str(index))))
             )
     elif isinstance(value, str):
         locator = _path_key(path)
@@ -946,10 +1133,19 @@ def _report_candidate_consumed(
     intervals: list[tuple[str, tuple[date, date]]],
     *,
     structured: bool,
+    report_window_locators: set[str] | None = None,
 ) -> bool:
     parsed = candidate["parsed"]
     if parsed is None:
         return False
+    for locator in report_window_locators or set():
+        if structured and (
+            candidate["locator"] == locator
+            or candidate["locator"].startswith(f"{locator}.")
+        ):
+            return True
+        if not structured and locator.startswith(f"{candidate['locator']}."):
+            return True
     for field, interval in intervals:
         if parsed not in interval:
             continue
@@ -971,12 +1167,18 @@ def _unconsumed_report_candidate_details(
     holdout: tuple[date, date],
     *,
     structured: bool,
+    report_window_locators: set[str] | None = None,
 ) -> tuple[list[str], list[dict[str, str]]]:
     """Return fail-closed details for lexical candidates no parser consumed."""
     unconsumed = [
         candidate
         for candidate in candidates
-        if not _report_candidate_consumed(candidate, intervals, structured=structured)
+        if not _report_candidate_consumed(
+            candidate,
+            intervals,
+            structured=structured,
+            report_window_locators=report_window_locators,
+        )
     ]
     details: list[str] = []
     evidence: list[dict[str, str]] = []
@@ -1015,27 +1217,38 @@ def _scan_run_reports(
     repo_root: Path,
     holdout: tuple[date, date],
     read_text: Callable[[Path], str],
-) -> tuple[list[Path], list[dict[str, Any]]]:
+) -> tuple[list[Path], list[dict[str, Any]], list[dict[str, Any]]]:
     runs_root = repo_root / "runs"
     records: list[dict[str, Any]] = []
+    classified_candidates: list[dict[str, Any]] = []
     if not runs_root.exists() or not runs_root.is_dir():
-        return [], [
-            _record(
-                "runs/",
-                classification="report_surface_unavailable",
-                unverifiable_details=["required runs/ evidence root is missing or is not a directory"],
-            )
-        ]
+        return (
+            [],
+            [
+                _record(
+                    "runs/",
+                    classification="report_surface_unavailable",
+                    unverifiable_details=[
+                        "required runs/ evidence root is missing or is not a directory"
+                    ],
+                )
+            ],
+            [],
+        )
     try:
         paths = _paths_for_face(repo_root, "reports")
     except OSError as exc:
-        return [], [
-            _record(
-                "runs/",
-                classification="report_surface_unavailable",
-                unverifiable_details=[f"runs enumeration failed: {type(exc).__name__}"],
-            )
-        ]
+        return (
+            [],
+            [
+                _record(
+                    "runs/",
+                    classification="report_surface_unavailable",
+                    unverifiable_details=[f"runs enumeration failed: {type(exc).__name__}"],
+                )
+            ],
+            [],
+        )
     if not paths:
         records.append(
             _record(
@@ -1048,8 +1261,27 @@ def _scan_run_reports(
         locator = path.relative_to(repo_root).as_posix()
         try:
             text = read_text(path)
-            payload: Any = json.loads(text) if path.suffix.lower() == ".json" else text
-        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        except UnicodeError:
+            try:
+                file_sha256 = _sha256_file(path)
+            except OSError as exc:
+                records.append(
+                    _record(
+                        locator,
+                        classification="report_unreadable",
+                        unverifiable_details=[f"report hash failed: {type(exc).__name__}"],
+                    )
+                )
+                continue
+            candidate = {
+                "candidate_type": "binary_asset",
+                "path": locator,
+                "file_sha256": file_sha256,
+            }
+            candidate["_key"] = _classification_key(candidate)
+            classified_candidates.append(candidate)
+            continue
+        except OSError as exc:
             records.append(
                 _record(
                     locator,
@@ -1058,16 +1290,59 @@ def _scan_run_reports(
                 )
             )
             continue
+        structured = path.suffix.lower() == ".json"
+        if structured:
+            try:
+                payload: Any = json.loads(text)
+            except json.JSONDecodeError as exc:
+                records.append(
+                    _record(
+                        locator,
+                        classification="report_unreadable",
+                        unverifiable_details=[f"report parse failed: {type(exc).__name__}"],
+                    )
+                )
+                continue
+        else:
+            payload = text
+        raw_report_candidates: list[dict[str, Any]] = []
         intervals, malformed = (
             _usage_windows(
                 payload,
                 holdout=holdout,
                 consume_date_like_points=True,
+                report_window_candidates=raw_report_candidates,
             )
-            if path.suffix.lower() == ".json"
-            else _text_usage_windows(text, csv_mode=path.suffix.lower() == ".csv")
+            if structured
+            else _text_usage_windows(
+                text,
+                csv_mode=path.suffix.lower() == ".csv",
+                report_window_candidates=raw_report_candidates,
+            )
         )
-        structured = path.suffix.lower() == ".json"
+        for raw_candidate in raw_report_candidates:
+            raw_value = raw_candidate["value"]
+            digest = (
+                hashlib.sha256(
+                    json.dumps(
+                        raw_value,
+                        ensure_ascii=False,
+                        sort_keys=True,
+                        separators=(",", ":"),
+                    ).encode("utf-8")
+                ).hexdigest()
+                if structured
+                else hashlib.sha256(str(raw_value).encode("utf-8")).hexdigest()
+            )
+            candidate = {
+                "candidate_type": "report_window",
+                "path": locator,
+                "locator": raw_candidate["locator"],
+                "digest": digest,
+                "value": copy.deepcopy(raw_value),
+            }
+            candidate["_key"] = _classification_key(candidate)
+            classified_candidates.append(candidate)
         candidates = (
             _report_date_candidates(payload)
             if structured
@@ -1078,6 +1353,9 @@ def _scan_run_reports(
             intervals,
             holdout,
             structured=structured,
+            report_window_locators={
+                candidate["locator"] for candidate in raw_report_candidates
+            },
         )
         overlaps = [
             {
@@ -1111,7 +1389,7 @@ def _scan_run_reports(
                 },
             )
         )
-    return paths, records
+    return paths, records, classified_candidates
 
 
 def _classification_key(row: dict[str, Any]) -> tuple[Any, ...] | None:
@@ -1121,6 +1399,13 @@ def _classification_key(row: dict[str, Any]) -> tuple[Any, ...] | None:
         return (candidate_type, path, row.get("line_no"), row.get("line_sha256"))
     if candidate_type in {"spanning_candidate", "binary_asset"}:
         return (candidate_type, path, row.get("file_sha256"))
+    if candidate_type == "report_window":
+        return (
+            candidate_type,
+            path,
+            row.get("locator"),
+            row.get("digest"),
+        )
     return None
 
 
@@ -1164,6 +1449,8 @@ def _candidate_record(
     locator = candidate["path"]
     if candidate_type == "in_range_token":
         locator += f":{candidate['line_no']}"
+    elif candidate_type == "report_window":
+        locator += f":{candidate['locator']}"
     violation_details = [copy.deepcopy(evidence)] if verdict == "violation" else []
     unverifiable_details = [row["reason"]] if verdict == "unverifiable" else []
     if category == "data_load_window" and (window is None or window["holdout_overlap"] is None):
@@ -1194,23 +1481,155 @@ def _validated_classification_row(row: Any) -> tuple[tuple[Any, ...] | None, str
     if not isinstance(reason, str) or not reason.strip():
         return None, "classification reason is required"
     candidate_type = row["candidate_type"]
-    vocabulary = (
-        NOTE_CATEGORY_VERDICTS
-        if candidate_type == "in_range_token"
-        else SPANNING_CATEGORY_VERDICTS
-        if candidate_type == "spanning_candidate"
-        else BINARY_CATEGORY_VERDICTS
-    )
+    vocabularies = {
+        "in_range_token": NOTE_CATEGORY_VERDICTS,
+        "spanning_candidate": SPANNING_CATEGORY_VERDICTS,
+        "binary_asset": BINARY_CATEGORY_VERDICTS,
+        "report_window": REPORT_WINDOW_CATEGORY_VERDICTS,
+    }
+    vocabulary = vocabularies.get(candidate_type)
+    if vocabulary is None:
+        return None, "classification candidate type is unsupported"
     if category not in vocabulary or vocabulary[category] != verdict:
         return None, "classification category/verdict is outside the closed vocabulary"
-    digest_field = "line_sha256" if candidate_type == "in_range_token" else "file_sha256"
+    digest_field = (
+        "line_sha256"
+        if candidate_type == "in_range_token"
+        else "digest"
+        if candidate_type == "report_window"
+        else "file_sha256"
+    )
     if not isinstance(row.get(digest_field), str) or not _SHA256_RE.fullmatch(row[digest_field]):
         return None, f"classification {digest_field} is invalid"
     if candidate_type == "in_range_token" and (
         not isinstance(row.get("line_no"), int) or row["line_no"] < 1
     ):
         return None, "classification line_no is invalid"
+    if candidate_type == "report_window" and (
+        not isinstance(row.get("locator"), str) or not row["locator"]
+    ):
+        return None, "classification report locator is invalid"
     return key, None
+
+
+def _reconcile_classified_candidates(
+    *,
+    candidates: list[dict[str, Any]],
+    records: list[dict[str, Any]],
+    classifications_path: Path,
+    surface: str,
+    holdout: tuple[date, date],
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Apply one closed classification table to a mechanically complete set."""
+    classifications_sha256: str | None = None
+    classifications_valid = True
+    rows: list[Any] = []
+    try:
+        classifications_sha256 = _sha256_file(classifications_path)
+        classification_payload = json.loads(classifications_path.read_text(encoding="utf-8"))
+        if (
+            not isinstance(classification_payload, dict)
+            or classification_payload.get("schema") != CLASSIFICATIONS_SCHEMA
+            or not isinstance(classification_payload.get("classifications"), list)
+        ):
+            raise ValueError("classification table schema is invalid")
+        rows = classification_payload["classifications"]
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        classifications_valid = False
+        records.append(
+            _record(
+                classifications_path.as_posix(),
+                classification="classification_table_unavailable",
+                unverifiable_details=[f"classification table failed: {type(exc).__name__}"],
+            )
+        )
+
+    allowed_types = {
+        "reports": {"report_window", "binary_asset"},
+        "notes": {"in_range_token", "spanning_candidate", "binary_asset"},
+        "code_windows": {"in_range_token", "spanning_candidate", "binary_asset"},
+    }
+    classified: dict[tuple[Any, ...], dict[str, Any]] = {}
+    for index, row in enumerate(rows, 1):
+        key, error = _validated_classification_row(row)
+        if error is not None or key in classified:
+            classifications_valid = False
+            records.append(
+                _record(
+                    f"{classifications_path.as_posix()}:{index}",
+                    classification="classification_table_invalid",
+                    unverifiable_details=[error or "duplicate classification key"],
+                )
+            )
+            continue
+        assert key is not None
+        row_surface = _path_face(row["path"])
+        if row_surface not in allowed_types:
+            classifications_valid = False
+            records.append(
+                _record(
+                    f"{classifications_path.as_posix()}:{index}",
+                    classification="classification_table_invalid",
+                    unverifiable_details=[
+                        "classification path belongs to an unsupported evidence surface"
+                    ],
+                )
+            )
+            continue
+        if row["candidate_type"] not in allowed_types[row_surface]:
+            classifications_valid = False
+            records.append(
+                _record(
+                    f"{classifications_path.as_posix()}:{index}",
+                    classification="classification_table_invalid",
+                    unverifiable_details=[
+                        "classification candidate type is not allowed on its evidence surface"
+                    ],
+                )
+            )
+            continue
+        if row_surface != surface:
+            continue
+        classified[key] = row
+
+    candidate_by_key = {candidate["_key"]: candidate for candidate in candidates}
+    unclassified = [
+        candidate for key, candidate in candidate_by_key.items() if key not in classified
+    ]
+    stale = [(key, row) for key, row in classified.items() if key not in candidate_by_key]
+    for candidate in sorted(unclassified, key=lambda item: repr(item["_key"])):
+        records.append(
+            _record(
+                candidate["path"],
+                classification="unclassified",
+                unverifiable_details=[
+                    "mechanically discovered candidate has no matching human classification"
+                ],
+                evidence={key: value for key, value in candidate.items() if key != "_key"},
+            )
+        )
+    for key, row in sorted(stale, key=lambda item: repr(item[0])):
+        records.append(
+            _record(
+                row["path"],
+                classification="classification_stale",
+                unverifiable_details=[
+                    "classification key no longer matches a discovered candidate"
+                ],
+                evidence={"classification_key": list(key), "reason": row["reason"]},
+            )
+        )
+    for key in sorted(candidate_by_key.keys() & classified.keys(), key=repr):
+        records.append(_candidate_record(candidate_by_key[key], classified[key], holdout))
+
+    return records, {
+        "classifications_sha256": classifications_sha256,
+        "classifications_valid": classifications_valid,
+        "spanning_candidate_count": sum(
+            candidate["candidate_type"] == "spanning_candidate" for candidate in candidates
+        ),
+        "unclassified_count": len(unclassified),
+    }
 
 
 def _scan_classified_surface(
@@ -1222,8 +1641,18 @@ def _scan_classified_surface(
     surface: str,
 ) -> tuple[list[Path], list[dict[str, Any]], dict[str, Any]]:
     """Enumerate one classified surface and reconcile it with human review."""
-    if surface not in {"notes", "code_windows"}:
+    if surface not in {"reports", "notes", "code_windows"}:
         raise ValueError(f"unsupported classified surface: {surface}")
+    if surface == "reports":
+        paths, records, candidates = _scan_run_reports(repo_root, holdout, read_text)
+        records, summary = _reconcile_classified_candidates(
+            candidates=candidates,
+            records=records,
+            classifications_path=classifications_path,
+            surface=surface,
+            holdout=holdout,
+        )
+        return paths, records, summary
     records: list[dict[str, Any]] = []
     required_roots = [repo_root / "notes"] if surface == "notes" else [
         repo_root / "invest_ml",
@@ -1349,92 +1778,14 @@ def _scan_classified_surface(
             candidates.append(candidate)
 
     records.extend(malformed_records)
-    classifications_sha256: str | None = None
-    classifications_valid = True
-    rows: list[Any] = []
-    try:
-        classifications_sha256 = _sha256_file(classifications_path)
-        classification_payload = json.loads(classifications_path.read_text(encoding="utf-8"))
-        if (
-            not isinstance(classification_payload, dict)
-            or classification_payload.get("schema") != CLASSIFICATIONS_SCHEMA
-            or not isinstance(classification_payload.get("classifications"), list)
-        ):
-            raise ValueError("classification table schema is invalid")
-        rows = classification_payload["classifications"]
-    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
-        classifications_valid = False
-        records.append(
-            _record(
-                classifications_path.as_posix(),
-                classification="classification_table_unavailable",
-                unverifiable_details=[f"classification table failed: {type(exc).__name__}"],
-            )
-        )
-
-    classified: dict[tuple[Any, ...], dict[str, Any]] = {}
-    for index, row in enumerate(rows, 1):
-        key, error = _validated_classification_row(row)
-        if error is not None or key in classified:
-            classifications_valid = False
-            records.append(
-                _record(
-                    f"{classifications_path.as_posix()}:{index}",
-                    classification="classification_table_invalid",
-                    unverifiable_details=[error or "duplicate classification key"],
-                )
-            )
-            continue
-        assert key is not None
-        row_surface = _path_face(row["path"])
-        if row_surface not in {"notes", "code_windows"}:
-            classifications_valid = False
-            records.append(
-                _record(
-                    f"{classifications_path.as_posix()}:{index}",
-                    classification="classification_table_invalid",
-                    unverifiable_details=[
-                        "classification path belongs to an unsupported evidence surface"
-                    ],
-                )
-            )
-            continue
-        if row_surface != surface:
-            continue
-        classified[key] = row
-
-    candidate_by_key = {candidate["_key"]: candidate for candidate in candidates}
-    unclassified = [candidate for key, candidate in candidate_by_key.items() if key not in classified]
-    stale = [(key, row) for key, row in classified.items() if key not in candidate_by_key]
-    for candidate in sorted(unclassified, key=lambda item: repr(item["_key"])):
-        records.append(
-            _record(
-                candidate["path"],
-                classification="unclassified",
-                unverifiable_details=["mechanically discovered candidate has no matching human classification"],
-                evidence={key: value for key, value in candidate.items() if key != "_key"},
-            )
-        )
-    for key, row in sorted(stale, key=lambda item: repr(item[0])):
-        records.append(
-            _record(
-                row["path"],
-                classification="classification_stale",
-                unverifiable_details=["classification key no longer matches a discovered candidate"],
-                evidence={"classification_key": list(key), "reason": row["reason"]},
-            )
-        )
-    for key in sorted(candidate_by_key.keys() & classified.keys(), key=repr):
-        records.append(_candidate_record(candidate_by_key[key], classified[key], holdout))
-
-    return paths, records, {
-        "classifications_sha256": classifications_sha256,
-        "classifications_valid": classifications_valid,
-        "spanning_candidate_count": sum(
-            candidate["candidate_type"] == "spanning_candidate" for candidate in candidates
-        ),
-        "unclassified_count": len(unclassified),
-    }
+    records, summary = _reconcile_classified_candidates(
+        candidates=candidates,
+        records=records,
+        classifications_path=classifications_path,
+        surface=surface,
+        holdout=holdout,
+    )
+    return paths, records, summary
 
 
 def _scan_artifacts(
@@ -1545,14 +1896,13 @@ def scan_repository(
     )
     scanners = {
         "trials": lambda: _scan_trials(root, holdout, reader),
-        "reports": lambda: _scan_run_reports(root, holdout, reader),
         "artifacts": lambda: _scan_artifacts(root, holdout, reader),
         "registry": _scan_registry,
     }
     faces: dict[str, Any] = {}
     summaries: list[dict[str, Any]] = []
     for name in FACE_ORDER:
-        if name in {"notes", "code_windows"}:
+        if name in {"reports", "notes", "code_windows"}:
             paths, records, summary = _scan_classified_surface(
                 root,
                 holdout,
