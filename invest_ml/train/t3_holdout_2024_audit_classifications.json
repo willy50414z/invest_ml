@@ -1177,7 +1177,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "404a80c9425d7e1948d31902addcf2098c4cd20e2e13dda8e1d0a40c5325f53f",
+      "file_sha256": "45ddebef7858b03c7af8742b66907fe39b112e36c17604fbf0832de0d10ce65b",
       "path": "task.md",
       "reason": "Pre-window dates are historical train/select/holdout ranges and data-coverage endpoints; post-window dates are 2026-08/09 bookkeeping and ruling dates. Human review found no single selection or load interval spanning the candidate hold-out.",
       "verdict": "clean"

@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-01T04:47:31.718956+00:00",
-  "git_head": "69e5691b654315a1ba20e4944b3ca92529ffc99e",
+  "generated_at": "2026-09-01T05:05:40.873799+00:00",
+  "git_head": "8a7c7bb8e0b9660a44447a8312a62fc426bd6891",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -1072,7 +1072,7 @@
     {
       "path": "task.md",
       "face": "code_windows",
-      "sha256": "404a80c9425d7e1948d31902addcf2098c4cd20e2e13dda8e1d0a40c5325f53f",
+      "sha256": "45ddebef7858b03c7af8742b66907fe39b112e36c17604fbf0832de0d10ce65b",
       "error": null
     },
     {
@@ -1310,7 +1310,7 @@
       "error": null
     }
   ],
-  "classifications_sha256": "a85a778fd819ddc40e40a18d48bb73413a7cbea4965a2228b397346dc8784c74",
+  "classifications_sha256": "40bebbbec72ad7e3243c3e3a55bccbc53e84b4e420c6c8a3303e251248a3e343",
   "classifications_valid": true,
   "spanning_candidate_count": 47,
   "unclassified_count": 0,
@@ -6404,7 +6404,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "task.md",
-            "file_sha256": "404a80c9425d7e1948d31902addcf2098c4cd20e2e13dda8e1d0a40c5325f53f",
+            "file_sha256": "45ddebef7858b03c7af8742b66907fe39b112e36c17604fbf0832de0d10ce65b",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
@@ -6985,5 +6985,5 @@
       }
     ]
   },
-  "sha256": "05c27dc3aabec6fbaac98ebfc925e3581234dfa9dde3272c6c1f6ebafd9cf57d"
+  "sha256": "1aa2d102e4229cdf64f603a98fa0ff94b4f7b1b7149c04b40075caa25012e85e"
 }
