@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-01T05:05:40.873799+00:00",
-  "git_head": "8a7c7bb8e0b9660a44447a8312a62fc426bd6891",
+  "generated_at": "2026-09-01T05:56:57.419944+00:00",
+  "git_head": "1f51ecc990068971202549f4cd7b57a09b8a8fc7",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -674,6 +674,12 @@
       "error": null
     },
     {
+      "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+      "face": "notes",
+      "sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+      "error": null
+    },
+    {
       "path": "notes/t1-readiness-spec.md",
       "face": "notes",
       "sha256": "b814e31a59911847e24022728b49621b163bd3418f56fe716b78eda3bce1cab9",
@@ -1072,7 +1078,7 @@
     {
       "path": "task.md",
       "face": "code_windows",
-      "sha256": "45ddebef7858b03c7af8742b66907fe39b112e36c17604fbf0832de0d10ce65b",
+      "sha256": "4c9a7b3d80ffb1ef3f8f848ff3865e3a29eacb9e91c212242c426526cf2b7b21",
       "error": null
     },
     {
@@ -1310,9 +1316,9 @@
       "error": null
     }
   ],
-  "classifications_sha256": "40bebbbec72ad7e3243c3e3a55bccbc53e84b4e420c6c8a3303e251248a3e343",
+  "classifications_sha256": "806e79c03ee0630b9d6889ea9fdaddba38f8eb1f24d7c0dce2dc80d160dacb34",
   "classifications_valid": true,
-  "spanning_candidate_count": 47,
+  "spanning_candidate_count": 48,
   "unclassified_count": 0,
   "faces": {
     "trials": {
@@ -2745,6 +2751,7 @@
         "notes/reviews/2026-08-30-lending-broker-coverage-ruling.md",
         "notes/reviews/2026-08-30-t1-full-driver-ruling.md",
         "notes/reviews/2026-09-01-r1a3-codex-ruling.md",
+        "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
         "notes/t1-readiness-spec.md",
         "notes/t2-preregistration.matrix.json",
         "notes/t2-preregistration.md",
@@ -2782,12 +2789,12 @@
         "notes/特徵盤點與RL資料集設計.md",
         "notes/資料稽核報表.md"
       ],
-      "record_count": 56,
+      "record_count": 63,
       "counts_are_independent": true,
       "counts": {
         "violation": 0,
         "unverifiable": 0,
-        "clean": 56
+        "clean": 63
       },
       "violation_hits": [],
       "unverifiable_hits": [],
@@ -3031,6 +3038,168 @@
             "category": "doc_mirror_of_code_constant",
             "verdict": "clean",
             "reason": "Prose restating the frozen hold-out start EXPECTED_HOLDOUT[0] (freeze_t3_holdout_2024_audit.py:27) as the boundary a retroactive attestation must prove it never crossed; it mirrors the constant and loads nothing."
+          }
+        },
+        {
+          "locator": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md:17",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "line_no": 17,
+            "line_sha256": "008001569354c8be1fe384dec7102786efa5b9fd1e2ee47bd9a5b32abf6dd458",
+            "dates": [
+              "2024-06-30"
+            ],
+            "line": "rows.4.spec_json.date_splits.train = [\"2021-01-01\", \"2024-06-30\"]",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Quotes invest_lab's declared xs_momentum train split (binance crypto perpetuals) as the evidence the ruling adjudicates; it records another repository's declared window, not an invest_ml data load.",
+            "window": {
+              "declared": [
+                "2021-01-01",
+                "2024-06-30"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-06-29",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-06-29"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md:18",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "line_no": 18,
+            "line_sha256": "75d9e49780660095b92a445b2e9a5c39a2dbc67338b9c76f8b0200dd56be9856",
+            "dates": [
+              "2024-04-01",
+              "2024-06-30"
+            ],
+            "line": "overlap = [\"2024-04-01\", \"2024-06-30\"]",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Quotes the overlap the audit itself computed between that external declared split and the hold-out; it is a record of the finding, not an invest_ml data load.",
+            "window": {
+              "declared": [
+                "2024-04-01",
+                "2024-06-30"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-06-29",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-06-29"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md:59",
+          "status": "clean",
+          "classification": "doc_example",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "line_no": 59,
+            "line_sha256": "ca5f274d99547fe3ccdc5036f2f64f7f3480743749be1c46649cc42996c3538f",
+            "dates": [
+              "2026-06-30",
+              "2026-07-27"
+            ],
+            "line": "2026-06-30 → 新起點 2026-08-01 → **晚於現行終點 2026-07-27，候選窗完全不存在**。",
+            "category": "doc_example",
+            "verdict": "clean",
+            "reason": "Counterfactual arithmetic under a rule the ruling REJECTED, retained so nobody later cites 'the window would vanish' as a reason not to revisit the criterion; it is hypothetical, not a data load."
+          }
+        },
+        {
+          "locator": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md:66",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "line_no": 66,
+            "line_sha256": "3c9267c04563dd60bc80595dacf71397010abe3380cf89ed0a2ca182e8d65cd1",
+            "dates": [
+              "2024-06-23"
+            ],
+            "line": "rows = 53406,  event_time: 2021-01-01  ->  2024-06-23",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Records the event_time range director read from invest_lab's xs_momentum outcomes parquet — an observation of what another repository consumed, not an invest_ml data load.",
+            "window": {
+              "declared": [
+                "2021-01-01",
+                "2024-06-23"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-06-22",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-06-22"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md:69",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "line_no": 69,
+            "line_sha256": "1cf95c1474af346becb54b13c51816353ccdd5ec874119395e4dcd9fde4cf945",
+            "dates": [
+              "2024-06-23",
+              "2024-07-01",
+              "2025-06-30",
+              "2025-07-01",
+              "2026-06-30"
+            ],
+            "line": "實際只消耗到 **2024-06-23**，`valid`（2024-07-01~2025-06-30）與 `test`（2025-07-01~2026-06-30）",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Records that xs_momentum's declared valid/test splits were never consumed, with the declared bounds quoted for contrast; an external-consumption fact, not an invest_ml data load."
+          }
+        },
+        {
+          "locator": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md:70",
+          "status": "clean",
+          "classification": "doc_example",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "line_no": 70,
+            "line_sha256": "e225af504271ce40b73e06fb6de68e4fc0f4a35c501711c5e03745895b619da1",
+            "dates": [
+              "2024-07-24"
+            ],
+            "line": "**從未被消耗**。所以反事實下的代價是起點移到 **2024-07-24**",
+            "category": "doc_example",
+            "verdict": "clean",
+            "reason": "Counterfactual start date derived under the rejected rule, using the repository's existing last-touched-plus-one-month convention; hypothetical, not a data load."
           }
         },
         {
@@ -3999,6 +4168,28 @@
           }
         },
         {
+          "locator": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+          "status": "clean",
+          "classification": "no_spanning_interval",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "spanning_candidate",
+            "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "file_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "before_dates": [
+              "2021-01-01"
+            ],
+            "after_dates": [
+              "2026-08-01",
+              "2026-09-01"
+            ],
+            "category": "no_spanning_interval",
+            "verdict": "clean",
+            "reason": "Pre-window dates are quoted external producer splits and observed consumption ranges; the post-window dates are the rejected counterfactual's arithmetic and the note's authoring date. No pre/post pair forms an invest_ml selection interval."
+          }
+        },
+        {
           "locator": "notes/t1-readiness-spec.md",
           "status": "clean",
           "classification": "no_spanning_interval",
@@ -4350,12 +4541,12 @@
         "tests/test_universe_entrypoints.py",
         "tests/test_warmup.py"
       ],
-      "record_count": 89,
+      "record_count": 90,
       "counts_are_independent": true,
       "counts": {
         "violation": 0,
         "unverifiable": 0,
-        "clean": 89
+        "clean": 90
       },
       "violation_hits": [],
       "unverifiable_hits": [],
@@ -4619,6 +4810,27 @@
             "category": "doc_mirror_of_code_constant",
             "verdict": "clean",
             "reason": "Director bookkeeping row recording the R1a audit outcome: it restates the audited window, the three driver load windows found in violation, and the derived max_touched_date/earliest_clean_start. It documents the audit result and therefore mirrors the contract; it is not itself a record of using the hold-out for selection."
+          }
+        },
+        {
+          "locator": "task.md:53",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "task.md",
+            "line_no": 53,
+            "line_sha256": "86e5f0f22d9f37d0cc7582a9f195e7ca937e42c383ee5619579a5dbcfce75d2a",
+            "dates": [
+              "2024-04-01",
+              "2024-06-30"
+            ],
+            "line": "| **R1a-3a-2** | **`reports` 面的 S4／S5**（exact validator ＋ committed evidence root） | 🔴 | — | R1a-3a 收斂了噪音，剩下 4 筆是**誠實的缺口**：兩份 log 沒有 exact producer identity。director 逐條查證屬實——`short_pc_v0_select.log` mtime 19:10 早於 `715cebc`(22:06) 約三小時，且該 commit 當時 `b2_short_side_v0.py` **尚無 `HOLDOUT_RANGE` 常數**；`holdout_accel_k100.log` mtime 18:10 早於 `d55a1ba`(18:53) 43 分鐘。**教訓**：R1a-3a 的 brief 原本把 `HOLDOUT_RANGE` 當可用佐證交下去，但那個常數在 log 產生時還不存在——**brief 給錯了佐證，是三態契約把它擋下來的**（實作端查了時序後維持 unverifiable，沒拿錯誤佐證湊 clean）。S4＝exact producer identity validator；S5＝committed evidence root（`runs/` 是 gitignored machine-local，`policy.zip` 只記 hash／sidecar 不提交 bytes），目標是 clean clone 只靠 committed evidence 就能重驗。**2026-09-01 codex 裁決追加一項範圍**（`notes/reviews/2026-09-01-xsmom-cross-market-ruling.md`，director 已逐條回檔案驗證）：`artifacts` 面也要接上 hash-bound 雙向 exact-set 人工具結表。起因是 director 試放 registry export 進 `invest_ml/train/`，`artifacts` 面立刻判 **violation**（`rows.4.spec_json.date_splits.train=[\"2021-01-01\",\"2024-06-30\"]`，xs_momentum 加密貨幣，與窗重疊 `2024-04-01~2024-06-30`），而該面**沒有具結途徑**（`holdout_audit.py:1547-1551` 的 `allowed_types` 只收 reports/notes/code_windows）。裁決**明確否決**「機械按 `market.exchange` 分流」，理由是那會把**市場辨識錯誤變成靜默假 clean**——正是 R1a-3a 剛修掉的那類病；也否決「把 export 移出掃描路徑」，因為那只是讓證據逃出 inventory、製造盲區。**所以 registry export 的歸屬是：留在會被掃到的路徑，逐筆具結** |",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Director bookkeeping row quoting invest_lab's declared xs_momentum train split and the audit's computed overlap, as the scope note for R1a-3a-2; it records an external declared window, not an invest_ml data load."
           }
         },
         {
@@ -6404,13 +6616,14 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "task.md",
-            "file_sha256": "45ddebef7858b03c7af8742b66907fe39b112e36c17604fbf0832de0d10ce65b",
+            "file_sha256": "4c9a7b3d80ffb1ef3f8f848ff3865e3a29eacb9e91c212242c426526cf2b7b21",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
               "2015-01-01",
               "2020-05-25",
               "2020-12-31",
+              "2021-01-01",
               "2021-02-01",
               "2021-06-01",
               "2021-06-30",
@@ -6985,5 +7198,5 @@
       }
     ]
   },
-  "sha256": "1aa2d102e4229cdf64f603a98fa0ff94b4f7b1b7149c04b40075caa25012e85e"
+  "sha256": "7865603bf4432a5518f6c1b8ec5583ecb725e1c56bb4fdbd3fb2f6bcc526e218"
 }

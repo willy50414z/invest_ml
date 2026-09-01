@@ -1177,7 +1177,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "45ddebef7858b03c7af8742b66907fe39b112e36c17604fbf0832de0d10ce65b",
+      "file_sha256": "4c9a7b3d80ffb1ef3f8f848ff3865e3a29eacb9e91c212242c426526cf2b7b21",
       "path": "task.md",
       "reason": "Pre-window dates are historical train/select/holdout ranges and data-coverage endpoints; post-window dates are 2026-08/09 bookkeeping and ruling dates. Human review found no single selection or load interval spanning the candidate hold-out.",
       "verdict": "clean"
@@ -1303,6 +1303,77 @@
       "file_sha256": "7f6bf44fbcb0aa174ea03a475aa9cb074226e5a7e3e6946b1442d87f93f395bc",
       "path": "notes/workflow-runs/r1a3a-20260901.md",
       "reason": "Pre-window dates are quoted producer constants from the two retroactive attestations and the post-window date is the digest's 2026-09-01 authoring date; no pre/post pair forms a selection interval.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "data_availability",
+      "line_no": 17,
+      "line_sha256": "008001569354c8be1fe384dec7102786efa5b9fd1e2ee47bd9a5b32abf6dd458",
+      "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+      "reason": "Quotes invest_lab's declared xs_momentum train split (binance crypto perpetuals) as the evidence the ruling adjudicates; it records another repository's declared window, not an invest_ml data load.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "data_availability",
+      "line_no": 18,
+      "line_sha256": "75d9e49780660095b92a445b2e9a5c39a2dbc67338b9c76f8b0200dd56be9856",
+      "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+      "reason": "Quotes the overlap the audit itself computed between that external declared split and the hold-out; it is a record of the finding, not an invest_ml data load.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_example",
+      "line_no": 59,
+      "line_sha256": "ca5f274d99547fe3ccdc5036f2f64f7f3480743749be1c46649cc42996c3538f",
+      "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+      "reason": "Counterfactual arithmetic under a rule the ruling REJECTED, retained so nobody later cites 'the window would vanish' as a reason not to revisit the criterion; it is hypothetical, not a data load.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "data_availability",
+      "line_no": 66,
+      "line_sha256": "3c9267c04563dd60bc80595dacf71397010abe3380cf89ed0a2ca182e8d65cd1",
+      "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+      "reason": "Records the event_time range director read from invest_lab's xs_momentum outcomes parquet — an observation of what another repository consumed, not an invest_ml data load.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "data_availability",
+      "line_no": 69,
+      "line_sha256": "1cf95c1474af346becb54b13c51816353ccdd5ec874119395e4dcd9fde4cf945",
+      "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+      "reason": "Records that xs_momentum's declared valid/test splits were never consumed, with the declared bounds quoted for contrast; an external-consumption fact, not an invest_ml data load.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_example",
+      "line_no": 70,
+      "line_sha256": "e225af504271ce40b73e06fb6de68e4fc0f4a35c501711c5e03745895b619da1",
+      "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+      "reason": "Counterfactual start date derived under the rejected rule, using the repository's existing last-touched-plus-one-month convention; hypothetical, not a data load.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+      "path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+      "reason": "Pre-window dates are quoted external producer splits and observed consumption ranges; the post-window dates are the rejected counterfactual's arithmetic and the note's authoring date. No pre/post pair forms an invest_ml selection interval.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "data_availability",
+      "line_no": 53,
+      "line_sha256": "86e5f0f22d9f37d0cc7582a9f195e7ca937e42c383ee5619579a5dbcfce75d2a",
+      "path": "task.md",
+      "reason": "Director bookkeeping row quoting invest_lab's declared xs_momentum train split and the audit's computed overlap, as the scope note for R1a-3a-2; it records an external declared window, not an invest_ml data load.",
       "verdict": "clean"
     }
   ],
