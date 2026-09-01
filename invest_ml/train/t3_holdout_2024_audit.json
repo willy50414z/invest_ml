@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-08-31T23:50:36.335860+00:00",
-  "git_head": "87073e4f214c0384c834985dd4e1ae9332c89f56",
+  "generated_at": "2026-09-01T00:26:14.074467+00:00",
+  "git_head": "4cc4a0cc109349110d2eda085a7cc02062ba55c4",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -650,6 +650,12 @@
       "error": null
     },
     {
+      "path": "notes/reviews/2026-09-01-r1a3-codex-ruling.md",
+      "face": "notes",
+      "sha256": "342033cff6b0cfab604cd51c26927989a32ffbb1ffc9edfdc256bd05b6366d87",
+      "error": null
+    },
+    {
       "path": "notes/t1-readiness-spec.md",
       "face": "notes",
       "sha256": "b814e31a59911847e24022728b49621b163bd3418f56fe716b78eda3bce1cab9",
@@ -1042,7 +1048,7 @@
     {
       "path": "task.md",
       "face": "code_windows",
-      "sha256": "88765b56392e3f047df9f35f22ed81b3655cefff954a65712d9cd33077a50580",
+      "sha256": "ffaf6ecaf2ffc4fbafc4ff4b96d7e44ed3177c3de198e6e0c695d0d84005008c",
       "error": null
     },
     {
@@ -1280,9 +1286,9 @@
       "error": null
     }
   ],
-  "classifications_sha256": "c19d0a14bdca8a8829de07df5b1e8752fe4e2b55649b8df0a3a9a3471a32b86b",
+  "classifications_sha256": "f9a0470df1d1ae806f98034a16727359681e79a2c12d1501aa13f5909b8e7dda",
   "classifications_valid": true,
-  "spanning_candidate_count": 45,
+  "spanning_candidate_count": 46,
   "unclassified_count": 0,
   "faces": {
     "trials": {
@@ -2921,6 +2927,7 @@
         "notes/reviews/2026-08-29-t1-pass-definition-ruling.md",
         "notes/reviews/2026-08-30-lending-broker-coverage-ruling.md",
         "notes/reviews/2026-08-30-t1-full-driver-ruling.md",
+        "notes/reviews/2026-09-01-r1a3-codex-ruling.md",
         "notes/t1-readiness-spec.md",
         "notes/t2-preregistration.matrix.json",
         "notes/t2-preregistration.md",
@@ -2957,12 +2964,12 @@
         "notes/特徵盤點與RL資料集設計.md",
         "notes/資料稽核報表.md"
       ],
-      "record_count": 45,
+      "record_count": 49,
       "counts_are_independent": true,
       "counts": {
         "violation": 0,
         "unverifiable": 0,
-        "clean": 45
+        "clean": 49
       },
       "violation_hits": [],
       "unverifiable_hits": [],
@@ -3133,6 +3140,79 @@
             "category": "document_authoring_date",
             "verdict": "clean",
             "reason": "日期是該審查用 git log 查找刪除檔案的 provenance 截止點，不是市場資料或 selection window。"
+          }
+        },
+        {
+          "locator": "notes/reviews/2026-09-01-r1a3-codex-ruling.md:37",
+          "status": "clean",
+          "classification": "doc_example",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/reviews/2026-09-01-r1a3-codex-ruling.md",
+            "line_no": 37,
+            "line_sha256": "d187263f7af09d12a1af7a8682e95a8ace39599c363d7adc4717ac7dc5ff4ec3",
+            "dates": [
+              "2024-04-01",
+              "2024-12-31"
+            ],
+            "line": "`window: 5` 非候選，但 `window: [\"2024-04-01\",\"2024-12-31\"]` **必被掃到**；",
+            "category": "doc_example",
+            "verdict": "clean",
+            "reason": "Illustrative acceptance-test literal in the R1a-3 ruling note showing what a real ISO date-pair value looks like, contrasted against the integer rolling window; it is not a data-load or selection window.",
+            "window": {
+              "declared": [
+                "2024-04-01",
+                "2024-12-31"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2024-12-30",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2024-12-30"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/reviews/2026-09-01-r1a3-codex-ruling.md:38",
+          "status": "clean",
+          "classification": "doc_example",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/reviews/2026-09-01-r1a3-codex-ruling.md",
+            "line_no": 38,
+            "line_sha256": "40174cbe2eb24b60fb1e4e9b5641200490c1102ddf06f6b7d0be16531181d38c",
+            "dates": [
+              "2024-04-01"
+            ],
+            "line": "status enum 無 sibling 非候選，但 `evaluation_start: \"2024-04-01\"` 缺 end **必 unverifiable**；",
+            "category": "doc_example",
+            "verdict": "clean",
+            "reason": "Illustrative acceptance-test literal showing a temporal field missing its sibling end; it is not a data-load or selection window."
+          }
+        },
+        {
+          "locator": "notes/reviews/2026-09-01-r1a3-codex-ruling.md:49",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/reviews/2026-09-01-r1a3-codex-ruling.md",
+            "line_no": 49,
+            "line_sha256": "7b3e582060d1bf0e4fb8d50b6805711edba7bdbebddcd7d102adb909f853b41b",
+            "dates": [
+              "2024-04-01"
+            ],
+            "line": "才可就「未碰 `2024-04-01`+」判 clean；任一 identity 對不上，維持 unverifiable。",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Prose restating the frozen hold-out start EXPECTED_HOLDOUT[0] (freeze_t3_holdout_2024_audit.py:27) as the boundary a retroactive attestation must prove it never crossed; it mirrors the constant and loads nothing."
           }
         },
         {
@@ -3906,6 +3986,29 @@
           }
         },
         {
+          "locator": "notes/reviews/2026-09-01-r1a3-codex-ruling.md",
+          "status": "clean",
+          "classification": "no_spanning_interval",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "spanning_candidate",
+            "path": "notes/reviews/2026-09-01-r1a3-codex-ruling.md",
+            "file_sha256": "342033cff6b0cfab604cd51c26927989a32ffbb1ffc9edfdc256bd05b6366d87",
+            "before_dates": [
+              "2022-02-01",
+              "2022-07-01",
+              "2023-12-31"
+            ],
+            "after_dates": [
+              "2026-09-01"
+            ],
+            "category": "no_spanning_interval",
+            "verdict": "clean",
+            "reason": "Pre-window dates are quoted producer constants (revenue_signal.py:44, b2_short_side_v0.py:58) and the post-window date is the note's 2026-09-01 authoring date; no pre/post pair forms a selection interval."
+          }
+        },
+        {
           "locator": "notes/t1-readiness-spec.md",
           "status": "clean",
           "classification": "no_spanning_interval",
@@ -4527,7 +4630,7 @@
           }
         },
         {
-          "locator": "task.md:59",
+          "locator": "task.md:62",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -4535,7 +4638,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 59,
+            "line_no": 62,
             "line_sha256": "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f",
             "dates": [
               "2024-04-01",
@@ -4548,7 +4651,7 @@
           }
         },
         {
-          "locator": "task.md:647",
+          "locator": "task.md:650",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -4556,44 +4659,12 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 647,
+            "line_no": 650,
             "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
             "dates": [
               "2026-07-27"
             ],
             "line": "  - broker feature 最早/最晚日期：**2021-06-30 ～ 2026-07-27**（274 檔聯集）。",
-            "category": "data_availability",
-            "verdict": "clean",
-            "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
-            "window": {
-              "declared": [
-                "2021-06-30",
-                "2026-07-27"
-              ],
-              "semantics": "half-open [lo, hi)",
-              "actual_last_date": "2026-07-26",
-              "holdout_overlap": [
-                "2024-04-01",
-                "2026-07-26"
-              ]
-            }
-          }
-        },
-        {
-          "locator": "task.md:670",
-          "status": "clean",
-          "classification": "data_availability",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "task.md",
-            "line_no": 670,
-            "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
-            "dates": [
-              "2026-07-27"
-            ],
-            "line": "  - ✅ broker feature 的最早／最晚日期：2021-06-30 ～ 2026-07-27。",
             "category": "data_availability",
             "verdict": "clean",
             "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -4621,6 +4692,38 @@
             "candidate_type": "in_range_token",
             "path": "task.md",
             "line_no": 673,
+            "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
+            "dates": [
+              "2026-07-27"
+            ],
+            "line": "  - ✅ broker feature 的最早／最晚日期：2021-06-30 ～ 2026-07-27。",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
+            "window": {
+              "declared": [
+                "2021-06-30",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "task.md:676",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "task.md",
+            "line_no": 676,
             "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
             "dates": [
               "2026-07-27"
@@ -4644,7 +4747,7 @@
           }
         },
         {
-          "locator": "task.md:68",
+          "locator": "task.md:71",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -4652,7 +4755,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 68,
+            "line_no": 71,
             "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
             "dates": [
               "2024-04-01",
@@ -6311,7 +6414,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "task.md",
-            "file_sha256": "88765b56392e3f047df9f35f22ed81b3655cefff954a65712d9cd33077a50580",
+            "file_sha256": "ffaf6ecaf2ffc4fbafc4ff4b96d7e44ed3177c3de198e6e0c695d0d84005008c",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
@@ -6892,5 +6995,5 @@
       }
     ]
   },
-  "sha256": "3dcb3613cc0ff85c8d1ebff2519b985e63288476e4cef7c0569e3e4929db6125"
+  "sha256": "cbc78003faa35bd986515b4099d0194695abf0ff02b7b2c8288cffb77cf5a05a"
 }
