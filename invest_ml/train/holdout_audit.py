@@ -185,7 +185,11 @@ AUDIT_DEFINITION: dict[str, Any] = {
     "shape_first_rules": {
         "classification": [
             "interval: an ordered two-ISO-date list/tuple or a strict two-date range literal",
-            "schema_proven_non_temporal: only a closed producer path plus bounded integer type",
+            (
+                "mechanical_non_temporal: interval matching runs first; then a closed file scope, "
+                "typed path, and machine-owned value predicate produce a hash-bound observation. "
+                "Matched-invalid values become unresolved with the first failure reason in predicate order"
+            ),
             "unresolved: every other two-element container or malformed range-named non-object",
             "date_bearing_text: text with at least two ISO tokens that is not a strict range literal",
         ],
@@ -193,8 +197,9 @@ AUDIT_DEFINITION: dict[str, Any] = {
             "C1 legacy_disposition is not legacy_ignored",
             "C2 an exact-set candidate was emitted for the typed locator",
             "C3 artifacts emitted a per-field mechanical_non_overlap record",
+            "C4 artifacts emitted a per-field mechanical_non_temporal record",
         ],
-        "surface_limit": "Only artifacts enable C2 and C3 in this change.",
+        "surface_limit": "Only artifacts enable C2, C3, and C4 in this change.",
         "identity": (
             "Canonical typed_locator is the only join key. Paired sibling endpoints use a pair "
             "segment; malformed sibling groups additionally bind the sorted endpoint-key multiset. "
@@ -230,6 +235,11 @@ AUDIT_DEFINITION: dict[str, Any] = {
         "non_overlap_evidence": (
             "Every non-overlapping interval emits one hash-bound, typed-locator-bound, per-field "
             "mechanical_non_overlap clean record and never enters the human exact set."
+        ),
+        "mechanical_non_temporal_evidence": (
+            "Every valid machine-owned schema match emits one hash-bound, typed-locator-bound, "
+            "per-field clean record naming its rule, scope pattern, and typed-path pattern; it "
+            "never enters the human exact set. Matched-invalid values remain unresolved candidates."
         ),
         "paired_interval_identity": (
             "Every start/end sibling group emits a shape-first finding at formation time. Complete "
@@ -288,8 +298,23 @@ AUDIT_DEFINITION: dict[str, Any] = {
             "machine_reason_code": "no_closed_non_temporal_schema",
         },
         "non_temporal_schema_paths": [
-            "rows[].spec_json.indicators[].optimize_grid.*",
-            "rows[].spec_json.indicators[].screen_grid.*",
+            (
+                "artifacts/*/artifact.json :: "
+                "feature_spec.features[].columns :: frozen_artifact_feature_columns"
+            ),
+            (
+                "artifacts/*/artifact.json :: single_symbol_enrich_window :: "
+                "frozen_artifact_null_enrich_window (JSON null only; producer guarantee: "
+                "invest_ml/train/artifact.py:295)"
+            ),
+            (
+                "invest_ml/train/t3_registry_export.json :: "
+                "rows[].spec_json.indicators[].optimize_grid.* :: numeric_search_grid"
+            ),
+            (
+                "invest_ml/train/t3_registry_export.json :: "
+                "rows[].spec_json.indicators[].screen_grid.* :: numeric_search_grid"
+            ),
         ],
         "cross_market_ruling": {
             "approved_paths": sorted(APPROVED_RULING_PATHS),
@@ -584,6 +609,18 @@ LEGACY_DISPOSITIONS = frozenset(
 
 
 @dataclass(frozen=True)
+class MechanicalSchemaMatch:
+    """One machine-owned scope/path rule match and its value-predicate result."""
+
+    rule_id: str
+    scope_pattern: tuple[str, ...]
+    typed_path_pattern: TypedPath
+    valid: bool
+    reason: str | None
+    basis: str | None = None
+
+
+@dataclass(frozen=True)
 class RangeFinding:
     """One shape-first range observation with an injective typed identity."""
 
@@ -594,31 +631,47 @@ class RangeFinding:
     interval: tuple[date, date] | None
     value: Any
     legacy_disposition: str
+    schema_match: MechanicalSchemaMatch | None = None
 
 
 class RangeFindingIdentityError(ValueError):
     """A parser could not assign distinct canonical identities to its findings."""
 
 
-GRID_AXIS_PATHS = {
-    (
-        ("key", "rows"),
-        ("index", "*"),
-        ("key", "spec_json"),
-        ("key", "indicators"),
-        ("index", "*"),
-        ("key", "optimize_grid"),
-        ("key", "*"),
-    ): "numeric_search_grid",
-    (
-        ("key", "rows"),
-        ("index", "*"),
-        ("key", "spec_json"),
-        ("key", "indicators"),
-        ("index", "*"),
-        ("key", "screen_grid"),
-        ("key", "*"),
-    ): "numeric_search_grid",
+_MECHANICAL_NON_TEMPORAL_SCHEMAS: dict[
+    tuple[str, ...], dict[TypedPath, str]
+] = {
+    ("artifacts", "*", "artifact.json"): {
+        (
+            ("key", "feature_spec"),
+            ("key", "features"),
+            ("index", "*"),
+            ("key", "columns"),
+        ): "frozen_artifact_feature_columns",
+        (
+            ("key", "single_symbol_enrich_window"),
+        ): "frozen_artifact_null_enrich_window",
+    },
+    ("invest_ml", "train", "t3_registry_export.json"): {
+        (
+            ("key", "rows"),
+            ("index", "*"),
+            ("key", "spec_json"),
+            ("key", "indicators"),
+            ("index", "*"),
+            ("key", "optimize_grid"),
+            ("key", "*"),
+        ): "numeric_search_grid",
+        (
+            ("key", "rows"),
+            ("index", "*"),
+            ("key", "spec_json"),
+            ("key", "indicators"),
+            ("index", "*"),
+            ("key", "screen_grid"),
+            ("key", "*"),
+        ): "numeric_search_grid",
+    },
 }
 REPORT_NON_TEMPORAL_RANGE_PATHS = {
     (
@@ -692,6 +745,7 @@ _NON_TEMPORAL_VALUE_TYPES = frozenset(
     }
 )
 _NON_TEMPORAL_IDENTIFIER_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+_FROZEN_ARTIFACT_COLUMN_RE = re.compile(r"[a-z][a-z0-9_]{0,63}\Z")
 _NON_TEMPORAL_ASSET_EXTENSIONS = frozenset({".feather"})
 _DURATION_TOKEN_RE = re.compile(r"(?P<amount>[1-9][0-9]{0,3})(?P<unit>m|h|d|w)\Z")
 _DURATION_MINUTES = {"m": 1, "h": 60, "d": 24 * 60, "w": 7 * 24 * 60}
@@ -913,14 +967,76 @@ def _is_bounded_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 1000
 
 
+def _scope_matches(pattern: tuple[str, ...], scope: str) -> bool:
+    """Match a repository-relative scope; ``*`` consumes one non-empty segment."""
+    segments = tuple(scope.split("/"))
+    return len(segments) == len(pattern) and all(
+        actual == expected or (expected == "*" and bool(actual))
+        for actual, expected in zip(segments, pattern, strict=True)
+    )
+
+
+def _mechanical_non_temporal_match(
+    path: TypedPath,
+    value: Any,
+    scope: str | None,
+) -> MechanicalSchemaMatch | None:
+    """Return the three-state result of a machine-owned scope/path/value rule."""
+    if scope is None:
+        return None
+    for scope_pattern, path_schemas in _MECHANICAL_NON_TEMPORAL_SCHEMAS.items():
+        if not _scope_matches(scope_pattern, scope):
+            continue
+        for typed_path_pattern, rule_id in path_schemas.items():
+            if _schema_value_for_path(path, {typed_path_pattern: rule_id}) is None:
+                continue
+            reason: str | None = None
+            if rule_id == "frozen_artifact_feature_columns":
+                if not isinstance(value, (list, tuple)):
+                    reason = "not_a_list"
+                elif not 1 <= len(value) <= 64:
+                    reason = "length_out_of_range"
+                elif _contains_date_like_element(value):
+                    reason = "date_like_element_present"
+                elif not all(
+                    isinstance(item, str)
+                    and _FROZEN_ARTIFACT_COLUMN_RE.fullmatch(item) is not None
+                    for item in value
+                ):
+                    reason = "element_not_snake_token"
+            elif rule_id == "frozen_artifact_null_enrich_window":
+                if value is not None:
+                    reason = "not_json_null"
+            elif rule_id == "numeric_search_grid":
+                if not (
+                    _is_bounded_int(value)
+                    or (
+                        isinstance(value, (list, tuple))
+                        and bool(value)
+                        and all(_is_bounded_int(item) for item in value)
+                    )
+                ):
+                    reason = "not_a_bounded_integer_grid"
+            else:  # pragma: no cover - the table and matcher are one closed contract.
+                raise AssertionError(f"unsupported mechanical schema rule: {rule_id}")
+            return MechanicalSchemaMatch(
+                rule_id=rule_id,
+                scope_pattern=scope_pattern,
+                typed_path_pattern=typed_path_pattern,
+                valid=reason is None,
+                reason=reason,
+                basis=(
+                    "invest_ml/train/artifact.py:295 always emits "
+                    "single_symbol_enrich_window; JSON null positively declares "
+                    "that no enrich window was configured"
+                    if rule_id == "frozen_artifact_null_enrich_window"
+                    else None
+                ),
+            )
+    return None
+
+
 def _schema_proves_non_temporal(path: TypedPath, value: Any) -> bool:
-    grid_kind = _schema_value_for_path(path, GRID_AXIS_PATHS)
-    if grid_kind == "numeric_search_grid":
-        return _is_bounded_int(value) or (
-            isinstance(value, (list, tuple))
-            and bool(value)
-            and all(_is_bounded_int(item) for item in value)
-        )
     report_kind = _schema_value_for_path(path, REPORT_NON_TEMPORAL_RANGE_PATHS)
     return report_kind == "rolling_window_bars" and _is_bounded_int(value)
 
@@ -940,18 +1056,28 @@ def _interval_shape(value: Any) -> tuple[date, date] | None:
 def _finding_kind(
     path: TypedPath,
     value: Any,
-) -> tuple[str, tuple[date, date] | None] | None:
+    schema_scope: str | None = None,
+) -> tuple[
+    str,
+    tuple[date, date] | None,
+    MechanicalSchemaMatch | None,
+] | None:
     interval = _interval_shape(value)
     if interval is not None:
-        return "interval", interval
+        return "interval", interval, None
+    schema_match = _mechanical_non_temporal_match(path, value, schema_scope)
+    if schema_match is not None:
+        if schema_match.valid:
+            return "mechanical_non_temporal", None, schema_match
+        return "unresolved", None, schema_match
     if _schema_proves_non_temporal(path, value):
         return None
     if isinstance(value, (list, tuple)) and len(value) == 2:
-        return "unresolved", None
+        return "unresolved", None, None
     if _is_range_key(path) and not isinstance(value, dict):
-        return "unresolved", None
+        return "unresolved", None, None
     if isinstance(value, str) and len(_ISO_DATE_RE.findall(value)) >= 2:
-        return "date_bearing_text", None
+        return "date_bearing_text", None, None
     return None
 
 
@@ -963,16 +1089,21 @@ def _emit_finding(
     disposition: str,
     kind: str | None = None,
     interval: tuple[date, date] | None = None,
+    schema_scope: str | None = None,
 ) -> None:
     """Append one observation at its legacy handling site."""
     if findings is None:
         return
     if disposition not in LEGACY_DISPOSITIONS:
         raise ValueError(f"unsupported legacy disposition: {disposition}")
-    classified = (kind, interval) if kind is not None else _finding_kind(path, value)
+    classified = (
+        (kind, interval, None)
+        if kind is not None
+        else _finding_kind(path, value, schema_scope)
+    )
     if classified is None:
         return
-    finding_kind, finding_interval = classified
+    finding_kind, finding_interval, schema_match = classified
     finding = RangeFinding(
         typed_path=path,
         typed_locator=_typed_locator(path),
@@ -981,6 +1112,7 @@ def _emit_finding(
         interval=finding_interval,
         value=copy.deepcopy(value),
         legacy_disposition=disposition,
+        schema_match=schema_match,
     )
     if any(existing.typed_locator == finding.typed_locator for existing in findings):
         raise RangeFindingIdentityError(
@@ -994,6 +1126,7 @@ def _collect_ignored_descendants(
     *,
     path: TypedPath,
     findings: list[RangeFinding] | None,
+    schema_scope: str | None = None,
 ) -> None:
     """Observe descendants hidden by a legacy terminal branch."""
     if findings is None:
@@ -1011,8 +1144,14 @@ def _collect_ignored_descendants(
             path=child_path,
             value=child,
             disposition="legacy_ignored",
+            schema_scope=schema_scope,
         )
-        _collect_ignored_descendants(child, path=child_path, findings=findings)
+        _collect_ignored_descendants(
+            child,
+            path=child_path,
+            findings=findings,
+            schema_scope=schema_scope,
+        )
 
 
 def _canonical_value_sha256(value: Any) -> str:
@@ -1147,6 +1286,7 @@ def _usage_windows(
     consume_date_like_points: bool = False,
     report_window_candidates: list[dict[str, Any]] | None = None,
     findings: list[RangeFinding] | None = None,
+    schema_scope: str | None = None,
 ) -> tuple[list[tuple[str, tuple[date, date]]], list[str]]:
     """Extract decision-relevant intervals and malformed explicit fields."""
     intervals: list[tuple[str, tuple[date, date]]] = []
@@ -1249,6 +1389,7 @@ def _usage_windows(
                     value=endpoint_groups,
                     disposition="legacy_malformed",
                     kind="unresolved",
+                    schema_scope=schema_scope,
                 )
                 if (
                     report_window_candidates is not None
@@ -1275,6 +1416,7 @@ def _usage_windows(
                     value={start_key: endpoints[0], end_key: endpoints[1]},
                     disposition="legacy_malformed",
                     kind="unresolved",
+                    schema_scope=schema_scope,
                 )
                 continue
             lo, hi = map(_iso_date, endpoints)
@@ -1287,6 +1429,7 @@ def _usage_windows(
                     disposition="legacy_interval",
                     kind="interval",
                     interval=(lo, hi),
+                    schema_scope=schema_scope,
                 )
             elif report_window_candidates is not None:
                 _append_report_window_candidate(
@@ -1300,6 +1443,7 @@ def _usage_windows(
                     value={start_key: endpoints[0], end_key: endpoints[1]},
                     disposition="legacy_report_candidate",
                     kind="unresolved",
+                    schema_scope=schema_scope,
                 )
             else:
                 malformed.append(locator)
@@ -1309,6 +1453,7 @@ def _usage_windows(
                     value={start_key: endpoints[0], end_key: endpoints[1]},
                     disposition="legacy_malformed",
                     kind="unresolved",
+                    schema_scope=schema_scope,
                 )
 
         for raw_key, child in value.items():
@@ -1351,11 +1496,13 @@ def _usage_windows(
                         path=child_path,
                         value=child,
                         disposition=legacy_disposition,
+                        schema_scope=schema_scope,
                     )
                     _collect_ignored_descendants(
                         child,
                         path=child_path,
                         findings=findings,
+                        schema_scope=schema_scope,
                     )
                     continue
                 if isinstance(child, (list, tuple)) and len(child) == 2:
@@ -1368,11 +1515,13 @@ def _usage_windows(
                             path=child_path,
                             value=child,
                             disposition=legacy_disposition,
+                            schema_scope=schema_scope,
                         )
                         _collect_ignored_descendants(
                             child,
                             path=child_path,
                             findings=findings,
+                            schema_scope=schema_scope,
                         )
                         continue
                     lo, hi = map(_iso_date, child)
@@ -1393,11 +1542,13 @@ def _usage_windows(
                     path=child_path,
                     value=child,
                     disposition=legacy_disposition,
+                    schema_scope=schema_scope,
                 )
                 _collect_ignored_descendants(
                     child,
                     path=child_path,
                     findings=findings,
+                    schema_scope=schema_scope,
                 )
                 continue
             _emit_finding(
@@ -1405,6 +1556,7 @@ def _usage_windows(
                 path=child_path,
                 value=child,
                 disposition="legacy_ignored",
+                schema_scope=schema_scope,
             )
             consume_point = inner or (
                 consume_date_like_points and _is_date_like_key(child_path)
@@ -1433,6 +1585,7 @@ def _usage_windows(
                 consume_date_like_points=consume_date_like_points,
                 report_window_candidates=report_window_candidates,
                 findings=findings,
+                schema_scope=schema_scope,
             )
             intervals.extend(child_intervals)
             malformed.extend(child_malformed)
@@ -1444,6 +1597,7 @@ def _usage_windows(
                 path=child_path,
                 value=child,
                 disposition="legacy_ignored",
+                schema_scope=schema_scope,
             )
             child_intervals, child_malformed = _usage_windows(
                 child,
@@ -1453,6 +1607,7 @@ def _usage_windows(
                 consume_date_like_points=consume_date_like_points,
                 report_window_candidates=report_window_candidates,
                 findings=findings,
+                schema_scope=schema_scope,
             )
             intervals.extend(child_intervals)
             malformed.extend(child_malformed)
@@ -1490,6 +1645,7 @@ def _csv_usage_windows(
     *,
     report_window_candidates: list[dict[str, Any]] | None = None,
     findings: list[RangeFinding] | None = None,
+    schema_scope: str | None = None,
 ) -> tuple[list[tuple[str, tuple[date, date]]], list[str]] | None:
     """Bind CSV data cells to named window headers, or decline non-window CSV."""
     try:
@@ -1530,6 +1686,7 @@ def _csv_usage_windows(
                 path=typed_path,
                 value="",
                 disposition=disposition,
+                schema_scope=schema_scope,
             )
         return intervals, malformed
     for line_number, row in enumerate(rows[1:], 2):
@@ -1563,6 +1720,7 @@ def _csv_usage_windows(
                 disposition=disposition,
                 kind="interval" if interval is not None else None,
                 interval=interval[1] if interval is not None else None,
+                schema_scope=schema_scope,
             )
     return intervals, malformed
 
@@ -1573,6 +1731,7 @@ def _text_usage_windows(
     csv_mode: bool = False,
     report_window_candidates: list[dict[str, Any]] | None = None,
     findings: list[RangeFinding] | None = None,
+    schema_scope: str | None = None,
 ) -> tuple[list[tuple[str, tuple[date, date]]], list[str]]:
     """Extract explicit decision-window metadata from non-JSON text artifacts."""
     if csv_mode:
@@ -1580,6 +1739,7 @@ def _text_usage_windows(
             text,
             report_window_candidates=report_window_candidates,
             findings=findings,
+            schema_scope=schema_scope,
         )
         if csv_result is not None:
             return csv_result
@@ -1635,6 +1795,7 @@ def _text_usage_windows(
                 disposition=disposition,
                 kind="interval" if interval is not None else None,
                 interval=interval[1] if interval is not None else None,
+                schema_scope=schema_scope,
             )
         if not fields:
             _emit_finding(
@@ -1642,6 +1803,7 @@ def _text_usage_windows(
                 path=(("line", str(line_number)), ("text", "0")),
                 value=line,
                 disposition="legacy_ignored",
+                schema_scope=schema_scope,
             )
     return intervals, malformed
 
@@ -1724,6 +1886,10 @@ def _face(name: str, files: list[str], records: list[dict[str, Any]]) -> dict[st
             "violation": len(violation_hits),
             "unverifiable": len(unverifiable_hits),
             "clean": len(clean_hits),
+            "mechanical_non_temporal": sum(
+                row["classification"] == "mechanical_non_temporal"
+                for row in records
+            ),
         },
         "violation_hits": violation_hits,
         "unverifiable_hits": unverifiable_hits,
@@ -3170,9 +3336,14 @@ def _scan_artifacts(
                     payload,
                     holdout=holdout,
                     findings=artifact_findings,
+                    schema_scope=locator,
                 )
             else:
-                _text_usage_windows(text, findings=artifact_findings)
+                _text_usage_windows(
+                    text,
+                    findings=artifact_findings,
+                    schema_scope=locator,
+                )
         except RangeFindingIdentityError as exc:
             records.append(
                 _record(
@@ -3184,6 +3355,7 @@ def _scan_artifacts(
             continue
         candidate_locators: set[str] = set()
         non_overlap_locators: set[str] = set()
+        mechanical_locators: set[str] = set()
         for finding in artifact_findings:
             common = {
                 "path": locator,
@@ -3194,7 +3366,32 @@ def _scan_artifacts(
                 "value": copy.deepcopy(finding.value),
                 "kind": finding.kind,
             }
-            if finding.kind == "interval":
+            if finding.schema_match is not None and not finding.schema_match.valid:
+                common["schema_match_reason"] = finding.schema_match.reason
+            if finding.kind == "mechanical_non_temporal":
+                match = finding.schema_match
+                assert match is not None and match.valid
+                records.append(
+                    _record(
+                        f"{locator}:{finding.display_locator}",
+                        classification="mechanical_non_temporal",
+                        evidence={
+                            **common,
+                            "schema_rule": match.rule_id,
+                            **(
+                                {"schema_basis": match.basis}
+                                if match.basis is not None
+                                else {}
+                            ),
+                            "schema_scope": "/".join(match.scope_pattern),
+                            "schema_typed_path": _typed_locator(
+                                match.typed_path_pattern
+                            ),
+                        },
+                    )
+                )
+                mechanical_locators.add(finding.typed_locator)
+            elif finding.kind == "interval":
                 assert finding.interval is not None
                 recorded_range = [
                     finding.interval[0].isoformat(),
@@ -3247,8 +3444,14 @@ def _scan_artifacts(
                 candidates.append(candidate)
                 candidate_locators.add(finding.typed_locator)
 
-        if candidate_locators & non_overlap_locators:
-            raise AssertionError("artifact finding was both candidate and mechanical non-overlap")
+        if (
+            candidate_locators & non_overlap_locators
+            or candidate_locators & mechanical_locators
+            or non_overlap_locators & mechanical_locators
+        ):
+            raise AssertionError(
+                "artifact finding occupied more than one reconciliation disposition"
+            )
 
         consumed = {
             (locator, finding.typed_locator)
@@ -3257,6 +3460,7 @@ def _scan_artifacts(
                 finding.legacy_disposition != "legacy_ignored"
                 or finding.typed_locator in candidate_locators
                 or finding.typed_locator in non_overlap_locators
+                or finding.typed_locator in mechanical_locators
             )
         }
         unreconciled = _shape_first_unreconciled_record(

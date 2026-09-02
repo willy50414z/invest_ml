@@ -891,14 +891,6 @@
       "verdict": "clean"
     },
     {
-      "candidate_type": "spanning_candidate",
-      "category": "no_spanning_interval",
-      "file_sha256": "ce8b3b2fd99f2072a74a2cad3a3a8c4059f866f908bd0a24a0e217a59b4cf854",
-      "path": "task.md",
-      "reason": "Pre-window dates are historical train/select/holdout ranges and data-coverage endpoints; post-window dates are 2026-08/09 bookkeeping and ruling dates. Human review found no single selection or load interval spanning the candidate hold-out.",
-      "verdict": "clean"
-    },
-    {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
       "line_no": 50,
@@ -2192,7 +2184,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "9d469bfc0b5a954cdf3dec5aabc09d92eacb713e5d9e3229c1a3611b1cbfdf04",
+      "file_sha256": "d78e2953c33a64d08550b5d455d6cf1c546e457f91123ebb5fbe3ce5f59a94c8",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "Pre-window dates are historical evaluation ranges recorded per test/verdict entry; post-window dates are 2026-08 authoring dates. Human review found no single selection or load interval spanning the candidate hold-out.",
       "verdict": "clean"
@@ -2200,7 +2192,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "3e72981b615ebcd0ed91fefa267f03902ccf664f378fb25bccc52fe38c782c53",
+      "file_sha256": "c1920a311d6bc91b10f0bab8d5ff4629a3ad00cd3d19cee18b5f9985d3264589",
       "path": "docs/07-缺料與阻塞問題.md",
       "reason": "Pre-window dates are historical data-coverage and range endpoints; post-window dates are 2026-08/09 authoring and reset dates. Human review found no single selection or load interval spanning the candidate hold-out.",
       "verdict": "clean"
@@ -2208,7 +2200,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "9dd2f405e9cac886e4c8942f7c923b4cb0e8f10692f6dd8a075c8fca6af65adc",
+      "file_sha256": "d5d5070e4961eda0f8ad44419acac47241208575bdccfd817235f169895b1e4c",
       "path": "docs/README.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
       "verdict": "clean"
@@ -2216,7 +2208,7 @@
     {
       "candidate_type": "spanning_candidate",
       "path": "tests/test_holdout_audit.py",
-      "file_sha256": "a83afbea638e60438c4ac7a0d2e01ba9984d4a853d285342e84ec3d0e2b51a11",
+      "file_sha256": "dc8b4c18ae4598ae2d6805df6e61b3e579ed51724d37240986eac87ee90818a3",
       "category": "no_spanning_interval",
       "verdict": "clean",
       "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。"
@@ -2405,6 +2397,57 @@
       "line_sha256": "bfd68be2563be6e57c3280ea599c1d5d74e5e3d2232702271144e006ad19c685",
       "path": "notes/listing_master/爭議標的盤點.md",
       "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_mirror_of_code_constant",
+      "line_no": 6,
+      "line_sha256": "12918e01c2f2fbeb027703cf2e31d4af9c0a5974339fb1f7d43a1b5184366e88",
+      "path": "notes/research-branches/2026-09-02-inner-loop-feature-source-ab.md",
+      "reason": "Director 記錄列：複述被裁定的 hold-out 窗 2024-04-01~2026-07-27 作為契約敘述（用於標記邊界或說明未碰該段）。複述契約本身，不是選模或載入窗。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_mirror_of_code_constant",
+      "line_no": 45,
+      "line_sha256": "0956357f93175909afe5892e4a8765934907277c6ca2ef1502c66ec1d7d2ceb0",
+      "path": "notes/workflow-runs/p23a-20260902.md",
+      "reason": "Director 記錄列：複述被裁定的 hold-out 窗 2024-04-01~2026-07-27 作為契約敘述（用於標記邊界或說明未碰該段）。複述契約本身，不是選模或載入窗。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "data_availability",
+      "line_no": 81,
+      "line_sha256": "89ca86fbd57c07b2553d0c9ac85c213f6f7b9a0a7ffbb71ffd795937b443b995",
+      "path": "notes/workflow-runs/p23a-20260902.md",
+      "reason": "Director 記錄列：陳述各資料源的實際涵蓋端點與研究設定窗（train／select），用來對照可得性與實驗範圍。這是資料可得性與實驗設定的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "45f01258852681bf265141b5624cc53c554c8c4a3f0b284e4021e87499ff1e19",
+      "path": "notes/research-branches/2026-09-02-inner-loop-feature-source-ab.md",
+      "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期。人工檢視後，全檔沒有任何一段被當成 selection 或 load 區間使用。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "c1cc84f745d426c2b13e08ca8f2f3cf132da120d60fdb74e126292db1c25e0f5",
+      "path": "notes/workflow-runs/p23a-20260902.md",
+      "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期。人工檢視後，全檔沒有任何一段被當成 selection 或 load 區間使用。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "bf82db158450c3c1c9ff7d7c1be89234c3d6973da6c3bd25035b1c609a26f1b3",
+      "path": "task.md",
+      "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期。人工檢視後，全檔沒有任何一段被當成 selection 或 load 區間使用。",
       "verdict": "clean"
     }
   ],

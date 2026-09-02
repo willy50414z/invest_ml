@@ -706,7 +706,7 @@ def test_non_report_faces_and_locator_strings_are_byte_stable(tmp_path: Path) ->
     ).encode("utf-8")
 
     assert hashlib.sha256(encoded).hexdigest() == (
-        "b2ba0dd80821766185ff2a2b383b319e150e6886e58b5df71a0eed7cb0d357b9"
+        "2a6157a05898e16cf94f957a24ce05c1c119c027c4f223002e7c7a3e4bbc9b13"
     )
 
 
@@ -725,7 +725,7 @@ def test_mixed_trial_keeps_violation_and_unverifiable_independently(tmp_path: Pa
     face = scan["faces"]["trials"]
 
     assert face["status"] == "violation"
-    assert face["counts"] == {"violation": 1, "unverifiable": 1, "clean": 0}
+    assert face["counts"] == {"violation": 1, "unverifiable": 1, "clean": 0, "mechanical_non_temporal": 0}
     assert face["violation_hits"][0]["locator"] == "runs/trials.jsonl:1"
     assert face["unverifiable_hits"][0]["locator"] == "runs/trials.jsonl:1"
     assert face["findings"][0]["violation_details"][0]["field"] == "inner_metric.evaluation_date"
@@ -745,7 +745,7 @@ def test_every_jsonl_row_is_scanned_without_trial_id_reduction(tmp_path: Path) -
     face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["trials"]
 
     assert face["record_count"] == 2
-    assert face["counts"] == {"violation": 1, "unverifiable": 0, "clean": 1}
+    assert face["counts"] == {"violation": 1, "unverifiable": 0, "clean": 1, "mechanical_non_temporal": 0}
     assert face["violation_hits"][0]["locator"].endswith(":1")
 
 
@@ -2875,6 +2875,568 @@ def test_cross_market_selection_basis_rejects_legacy_free_text(basis: str) -> No
 
     assert key is None
     assert error == "cross-market selection-use basis schema is invalid"
+
+_P23A_OVERLAP = ("2024" + "-05-01", "2024" + "-06-01")
+
+
+def _fixture_feature(_frame: Any) -> Any:
+    """Callable identity used only to exercise the real artifact producer."""
+    raise AssertionError("the frozen-artifact fixture must never execute features")
+
+
+def _produced_frozen_feature_artifact(
+    tmp_path: Path,
+    *,
+    name: str = "producer",
+    columns: list[list[str]] | None = None,
+) -> Any:
+    from invest_ml.feature.build import Feature, FeatureSpec
+    from invest_ml.train.artifact import freeze_artifact
+
+    column_sets = columns if columns is not None else [
+        ["high", "close"],
+        ["high", "low"],
+        ["high", "low"],
+        ["foreign_net_chg", "outstanding_shares_mn"],
+        ["total_net_chg", "outstanding_shares_mn"],
+    ]
+    policy_path = tmp_path / f"{name}.policy.bin"
+    policy_path.write_bytes(b"fixture-policy")
+    spec = FeatureSpec(
+        features=tuple(
+            Feature(
+                name=f"feature_{index}",
+                func=_fixture_feature,
+                columns=tuple(value),
+            )
+            for index, value in enumerate(column_sets)
+        )
+    )
+    return freeze_artifact(
+        tmp_path / name,
+        policy_path=policy_path,
+        spec=spec,
+        train_range=("2015-01-01", "2020-12-31"),
+        select_range=("2021-02-01", "2021-12-31"),
+        holdout_range=("2022-02-01", "2023-12-31"),
+        signal_id="fixture",
+        allow_ephemeral=True,
+    )
+
+
+def _frozen_feature_artifact_payload(
+    tmp_path: Path,
+    *,
+    columns: list[list[str]] | None = None,
+) -> dict[str, Any]:
+    return copy.deepcopy(
+        _produced_frozen_feature_artifact(
+            tmp_path,
+            name="payload-producer",
+            columns=columns,
+        ).manifest
+    )
+
+
+def _write_frozen_feature_artifact(
+    root: Path,
+    *,
+    model_name: str = "finalist_pc_modreg",
+    columns: list[list[str]] | None = None,
+) -> tuple[Path, dict[str, Any]]:
+    produced = _produced_frozen_feature_artifact(
+        root.parent,
+        name=f"producer-{model_name}",
+        columns=columns,
+    )
+    path = root / f"artifacts/{model_name}/artifact.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(produced.manifest_path, path)
+    return path, copy.deepcopy(produced.manifest)
+
+
+def test_frozen_artifact_feature_columns_do_not_block_the_artifacts_face(
+    tmp_path: Path,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    path, produced_manifest = _write_frozen_feature_artifact(root)
+    fixture_manifest = json.loads(path.read_text(encoding="utf-8"))
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    face = scan["faces"]["artifacts"]
+    hits = [
+        hit
+        for hit in face["clean_hits"]
+        if hit["classification"] == "mechanical_non_temporal"
+    ]
+
+    assert scan["unclassified_count"] == 0
+    assert face["status"] == "clean"
+    assert set(fixture_manifest) == set(produced_manifest)
+    assert set(fixture_manifest) == {
+        "allow_short",
+        "cost_model",
+        "direction",
+        "extra",
+        "feature_spec",
+        "mask_rule",
+        "policy",
+        "ranges",
+        "scaler",
+        "signal_id",
+        "single_symbol_capability",
+        "single_symbol_enrich_window",
+    }
+    assert face["counts"]["mechanical_non_temporal"] == 6
+    assert len(hits) == 6
+    column_hits = [
+        hit
+        for hit in hits
+        if hit["evidence"]["schema_rule"] == "frozen_artifact_feature_columns"
+    ]
+    assert len(column_hits) == 5
+    assert all(
+        hit["evidence"]["schema_rule"] == "frozen_artifact_feature_columns"
+        for hit in column_hits
+    )
+    assert all(
+        hit["evidence"]["schema_scope"] == "artifacts/*/artifact.json"
+        for hit in hits
+    )
+    assert all(
+        len(hit["evidence"]["digest"]) == 64
+        and len(hit["evidence"]["file_sha256"]) == 64
+        for hit in hits
+    )
+
+
+def test_frozen_artifact_ranges_still_produce_mechanical_non_overlap(
+    tmp_path: Path,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    _write_frozen_feature_artifact(root)
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+    hits = [
+        hit
+        for hit in face["clean_hits"]
+        if hit["classification"] == "mechanical_non_overlap"
+        and "finalist_pc_modreg/artifact.json:ranges." in hit["locator"]
+    ]
+
+    assert len(hits) == 3
+    assert {hit["evidence"]["locator"] for hit in hits} == {
+        "ranges.train",
+        "ranges.select",
+        "ranges.holdout",
+    }
+
+
+def test_frozen_artifact_null_enrich_window_has_producer_bound_observation(
+    tmp_path: Path,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    _write_frozen_feature_artifact(root, model_name="m", columns=[["high", "low"]])
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+    hit = next(
+        item
+        for item in face["clean_hits"]
+        if item["evidence"].get("schema_rule")
+        == "frozen_artifact_null_enrich_window"
+    )
+
+    assert hit["evidence"]["value"] is None
+    assert hit["evidence"]["typed_locator"] == (
+        '[["key","single_symbol_enrich_window"]]'
+    )
+    assert hit["evidence"]["schema_basis"].startswith(
+        "invest_ml/train/artifact.py:295 always emits"
+    )
+
+
+def test_schema_declared_path_still_yields_interval_for_iso_dates(
+    tmp_path: Path,
+) -> None:
+    payload = _frozen_feature_artifact_payload(
+        tmp_path,
+        columns=[list(_P23A_OVERLAP)]
+    )
+    findings: list[H.RangeFinding] = []
+
+    H._usage_windows(
+        payload,
+        findings=findings,
+        schema_scope="artifacts/m/artifact.json",
+    )
+    hit = next(
+        finding for finding in findings if finding.typed_path[-1] == ("key", "columns")
+    )
+
+    assert hit.kind == "interval"
+    assert hit.schema_match is None or hit.schema_match.valid is False
+
+
+def test_overlapping_iso_pair_on_schema_path_becomes_a_violation(
+    tmp_path: Path,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    value = list(_P23A_OVERLAP)
+    _write_frozen_feature_artifact(root, model_name="m", columns=[value])
+    first = scan_repository(root, expected_holdout=EXPECTED)
+    hit = _artifact_unclassified(first)[0]
+    row = _classification_for_artifact_hit(hit)
+    row.update(
+        {
+            "category": "holdout_data_consumed",
+            "verdict": "violation",
+            "evidence_ref": "fixture: 此欄位確實消耗 hold-out 資料",
+            "reason": "Fixture pins that an ISO pair remains adjudicable.",
+        }
+    )
+    _append_classification(root, row)
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+    detail = face["violation_hits"][0]["violation_details"][0]
+
+    assert face["status"] == "violation"
+    assert detail["recorded_range"] == value
+    assert detail["overlap"] == value
+    assert not any(
+        item["classification"] == "mechanical_non_temporal"
+        and "columns" in item["locator"]
+        for item in face["clean_hits"]
+    )
+
+
+def test_single_symbol_enrich_window_iso_pair_becomes_a_violation(
+    tmp_path: Path,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    path, _ = _write_frozen_feature_artifact(
+        root,
+        model_name="m",
+        columns=[["high", "low"]],
+    )
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload["single_symbol_enrich_window"] = list(_P23A_OVERLAP)
+    _write(path, json.dumps(payload) + "\n")
+    first = scan_repository(root, expected_holdout=EXPECTED)
+    hit = next(
+        item
+        for item in _artifact_unclassified(first)
+        if item["evidence"]["typed_locator"]
+        == '[["key","single_symbol_enrich_window"]]'
+    )
+    row = _classification_for_artifact_hit(hit)
+    row.update(
+        {
+            "category": "holdout_data_consumed",
+            "verdict": "violation",
+            "evidence_ref": "fixture: enrich window crosses the hold-out",
+            "reason": "A real ISO pair must remain an adjudicable interval.",
+        }
+    )
+    _append_classification(root, row)
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+    record = next(
+        item
+        for item in face["violation_hits"]
+        if item["evidence"]["typed_locator"]
+        == '[["key","single_symbol_enrich_window"]]'
+    )
+    detail = record["violation_details"][0]
+
+    assert detail["recorded_range"] == list(_P23A_OVERLAP)
+    assert detail["overlap"] == list(_P23A_OVERLAP)
+    assert not any(
+        item["classification"] == "mechanical_non_temporal"
+        and item["evidence"]["typed_locator"]
+        == '[["key","single_symbol_enrich_window"]]'
+        for item in face["clean_hits"]
+    )
+
+
+def test_single_symbol_enrich_window_non_null_scalar_fails_closed(
+    tmp_path: Path,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    path, _ = _write_frozen_feature_artifact(
+        root,
+        model_name="m",
+        columns=[["high", "low"]],
+    )
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload["single_symbol_enrich_window"] = "not-recorded"
+    _write(path, json.dumps(payload) + "\n")
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    hit = next(
+        item
+        for item in _artifact_unclassified(scan)
+        if item["evidence"]["typed_locator"]
+        == '[["key","single_symbol_enrich_window"]]'
+    )
+
+    assert hit["evidence"]["kind"] == "unresolved"
+    assert hit["evidence"]["schema_match_reason"] == "not_json_null"
+
+
+@pytest.mark.parametrize(
+    ("value", "reason"),
+    [
+        ([], "length_out_of_range"),
+        ([f"column_{index}" for index in range(65)], "length_out_of_range"),
+        ("high", "not_a_list"),
+        (["20240501", "20240601", "20240701"], "date_like_element_present"),
+        (["high", 3], "element_not_snake_token"),
+        (["High", "low"], "element_not_snake_token"),
+        (["_x", "low"], "element_not_snake_token"),
+    ],
+)
+def test_schema_path_with_invalid_value_never_disappears(
+    tmp_path: Path,
+    value: object,
+    reason: str,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    payload = _frozen_feature_artifact_payload(tmp_path, columns=[["high"]])
+    payload["feature_spec"]["features"] = [
+        {
+            "name": "invalid_feature",
+            "func": "fixture_feature",
+            "params": {},
+            "columns": value,
+            "kind": "per_symbol",
+        }
+    ]
+    _write(
+        root / "artifacts/m/artifact.json",
+        json.dumps(payload) + "\n",
+    )
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    face = scan["faces"]["artifacts"]
+    row = _artifact_unclassified(scan)[0]
+
+    assert face["counts"]["mechanical_non_temporal"] == 1
+    assert scan["unclassified_count"] == 1
+    assert row["evidence"]["candidate_type"] == "artifact_unresolved_range"
+    assert row["evidence"]["schema_match_reason"] == reason
+
+
+@pytest.mark.parametrize("grid", [7, [5, 7, 10]])
+def test_grid_scope_emits_mechanical_record_for_bounded_value(
+    tmp_path: Path,
+    grid: object,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    path = root / "invest_ml/train/t3_registry_export.json"
+    payload = {
+        "rows": [
+            {"spec_json": {"indicators": [{"optimize_grid": {"period": grid}}]}}
+        ]
+    }
+    _write(path, json.dumps(payload) + "\n")
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+    hit = next(
+        item
+        for item in face["clean_hits"]
+        if item["classification"] == "mechanical_non_temporal"
+    )
+
+    assert hit["evidence"]["schema_rule"] == "numeric_search_grid"
+    assert hit["evidence"]["schema_scope"] == "invest_ml/train/t3_registry_export.json"
+    assert hit["evidence"]["schema_typed_path"].endswith(
+        '["key","optimize_grid"],["key","*"]]'
+    )
+    assert hit["evidence"]["typed_locator"].endswith(
+        '["key","optimize_grid"],["key","period"]]'
+    )
+    assert len(hit["evidence"]["digest"]) == 64
+    assert len(hit["evidence"]["file_sha256"]) == 64
+    assert face["counts"]["mechanical_non_temporal"] == 1
+
+
+def test_grid_typed_path_in_wrong_scope_is_not_mechanically_cleared(
+    tmp_path: Path,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    payload = {
+        "rows": [
+            {
+                "spec_json": {
+                    "indicators": [{"optimize_grid": {"window": [8, 16]}}]
+                }
+            }
+        ]
+    }
+    _write(
+        root / "invest_ml/train/other_export.json",
+        json.dumps(payload) + "\n",
+    )
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+
+    assert scan["faces"]["artifacts"]["counts"]["mechanical_non_temporal"] == 0
+    assert scan["unclassified_count"] == 1
+    assert _artifact_unclassified(scan)[0]["evidence"]["candidate_type"] == (
+        "artifact_unresolved_range"
+    )
+
+
+def test_grid_matched_but_invalid_value_falls_back_to_unresolved(
+    tmp_path: Path,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    payload = {
+        "rows": [
+            {
+                "spec_json": {
+                    "indicators": [{"optimize_grid": {"window": [0, 5000]}}]
+                }
+            }
+        ]
+    }
+    _write(
+        root / "invest_ml/train/t3_registry_export.json",
+        json.dumps(payload) + "\n",
+    )
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    hit = _artifact_unclassified(scan)[0]
+
+    assert scan["faces"]["artifacts"]["counts"]["mechanical_non_temporal"] == 0
+    assert scan["unclassified_count"] == 1
+    assert hit["evidence"]["schema_match_reason"] == "not_a_bounded_integer_grid"
+
+
+@pytest.mark.parametrize(
+    "model_name",
+    ["finalist_pc_modreg", "finalist-v1", "b2.xgb", "模型1"],
+)
+def test_scope_wildcard_accepts_any_single_segment(
+    tmp_path: Path,
+    model_name: str,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    _write_frozen_feature_artifact(
+        root,
+        model_name=model_name,
+        columns=[["high", "low"]],
+    )
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+
+    assert face["counts"]["mechanical_non_temporal"] == 2
+    assert face["status"] == "clean"
+
+
+@pytest.mark.parametrize(
+    "scope",
+    [
+        "artifacts/a/b/artifact.json",
+        "artifacts/artifact.json",
+        "artifacts/m/metadata.json",
+        "runs/m/artifact.json",
+    ],
+)
+def test_scope_wildcard_rejects_extra_segments_and_other_paths(
+    tmp_path: Path,
+    scope: str,
+) -> None:
+    payload = _frozen_feature_artifact_payload(
+        tmp_path,
+        columns=[["high", "low"]],
+    )
+    findings: list[H.RangeFinding] = []
+
+    H._usage_windows(payload, findings=findings, schema_scope=scope)
+    columns = next(
+        finding for finding in findings if finding.typed_path[-1] == ("key", "columns")
+    )
+
+    assert columns.kind == "unresolved"
+    assert not any(
+        finding.kind == "mechanical_non_temporal" for finding in findings
+    )
+
+
+def test_misspelled_schema_path_visibly_shrinks_mechanical_coverage(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    _write_frozen_feature_artifact(root)
+    mutated = copy.deepcopy(H._MECHANICAL_NON_TEMPORAL_SCHEMAS)
+    artifact_scope = ("artifacts", "*", "artifact.json")
+    columns_pattern = next(
+        pattern
+        for pattern, rule_id in mutated[artifact_scope].items()
+        if rule_id == "frozen_artifact_feature_columns"
+    )
+    rule_id = mutated[artifact_scope].pop(columns_pattern)
+    mutated[artifact_scope][
+        (
+            ("key", "feature_spec"),
+            ("key", "features"),
+            ("index", "*"),
+            ("key", "column"),
+        )
+    ] = rule_id
+    monkeypatch.setattr(H, "_MECHANICAL_NON_TEMPORAL_SCHEMAS", mutated)
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+
+    assert scan["faces"]["artifacts"]["counts"]["mechanical_non_temporal"] == 1
+    assert scan["unclassified_count"] == 5
+
+
+def test_mechanical_clearance_does_not_short_circuit_traversal(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    synthetic = (("key", "synthetic_parent"),)
+
+    def _seam(
+        path: H.TypedPath,
+        value: object,
+        scope: str | None,
+    ) -> H.MechanicalSchemaMatch | None:
+        if scope == "artifacts/m/artifact.json" and path == synthetic:
+            return H.MechanicalSchemaMatch(
+                rule_id="test_only_seam",
+                scope_pattern=("artifacts", "*", "artifact.json"),
+                typed_path_pattern=synthetic,
+                valid=True,
+                reason=None,
+            )
+        return None
+
+    monkeypatch.setattr(H, "_mechanical_non_temporal_match", _seam)
+    payload = {"synthetic_parent": {"train": list(_P23A_OVERLAP)}}
+    findings: list[H.RangeFinding] = []
+    H._usage_windows(
+        payload,
+        holdout=(HOLDOUT_START, HOLDOUT_END),
+        findings=findings,
+        schema_scope="artifacts/m/artifact.json",
+    )
+
+    parent = next(finding for finding in findings if finding.typed_path == synthetic)
+    child = next(finding for finding in findings if finding.typed_path[-1] == ("key", "train"))
+    assert parent.kind == "mechanical_non_temporal"
+    assert child.kind == "interval"
+
+    root = _fixture_repo(tmp_path)
+    _write(root / "artifacts/m/artifact.json", json.dumps(payload) + "\n")
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    row = _artifact_unclassified(scan)[0]
+    assert scan["unclassified_count"] == 1
+    assert row["evidence"]["candidate_type"] == "artifact_window"
+    assert row["evidence"]["typed_locator"].endswith('["key","train"]]')
 
 
 @pytest.mark.parametrize("narrative", ["字", "！", "中英 mixed，皆可。"])
