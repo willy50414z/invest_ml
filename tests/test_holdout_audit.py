@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from invest_ml.train import holdout_audit as H
 from invest_ml.train.holdout_audit import (
     AUDIT_DEFINITION,
     AUDIT_ID,
@@ -705,7 +706,7 @@ def test_non_report_faces_and_locator_strings_are_byte_stable(tmp_path: Path) ->
     ).encode("utf-8")
 
     assert hashlib.sha256(encoded).hexdigest() == (
-        "323e67c3ddf78f7dc6d6cf0d2e51043e04e7711bc2f4ea4a744fbd3d5f5833c7"
+        "b2ba0dd80821766185ff2a2b383b319e150e6886e58b5df71a0eed7cb0d357b9"
     )
 
 
@@ -1101,6 +1102,30 @@ def test_run_text_line_scans_each_named_window_independently(tmp_path: Path) -> 
     assert hit["violation_details"][0]["recorded_range"] == ["2024-01-01", "2024-12-31"]
 
 
+def test_repeated_text_field_names_have_distinct_typed_identity(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    text = (
+        "window: 2024-05-01 to 2024-06-01; "
+        "window: 2024-07-01 to 2024-08-01\n"
+    )
+    _write(root / "runs/untracked/repeated-window.log", text)
+    findings: list[H.RangeFinding] = []
+
+    intervals, malformed = H._text_usage_windows(text, findings=findings)
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["reports"]
+    hit = next(
+        row
+        for row in face["violation_hits"]
+        if row["locator"].endswith("repeated-window.log")
+    )
+
+    assert malformed == []
+    assert len(intervals) == 2
+    assert {finding.display_locator for finding in findings} == {"line[1].window"}
+    assert len({finding.typed_locator for finding in findings}) == 2
+    assert len(hit["violation_details"]) == 2
+
+
 def test_run_csv_header_and_data_row_candidate_holdout_is_a_violation(tmp_path: Path) -> None:
     root = _fixture_repo(tmp_path)
     _write(
@@ -1114,6 +1139,54 @@ def test_run_csv_header_and_data_row_candidate_holdout_is_a_violation(tmp_path: 
     hit = next(row for row in face["violation_hits"] if row["locator"].endswith("windows.csv"))
     assert hit["violation_details"][0]["field"] == "line[2].holdout_range"
     assert hit["violation_details"][0]["recorded_range"] == ["2024-01-01", "2024-12-31"]
+
+
+def test_repeated_csv_headers_have_distinct_typed_identity(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    text = (
+        "window,window\n"
+        "2024-05-01 to 2024-06-01,2024-07-01 to 2024-08-01\n"
+    )
+    _write(root / "runs/untracked/repeated-window.csv", text)
+    findings: list[H.RangeFinding] = []
+
+    intervals, malformed = H._text_usage_windows(
+        text,
+        csv_mode=True,
+        findings=findings,
+    )
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["reports"]
+    hit = next(
+        row
+        for row in face["violation_hits"]
+        if row["locator"].endswith("repeated-window.csv")
+    )
+
+    assert malformed == []
+    assert len(intervals) == 2
+    assert {finding.display_locator for finding in findings} == {"line[2].window"}
+    assert len({finding.typed_locator for finding in findings}) == 2
+    assert len(hit["violation_details"]) == 2
+
+
+def test_range_identity_collision_fails_closed_at_scan_boundary(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    _write(root / "runs/untracked/collision.log", "window: 2024-05-01 to 2024-06-01\n")
+
+    def _raise_identity_error(*args: Any, **kwargs: Any) -> Any:
+        raise H.RangeFindingIdentityError("synthetic canonical identity collision")
+
+    monkeypatch.setattr(H, "_text_usage_windows", _raise_identity_error)
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["reports"]
+
+    assert face["status"] == "unverifiable"
+    assert any(
+        hit["classification"] == "range_finding_identity_collision"
+        for hit in face["unverifiable_hits"]
+    )
 
 
 def test_run_csv_unresolved_window_is_an_unclassified_candidate(tmp_path: Path) -> None:
@@ -1146,7 +1219,9 @@ def test_run_text_log_without_machine_readable_range_is_unverifiable(tmp_path: P
     assert hit["evidence"]["value"].startswith("[holdout dry]")
 
 
-def test_text_artifact_metadata_overlap_is_a_violation(tmp_path: Path) -> None:
+def test_text_artifact_metadata_overlap_is_unverifiable_until_classified(
+    tmp_path: Path,
+) -> None:
     root = _fixture_repo(tmp_path)
     _write(
         root / "artifacts/model/metadata.yaml",
@@ -1155,8 +1230,13 @@ def test_text_artifact_metadata_overlap_is_a_violation(tmp_path: Path) -> None:
 
     face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
 
-    assert face["status"] == "violation"
-    assert face["violation_hits"][0]["violation_details"][0]["field"] == "line[1].holdout_range"
+    assert face["status"] == "unverifiable"
+    assert face["violation_hits"] == []
+    hit = next(
+        row for row in face["unverifiable_hits"] if row["classification"] == "unclassified"
+    )
+    assert hit["evidence"]["recorded_range"] == ["2024-02-01", "2024-10-31"]
+    assert hit["evidence"]["overlap"] == ["2024-04-01", "2024-10-31"]
 
 
 def test_note_non_allowlisted_text_suffix_is_scanned_and_inventoried(tmp_path: Path) -> None:
@@ -1476,7 +1556,7 @@ def test_working_tree_scan_is_clean_on_code_windows_but_still_not_ok() -> None:
         "reports": "unverifiable",
         "notes": "clean",
         "code_windows": "clean",
-        "artifacts": "clean",
+        "artifacts": "unverifiable",
         "registry": "unverifiable",
     }
     assert scan["unclassified_count"] == 0
@@ -1922,7 +2002,7 @@ def test_classification_table_accepts_reports_and_rejects_unsupported_surface(
         unsupported_root,
         {
             "candidate_type": "binary_asset",
-            "path": "artifacts/unsupported.bin",
+            "path": "unsupported/unsupported.bin",
             "file_sha256": "a" * 64,
             "category": "binary_asset",
             "verdict": "clean",
@@ -1961,7 +2041,7 @@ def test_committed_holdout_audit_is_fresh_but_not_clean() -> None:
         "reports": "unverifiable",
         "notes": "clean",
         "code_windows": "clean",
-        "artifacts": "clean",
+        "artifacts": "unverifiable",
         "registry": "unverifiable",
     }
     assert resolution.status == "unverifiable"
@@ -2093,3 +2173,1093 @@ def test_run_csv_unresolved_window_digest_drift_is_unverifiable(tmp_path: Path) 
 
     assert any(hit["classification"] == "classification_stale" for hit in face["unverifiable_hits"])
     assert any(hit["classification"] == "unclassified" for hit in face["unverifiable_hits"])
+
+
+@pytest.mark.parametrize(
+    ("typed_path", "display"),
+    [
+        ((("key", "root"),), "root"),
+        ((("key", "root"), ("index", "0")), "root.0"),
+        ((("line", "12"), ("field", "holdout")), "line[12].holdout"),
+        ((("line", "2"), ("column", "holdout")), "line[2].holdout"),
+        ((("line", "7"), ("text", "0")), "line[7].text[0]"),
+        ((("key", "a.b"), ("key", "c")), "a.b.c"),
+        ((("key", "a"), ("key", "b.c")), "a.b.c"),
+    ],
+)
+def test_shape_first_display_locator_is_byte_stable(
+    typed_path: tuple[tuple[str, str], ...],
+    display: str,
+) -> None:
+    assert H._display_locator(typed_path) == display
+    assert H._path_key(typed_path) == display
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("2024-05-01 ~ 2024-06-01", "interval"),
+        ("凍結於 2026-07-18（使用者 2026-07-18）", "date_bearing_text"),
+        (["2024-05-01", None], "unresolved"),
+    ],
+)
+def test_shape_first_four_way_unknown_key_values(value: Any, expected: str) -> None:
+    findings: list[H.RangeFinding] = []
+    H._usage_windows({"novel_axis": value}, findings=findings)
+    assert [finding.kind for finding in findings] == [expected]
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("2026-07-18", True),
+        ("2026/07/18", True),
+        ("07/18/2026", True),
+        ("2026.07.18", True),
+        ("18 Jul 2026", True),
+        ("20260718", True),
+        (20260718, True),
+        (946684800, True),
+        (946684800000, True),
+        (False, False),
+        ({"date": "2026-07-18"}, False),
+        (7, False),
+    ],
+)
+def test_date_like_element_closed_definition(value: Any, expected: bool) -> None:
+    assert H._is_date_like_element(value) is expected
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        {"nested": ["2026/07/18"]},
+        ["not-a-date", {"nested": "07/18/2026"}],
+        {"nested": {"date": "2026.07.18"}},
+        [["18 Jul 2026"]],
+    ],
+)
+def test_date_like_defense_in_depth_recurses_supported_formats_without_completeness_claim(
+    value: Any,
+) -> None:
+    """Pin the finite second layer; the closed positive schema remains the primary gate."""
+    assert H._contains_date_like_element(value) is True
+
+
+def test_unknown_dev_split_is_detected_without_name_allowlisting() -> None:
+    findings: list[H.RangeFinding] = []
+    H._usage_windows(
+        {"date_splits": {"dev": ["2024-05-01", "2024-06-01"]}},
+        findings=findings,
+    )
+    assert '"dev"' not in Path(H.__file__).read_text(encoding="utf-8")
+    hit = next(finding for finding in findings if finding.display_locator == "date_splits.dev")
+    assert hit.kind == "interval"
+    assert hit.legacy_disposition == "legacy_ignored"
+
+
+def test_registry_fixture_has_eleven_shape_first_overlaps() -> None:
+    split_rows = [
+        {"date_splits": {"valid": ["2024-01-01", "2024-12-31"], "test": ["2025-01-01", "2026-06-30"]}},
+        {"date_splits": {"valid": ["2024-01-01", "2024-12-31"], "test": ["2025-01-01", "2026-06-30"]}},
+        {"date_splits": {"valid": ["2024-01-01", "2024-12-31"], "test": ["2025-01-01", "2026-06-30"]}},
+        {"date_splits": {"valid": ["2024-01-01", "2024-12-31"], "test": ["2025-01-01", "2026-06-30"]}},
+        {
+            "date_splits": {
+                "train": ["2021-01-01", "2024-06-30"],
+                "valid": ["2024-07-01", "2024-12-31"],
+                "test": ["2025-01-01", "2026-06-30"],
+            }
+        },
+    ]
+    findings: list[H.RangeFinding] = []
+    H._usage_windows({"rows": split_rows}, findings=findings)
+    holdout = (HOLDOUT_START, HOLDOUT_END)
+    overlaps = [
+        finding
+        for finding in findings
+        if finding.kind == "interval"
+        and finding.interval is not None
+        and H._overlaps(finding.interval, holdout)
+    ]
+    assert len(overlaps) == 11
+    assert {finding.typed_path[-1][1] for finding in overlaps} == {"train", "valid", "test"}
+
+
+def test_grid_schema_excludes_only_numeric_values() -> None:
+    payload = {
+        "rows": [
+            {
+                "spec_json": {
+                    "indicators": [
+                        {"optimize_grid": {"window": ["2024-05-01", "2024-06-01"]}}
+                    ]
+                }
+            }
+        ]
+    }
+    findings: list[H.RangeFinding] = []
+    H._usage_windows(payload, findings=findings)
+    assert any(finding.kind == "interval" for finding in findings)
+
+
+def test_typed_locator_prevents_display_collision_consumption() -> None:
+    findings: list[H.RangeFinding] = []
+    H._usage_windows(
+        {
+            "train.window": ["2024-05-01", "2024-06-01"],
+            "train": {"window": ["2024-05-01", "2024-06-01"]},
+        },
+        findings=findings,
+    )
+    assert len({finding.display_locator for finding in findings}) == 1
+    assert len({finding.typed_locator for finding in findings}) == 2
+    dispositions = {finding.typed_locator: finding.legacy_disposition for finding in findings}
+    assert sorted(dispositions.values()) == ["legacy_ignored", "legacy_interval"]
+
+
+def test_parent_two_item_container_does_not_hide_child_interval() -> None:
+    findings: list[H.RangeFinding] = []
+    H._usage_windows(
+        {
+            "objects": [
+                {"date_splits": {"novel": ["2024-05-01", "2024-06-01"]}},
+                {"kind": "second"},
+            ]
+        },
+        findings=findings,
+    )
+    assert any(
+        finding.kind == "unresolved" and finding.display_locator == "objects"
+        for finding in findings
+    )
+    assert any(
+        finding.kind == "interval"
+        and finding.display_locator == "objects.0.date_splits.novel"
+        for finding in findings
+    )
+
+
+def _artifact_unclassified(scan: dict[str, Any]) -> list[dict[str, Any]]:
+    return [
+        hit
+        for hit in scan["faces"]["artifacts"]["unverifiable_hits"]
+        if hit["classification"] == "unclassified"
+    ]
+
+
+def _classification_for_artifact_hit(hit: dict[str, Any]) -> dict[str, Any]:
+    evidence = hit["evidence"]
+    return {
+        key: copy.deepcopy(evidence[key])
+        for key in (
+            "candidate_type",
+            "path",
+            "typed_locator",
+            "digest",
+            "file_sha256",
+        )
+    } | {
+        "category": "unverifiable",
+        "verdict": "unverifiable",
+        "reason": "The fixture deliberately lacks enough producer evidence to classify this overlap.",
+    }
+
+
+def test_artifact_candidate_without_classification_is_unverifiable(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "artifacts/model/overlap.json",
+        json.dumps({"novel": ["2024-05-01", "2024-06-01"]}) + "\n",
+    )
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    hits = _artifact_unclassified(scan)
+    assert len(hits) == 1
+    assert hits[0]["evidence"]["overlap"] == ["2024-05-01", "2024-06-01"]
+
+
+def test_artifact_file_sha_drift_is_stale_and_unclassified(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    artifact = root / "artifacts/model/overlap.json"
+    _write(artifact, json.dumps({"novel": ["2024-05-01", "2024-06-01"]}) + "\n")
+    first = scan_repository(root, expected_holdout=EXPECTED)
+    _append_classification(root, _classification_for_artifact_hit(_artifact_unclassified(first)[0]))
+    _write(
+        artifact,
+        json.dumps({"novel": ["2024-05-01", "2024-06-01"], "changed": True}) + "\n",
+    )
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+    assert any(hit["classification"] == "classification_stale" for hit in face["unverifiable_hits"])
+    assert any(hit["classification"] == "unclassified" for hit in face["unverifiable_hits"])
+
+
+def test_artifact_reverse_exact_set_rejects_non_candidate_row(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    artifact = root / "artifacts/model/overlap.json"
+    _write(artifact, json.dumps({"novel": ["2024-05-01", "2024-06-01"]}) + "\n")
+    first = scan_repository(root, expected_holdout=EXPECTED)
+    _append_classification(root, _classification_for_artifact_hit(_artifact_unclassified(first)[0]))
+    _write(artifact, json.dumps({"novel": ["2019-05-01", "2019-06-01"]}) + "\n")
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+    assert any(hit["classification"] == "classification_stale" for hit in face["unverifiable_hits"])
+    assert any(hit["classification"] == "mechanical_non_overlap" for hit in face["clean_hits"])
+
+
+def test_artifact_non_overlap_is_per_field_and_hash_bound(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "artifacts/model/non-overlap.json",
+        json.dumps({"novel": ["2019-05-01", "2019-06-01"]}) + "\n",
+    )
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+    hit = next(
+        row
+        for row in face["clean_hits"]
+        if row["locator"].endswith("non-overlap.json:novel")
+    )
+    assert hit["classification"] == "mechanical_non_overlap"
+    assert hit["evidence"]["overlap"] is False
+    assert hit["evidence"]["typed_locator"] == '[["key","novel"]]'
+    assert len(hit["evidence"]["file_sha256"]) == 64
+
+
+def test_artifact_overlap_and_non_overlap_are_mutually_exclusive(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "artifacts/model/mutated.json",
+        json.dumps({"novel": ["2024-05-01", "2024-09-01"]}) + "\n",
+    )
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+    typed = '[["key","novel"]]'
+    assert any(
+        hit["classification"] == "unclassified"
+        and hit["evidence"]["typed_locator"] == typed
+        for hit in face["unverifiable_hits"]
+    )
+    assert not any(
+        hit["classification"] == "mechanical_non_overlap"
+        and hit["evidence"]["typed_locator"] == typed
+        for hit in face["clean_hits"]
+    )
+
+
+def test_artifact_legacy_paired_interval_cannot_disappear(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "artifacts/model/paired.json",
+        json.dumps({"span": {"start": "2019-01-01", "end": "2019-06-30"}}) + "\n",
+    )
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+    hit = next(
+        row
+        for row in face["clean_hits"]
+        if row["classification"] == "mechanical_non_overlap"
+        and row["locator"].endswith("paired.json:span.start/end")
+    )
+    assert hit["evidence"]["typed_locator"] == (
+        '[["key","span"],["pair","start/end"]]'
+    )
+    assert hit["evidence"]["overlap"] is False
+
+
+def test_paired_overlap_survives_colliding_direct_display_locator(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "artifacts/model/collision.json",
+        json.dumps(
+            {
+                "span": {"start": "2024-05-01", "end": "2024-06-01"},
+                "span.start/end": ["2019-01-01", "2019-06-01"],
+            }
+        )
+        + "\n",
+    )
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+    paired = next(
+        row
+        for row in face["unverifiable_hits"]
+        if row["classification"] == "unclassified"
+        and row["evidence"].get("typed_locator")
+        == '[["key","span"],["pair","start/end"]]'
+    )
+
+    assert face["status"] == "unverifiable"
+    assert paired["evidence"]["locator"] == "span.start/end"
+    assert paired["evidence"]["recorded_range"] == ["2024-05-01", "2024-06-01"]
+    assert paired["evidence"]["overlap"] == ["2024-05-01", "2024-06-01"]
+    assert any(
+        row["classification"] == "mechanical_non_overlap"
+        and row["evidence"].get("typed_locator") == '[["key","span.start/end"]]'
+        for row in face["clean_hits"]
+    )
+
+
+@pytest.mark.parametrize(
+    "date_like_value",
+    ["2026/07/18", "07/18/2026", "2026.07.18", "18 Jul 2026", "20260718"],
+)
+def test_artifact_non_temporal_closed_schema_rejects_date_mutations_end_to_end(
+    tmp_path: Path,
+    date_like_value: str,
+) -> None:
+    """Exercise the full scan; this does not claim the finite detector is complete."""
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "invest_ml/train/t3_registry_export.json",
+        json.dumps({"query_scope": {"tables": [date_like_value, "test_results"]}}) + "\n",
+    )
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    hit = _artifact_unclassified(scan)[0]
+    row = _classification_for_artifact_hit(hit)
+    row.update(
+        {
+            "category": "non_temporal_value_type",
+            "verdict": "clean",
+            "value_type": "namespaced_identifier_list",
+            "namespace": "registry_table",
+            "value_semantics": "Mutation attempting to sign a date as a registry table.",
+        }
+    )
+    _append_classification(root, row)
+    result = scan_repository(root, expected_holdout=EXPECTED)
+    face = result["faces"]["artifacts"]
+    assert result["classifications_valid"] is False
+    assert face["status"] != "clean"
+    assert any(
+        hit["classification"] == "classification_table_invalid"
+        for hit in face["unverifiable_hits"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("candidate", "row"),
+    [
+        (
+            {
+                "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+                "typed_locator": (
+                    '[["key","provenance"],["key","code_identity"],'
+                    '["key","gate_scope"]]'
+                ),
+                "value": ["invest_ml", "tests"],
+            },
+            {"value_type": "namespaced_identifier_list", "namespace": "code_scope"},
+        ),
+        (
+            {
+                "path": "universe/tw_long_tb_v1.json",
+                "typed_locator": '[["key","manifest_global_files"]]',
+                "value": [
+                    "industry/categories.feather",
+                    "industry/membership.feather",
+                ],
+            },
+            {"value_type": "relative_asset_path_list"},
+        ),
+        (
+            {
+                "path": "invest_ml/train/t3_registry_export.json",
+                "typed_locator": (
+                    '[["key","rows"],["index","0"],["key","spec_json"],'
+                    '["key","x_runner_protocol"],["key","horizons"]]'
+                ),
+                "value": ["24h", "72h"],
+            },
+            {"value_type": "duration_token_list"},
+        ),
+        (
+            {
+                "path": "invest_ml/train/t3_registry_export.json",
+                "typed_locator": (
+                    '[["key","rows"],["index","4"],["key","spec_json"],'
+                    '["key","candidate_family"],["key","signal"],'
+                    '["key","lookbacks"]]'
+                ),
+                "value": [7, 30],
+            },
+            {"value_type": "bounded_integer_grid_list"},
+        ),
+    ],
+    ids=[
+        "namespaced-identifiers",
+        "relative-asset-paths",
+        "duration-tokens",
+        "bounded-integer-grid",
+    ],
+)
+def test_closed_non_temporal_value_types_accept_existing_real_values(
+    candidate: dict[str, Any],
+    row: dict[str, Any],
+) -> None:
+    candidate.update(
+        {"candidate_type": "artifact_unresolved_range", "kind": "unresolved"}
+    )
+    row.update({"category": "non_temporal_value_type"})
+
+    assert H._candidate_classification_error(candidate, row) is None
+
+
+@pytest.mark.parametrize(
+    ("candidate", "row"),
+    [
+        (
+            {
+                "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+                "typed_locator": (
+                    '[["key","provenance"],["key","code_identity"],'
+                    '["key","gate_scope"]]'
+                ),
+                "value": ["test_batches", "test_results"],
+            },
+            {
+                "value_type": "namespaced_identifier_list",
+                "namespace": "registry_table",
+            },
+        ),
+        (
+            {
+                "path": "universe/tw_long_tb_v1.json",
+                "typed_locator": '[["key","sources"]]',
+                "value": [
+                    "industry/categories.feather",
+                    "industry/membership.feather",
+                ],
+            },
+            {"value_type": "relative_asset_path_list"},
+        ),
+        (
+            {
+                "path": "invest_ml/train/t3_registry_export.json",
+                "typed_locator": (
+                    '[["key","rows"],["index","4"],["key","spec_json"],'
+                    '["key","candidate_family"],["key","signal"],'
+                    '["key","lookbacks"]]'
+                ),
+                "value": ["24h", "72h"],
+            },
+            {"value_type": "duration_token_list"},
+        ),
+        (
+            {
+                "path": "invest_ml/train/t3_registry_export.json",
+                "typed_locator": (
+                    '[["key","rows"],["index","0"],["key","spec_json"],'
+                    '["key","x_runner_protocol"],["key","horizons"]]'
+                ),
+                "value": [7, 30],
+            },
+            {"value_type": "bounded_integer_grid_list"},
+        ),
+    ],
+    ids=[
+        "wrong-identifier-namespace",
+        "wrong-relative-path-namespace",
+        "wrong-duration-namespace",
+        "wrong-integer-grid-namespace",
+    ],
+)
+def test_closed_non_temporal_value_types_reject_values_in_wrong_typed_namespace(
+    candidate: dict[str, Any],
+    row: dict[str, Any],
+) -> None:
+    candidate.update(
+        {"candidate_type": "artifact_unresolved_range", "kind": "unresolved"}
+    )
+    row.update({"category": "non_temporal_value_type"})
+
+    error = H._candidate_classification_error(candidate, row)
+
+    assert error is not None
+    assert "machine-owned typed path and namespace" in error
+
+
+@pytest.mark.parametrize("extra_field", ["allowed_values", "regex"])
+def test_non_temporal_row_rejects_signer_defined_schema_fields(extra_field: str) -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    payload = H._json_loads_strict(
+        (
+            repo_root / "invest_ml/train/t3_holdout_2024_audit_classifications.json"
+        ).read_text(encoding="utf-8")
+    )
+    row = copy.deepcopy(
+        next(
+            item
+            for item in payload["classifications"]
+            if item.get("category") == "non_temporal_value_type"
+        )
+    )
+    row[extra_field] = ["invest_ml", "tests"] if extra_field == "allowed_values" else ".*"
+
+    key, error = H._validated_classification_row(row, repo_root=repo_root)
+
+    assert key is None
+    assert error == "non_temporal_value_type row keys do not match the closed discriminated union"
+
+
+def test_free_structure_non_temporality_stays_unverifiable_with_machine_reason(
+    tmp_path: Path,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    payload = {"rows": [{}, {}, {}, {}, {"spec_json": {"indicators": [{}, {}]}}]}
+    _write(
+        root / "invest_ml/train/t3_registry_export.json",
+        json.dumps(payload) + "\n",
+    )
+    first = scan_repository(root, expected_holdout=EXPECTED)
+    hit = next(
+        item
+        for item in _artifact_unclassified(first)
+        if item["evidence"].get("locator") == "rows.4.spec_json.indicators"
+    )
+    row = _classification_for_artifact_hit(hit)
+    row.update(
+        {
+            "category": "free_structure_non_temporality_unverifiable",
+            "verdict": "unverifiable",
+            "reason": "No closed producer schema exists for this free structure.",
+            "value_semantics": "Two producer-owned indicator objects.",
+        }
+    )
+    _append_classification(root, row)
+
+    result = scan_repository(root, expected_holdout=EXPECTED)
+    face = result["faces"]["artifacts"]
+    classified = next(
+        item
+        for item in face["unverifiable_hits"]
+        if item["classification"] == "free_structure_non_temporality_unverifiable"
+    )
+
+    assert result["classifications_valid"] is True
+    assert face["status"] == "unverifiable"
+    assert classified["evidence"]["reason_code"] == "no_closed_non_temporal_schema"
+
+
+def test_date_bearing_text_candidate_cannot_be_signed_as_non_temporal(
+    tmp_path: Path,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    authored_text = "凍結於 " + "2026-07" + "-18（覆核日 " + "2026-07" + "-19）"
+    _write(
+        root / "artifacts/model/authored.json",
+        json.dumps({"note": authored_text}, ensure_ascii=False) + "\n",
+    )
+    first = scan_repository(root, expected_holdout=EXPECTED)
+    hit = next(
+        item
+        for item in _artifact_unclassified(first)
+        if item["evidence"].get("kind") == "date_bearing_text"
+    )
+    row = _classification_for_artifact_hit(hit)
+    row.update(
+        {
+            "category": "non_temporal_value_type",
+            "verdict": "clean",
+            "value_type": "namespaced_identifier_list",
+            "namespace": "registry_table",
+            "value_semantics": "Mutation attempting to relabel date-bearing prose.",
+        }
+    )
+    _append_classification(root, row)
+
+    result = scan_repository(root, expected_holdout=EXPECTED)
+    face = result["faces"]["artifacts"]
+
+    assert result["classifications_valid"] is False
+    assert any(
+        item["classification"] == "classification_table_invalid"
+        and any(
+            "requires an unresolved candidate" in reason
+            for reason in item["unverifiable_details"]
+        )
+        for item in face["unverifiable_hits"]
+    )
+
+
+def test_artifact_interval_cannot_use_unresolved_classification_vocabulary(
+    tmp_path: Path,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    _write(
+        root / "artifacts/model/overlap.json",
+        json.dumps({"novel": ["2024-05" + "-01", "2024-06" + "-01"]}) + "\n",
+    )
+    first = scan_repository(root, expected_holdout=EXPECTED)
+    hit = next(
+        item
+        for item in _artifact_unclassified(first)
+        if item["evidence"].get("kind") == "interval"
+    )
+    row = _classification_for_artifact_hit(hit)
+    row.update(
+        {
+            "category": "non_temporal_value_type",
+            "verdict": "clean",
+            "value_semantics": "Mutation attempting to relabel an interval.",
+        }
+    )
+    _append_classification(root, row)
+
+    result = scan_repository(root, expected_holdout=EXPECTED)
+    face = result["faces"]["artifacts"]
+
+    assert result["classifications_valid"] is False
+    assert any(
+        item["classification"] == "classification_table_invalid"
+        and any(
+            "outside the closed vocabulary" in reason
+            for reason in item["unverifiable_details"]
+        )
+        for item in face["unverifiable_hits"]
+    )
+
+
+def test_compressed_text_asset_cannot_be_signed_clean_by_container(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    path = root / "runs/untracked/stdout.log.gz"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"\xff\xfecompressed-fixture")
+    _append_classification(
+        root,
+        {
+            "candidate_type": "binary_asset",
+            "path": "runs/untracked/stdout.log.gz",
+            "file_sha256": _file_sha256(path),
+            "category": "binary_asset",
+            "verdict": "clean",
+            "reason": "Container-only clean classifications are forbidden for compressed logs.",
+        },
+    )
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    assert scan["classifications_valid"] is False
+    assert any(
+        "compressed text-like" in reason
+        for hit in scan["faces"]["reports"]["unverifiable_hits"]
+        for reason in hit["unverifiable_details"]
+    )
+
+
+def _frozen_cross_market_classification() -> tuple[Path, dict[str, Any]]:
+    repo_root = Path(__file__).resolve().parents[1]
+    payload = json.loads(
+        (repo_root / "invest_ml/train/t3_holdout_2024_audit_classifications.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    row = next(
+        item
+        for item in payload["classifications"]
+        if item.get("category") == "cross_market_ruling_exempt"
+    )
+    return repo_root, copy.deepcopy(row)
+
+
+@pytest.mark.parametrize(
+    "basis",
+    [
+        " " * 50,
+        "未提供具體選模傳遞證據",
+        "different exchange " * 3,
+        "binance different exchange 跨市場 不同交易所 " * 3,
+        "different x exchange " * 3,
+        "different 交易所 " * 6,
+        "跨 market " * 8,
+    ],
+)
+def test_cross_market_selection_basis_rejects_legacy_free_text(basis: str) -> None:
+    repo_root, row = _frozen_cross_market_classification()
+    row["selection_use_basis"] = basis
+
+    key, error = H._validated_classification_row(row, repo_root=repo_root)
+
+    assert key is None
+    assert error == "cross-market selection-use basis schema is invalid"
+
+
+@pytest.mark.parametrize("narrative", ["字", "！", "中英 mixed，皆可。"])
+def test_cross_market_selection_basis_is_preserved_in_frozen_evidence(
+    narrative: str,
+) -> None:
+    repo_root, row = _frozen_cross_market_classification()
+    row["selection_use_basis"]["narrative"] = narrative
+    basis = row["selection_use_basis"]
+
+    key, error = H._validated_classification_row(row, repo_root=repo_root)
+    record = H._candidate_record(
+        {
+            "candidate_type": "artifact_window",
+            "path": row["path"],
+            "locator": "rows.4.spec_json.date_splits.valid",
+            "row_identity": {
+                name: copy.deepcopy(row[name])
+                for name in (
+                    "batch_id",
+                    "market_exchange",
+                    "market_pairs_sha256",
+                    "market_pairs_count",
+                    "required_market_data",
+                )
+            },
+        },
+        row,
+        (HOLDOUT_START, HOLDOUT_END),
+    )
+
+    assert key is not None
+    assert error is None
+    assert record["status"] == "clean"
+    assert record["evidence"]["selection_use_basis"] == basis
+    assert AUDIT_DEFINITION["artifact_rules"]["cross_market_ruling"][
+        "selection_use_basis_schema"
+    ]["surfaces_checked"] == ["direction", "feature", "finalist", "model", "threshold"]
+
+
+@pytest.mark.parametrize(
+    ("payload", "endpoint_identity"),
+    [
+        (
+            {"start": "2024" + "-05-01"},
+            {"start": ["start"], "end": []},
+        ),
+        (
+            {
+                "start": "2024" + "-05-01",
+                "Start": "2024" + "-05-02",
+                "end": "2024" + "-06-01",
+            },
+            {"start": ["Start", "start"], "end": ["end"]},
+        ),
+    ],
+)
+def test_malformed_artifact_sibling_group_fails_closed(
+    tmp_path: Path,
+    payload: dict[str, str],
+    endpoint_identity: dict[str, list[str]],
+) -> None:
+    root = _fixture_repo(tmp_path)
+    _write(root / "artifacts/model/malformed.json", json.dumps(payload) + "\n")
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+    hit = next(
+        row
+        for row in face["unverifiable_hits"]
+        if row["classification"] == "unclassified"
+        and row["evidence"]["kind"] == "unresolved"
+    )
+
+    assert face["status"] == "unverifiable"
+    assert hit["evidence"]["locator"] == "start/end"
+    assert hit["evidence"]["typed_locator"].startswith(
+        '[["pair","start/end"],["position",'
+    )
+    typed_locator = json.loads(hit["evidence"]["typed_locator"])
+    assert json.loads(typed_locator[-1][1]) == endpoint_identity
+
+
+def test_malformed_sibling_identity_is_independent_of_dict_iteration_order() -> None:
+    payloads = [
+        {
+            "start": "2024" + "-05-01",
+            "Start": "2024" + "-05-02",
+            "end": "2024" + "-06-01",
+        },
+        {
+            "end": "2024" + "-06-01",
+            "Start": "2024" + "-05-02",
+            "start": "2024" + "-05-01",
+        },
+    ]
+    identities: list[str] = []
+    values: list[Any] = []
+    for payload in payloads:
+        findings: list[H.RangeFinding] = []
+        H._usage_windows(payload, findings=findings)
+        assert len(findings) == 1
+        assert findings[0].legacy_disposition == "legacy_malformed"
+        assert findings[0].kind == "unresolved"
+        identities.append(findings[0].typed_locator)
+        values.append(findings[0].value)
+
+    assert identities[0] == identities[1]
+    assert values[0] == values[1]
+
+
+def test_committed_registry_export_contract_and_eleven_overlaps() -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    export_path = repo_root / "invest_ml/train/t3_registry_export.json"
+    payload = H._json_loads_strict(export_path.read_text(encoding="utf-8"))
+    canonical = json.dumps(
+        {key: value for key, value in payload.items() if key != "export_sha256"},
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+
+    assert hashlib.sha256(canonical).hexdigest() == payload["export_sha256"]
+    assert payload["query_scope"] == {
+        "columns_omitted": [],
+        "coverage_note": (
+            "Every test_batches row is exported with its complete spec_json and source_files, "
+            "and every test_results row with its complete metrics. Adjudication windows are not "
+            "columns: candidate specs carry them at spec_json->date_splits, external-signal "
+            "bookings at spec_json->provenance->data->range and metrics->provenance. Nothing is "
+            "projected away."
+        ),
+        "filter": "NONE - all rows, all family_kind values",
+        "no_row_limit": True,
+        "tables": ["test_batches", "test_results"],
+    }
+    assert payload["row_count"] == {
+        "by_family_kind": {"candidate": 5, "external_signal": 1},
+        "test_batches": 6,
+        "test_results": 705,
+    }
+    assert len(payload["rows"]) == 6
+
+    findings: list[H.RangeFinding] = []
+    H._usage_windows(payload, findings=findings)
+    overlaps = [
+        finding
+        for finding in findings
+        if finding.kind == "interval"
+        and finding.interval is not None
+        and H._overlaps(finding.interval, (HOLDOUT_START, HOLDOUT_END))
+    ]
+    assert len(overlaps) == 11
+    assert not any(
+        finding.typed_path[:2] == (("key", "rows"), ("index", "5"))
+        for finding in findings
+    )
+
+    booked = payload["rows"][5]
+    assert booked["batch_id"] == "ext::tw_long_tb::2022-2023::lgbm_pc_modreg_v3"
+    assert booked["research_line"] == "ext::tw_long_tb::2022-2023"
+    assert booked["family_kind"] == "external_signal"
+    assert booked["verdict"] == "pass"
+    assert booked["results"][0]["fdr_reject"] is True
+
+    audit = H._json_loads_strict(HOLDOUT_AUDIT_PATH.read_text(encoding="utf-8"))
+    inventory_row = next(
+        row
+        for row in audit["scan_files"]
+        if row["path"] == "invest_ml/train/t3_registry_export.json"
+    )
+    assert inventory_row["sha256"] == _file_sha256(export_path)
+
+
+@pytest.mark.parametrize("duplicate_key", ["novel", "start", "end"])
+def test_artifact_duplicate_json_keys_reject_last_wins_payload(
+    tmp_path: Path,
+    duplicate_key: str,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    inside_lo = _inside(HOLDOUT_START + timedelta(days=30)).isoformat()
+    inside_hi = _inside(HOLDOUT_START + timedelta(days=61)).isoformat()
+    outside_lo = _outside(HOLDOUT_START - timedelta(days=365)).isoformat()
+    outside_hi = _outside(HOLDOUT_START - timedelta(days=334)).isoformat()
+    if duplicate_key == "novel":
+        raw_json = (
+            f'{{"novel":["{inside_lo}","{inside_hi}"],'
+            f'"novel":["{outside_lo}","{outside_hi}"]}}'
+        )
+    elif duplicate_key == "start":
+        raw_json = (
+            f'{{"start":"{inside_lo}","start":"{outside_lo}",'
+            f'"end":"{outside_hi}"}}'
+        )
+    else:
+        raw_json = (
+            f'{{"start":"{outside_lo}","end":"{inside_hi}",'
+            f'"end":"{outside_hi}"}}'
+        )
+    _write(root / "artifacts/model/duplicate.json", raw_json + "\n")
+
+    face = scan_repository(root, expected_holdout=EXPECTED)["faces"]["artifacts"]
+
+    assert face["status"] == "unverifiable"
+    assert any(
+        hit["classification"] == "artifact_duplicate_json_key"
+        and hit["unverifiable_details"] == [f"duplicate JSON object key: {duplicate_key}"]
+        for hit in face["unverifiable_hits"]
+    )
+    assert not any(
+        hit["classification"] == "mechanical_non_overlap"
+        and hit["locator"].startswith("artifacts/model/duplicate.json:")
+        for hit in face["clean_hits"]
+    )
+
+
+def test_duplicate_json_keys_fail_closed_at_other_audit_boundaries(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    inside_lo = _inside(HOLDOUT_START + timedelta(days=30)).isoformat()
+    inside_hi = _inside(HOLDOUT_START + timedelta(days=61)).isoformat()
+    outside_lo = _outside(HOLDOUT_START - timedelta(days=365)).isoformat()
+    outside_hi = _outside(HOLDOUT_START - timedelta(days=334)).isoformat()
+    _write(
+        root / "runs/trials.jsonl",
+        f'{{"trial_id":"fixture","train_range":["{inside_lo}","{inside_hi}"],'
+        f'"train_range":["{outside_lo}","{outside_hi}"]}}\n',
+    )
+    _write(
+        root / "runs/untracked/report.json",
+        f'{{"novel":["{inside_lo}","{inside_hi}"],'
+        f'"novel":["{outside_lo}","{outside_hi}"]}}\n',
+    )
+    classification_path = root / "invest_ml/train/t3_holdout_2024_audit_classifications.json"
+    _write(
+        classification_path,
+        '{"schema":"invest_ml.t3_holdout_audit_classifications/v1",'
+        '"classifications":[],"classifications":[]}\n',
+    )
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+
+    assert any(
+        hit["classification"] == "malformed_trial_row"
+        and "duplicate JSON object key: train_range" in hit["unverifiable_details"]
+        for hit in scan["faces"]["trials"]["unverifiable_hits"]
+    )
+    assert any(
+        hit["classification"] == "report_duplicate_json_key"
+        and "duplicate JSON object key: novel" in hit["unverifiable_details"]
+        for hit in scan["faces"]["reports"]["unverifiable_hits"]
+    )
+    assert scan["classifications_valid"] is False
+    assert any(
+        hit["classification"] == "classification_table_unavailable"
+        and "DuplicateJSONKeyError" in hit["unverifiable_details"][0]
+        for face_name in ("reports", "notes", "code_windows", "artifacts")
+        for hit in scan["faces"][face_name]["unverifiable_hits"]
+    )
+
+
+def test_frozen_audit_duplicate_json_key_is_rejected(tmp_path: Path) -> None:
+    root = _fixture_repo(tmp_path)
+    artifact = tmp_path / "audit.json"
+    raw = json.dumps(_payload(root), ensure_ascii=False)
+    _write(artifact, '{"schema":"discarded",' + raw[1:] + "\n")
+
+    resolution = resolve_holdout_audit(
+        expected_holdout=EXPECTED,
+        repo_root=root,
+        audit_path=artifact,
+    )
+
+    assert resolution.artifact_valid is False
+    assert resolution.status == "unverifiable"
+    assert resolution.reason == "artifact_duplicate_json_key"
+    assert resolution.checks["artifact.duplicate_json_key"] is False
+
+
+@pytest.mark.parametrize("mutation", ["missing", "ambiguous", "date_null"])
+def test_non_text_unresolved_candidate_cannot_be_signed_as_document_authoring_date(
+    tmp_path: Path,
+    mutation: str,
+) -> None:
+    root = _fixture_repo(tmp_path)
+    first_date = _inside(HOLDOUT_START + timedelta(days=30)).isoformat()
+    second_date = _inside(HOLDOUT_START + timedelta(days=31)).isoformat()
+    end_date = _inside(HOLDOUT_START + timedelta(days=61)).isoformat()
+    payload: dict[str, Any]
+    if mutation == "missing":
+        payload = {"start": first_date}
+    elif mutation == "ambiguous":
+        payload = {"start": first_date, "Start": second_date, "end": end_date}
+    else:
+        payload = {"novel": [first_date, None]}
+    _write(root / "artifacts/model/unresolved.json", json.dumps(payload) + "\n")
+    first = scan_repository(root, expected_holdout=EXPECTED)
+    hit = _artifact_unclassified(first)[0]
+    row = _classification_for_artifact_hit(hit)
+    row.update(
+        {
+            "category": "document_authoring_date",
+            "verdict": "clean",
+            "text_date_tokens": [first_date],
+            "value_semantics": "Mutation attempting to relabel a non-text unresolved value.",
+        }
+    )
+    _append_classification(root, row)
+
+    scan = scan_repository(root, expected_holdout=EXPECTED)
+    face = scan["faces"]["artifacts"]
+
+    assert face["status"] == "unverifiable"
+    assert scan["classifications_valid"] is False
+    assert any(
+        hit["classification"] == "classification_table_invalid"
+        and any(
+            "requires a date_bearing_text string candidate" in detail
+            for detail in hit["unverifiable_details"]
+        )
+        for hit in face["unverifiable_hits"]
+    )
+
+
+def test_document_authoring_date_row_requires_nonempty_tokens() -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    classifications = H._json_loads_strict(
+        (repo_root / "invest_ml/train/t3_holdout_2024_audit_classifications.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    row = copy.deepcopy(
+        next(
+            item
+            for item in classifications["classifications"]
+            if item.get("candidate_type") == "artifact_unresolved_range"
+            and item.get("category") == "document_authoring_date"
+        )
+    )
+    row["text_date_tokens"] = []
+
+    key, error = H._validated_classification_row(row, repo_root=repo_root)
+
+    assert key is None
+    assert error == "document authoring date tokens are invalid"
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        "results_true",
+        "features_true",
+        "market_read_true",
+        "missing_key",
+        "surface_added",
+        "surface_removed",
+        "surface_duplicated",
+        "extra_key",
+        "empty_narrative",
+    ],
+)
+def test_cross_market_selection_basis_rejects_schema_mutations(mutation: str) -> None:
+    repo_root, row = _frozen_cross_market_classification()
+    basis = row["selection_use_basis"]
+    assert isinstance(basis, dict)
+    if mutation == "results_true":
+        basis["results_used_in_tw_selection"] = True
+    elif mutation == "features_true":
+        basis["features_used_in_tw_selection"] = True
+    elif mutation == "market_read_true":
+        basis["market_read_used_in_tw_selection"] = True
+    elif mutation == "missing_key":
+        del basis["features_used_in_tw_selection"]
+    elif mutation == "surface_added":
+        basis["surfaces_checked"].append("hyperparameter")
+    elif mutation == "surface_removed":
+        basis["surfaces_checked"].remove("threshold")
+    elif mutation == "surface_duplicated":
+        basis["surfaces_checked"][-1] = "model"
+    elif mutation == "extra_key":
+        basis["unsupported"] = False
+    elif mutation == "empty_narrative":
+        basis["narrative"] = "  "
+    else:  # pragma: no cover - the parameter list is a closed test vocabulary.
+        raise AssertionError(f"unknown mutation: {mutation}")
+
+    key, error = H._validated_classification_row(row, repo_root=repo_root)
+
+    assert key is None
+    assert error == "cross-market selection-use basis schema is invalid"

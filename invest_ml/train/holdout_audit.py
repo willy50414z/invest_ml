@@ -15,7 +15,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Iterable
 
 
@@ -55,10 +55,59 @@ _GIT_HEAD_RE = re.compile(r"[0-9a-f]{40}\Z")
 _ISO_DATE_RE = re.compile(r"(?<!\d)(20\d{2}-\d{2}-\d{2})(?!\d)")
 _RANGE_KEY_RE = re.compile(r"_(?:range|window)\Z")
 _SHORT_RANGE_KEYS = frozenset({"train", "select", "holdout", "adjudicate", "oos"})
+_RANGE_LITERAL_RE = re.compile(
+    r"\s*(?P<lo>20\d{2}-\d{2}-\d{2})\s*"
+    r"(?:~|--|\.\.|to|until|through|/|–|—|-)\s*"
+    r"(?P<hi>20\d{2}-\d{2}-\d{2})\s*\Z",
+    re.IGNORECASE,
+)
 _DATE_LIKE_KEY_RE = re.compile(
     r"(?i)^(?:date|time|datetime|timestamp|as_of|start|end|from|to|at|evaluated_on)$"
     r"|_(?:date|datetime|timestamp|as_of|start|end|at)$"
 )
+_DATE_LIKE_YMD_RE = re.compile(
+    r"(?<!\d)\d{4}(?P<separator>[-/.])\d{1,2}(?P=separator)\d{1,2}(?!\d)"
+)
+_DATE_LIKE_YEAR_LAST_SLASH_RE = re.compile(
+    r"(?<!\d)\d{1,2}/\d{1,2}/\d{4}(?!\d)"
+)
+_DATE_LIKE_ENGLISH_MONTH_RE = re.compile(
+    r"(?<![A-Za-z0-9])\d{1,2}\s+"
+    r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+"
+    r"\d{4}(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+APPROVED_RULING_PATHS = frozenset(
+    {"notes/reviews/" + "2026" + "-09-01-xsmom-cross-market-ruling.md"}
+)
+_SELECTION_USE_ATTESTATION = (
+    "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection"
+)
+_SELECTION_USE_BASIS_KEYS = frozenset(
+    {
+        "results_used_in_tw_selection",
+        "features_used_in_tw_selection",
+        "market_read_used_in_tw_selection",
+        "surfaces_checked",
+        "narrative",
+    }
+)
+_SELECTION_USE_FALSE_FIELDS = (
+    "results_used_in_tw_selection",
+    "features_used_in_tw_selection",
+    "market_read_used_in_tw_selection",
+)
+_SELECTION_USE_SURFACES = frozenset(
+    {"feature", "threshold", "direction", "model", "finalist"}
+)
+_OVERTURN_CONDITIONS = (
+    "Overturn the cross-market exemption if crypto results, features, thresholds, "
+    "direction, market interpretation, model choice, or finalist selection influenced "
+    "the Taiwan-equity research task."
+)
+_OVERTURN_CONDITIONS_SHA256 = hashlib.sha256(
+    _OVERTURN_CONDITIONS.encode("utf-8")
+).hexdigest()
 
 # These definitions are embedded in the artifact and checked byte-for-byte by
 # the consumer.  A policy change therefore requires a deliberate re-freeze.
@@ -92,9 +141,9 @@ AUDIT_DEFINITION: dict[str, Any] = {
             "and normalize only genuine list indexes to [] for closed producer schemas."
         ),
         "range_fields": (
-            "Recognise ordered two-ISO-date lists or strings as intervals. Exclude a bounded integer "
-            "only at feature_spec.features[].params.window; every other unresolved range field is a "
-            "hash-bound report_window candidate."
+            "Observe every ordered two-ISO-date pair and strict range literal regardless of key name. "
+            "Unknown two-element values and malformed range-named scalars fail closed. Exclude numeric "
+            "values only at closed producer-schema paths."
         ),
         "start_end_fields": (
             "Exclude only values in the closed status enum at "
@@ -103,7 +152,8 @@ AUDIT_DEFINITION: dict[str, Any] = {
         ),
         "binary_files": (
             "Unicode decoding failures become hash-bound binary_asset candidates. JSON and I/O errors "
-            "remain report_unreadable and unverifiable."
+            "remain report_unreadable and unverifiable. Compressed .gz/.bz2/.xz logs cannot be signed "
+            "clean solely because their container is binary."
         ),
         "classification": (
             "Reports use the shared independently hashed classification table. Candidate and table key "
@@ -132,7 +182,157 @@ AUDIT_DEFINITION: dict[str, Any] = {
             "binary_asset": ["path", "file_sha256"],
         },
     },
-    "artifact_rules": "Scan metadata text files under artifacts/ when that directory exists.",
+    "shape_first_rules": {
+        "classification": [
+            "interval: an ordered two-ISO-date list/tuple or a strict two-date range literal",
+            "schema_proven_non_temporal: only a closed producer path plus bounded integer type",
+            "unresolved: every other two-element container or malformed range-named non-object",
+            "date_bearing_text: text with at least two ISO tokens that is not a strict range literal",
+        ],
+        "consumed_dispositions": [
+            "C1 legacy_disposition is not legacy_ignored",
+            "C2 an exact-set candidate was emitted for the typed locator",
+            "C3 artifacts emitted a per-field mechanical_non_overlap record",
+        ],
+        "surface_limit": "Only artifacts enable C2 and C3 in this change.",
+        "identity": (
+            "Canonical typed_locator is the only join key. Paired sibling endpoints use a pair "
+            "segment; malformed sibling groups additionally bind the sorted endpoint-key multiset. "
+            "Repeated text/CSV fields use a physical-position segment. None relies on the "
+            "potentially colliding display locator."
+        ),
+    },
+    "artifact_rules": {
+        "scope": (
+            "Scan JSON and UTF-8 metadata selected on the artifacts face, including frozen train JSON "
+            "and universe manifests."
+        ),
+        "candidate_keys": {
+            "artifact_window": [
+                "candidate_type",
+                "path",
+                "typed_locator",
+                "digest",
+                "file_sha256",
+            ],
+            "artifact_unresolved_range": [
+                "candidate_type",
+                "path",
+                "typed_locator",
+                "digest",
+                "file_sha256",
+            ],
+        },
+        "classification": (
+            "Per-field candidates and classification rows must match as a bidirectional exact set. "
+            "Missing and stale rows are unverifiable; only holdout_data_consumed is a violation."
+        ),
+        "non_overlap_evidence": (
+            "Every non-overlapping interval emits one hash-bound, typed-locator-bound, per-field "
+            "mechanical_non_overlap clean record and never enters the human exact set."
+        ),
+        "paired_interval_identity": (
+            "Every start/end sibling group emits a shape-first finding at formation time. Complete "
+            "pairs keep their canonical pair segment; missing or ambiguous groups additionally bind "
+            "the exact sorted endpoint-key multiset, including multiplicity."
+        ),
+        "date_like_definition": (
+            "The defense-in-depth detector recognises Y-M-D with a consistent dash, slash, or dot "
+            "separator; M/D/Y or D/M/Y with slashes (without resolving the ambiguity); D Mon YYYY "
+            "with a case-insensitive three-letter English month; standalone canonical YYYYMMDD; "
+            "bounded integer calendar/epoch forms; and epoch-second floats. This finite list is not "
+            "a completeness claim. Bool, containers, and null are not date-like elements themselves."
+        ),
+        "non_temporal_value_type": {
+            "validation_order": [
+                "candidate kind is unresolved",
+                "selected value_type and optional namespace match a machine-owned artifact/typed-path schema",
+                "the value satisfies that closed type and machine-owned namespace",
+                "the defense-in-depth date-like detector finds no date-like element",
+            ],
+            "row_shape": (
+                "A discriminated union with exact keys. The signer selects value_type and, only for "
+                "namespaced_identifier_list, namespace; signer-provided regex or allowed_values are forbidden."
+            ),
+            "value_types": {
+                "namespaced_identifier_list": {
+                    "namespaces": {
+                        "code_scope": ["invest_ml", "tests"],
+                        "registry_table": ["test_batches", "test_results"],
+                        "data_source": ["chip", "price"],
+                    },
+                    "shape": (
+                        "non-empty duplicate-free list[str], each matching "
+                        "[A-Za-z_][A-Za-z0-9_]* and belonging to the machine-owned namespace"
+                    ),
+                },
+                "relative_asset_path_list": (
+                    "non-empty duplicate-free canonical POSIX relative paths without backslashes, empty, dot, "
+                    "or dot-dot segments; machine-owned extension set is exactly [.feather]"
+                ),
+                "duration_token_list": (
+                    "non-empty duplicate-free list[str] matching [1-9][0-9]{0,3}(m|h|d|w), with each "
+                    "duration between one minute and 366 days inclusive"
+                ),
+                "bounded_integer_grid_list": (
+                    "non-empty duplicate-free list[int], excluding bool, with every value in 1..1000 and "
+                    "the typed path in the machine-owned search-grid schema"
+                ),
+            },
+        },
+        "free_structure_non_temporality_unverifiable": {
+            "scope": (
+                "Only an unresolved nested list/dict that satisfies no closed non-temporal schema; "
+                "it always remains unverifiable."
+            ),
+            "machine_reason_code": "no_closed_non_temporal_schema",
+        },
+        "non_temporal_schema_paths": [
+            "rows[].spec_json.indicators[].optimize_grid.*",
+            "rows[].spec_json.indicators[].screen_grid.*",
+        ],
+        "cross_market_ruling": {
+            "approved_paths": sorted(APPROVED_RULING_PATHS),
+            "attestation_vocabulary": [_SELECTION_USE_ATTESTATION],
+            "overturn_conditions": _OVERTURN_CONDITIONS,
+            "overturn_conditions_sha256": _OVERTURN_CONDITIONS_SHA256,
+            "selection_use_basis_schema": {
+                "exact_keys": sorted(_SELECTION_USE_BASIS_KEYS),
+                "false_fields": list(_SELECTION_USE_FALSE_FIELDS),
+                "surfaces_checked": sorted(_SELECTION_USE_SURFACES),
+                "narrative": (
+                    "required non-empty string preserved verbatim as evidence; machines validate "
+                    "only its type and non-emptiness, without quality checks, semantic scoring, "
+                    "or denylist matching"
+                ),
+            },
+        },
+        "classification_evidence_fields": {
+            "data_availability": ["producer", "decision_window_ref"],
+            "cross_market_ruling_exempt": [
+                "batch_id",
+                "market_exchange",
+                "market_pairs_sha256",
+                "market_pairs_count",
+                "required_market_data",
+                "evaluated_through",
+                "evidence_ref",
+                "ruling_path",
+                "ruling_sha256",
+                "overturn_conditions_sha256",
+                "selection_use_attestation",
+                "selection_use_basis",
+            ],
+            "non_temporal_value_type": ["value_type", "namespace", "value_semantics"],
+            "free_structure_non_temporality_unverifiable": [
+                "value_semantics",
+                "reason_code",
+            ],
+            "document_authoring_date": ["text_date_tokens", "value_semantics"],
+            "unverifiable": ["reason"],
+            "holdout_data_consumed": ["evidence_ref"],
+        },
+    },
     "code_window_rules": {
         "scope": "invest_ml/**/*.py, tests/**/*.py, docs/**/*.md, and root Markdown",
         "classification": "Use the same independently hashed human classification table as notes.",
@@ -156,17 +356,47 @@ SCOPE_LIMITS: dict[str, Any] = {
         },
         {
             "id": "frozen_artifact_metadata",
-            "scope": "JSON/YAML/Markdown/text metadata under artifacts/** when present",
+            "scope": (
+                "JSON/YAML/Markdown/text metadata on the artifacts face, including artifacts/**, "
+                "universe/*.json, and invest_ml/train/*.json."
+            ),
         },
     ],
     "unscanned": [
         {
             "id": "invest_lab_registry",
             "reason": (
-                "Layer-0 credentials are intentionally unavailable; booked verdict ranges "
-                "may exist only in the registry."
+                "A committed read-only full-table registry export is scanned on the artifacts "
+                "face, but the registry rows do not record exact upstream bar-load extent."
             ),
-            "next_step": "An authorised operator must export a read-only registry range report.",
+            "next_step": (
+                "Regenerate the authorised export when the registry changes and retain "
+                "unverifiable until exact consumption provenance is recorded."
+            ),
+        },
+        {
+            "id": "artifact_point_timestamps",
+            "reason": (
+                "Artifacts enumerate range-shaped values but do not classify isolated "
+                "date-like points as decision windows in this change."
+            ),
+            "next_step": "Decide separately whether artifacts should consume date-like points.",
+        },
+        {
+            "id": "artifact_binary_metadata",
+            "reason": (
+                "Non-UTF-8 artifact metadata remains unreadable and unverifiable; no binary "
+                "artifact candidate vocabulary is introduced."
+            ),
+            "next_step": "Publish deterministic UTF-8 metadata sidecars for binary artifacts.",
+        },
+        {
+            "id": "shape_first_not_reconciled_on_reports",
+            "reason": (
+                "Shape-first report findings are visible and block clean, but only legacy "
+                "consumption is reconciled on reports in R1a-3a-2."
+            ),
+            "next_step": "Connect report findings to per-field exact-set review in R1a-3a-3.",
         },
         {
             "id": "unversioned_work",
@@ -243,6 +473,17 @@ SCOPE_LIMITS: dict[str, Any] = {
                 "immutable window provenance before treating record absence as actionable evidence."
             ),
         },
+        {
+            "id": "upstream_load_extent_unrecorded",
+            "reason": (
+                "invest_lab v3 run artifacts record train-sliced evaluation frames but not the "
+                "range, n_bars, and sha256 of the full source loaded before slicing."
+            ),
+            "next_step": (
+                "Persist source-load range, n_bars, and sha256 in invest_lab provenance before "
+                "reclassifying affected registry rows."
+            ),
+        },
     ],
 }
 
@@ -255,6 +496,33 @@ _AUDIT_DEFINITION_CONTRACT_JSON = json.dumps(AUDIT_DEFINITION, ensure_ascii=Fals
 _SCOPE_LIMITS_CONTRACT_JSON = json.dumps(SCOPE_LIMITS, ensure_ascii=False, sort_keys=True)
 
 
+class DuplicateJSONKeyError(ValueError):
+    """Raised when an audit JSON object repeats a key.
+
+    Python's default decoder silently applies last-wins semantics. Audit
+    boundaries must reject the entire payload instead, because the discarded
+    value may contain the only hold-out overlap.
+    """
+
+    def __init__(self, key: str) -> None:
+        super().__init__(f"duplicate JSON object key: {key}")
+        self.key = key
+
+
+def _reject_duplicate_object_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise DuplicateJSONKeyError(key)
+        result[key] = value
+    return result
+
+
+def _json_loads_strict(text: str) -> Any:
+    """Decode audit JSON without permitting duplicate object keys."""
+    return json.loads(text, object_pairs_hook=_reject_duplicate_object_keys)
+
+
 def required_by_contract() -> list[str]:
     """Return a fresh machine-readable list of consumers gated by this audit."""
     return list(_REQUIRED_BY_CONTRACT)
@@ -262,12 +530,12 @@ def required_by_contract() -> list[str]:
 
 def audit_definition_contract() -> dict[str, Any]:
     """Return a fresh audit-policy object from immutable canonical JSON."""
-    return json.loads(_AUDIT_DEFINITION_CONTRACT_JSON)
+    return _json_loads_strict(_AUDIT_DEFINITION_CONTRACT_JSON)
 
 
 def scope_limits_contract() -> dict[str, Any]:
     """Return a fresh scope-limit object from immutable canonical JSON."""
-    return json.loads(_SCOPE_LIMITS_CONTRACT_JSON)
+    return _json_loads_strict(_SCOPE_LIMITS_CONTRACT_JSON)
 
 CLASSIFICATIONS_SCHEMA = "invest_ml.t3_holdout_audit_classifications/v1"
 NOTE_CATEGORY_VERDICTS = {
@@ -288,8 +556,70 @@ SPANNING_CATEGORY_VERDICTS = {
 }
 BINARY_CATEGORY_VERDICTS = {"binary_asset": "clean", "unverifiable": "unverifiable"}
 REPORT_WINDOW_CATEGORY_VERDICTS = {"unverifiable": "unverifiable"}
+ARTIFACT_WINDOW_CATEGORY_VERDICTS = {
+    "data_availability": "clean",
+    "cross_market_ruling_exempt": "clean",
+    "unverifiable": "unverifiable",
+    "holdout_data_consumed": "violation",
+}
+ARTIFACT_UNRESOLVED_CATEGORY_VERDICTS = {
+    "non_temporal_value_type": "clean",
+    "free_structure_non_temporality_unverifiable": "unverifiable",
+    "document_authoring_date": "clean",
+    "unverifiable": "unverifiable",
+}
 PathSegment = tuple[str, str]
 TypedPath = tuple[PathSegment, ...]
+PATH_SEGMENT_KINDS = frozenset(
+    {"key", "index", "line", "field", "column", "position", "pair", "text"}
+)
+LEGACY_DISPOSITIONS = frozenset(
+    {
+        "legacy_interval",
+        "legacy_malformed",
+        "legacy_report_candidate",
+        "legacy_ignored",
+    }
+)
+
+
+@dataclass(frozen=True)
+class RangeFinding:
+    """One shape-first range observation with an injective typed identity."""
+
+    typed_path: TypedPath
+    typed_locator: str
+    display_locator: str
+    kind: str
+    interval: tuple[date, date] | None
+    value: Any
+    legacy_disposition: str
+
+
+class RangeFindingIdentityError(ValueError):
+    """A parser could not assign distinct canonical identities to its findings."""
+
+
+GRID_AXIS_PATHS = {
+    (
+        ("key", "rows"),
+        ("index", "*"),
+        ("key", "spec_json"),
+        ("key", "indicators"),
+        ("index", "*"),
+        ("key", "optimize_grid"),
+        ("key", "*"),
+    ): "numeric_search_grid",
+    (
+        ("key", "rows"),
+        ("index", "*"),
+        ("key", "spec_json"),
+        ("key", "indicators"),
+        ("index", "*"),
+        ("key", "screen_grid"),
+        ("key", "*"),
+    ): "numeric_search_grid",
+}
 REPORT_NON_TEMPORAL_RANGE_PATHS = {
     (
         ("key", "feature_spec"),
@@ -307,6 +637,66 @@ REPORT_STATUS_ENUM_PATHS = {
         ("key", "coverage_status_at_select_start"),
     ): frozenset({"available", "mixed", "source_not_started"}),
 }
+_NON_TEMPORAL_IDENTIFIER_NAMESPACES = {
+    "code_scope": frozenset({"invest_ml", "tests"}),
+    "registry_table": frozenset({"test_batches", "test_results"}),
+    "data_source": frozenset({"price", "chip"}),
+}
+_NON_TEMPORAL_TYPED_PATH_SCHEMAS: dict[str, dict[TypedPath, tuple[str, str | None]]] = {
+    "invest_ml/train/t1_lending_zero_activity_audit.json": {
+        (
+            ("key", "provenance"),
+            ("key", "code_identity"),
+            ("key", "gate_scope"),
+        ): ("namespaced_identifier_list", "code_scope"),
+    },
+    "invest_ml/train/t3_registry_export.json": {
+        (("key", "query_scope"), ("key", "tables")): (
+            "namespaced_identifier_list",
+            "registry_table",
+        ),
+        (
+            ("key", "rows"),
+            ("index", "*"),
+            ("key", "spec_json"),
+            ("key", "x_runner_protocol"),
+            ("key", "horizons"),
+        ): ("duration_token_list", None),
+        (
+            ("key", "rows"),
+            ("index", "*"),
+            ("key", "spec_json"),
+            ("key", "candidate_family"),
+            ("key", "horizons"),
+        ): ("duration_token_list", None),
+        (
+            ("key", "rows"),
+            ("index", "*"),
+            ("key", "spec_json"),
+            ("key", "candidate_family"),
+            ("key", "signal"),
+            ("key", "lookbacks"),
+        ): ("bounded_integer_grid_list", None),
+    },
+    "universe/tw_long_tb_v1.json": {
+        (("key", "manifest_global_files"),): ("relative_asset_path_list", None),
+        (("key", "sources"),): ("namespaced_identifier_list", "data_source"),
+    },
+}
+_NON_TEMPORAL_VALUE_TYPES = frozenset(
+    {
+        "namespaced_identifier_list",
+        "relative_asset_path_list",
+        "duration_token_list",
+        "bounded_integer_grid_list",
+    }
+)
+_NON_TEMPORAL_IDENTIFIER_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+_NON_TEMPORAL_ASSET_EXTENSIONS = frozenset({".feather"})
+_DURATION_TOKEN_RE = re.compile(r"(?P<amount>[1-9][0-9]{0,3})(?P<unit>m|h|d|w)\Z")
+_DURATION_MINUTES = {"m": 1, "h": 60, "d": 24 * 60, "w": 7 * 24 * 60}
+_MAX_DURATION_MINUTES = 366 * 24 * 60
+_FREE_STRUCTURE_REASON_CODE = "no_closed_non_temporal_schema"
 _TEXT_FIELD_TOKEN_RE = re.compile(
     r"(?i)(?<![A-Za-z0-9_])(?P<field>[A-Za-z][A-Za-z0-9_-]*)(?![A-Za-z0-9_])"
 )
@@ -465,9 +855,36 @@ def _overlaps(interval: tuple[date, date], holdout: tuple[date, date]) -> bool:
     return max(interval[0], holdout[0]) <= min(interval[1], holdout[1])
 
 
+def _display_locator(path: TypedPath) -> str:
+    """Render a typed path for people without using it as an identity."""
+    pieces: list[str] = []
+    for index, (kind, value) in enumerate(path):
+        if kind not in PATH_SEGMENT_KINDS:
+            raise ValueError(f"unsupported typed-path segment kind: {kind}")
+        if kind in {"key", "index"}:
+            pieces.append(value if index == 0 else f".{value}")
+        elif kind == "line":
+            if index != 0:
+                raise ValueError("line segment must be first")
+            pieces.append(f"line[{value}]")
+        elif kind in {"field", "column"}:
+            pieces.append(f".{value}")
+        elif kind == "pair":
+            pieces.append(value if index == 0 else f".{value}")
+        elif kind == "position":
+            continue
+        else:
+            pieces.append(f".text[{value}]")
+    return "".join(pieces)
+
+
 def _path_key(path: TypedPath) -> str:
-    """Render the legacy locator while retaining container kinds internally."""
-    return ".".join(text for _, text in path)
+    """Backward-compatible display renderer; never use this as an identity."""
+    return _display_locator(path)
+
+
+def _typed_locator(path: TypedPath) -> str:
+    return json.dumps(path, ensure_ascii=False, separators=(",", ":"))
 
 
 def _schema_value_for_path(
@@ -482,7 +899,7 @@ def _schema_value_for_path(
             actual_kind == pattern_kind
             and (
                 actual_text == pattern_text
-                or (pattern_kind == "index" and pattern_text == "*")
+                or pattern_text == "*"
             )
             for (actual_kind, actual_text), (pattern_kind, pattern_text) in zip(
                 path, pattern, strict=True
@@ -490,6 +907,180 @@ def _schema_value_for_path(
         ):
             return schema_value
     return None
+
+
+def _is_bounded_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 1000
+
+
+def _schema_proves_non_temporal(path: TypedPath, value: Any) -> bool:
+    grid_kind = _schema_value_for_path(path, GRID_AXIS_PATHS)
+    if grid_kind == "numeric_search_grid":
+        return _is_bounded_int(value) or (
+            isinstance(value, (list, tuple))
+            and bool(value)
+            and all(_is_bounded_int(item) for item in value)
+        )
+    report_kind = _schema_value_for_path(path, REPORT_NON_TEMPORAL_RANGE_PATHS)
+    return report_kind == "rolling_window_bars" and _is_bounded_int(value)
+
+
+def _interval_shape(value: Any) -> tuple[date, date] | None:
+    if isinstance(value, (list, tuple)) and len(value) == 2:
+        lo, hi = map(_iso_date, value)
+        return (lo, hi) if lo is not None and hi is not None and lo <= hi else None
+    if isinstance(value, str):
+        match = _RANGE_LITERAL_RE.fullmatch(value)
+        if match is not None:
+            lo, hi = _iso_date(match.group("lo")), _iso_date(match.group("hi"))
+            return (lo, hi) if lo is not None and hi is not None and lo <= hi else None
+    return None
+
+
+def _finding_kind(
+    path: TypedPath,
+    value: Any,
+) -> tuple[str, tuple[date, date] | None] | None:
+    interval = _interval_shape(value)
+    if interval is not None:
+        return "interval", interval
+    if _schema_proves_non_temporal(path, value):
+        return None
+    if isinstance(value, (list, tuple)) and len(value) == 2:
+        return "unresolved", None
+    if _is_range_key(path) and not isinstance(value, dict):
+        return "unresolved", None
+    if isinstance(value, str) and len(_ISO_DATE_RE.findall(value)) >= 2:
+        return "date_bearing_text", None
+    return None
+
+
+def _emit_finding(
+    findings: list[RangeFinding] | None,
+    *,
+    path: TypedPath,
+    value: Any,
+    disposition: str,
+    kind: str | None = None,
+    interval: tuple[date, date] | None = None,
+) -> None:
+    """Append one observation at its legacy handling site."""
+    if findings is None:
+        return
+    if disposition not in LEGACY_DISPOSITIONS:
+        raise ValueError(f"unsupported legacy disposition: {disposition}")
+    classified = (kind, interval) if kind is not None else _finding_kind(path, value)
+    if classified is None:
+        return
+    finding_kind, finding_interval = classified
+    finding = RangeFinding(
+        typed_path=path,
+        typed_locator=_typed_locator(path),
+        display_locator=_display_locator(path),
+        kind=finding_kind,
+        interval=finding_interval,
+        value=copy.deepcopy(value),
+        legacy_disposition=disposition,
+    )
+    if any(existing.typed_locator == finding.typed_locator for existing in findings):
+        raise RangeFindingIdentityError(
+            f"duplicate range finding: {finding.typed_locator}"
+        )
+    findings.append(finding)
+
+
+def _collect_ignored_descendants(
+    value: Any,
+    *,
+    path: TypedPath,
+    findings: list[RangeFinding] | None,
+) -> None:
+    """Observe descendants hidden by a legacy terminal branch."""
+    if findings is None:
+        return
+    if isinstance(value, dict):
+        children = ((("key", str(key)), child) for key, child in value.items())
+    elif isinstance(value, (list, tuple)):
+        children = ((("index", str(index)), child) for index, child in enumerate(value))
+    else:
+        return
+    for segment, child in children:
+        child_path = (*path, segment)
+        _emit_finding(
+            findings,
+            path=child_path,
+            value=child,
+            disposition="legacy_ignored",
+        )
+        _collect_ignored_descendants(child, path=child_path, findings=findings)
+
+
+def _canonical_value_sha256(value: Any) -> str:
+    encoded = json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _is_date_like_element(value: Any) -> bool:
+    if isinstance(value, str):
+        stripped = value.strip()
+        return bool(
+            _DATE_LIKE_YMD_RE.search(value)
+            or _DATE_LIKE_YEAR_LAST_SLASH_RE.search(value)
+            or _DATE_LIKE_ENGLISH_MONTH_RE.search(value)
+            or re.fullmatch(r"\d{8}", stripped)
+        )
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, int):
+        return (
+            19000101 <= value <= 29991231
+            or 946684800 <= value <= 4102444800
+            or 946684800000 <= value <= 4102444800000
+        )
+    if isinstance(value, float):
+        return 946684800 <= value <= 4102444800
+    return False
+
+
+def _contains_date_like_element(value: Any) -> bool:
+    if _is_date_like_element(value):
+        return True
+    if isinstance(value, dict):
+        return any(_contains_date_like_element(item) for item in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_contains_date_like_element(item) for item in value)
+    return False
+
+
+def _row_identity(payload: Any, finding: RangeFinding) -> dict[str, Any] | None:
+    prefix = finding.typed_path[:2]
+    if (
+        not isinstance(payload, dict)
+        or payload.get("export_kind") != "invest_lab_registry_range_evidence"
+        or len(prefix) != 2
+        or prefix[0] != ("key", "rows")
+        or prefix[1][0] != "index"
+    ):
+        return None
+    try:
+        row = payload["rows"][int(prefix[1][1])]
+        spec = row["spec_json"]
+        market = spec["market"]
+        pairs = market["pairs"]
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+    return {
+        "batch_id": row.get("batch_id"),
+        "market_exchange": market.get("exchange"),
+        "market_pairs_sha256": _canonical_value_sha256(pairs),
+        "market_pairs_count": len(pairs) if isinstance(pairs, list) else None,
+        "required_market_data": copy.deepcopy(spec.get("required_market_data")),
+    }
 
 
 def _is_range_key(path: TypedPath) -> bool:
@@ -555,6 +1146,7 @@ def _usage_windows(
     holdout: tuple[date, date] | None = None,
     consume_date_like_points: bool = False,
     report_window_candidates: list[dict[str, Any]] | None = None,
+    findings: list[RangeFinding] | None = None,
 ) -> tuple[list[tuple[str, tuple[date, date]]], list[str]]:
     """Extract decision-relevant intervals and malformed explicit fields."""
     intervals: list[tuple[str, tuple[date, date]]] = []
@@ -605,17 +1197,6 @@ def _usage_windows(
             group_locator = _path_key(
                 (*path, ("key", f"{normalized_start_key}/{normalized_end_key}"))
             )
-            if (
-                report_window_candidates is not None
-                and len(start_matches) + len(end_matches) == 1
-            ):
-                display_key, raw_key = (start_matches or end_matches)[0]
-                _append_report_window_candidate(
-                    report_window_candidates,
-                    locator=_path_key((*path, ("key", display_key))),
-                    value=value[raw_key],
-                )
-                continue
             if len(start_matches) != 1:
                 problem = (
                     "ambiguous sibling interval start"
@@ -631,26 +1212,104 @@ def _usage_windows(
                 )
                 malformed.append(f"{group_locator} ({problem})")
             if len(start_matches) != 1 or len(end_matches) != 1:
+                # Keep the human-facing pair locator stable while binding the
+                # canonical identity to the exact, sorted endpoint multiset.
+                # Sorting makes the identity independent of dict iteration;
+                # retaining a list preserves multiplicity for ambiguous groups.
+                endpoint_groups = {
+                    side: sorted(
+                        (
+                            {
+                                "key": display_key,
+                                "value": copy.deepcopy(value[raw_key]),
+                            }
+                            for display_key, raw_key in group[side]
+                        ),
+                        key=lambda endpoint: endpoint["key"].encode("utf-8"),
+                    )
+                    for side in ("start", "end")
+                }
+                endpoint_identity = json.dumps(
+                    {
+                        side: [endpoint["key"] for endpoint in endpoint_groups[side]]
+                        for side in ("start", "end")
+                    },
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                )
+                malformed_pair_path = (
+                    *path,
+                    ("pair", f"{normalized_start_key}/{normalized_end_key}"),
+                    ("position", endpoint_identity),
+                )
+                _emit_finding(
+                    findings,
+                    path=malformed_pair_path,
+                    value=endpoint_groups,
+                    disposition="legacy_malformed",
+                    kind="unresolved",
+                )
+                if (
+                    report_window_candidates is not None
+                    and len(start_matches) + len(end_matches) == 1
+                ):
+                    display_key, raw_key = (start_matches or end_matches)[0]
+                    _append_report_window_candidate(
+                        report_window_candidates,
+                        locator=_path_key((*path, ("key", display_key))),
+                        value=value[raw_key],
+                    )
                 continue
 
             start_key, raw_start_key = start_matches[0]
             end_key, raw_end_key = end_matches[0]
-            locator = _path_key((*path, ("key", f"{start_key}/{end_key}")))
+            pair_path = (*path, ("pair", f"{start_key}/{end_key}"))
+            locator = _path_key(pair_path)
             endpoints = (value[raw_start_key], value[raw_end_key])
             if any(_naive_datetime_near_boundary(item, holdout) for item in endpoints):
                 malformed.append(f"{locator} (naive datetime near hold-out boundary)")
+                _emit_finding(
+                    findings,
+                    path=pair_path,
+                    value={start_key: endpoints[0], end_key: endpoints[1]},
+                    disposition="legacy_malformed",
+                    kind="unresolved",
+                )
                 continue
             lo, hi = map(_iso_date, endpoints)
             if lo is not None and hi is not None and lo <= hi:
                 intervals.append((locator, (lo, hi)))
+                _emit_finding(
+                    findings,
+                    path=pair_path,
+                    value={start_key: endpoints[0], end_key: endpoints[1]},
+                    disposition="legacy_interval",
+                    kind="interval",
+                    interval=(lo, hi),
+                )
             elif report_window_candidates is not None:
                 _append_report_window_candidate(
                     report_window_candidates,
                     locator=locator,
                     value={start_key: endpoints[0], end_key: endpoints[1]},
                 )
+                _emit_finding(
+                    findings,
+                    path=pair_path,
+                    value={start_key: endpoints[0], end_key: endpoints[1]},
+                    disposition="legacy_report_candidate",
+                    kind="unresolved",
+                )
             else:
                 malformed.append(locator)
+                _emit_finding(
+                    findings,
+                    path=pair_path,
+                    value={start_key: endpoints[0], end_key: endpoints[1]},
+                    disposition="legacy_malformed",
+                    kind="unresolved",
+                )
 
         for raw_key, child in value.items():
             key = str(raw_key)
@@ -658,7 +1317,9 @@ def _usage_windows(
                 continue
             child_path = (*path, ("key", key))
             inner = inside_inner_metric or key == "inner_metric"
-            if _is_range_key(child_path):
+            # A range-named object is a namespace, not a scalar range value.
+            # Recurse into it so a child interval cannot be hidden by its parent key.
+            if _is_range_key(child_path) and not isinstance(child, dict):
                 if report_window_candidates is not None:
                     disposition, interval = _range_key_disposition(child_path, child)
                     if disposition == "interval":
@@ -672,30 +1333,79 @@ def _usage_windows(
                             malformed.append(
                                 f"{_path_key(child_path)} (naive datetime near hold-out boundary)"
                             )
+                            legacy_disposition = "legacy_malformed"
                         else:
                             intervals.append((_path_key(child_path), interval))
+                            legacy_disposition = "legacy_interval"
                     elif disposition == "unresolved":
                         _append_report_window_candidate(
                             report_window_candidates,
                             locator=_path_key(child_path),
                             value=child,
                         )
+                        legacy_disposition = "legacy_report_candidate"
+                    else:
+                        legacy_disposition = "legacy_ignored"
+                    _emit_finding(
+                        findings,
+                        path=child_path,
+                        value=child,
+                        disposition=legacy_disposition,
+                    )
+                    _collect_ignored_descendants(
+                        child,
+                        path=child_path,
+                        findings=findings,
+                    )
                     continue
                 if isinstance(child, (list, tuple)) and len(child) == 2:
                     locator = _path_key(child_path)
                     if any(_naive_datetime_near_boundary(item, holdout) for item in child):
                         malformed.append(f"{locator} (naive datetime near hold-out boundary)")
+                        legacy_disposition = "legacy_malformed"
+                        _emit_finding(
+                            findings,
+                            path=child_path,
+                            value=child,
+                            disposition=legacy_disposition,
+                        )
+                        _collect_ignored_descendants(
+                            child,
+                            path=child_path,
+                            findings=findings,
+                        )
                         continue
                     lo, hi = map(_iso_date, child)
                     if lo is not None and hi is not None and lo <= hi:
                         intervals.append((_path_key(child_path), (lo, hi)))
+                        legacy_disposition = "legacy_interval"
                     else:
                         malformed.append(locator)
+                        legacy_disposition = "legacy_malformed"
                 elif child is None:
                     malformed.append(_path_key(child_path))
+                    legacy_disposition = "legacy_malformed"
                 else:
                     malformed.append(_path_key(child_path))
+                    legacy_disposition = "legacy_malformed"
+                _emit_finding(
+                    findings,
+                    path=child_path,
+                    value=child,
+                    disposition=legacy_disposition,
+                )
+                _collect_ignored_descendants(
+                    child,
+                    path=child_path,
+                    findings=findings,
+                )
                 continue
+            _emit_finding(
+                findings,
+                path=child_path,
+                value=child,
+                disposition="legacy_ignored",
+            )
             consume_point = inner or (
                 consume_date_like_points and _is_date_like_key(child_path)
             )
@@ -722,18 +1432,27 @@ def _usage_windows(
                 holdout=holdout,
                 consume_date_like_points=consume_date_like_points,
                 report_window_candidates=report_window_candidates,
+                findings=findings,
             )
             intervals.extend(child_intervals)
             malformed.extend(child_malformed)
     elif isinstance(value, (list, tuple)):
         for index, child in enumerate(value):
+            child_path = (*path, ("index", str(index)))
+            _emit_finding(
+                findings,
+                path=child_path,
+                value=child,
+                disposition="legacy_ignored",
+            )
             child_intervals, child_malformed = _usage_windows(
                 child,
-                path=(*path, ("index", str(index))),
+                path=child_path,
                 inside_inner_metric=inside_inner_metric,
                 holdout=holdout,
                 consume_date_like_points=consume_date_like_points,
                 report_window_candidates=report_window_candidates,
+                findings=findings,
             )
             intervals.extend(child_intervals)
             malformed.extend(child_malformed)
@@ -770,6 +1489,7 @@ def _csv_usage_windows(
     text: str,
     *,
     report_window_candidates: list[dict[str, Any]] | None = None,
+    findings: list[RangeFinding] | None = None,
 ) -> tuple[list[tuple[str, tuple[date, date]]], list[str]] | None:
     """Bind CSV data cells to named window headers, or decline non-window CSV."""
     try:
@@ -788,24 +1508,43 @@ def _csv_usage_windows(
     intervals: list[tuple[str, tuple[date, date]]] = []
     malformed: list[str] = []
     if len(rows) == 1:
-        for _, field in fields:
+        for column, field in fields:
             locator = f"line[1].{field}"
+            typed_path = (
+                ("line", "1"),
+                ("column", field),
+                ("position", str(column)),
+            )
             if report_window_candidates is not None:
                 _append_report_window_candidate(
                     report_window_candidates,
                     locator=locator,
                     value="",
                 )
+                disposition = "legacy_report_candidate"
             else:
                 malformed.append(locator)
+                disposition = "legacy_malformed"
+            _emit_finding(
+                findings,
+                path=typed_path,
+                value="",
+                disposition=disposition,
+            )
         return intervals, malformed
     for line_number, row in enumerate(rows[1:], 2):
         for column, field in fields:
             locator = f"line[{line_number}].{field}"
+            typed_path = (
+                ("line", str(line_number)),
+                ("column", field),
+                ("position", str(column)),
+            )
             cell = row[column] if column < len(row) else ""
             interval, bad = _parsed_text_interval(cell, locator=locator)
             if interval is not None:
                 intervals.append(interval)
+                disposition = "legacy_interval"
             if bad is not None:
                 if report_window_candidates is not None:
                     _append_report_window_candidate(
@@ -813,8 +1552,18 @@ def _csv_usage_windows(
                         locator=bad,
                         value=cell,
                     )
+                    disposition = "legacy_report_candidate"
                 else:
                     malformed.append(bad)
+                    disposition = "legacy_malformed"
+            _emit_finding(
+                findings,
+                path=typed_path,
+                value=cell,
+                disposition=disposition,
+                kind="interval" if interval is not None else None,
+                interval=interval[1] if interval is not None else None,
+            )
     return intervals, malformed
 
 
@@ -823,12 +1572,14 @@ def _text_usage_windows(
     *,
     csv_mode: bool = False,
     report_window_candidates: list[dict[str, Any]] | None = None,
+    findings: list[RangeFinding] | None = None,
 ) -> tuple[list[tuple[str, tuple[date, date]]], list[str]]:
     """Extract explicit decision-window metadata from non-JSON text artifacts."""
     if csv_mode:
         csv_result = _csv_usage_windows(
             text,
             report_window_candidates=report_window_candidates,
+            findings=findings,
         )
         if csv_result is not None:
             return csv_result
@@ -840,6 +1591,11 @@ def _text_usage_windows(
         for index, (field, field_name) in enumerate(fields):
             segment_end = fields[index + 1][0].start() if index + 1 < len(fields) else len(line)
             locator = f"line[{line_number}].{field_name}"
+            typed_path = (
+                ("line", str(line_number)),
+                ("field", field_name),
+                ("position", str(index)),
+            )
             field_value = line[field.end():segment_end]
             # Support a field-local YAML block without borrowing dates from a
             # sibling key or later free-form prose.
@@ -860,6 +1616,7 @@ def _text_usage_windows(
             )
             if interval is not None:
                 intervals.append(interval)
+                disposition = "legacy_interval"
             if bad is not None:
                 if report_window_candidates is not None:
                     _append_report_window_candidate(
@@ -867,8 +1624,25 @@ def _text_usage_windows(
                         locator=bad,
                         value=line,
                     )
+                    disposition = "legacy_report_candidate"
                 else:
                     malformed.append(bad)
+                    disposition = "legacy_malformed"
+            _emit_finding(
+                findings,
+                path=typed_path,
+                value=field_value,
+                disposition=disposition,
+                kind="interval" if interval is not None else None,
+                interval=interval[1] if interval is not None else None,
+            )
+        if not fields:
+            _emit_finding(
+                findings,
+                path=(("line", str(line_number)), ("text", "0")),
+                value=line,
+                disposition="legacy_ignored",
+            )
     return intervals, malformed
 
 
@@ -970,6 +1744,74 @@ def _inventory_entry(repo_root: Path, path: Path, face: str) -> dict[str, Any]:
     return {"path": relative, "face": face, "sha256": sha256, "error": error}
 
 
+def _shape_first_unreconciled_record(
+    face: str,
+    findings: list[tuple[str, RangeFinding]],
+    holdout: tuple[date, date],
+    *,
+    consumed_typed_locators: set[tuple[str, str]] | None = None,
+) -> dict[str, Any] | None:
+    """Expose every shape-first observation not consumed by a closed path."""
+    additionally_consumed = consumed_typed_locators or set()
+    unconsumed = [
+        (path, finding)
+        for path, finding in findings
+        if finding.legacy_disposition == "legacy_ignored"
+        and (path, finding.typed_locator) not in additionally_consumed
+    ]
+    if not unconsumed:
+        return None
+    overlapping = [
+        (path, finding)
+        for path, finding in unconsumed
+        if finding.kind == "interval"
+        and finding.interval is not None
+        and _overlaps(finding.interval, holdout)
+    ]
+    return _record(
+        f"{face}#shape_first_unreconciled",
+        classification="shape_first_candidates_unreconciled",
+        violation_details=[
+            {
+                "field": finding.display_locator,
+                "recorded_range": [
+                    finding.interval[0].isoformat(),
+                    finding.interval[1].isoformat(),
+                ],
+                "overlap": [
+                    max(finding.interval[0], holdout[0]).isoformat(),
+                    min(finding.interval[1], holdout[1]).isoformat(),
+                ],
+            }
+            for _, finding in overlapping
+            if finding.interval is not None
+        ],
+        unverifiable_details=[
+            f"{len(unconsumed)} shape-first range findings have no closed consumption path"
+        ],
+        evidence={
+            "unreconciled_count": len(unconsumed),
+            "overlapping_count": len(overlapping),
+            "locators": sorted(
+                (
+                    {
+                        "path": path,
+                        "locator": finding.display_locator,
+                        "typed_locator": finding.typed_locator,
+                        "kind": finding.kind,
+                    }
+                    for path, finding in unconsumed
+                ),
+                key=lambda item: (
+                    item["path"],
+                    item["typed_locator"],
+                    item["kind"],
+                ),
+            ),
+        },
+    )
+
+
 def inventory_is_valid(entries: Any) -> bool:
     """Validate that a frozen inventory is complete enough to prove freshness."""
     if not isinstance(entries, list):
@@ -1018,10 +1860,20 @@ def _scan_trials(
             )
         ]
     records: list[dict[str, Any]] = []
+    face_findings: list[tuple[str, RangeFinding]] = []
     for line_number, line in enumerate(lines, 1):
         locator = f"runs/trials.jsonl:{line_number}"
         try:
-            row = json.loads(line)
+            row = _json_loads_strict(line)
+        except DuplicateJSONKeyError as exc:
+            records.append(
+                _record(
+                    locator,
+                    classification="malformed_trial_row",
+                    unverifiable_details=[str(exc)],
+                )
+            )
+            continue
         except json.JSONDecodeError as exc:
             records.append(
                 _record(
@@ -1040,7 +1892,13 @@ def _scan_trials(
                 )
             )
             continue
-        intervals, malformed = _usage_windows(row, holdout=holdout)
+        row_findings: list[RangeFinding] = []
+        intervals, malformed = _usage_windows(
+            row,
+            holdout=holdout,
+            findings=row_findings,
+        )
+        face_findings.extend((locator, finding) for finding in row_findings)
         overlaps = [
             {
                 "field": field,
@@ -1070,6 +1928,13 @@ def _scan_trials(
                 },
             )
         )
+    unreconciled = _shape_first_unreconciled_record(
+        "trials",
+        face_findings,
+        holdout,
+    )
+    if unreconciled is not None:
+        records.append(unreconciled)
     return [path], records
 
 
@@ -1221,6 +2086,7 @@ def _scan_run_reports(
     runs_root = repo_root / "runs"
     records: list[dict[str, Any]] = []
     classified_candidates: list[dict[str, Any]] = []
+    face_findings: list[tuple[str, RangeFinding]] = []
     if not runs_root.exists() or not runs_root.is_dir():
         return (
             [],
@@ -1293,7 +2159,16 @@ def _scan_run_reports(
         structured = path.suffix.lower() == ".json"
         if structured:
             try:
-                payload: Any = json.loads(text)
+                payload: Any = _json_loads_strict(text)
+            except DuplicateJSONKeyError as exc:
+                records.append(
+                    _record(
+                        locator,
+                        classification="report_duplicate_json_key",
+                        unverifiable_details=[str(exc)],
+                    )
+                )
+                continue
             except json.JSONDecodeError as exc:
                 records.append(
                     _record(
@@ -1306,20 +2181,34 @@ def _scan_run_reports(
         else:
             payload = text
         raw_report_candidates: list[dict[str, Any]] = []
-        intervals, malformed = (
-            _usage_windows(
-                payload,
-                holdout=holdout,
-                consume_date_like_points=True,
-                report_window_candidates=raw_report_candidates,
+        report_findings: list[RangeFinding] = []
+        try:
+            intervals, malformed = (
+                _usage_windows(
+                    payload,
+                    holdout=holdout,
+                    consume_date_like_points=True,
+                    report_window_candidates=raw_report_candidates,
+                    findings=report_findings,
+                )
+                if structured
+                else _text_usage_windows(
+                    text,
+                    csv_mode=path.suffix.lower() == ".csv",
+                    report_window_candidates=raw_report_candidates,
+                    findings=report_findings,
+                )
             )
-            if structured
-            else _text_usage_windows(
-                text,
-                csv_mode=path.suffix.lower() == ".csv",
-                report_window_candidates=raw_report_candidates,
+        except RangeFindingIdentityError as exc:
+            records.append(
+                _record(
+                    locator,
+                    classification="range_finding_identity_collision",
+                    unverifiable_details=[str(exc)],
+                )
             )
-        )
+            continue
+        face_findings.extend((locator, finding) for finding in report_findings)
         for raw_candidate in raw_report_candidates:
             raw_value = raw_candidate["value"]
             digest = (
@@ -1389,6 +2278,13 @@ def _scan_run_reports(
                 },
             )
         )
+    unreconciled = _shape_first_unreconciled_record(
+        "reports",
+        face_findings,
+        holdout,
+    )
+    if unreconciled is not None:
+        records.append(unreconciled)
     return paths, records, classified_candidates
 
 
@@ -1405,6 +2301,14 @@ def _classification_key(row: dict[str, Any]) -> tuple[Any, ...] | None:
             path,
             row.get("locator"),
             row.get("digest"),
+        )
+    if candidate_type in {"artifact_window", "artifact_unresolved_range"}:
+        return (
+            candidate_type,
+            path,
+            row.get("typed_locator"),
+            row.get("digest"),
+            row.get("file_sha256"),
         )
     return None
 
@@ -1443,7 +2347,38 @@ def _candidate_record(
     verdict = row["verdict"]
     evidence = {key: copy.deepcopy(value) for key, value in candidate.items() if key != "_key"}
     evidence.update({"category": category, "verdict": verdict, "reason": row["reason"]})
-    window = _half_open_window(str(candidate.get("line", "")), holdout)
+    evidence_fields = {
+        "cross_market_ruling_exempt": {
+            "batch_id",
+            "market_exchange",
+            "market_pairs_sha256",
+            "market_pairs_count",
+            "required_market_data",
+            "evaluated_through",
+            "evidence_ref",
+            "ruling_path",
+            "ruling_sha256",
+            "overturn_conditions_sha256",
+            "selection_use_attestation",
+            "selection_use_basis",
+        },
+        "data_availability": {"producer", "decision_window_ref"},
+        "non_temporal_value_type": {"value_type", "namespace", "value_semantics"},
+        "free_structure_non_temporality_unverifiable": {"value_semantics"},
+        "document_authoring_date": {"text_date_tokens", "value_semantics"},
+        "unverifiable": set(),
+        "holdout_data_consumed": {"evidence_ref"},
+    }
+    for key in evidence_fields.get(category, set()):
+        if key in row:
+            evidence[key] = copy.deepcopy(row[key])
+    if category == "free_structure_non_temporality_unverifiable":
+        evidence["reason_code"] = _FREE_STRUCTURE_REASON_CODE
+    window = (
+        _half_open_window(str(candidate.get("line", "")), holdout)
+        if candidate_type == "in_range_token"
+        else None
+    )
     if window is not None:
         evidence["window"] = window
     locator = candidate["path"]
@@ -1451,8 +2386,36 @@ def _candidate_record(
         locator += f":{candidate['line_no']}"
     elif candidate_type == "report_window":
         locator += f":{candidate['locator']}"
+    elif candidate_type in {"artifact_window", "artifact_unresolved_range"}:
+        locator += f":{candidate['locator']}"
     violation_details = [copy.deepcopy(evidence)] if verdict == "violation" else []
     unverifiable_details = [row["reason"]] if verdict == "unverifiable" else []
+    if candidate_type == "artifact_unresolved_range" and category in {
+        "non_temporal_value_type",
+        "free_structure_non_temporality_unverifiable",
+        "document_authoring_date",
+    }:
+        binding_error = _candidate_classification_error(candidate, row)
+        if binding_error is not None:
+            unverifiable_details = [binding_error]
+    if (
+        candidate_type in {"artifact_window", "artifact_unresolved_range"}
+        and category == "cross_market_ruling_exempt"
+    ):
+        identity = candidate.get("row_identity")
+        identity_fields = (
+            "batch_id",
+            "market_exchange",
+            "market_pairs_sha256",
+            "market_pairs_count",
+            "required_market_data",
+        )
+        if not isinstance(identity, dict) or any(
+            row.get(name) != identity.get(name) for name in identity_fields
+        ):
+            unverifiable_details = [
+                "cross_market_ruling_exempt identity does not match the exported row"
+            ]
     if category == "data_load_window" and (window is None or window["holdout_overlap"] is None):
         violation_details = []
         unverifiable_details = ["data_load_window classification lacks a mechanically overlapping window"]
@@ -1469,7 +2432,210 @@ def _candidate_record(
     )
 
 
-def _validated_classification_row(row: Any) -> tuple[tuple[Any, ...] | None, str | None]:
+def _decoded_typed_locator(value: Any) -> TypedPath | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        decoded = _json_loads_strict(value)
+    except (json.JSONDecodeError, DuplicateJSONKeyError):
+        return None
+    if not (
+        isinstance(decoded, list)
+        and all(
+            isinstance(segment, list)
+            and len(segment) == 2
+            and all(isinstance(item, str) for item in segment)
+            and segment[0] in PATH_SEGMENT_KINDS
+            for segment in decoded
+        )
+        and json.dumps(decoded, ensure_ascii=False, separators=(",", ":")) == value
+    ):
+        return None
+    return tuple((segment[0], segment[1]) for segment in decoded)
+
+
+def _validated_typed_locator(value: Any) -> bool:
+    return _decoded_typed_locator(value) is not None
+
+
+def _closed_non_temporal_schema(
+    candidate: dict[str, Any],
+) -> tuple[str, str | None] | None:
+    """Resolve the machine-owned type for one exact artifact and typed path."""
+    path_schema = _NON_TEMPORAL_TYPED_PATH_SCHEMAS.get(candidate.get("path"))
+    typed_path = _decoded_typed_locator(candidate.get("typed_locator"))
+    if path_schema is None or typed_path is None:
+        return None
+    return _schema_value_for_path(typed_path, path_schema)
+
+
+def _is_nonempty_unique_list(value: Any, item_type: type[Any]) -> bool:
+    if not isinstance(value, list) or not value:
+        return False
+    if not all(isinstance(item, item_type) for item in value):
+        return False
+    return len(value) == len(set(value))
+
+
+def _matches_namespaced_identifier_list(value: Any, namespace: str | None) -> bool:
+    allowed_values = _NON_TEMPORAL_IDENTIFIER_NAMESPACES.get(namespace or "")
+    return bool(
+        allowed_values is not None
+        and _is_nonempty_unique_list(value, str)
+        and all(
+            _NON_TEMPORAL_IDENTIFIER_RE.fullmatch(item) and item in allowed_values
+            for item in value
+        )
+    )
+
+
+def _matches_relative_asset_path_list(value: Any) -> bool:
+    if not _is_nonempty_unique_list(value, str):
+        return False
+    for item in value:
+        if (
+            not item
+            or item.startswith("/")
+            or "\\" in item
+            or any(segment in {"", ".", ".."} for segment in item.split("/"))
+            or PurePosixPath(item).suffix not in _NON_TEMPORAL_ASSET_EXTENSIONS
+        ):
+            return False
+    return True
+
+
+def _matches_duration_token_list(value: Any) -> bool:
+    if not _is_nonempty_unique_list(value, str):
+        return False
+    for item in value:
+        match = _DURATION_TOKEN_RE.fullmatch(item)
+        if match is None:
+            return False
+        minutes = int(match.group("amount")) * _DURATION_MINUTES[match.group("unit")]
+        if not 1 <= minutes <= _MAX_DURATION_MINUTES:
+            return False
+    return True
+
+
+def _matches_bounded_integer_grid_list(value: Any) -> bool:
+    return bool(
+        isinstance(value, list)
+        and value
+        and all(_is_bounded_int(item) for item in value)
+        and len(value) == len(set(value))
+    )
+
+
+def _value_matches_closed_non_temporal_type(
+    value: Any,
+    value_type: str,
+    namespace: str | None,
+) -> bool:
+    if value_type == "namespaced_identifier_list":
+        return _matches_namespaced_identifier_list(value, namespace)
+    if value_type == "relative_asset_path_list":
+        return _matches_relative_asset_path_list(value)
+    if value_type == "duration_token_list":
+        return _matches_duration_token_list(value)
+    if value_type == "bounded_integer_grid_list":
+        return _matches_bounded_integer_grid_list(value)
+    return False
+
+
+def _is_nested_free_structure(value: Any) -> bool:
+    if isinstance(value, dict):
+        return any(isinstance(item, (dict, list)) for item in value.values())
+    if isinstance(value, list):
+        return any(isinstance(item, (dict, list)) for item in value)
+    return False
+
+
+def _non_temporal_row_shape_error(row: dict[str, Any]) -> str | None:
+    """Validate the signer-controlled half of the discriminated union."""
+    common_keys = {
+        "candidate_type",
+        "path",
+        "typed_locator",
+        "digest",
+        "file_sha256",
+        "category",
+        "verdict",
+        "reason",
+        "value_semantics",
+    }
+    value_type = row.get("value_type")
+    if value_type not in _NON_TEMPORAL_VALUE_TYPES:
+        return "non_temporal_value_type value_type is outside the closed vocabulary"
+    expected_keys = common_keys | {"value_type"}
+    if value_type == "namespaced_identifier_list":
+        expected_keys.add("namespace")
+        if row.get("namespace") not in _NON_TEMPORAL_IDENTIFIER_NAMESPACES:
+            return "non_temporal_value_type namespace is outside the closed vocabulary"
+    if set(row) != expected_keys:
+        return "non_temporal_value_type row keys do not match the closed discriminated union"
+    return None
+
+
+def _free_structure_row_shape_error(row: dict[str, Any]) -> str | None:
+    expected_keys = {
+        "candidate_type",
+        "path",
+        "typed_locator",
+        "digest",
+        "file_sha256",
+        "category",
+        "verdict",
+        "reason",
+        "value_semantics",
+    }
+    if set(row) != expected_keys:
+        return (
+            "free_structure_non_temporality_unverifiable row keys do not match the closed schema"
+        )
+    return None
+
+
+def _validated_ruling(row: dict[str, Any], repo_root: Path) -> str | None:
+    ruling_path = row.get("ruling_path")
+    if ruling_path not in APPROVED_RULING_PATHS:
+        return "cross-market ruling path is not approved"
+    path = repo_root / ruling_path
+    if path.is_symlink():
+        return "cross-market ruling path must not be a symlink"
+    resolved_root = repo_root.resolve()
+    try:
+        resolved = path.resolve(strict=True)
+        resolved.relative_to(resolved_root)
+    except (OSError, ValueError):
+        return "cross-market ruling path escapes the repository or is missing"
+    if not resolved.is_file() or row.get("ruling_sha256") != _sha256_file(resolved):
+        return "cross-market ruling sha256 does not match the approved file"
+    return None
+
+
+def _selection_use_basis_is_valid(value: Any) -> bool:
+    """Validate the closed attestation; require prose without scoring its content."""
+    if not isinstance(value, dict) or set(value) != _SELECTION_USE_BASIS_KEYS:
+        return False
+    if any(value.get(name) is not False for name in _SELECTION_USE_FALSE_FIELDS):
+        return False
+    surfaces = value.get("surfaces_checked")
+    if (
+        not isinstance(surfaces, list)
+        or len(surfaces) != len(_SELECTION_USE_SURFACES)
+        or not all(isinstance(item, str) for item in surfaces)
+        or set(surfaces) != _SELECTION_USE_SURFACES
+    ):
+        return False
+    narrative = value.get("narrative")
+    return isinstance(narrative, str) and bool(narrative.strip())
+
+
+def _validated_classification_row(
+    row: Any,
+    *,
+    repo_root: Path,
+) -> tuple[tuple[Any, ...] | None, str | None]:
     if not isinstance(row, dict):
         return None, "classification row is not an object"
     key = _classification_key(row)
@@ -1486,6 +2652,8 @@ def _validated_classification_row(row: Any) -> tuple[tuple[Any, ...] | None, str
         "spanning_candidate": SPANNING_CATEGORY_VERDICTS,
         "binary_asset": BINARY_CATEGORY_VERDICTS,
         "report_window": REPORT_WINDOW_CATEGORY_VERDICTS,
+        "artifact_window": ARTIFACT_WINDOW_CATEGORY_VERDICTS,
+        "artifact_unresolved_range": ARTIFACT_UNRESOLVED_CATEGORY_VERDICTS,
     }
     vocabulary = vocabularies.get(candidate_type)
     if vocabulary is None:
@@ -1496,7 +2664,11 @@ def _validated_classification_row(row: Any) -> tuple[tuple[Any, ...] | None, str
         "line_sha256"
         if candidate_type == "in_range_token"
         else "digest"
-        if candidate_type == "report_window"
+        if candidate_type in {
+            "report_window",
+            "artifact_window",
+            "artifact_unresolved_range",
+        }
         else "file_sha256"
     )
     if not isinstance(row.get(digest_field), str) or not _SHA256_RE.fullmatch(row[digest_field]):
@@ -1509,7 +2681,141 @@ def _validated_classification_row(row: Any) -> tuple[tuple[Any, ...] | None, str
         not isinstance(row.get("locator"), str) or not row["locator"]
     ):
         return None, "classification report locator is invalid"
+    if candidate_type in {"artifact_window", "artifact_unresolved_range"}:
+        if not _validated_typed_locator(row.get("typed_locator")):
+            return None, "classification typed_locator is invalid"
+        if (
+            not isinstance(row.get("file_sha256"), str)
+            or not _SHA256_RE.fullmatch(row["file_sha256"])
+        ):
+            return None, "classification file_sha256 is invalid"
+    if (
+        candidate_type == "binary_asset"
+        and str(row["path"]).lower().endswith((".gz", ".bz2", ".xz"))
+        and category == "binary_asset"
+    ):
+        return None, "compressed text-like assets cannot be classified clean by container type"
+    if category == "cross_market_ruling_exempt":
+        required_identity = {
+            "batch_id": str,
+            "market_exchange": str,
+            "market_pairs_sha256": str,
+            "market_pairs_count": int,
+            "required_market_data": list,
+        }
+        if any(not isinstance(row.get(name), kind) for name, kind in required_identity.items()):
+            return None, "cross-market identity binding is incomplete"
+        if not _SHA256_RE.fullmatch(row["market_pairs_sha256"]):
+            return None, "cross-market pairs sha256 is invalid"
+        if row.get("selection_use_attestation") != _SELECTION_USE_ATTESTATION:
+            return None, "cross-market selection-use attestation is invalid"
+        basis = row.get("selection_use_basis")
+        if not _selection_use_basis_is_valid(basis):
+            return None, "cross-market selection-use basis schema is invalid"
+        if row.get("overturn_conditions_sha256") != _OVERTURN_CONDITIONS_SHA256:
+            return None, "cross-market overturn conditions binding is invalid"
+        ruling_error = _validated_ruling(row, repo_root)
+        if ruling_error is not None:
+            return None, ruling_error
+        if not all(
+            isinstance(row.get(name), str) and row[name].strip()
+            for name in ("evaluated_through", "evidence_ref")
+        ):
+            return None, "cross-market evaluation evidence is incomplete"
+    required_evidence = {
+        "data_availability": ("producer", "decision_window_ref"),
+        "non_temporal_value_type": ("value_semantics",),
+        "free_structure_non_temporality_unverifiable": ("value_semantics",),
+        "document_authoring_date": ("value_semantics",),
+        "holdout_data_consumed": ("evidence_ref",),
+    }
+    if candidate_type in {
+        "artifact_window",
+        "artifact_unresolved_range",
+    } and any(
+        not isinstance(row.get(name), str) or not row[name].strip()
+        for name in required_evidence.get(category, ())
+    ):
+        return None, f"{category} evidence is incomplete"
+    if category == "non_temporal_value_type":
+        shape_error = _non_temporal_row_shape_error(row)
+        if shape_error is not None:
+            return None, shape_error
+    if category == "free_structure_non_temporality_unverifiable":
+        shape_error = _free_structure_row_shape_error(row)
+        if shape_error is not None:
+            return None, shape_error
+    if (
+        candidate_type == "artifact_unresolved_range"
+        and category == "document_authoring_date"
+        and not (
+            isinstance(row.get("text_date_tokens"), list)
+            and bool(row["text_date_tokens"])
+            and all(
+                isinstance(item, str) and _iso_date(item) is not None
+                for item in row["text_date_tokens"]
+            )
+        )
+    ):
+        return None, "document authoring date tokens are invalid"
     return key, None
+
+
+def _candidate_classification_error(
+    candidate: dict[str, Any],
+    row: dict[str, Any],
+) -> str | None:
+    """Validate category rules that require the discovered candidate value."""
+    candidate_type = candidate.get("candidate_type")
+    category = row.get("category")
+    unresolved_only_categories = (
+        ARTIFACT_UNRESOLVED_CATEGORY_VERDICTS.keys() - ARTIFACT_WINDOW_CATEGORY_VERDICTS.keys()
+    )
+    if candidate_type == "artifact_window" and category in unresolved_only_categories:
+        return "artifact_window interval candidate cannot use unresolved classification vocabulary"
+    if candidate_type != "artifact_unresolved_range":
+        return None
+    value = candidate.get("value")
+    if category == "non_temporal_value_type":
+        if candidate.get("kind") != "unresolved":
+            return (
+                "non_temporal_value_type requires an unresolved candidate"
+            )
+        closed_schema = _closed_non_temporal_schema(candidate)
+        selected_schema = (row.get("value_type"), row.get("namespace"))
+        if closed_schema is None or selected_schema != closed_schema:
+            return (
+                "non_temporal_value_type is not applicable to this machine-owned typed path "
+                "and namespace"
+            )
+        if not _value_matches_closed_non_temporal_type(value, *closed_schema):
+            return "non_temporal_value_type value does not satisfy its closed machine schema"
+        if _contains_date_like_element(value):
+            return "non_temporal_value_type contains a mechanically date-like element"
+        return None
+    if category == "free_structure_non_temporality_unverifiable":
+        if candidate.get("kind") != "unresolved" or not _is_nested_free_structure(value):
+            return (
+                "free_structure_non_temporality_unverifiable requires an unresolved nested "
+                "list/dict candidate"
+            )
+        closed_schema = _closed_non_temporal_schema(candidate)
+        if closed_schema is not None and _value_matches_closed_non_temporal_type(
+            value, *closed_schema
+        ):
+            return (
+                "free_structure_non_temporality_unverifiable cannot replace a matching closed "
+                "non-temporal schema"
+            )
+        return None
+    if category != "document_authoring_date":
+        return None
+    if candidate.get("kind") != "date_bearing_text" or not isinstance(value, str):
+        return "document_authoring_date requires a date_bearing_text string candidate"
+    tokens = _ISO_DATE_RE.findall(value)
+    if not tokens or row.get("text_date_tokens") != tokens:
+        return "document_authoring_date tokens do not match non-empty mechanical extraction"
+    return None
 
 
 def _reconcile_classified_candidates(
@@ -1519,6 +2825,7 @@ def _reconcile_classified_candidates(
     classifications_path: Path,
     surface: str,
     holdout: tuple[date, date],
+    repo_root: Path,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Apply one closed classification table to a mechanically complete set."""
     classifications_sha256: str | None = None
@@ -1526,7 +2833,9 @@ def _reconcile_classified_candidates(
     rows: list[Any] = []
     try:
         classifications_sha256 = _sha256_file(classifications_path)
-        classification_payload = json.loads(classifications_path.read_text(encoding="utf-8"))
+        classification_payload = _json_loads_strict(
+            classifications_path.read_text(encoding="utf-8")
+        )
         if (
             not isinstance(classification_payload, dict)
             or classification_payload.get("schema") != CLASSIFICATIONS_SCHEMA
@@ -1548,10 +2857,11 @@ def _reconcile_classified_candidates(
         "reports": {"report_window", "binary_asset"},
         "notes": {"in_range_token", "spanning_candidate", "binary_asset"},
         "code_windows": {"in_range_token", "spanning_candidate", "binary_asset"},
+        "artifacts": {"artifact_window", "artifact_unresolved_range"},
     }
     classified: dict[tuple[Any, ...], dict[str, Any]] = {}
     for index, row in enumerate(rows, 1):
-        key, error = _validated_classification_row(row)
+        key, error = _validated_classification_row(row, repo_root=repo_root)
         if error is not None or key in classified:
             classifications_valid = False
             records.append(
@@ -1620,7 +2930,25 @@ def _reconcile_classified_candidates(
             )
         )
     for key in sorted(candidate_by_key.keys() & classified.keys(), key=repr):
-        records.append(_candidate_record(candidate_by_key[key], classified[key], holdout))
+        candidate = candidate_by_key[key]
+        row = classified[key]
+        binding_error = _candidate_classification_error(candidate, row)
+        if binding_error is not None:
+            classifications_valid = False
+            records.append(
+                _record(
+                    row["path"],
+                    classification="classification_table_invalid",
+                    unverifiable_details=[binding_error],
+                    evidence={
+                        "candidate_type": candidate["candidate_type"],
+                        "typed_locator": candidate.get("typed_locator"),
+                        "category": row["category"],
+                    },
+                )
+            )
+            continue
+        records.append(_candidate_record(candidate, row, holdout))
 
     return records, {
         "classifications_sha256": classifications_sha256,
@@ -1651,6 +2979,7 @@ def _scan_classified_surface(
             classifications_path=classifications_path,
             surface=surface,
             holdout=holdout,
+            repo_root=repo_root,
         )
         return paths, records, summary
     records: list[dict[str, Any]] = []
@@ -1784,6 +3113,7 @@ def _scan_classified_surface(
         classifications_path=classifications_path,
         surface=surface,
         holdout=holdout,
+        repo_root=repo_root,
     )
     return paths, records, summary
 
@@ -1792,10 +3122,10 @@ def _scan_artifacts(
     repo_root: Path,
     holdout: tuple[date, date],
     read_text: Callable[[Path], str],
-) -> tuple[list[Path], list[dict[str, Any]]]:
-    artifacts_root = repo_root / "artifacts"
+) -> tuple[list[Path], list[dict[str, Any]], list[dict[str, Any]]]:
     paths = _paths_for_face(repo_root, "artifacts")
     records: list[dict[str, Any]] = []
+    candidates: list[dict[str, Any]] = []
     if not paths:
         records.append(
             _record(
@@ -1812,8 +3142,18 @@ def _scan_artifacts(
     for path in paths:
         locator = path.relative_to(repo_root).as_posix()
         try:
+            file_sha256 = _sha256_file(path)
             text = read_text(path)
-            payload: Any = json.loads(text) if path.suffix.lower() == ".json" else text
+            payload: Any = _json_loads_strict(text) if path.suffix.lower() == ".json" else text
+        except DuplicateJSONKeyError as exc:
+            records.append(
+                _record(
+                    locator,
+                    classification="artifact_duplicate_json_key",
+                    unverifiable_details=[str(exc)],
+                )
+            )
+            continue
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
             records.append(
                 _record(
@@ -1823,33 +3163,111 @@ def _scan_artifacts(
                 )
             )
             continue
-        intervals, malformed = (
-            _usage_windows(payload, holdout=holdout)
-            if path.suffix.lower() == ".json"
-            else _text_usage_windows(text)
-        )
-        overlaps = [
-            {
-                "field": field,
-                "recorded_range": [interval[0].isoformat(), interval[1].isoformat()],
-                "overlap": [
-                    max(interval[0], holdout[0]).isoformat(),
-                    min(interval[1], holdout[1]).isoformat(),
-                ],
-            }
-            for field, interval in intervals
-            if _overlaps(interval, holdout)
-        ]
-        records.append(
-            _record(
-                locator,
-                classification="frozen_artifact_metadata",
-                violation_details=overlaps,
-                unverifiable_details=[f"malformed explicit range: {field}" for field in malformed],
-                evidence={"ranges_checked": [field for field, _ in intervals]},
+        artifact_findings: list[RangeFinding] = []
+        try:
+            if path.suffix.lower() == ".json":
+                _usage_windows(
+                    payload,
+                    holdout=holdout,
+                    findings=artifact_findings,
+                )
+            else:
+                _text_usage_windows(text, findings=artifact_findings)
+        except RangeFindingIdentityError as exc:
+            records.append(
+                _record(
+                    locator,
+                    classification="range_finding_identity_collision",
+                    unverifiable_details=[str(exc)],
+                )
             )
+            continue
+        candidate_locators: set[str] = set()
+        non_overlap_locators: set[str] = set()
+        for finding in artifact_findings:
+            common = {
+                "path": locator,
+                "typed_locator": finding.typed_locator,
+                "locator": finding.display_locator,
+                "digest": _canonical_value_sha256(finding.value),
+                "file_sha256": file_sha256,
+                "value": copy.deepcopy(finding.value),
+                "kind": finding.kind,
+            }
+            if finding.kind == "interval":
+                assert finding.interval is not None
+                recorded_range = [
+                    finding.interval[0].isoformat(),
+                    finding.interval[1].isoformat(),
+                ]
+                if _overlaps(finding.interval, holdout):
+                    overlap = [
+                        max(finding.interval[0], holdout[0]).isoformat(),
+                        min(finding.interval[1], holdout[1]).isoformat(),
+                    ]
+                    candidate = {
+                        "candidate_type": "artifact_window",
+                        **common,
+                        "recorded_range": recorded_range,
+                        "overlap": overlap,
+                    }
+                    identity = _row_identity(payload, finding)
+                    if identity is not None:
+                        candidate["row_identity"] = identity
+                    candidate["_key"] = _classification_key(candidate)
+                    candidates.append(candidate)
+                    candidate_locators.add(finding.typed_locator)
+                else:
+                    records.append(
+                        _record(
+                            f"{locator}:{finding.display_locator}",
+                            classification="mechanical_non_overlap",
+                            evidence={
+                                "candidate_type": "artifact_window",
+                                **common,
+                                "recorded_range": recorded_range,
+                                "holdout": [
+                                    holdout[0].isoformat(),
+                                    holdout[1].isoformat(),
+                                ],
+                                "overlap": False,
+                            },
+                        )
+                    )
+                    non_overlap_locators.add(finding.typed_locator)
+            else:
+                candidate = {
+                    "candidate_type": "artifact_unresolved_range",
+                    **common,
+                }
+                identity = _row_identity(payload, finding)
+                if identity is not None:
+                    candidate["row_identity"] = identity
+                candidate["_key"] = _classification_key(candidate)
+                candidates.append(candidate)
+                candidate_locators.add(finding.typed_locator)
+
+        if candidate_locators & non_overlap_locators:
+            raise AssertionError("artifact finding was both candidate and mechanical non-overlap")
+
+        consumed = {
+            (locator, finding.typed_locator)
+            for finding in artifact_findings
+            if (
+                finding.legacy_disposition != "legacy_ignored"
+                or finding.typed_locator in candidate_locators
+                or finding.typed_locator in non_overlap_locators
+            )
+        }
+        unreconciled = _shape_first_unreconciled_record(
+            "artifacts",
+            [(locator, finding) for finding in artifact_findings],
+            holdout,
+            consumed_typed_locators=consumed,
         )
-    return paths, records
+        if unreconciled is not None:
+            records.append(unreconciled)
+    return paths, records, candidates
 
 
 def _scan_registry() -> tuple[list[Path], list[dict[str, Any]]]:
@@ -1896,7 +3314,6 @@ def scan_repository(
     )
     scanners = {
         "trials": lambda: _scan_trials(root, holdout, reader),
-        "artifacts": lambda: _scan_artifacts(root, holdout, reader),
         "registry": _scan_registry,
     }
     faces: dict[str, Any] = {}
@@ -1909,6 +3326,17 @@ def scan_repository(
                 reader,
                 classification_file,
                 surface=name,
+            )
+            summaries.append(summary)
+        elif name == "artifacts":
+            paths, records, candidates = _scan_artifacts(root, holdout, reader)
+            records, summary = _reconcile_classified_candidates(
+                candidates=candidates,
+                records=records,
+                classifications_path=classification_file,
+                surface=name,
+                holdout=holdout,
+                repo_root=root,
             )
             summaries.append(summary)
         else:
@@ -2023,7 +3451,11 @@ def resolve_holdout_audit(
         checks["artifact.available"] = False
         return _failure("artifact_unavailable", checks)
     try:
-        payload = json.loads(artifact.read_text(encoding="utf-8"))
+        payload = _json_loads_strict(artifact.read_text(encoding="utf-8"))
+    except DuplicateJSONKeyError:
+        checks["artifact.available"] = False
+        checks["artifact.duplicate_json_key"] = False
+        return _failure("artifact_duplicate_json_key", checks)
     except (OSError, UnicodeError, json.JSONDecodeError):
         checks["artifact.available"] = False
         return _failure("artifact_unreadable", checks)

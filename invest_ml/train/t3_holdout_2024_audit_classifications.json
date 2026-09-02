@@ -99,14 +99,6 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "fbd9e95e0aef346c2d9027a88e7da8874b813a6fc50bbacf17b5454965235387",
-      "path": "docs/README.md",
-      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "spanning_candidate",
-      "category": "no_spanning_interval",
       "file_sha256": "9b1dfeecab195ff3ac03248883329e3ac254600a3aeb887974dbce112661421c",
       "path": "invest_ml/feature/enrich.py",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
@@ -653,249 +645,6 @@
       "verdict": "clean"
     },
     {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 25,
-      "line_sha256": "888b57b4a7b5ba825e307f2edc4a3eb12efff5824c406ff2b682f39c6fc1f23b",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 153,
-      "line_sha256": "47b8a3f75501d07028dff671155808fa6b5980756e608b4a41c8256e8d9d0c30",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 719,
-      "line_sha256": "5dab056a0f69ff78d53f053c2a5e79ef942d60bc0704c54d532b0defb5dd275a",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 738,
-      "line_sha256": "04857fdba0d70126ac419568b42e1771cf4dddd5668d0d9d52991d227da041f4",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 753,
-      "line_sha256": "e9dbcb037392409a247216bb23fd2b13a15c0b5c5a14ea91b71252201a0c6ded",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 782,
-      "line_sha256": "84dbe32e962e49fc321d7a2302afdead6dd46f92daece6d03b63446346bb065a",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 916,
-      "line_sha256": "4242142b590db09c93e2588bf588a599c6f96a02b22aba879173634761901c97",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1207,
-      "line_sha256": "c9c2abe02776100b5643f6506978a338de4e5c7ae2f44b79a61185129308c542",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1049,
-      "line_sha256": "4739fd4910fd51f63575a0ac9a1c7db46be150bb05bc0812ccafb78528e158d4",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1057,
-      "line_sha256": "6f3c50a5df926a1e965423515824097eba4d9a4ad9503e9d11f669e066339100",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1078,
-      "line_sha256": "5cb08534dcfaae75010549073d326d4004f9412e4cc4a970659c9d9e6033e93e",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1085,
-      "line_sha256": "45b4d9107de8fdf218648297617b28655986f68e3058677dc9acec194fe97812",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1094,
-      "line_sha256": "91636be09573a35a73d1f7954a2dd44b7c13248353b366045cc1e29d1fc08e14",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1101,
-      "line_sha256": "e6a853761ee4d77631cb2a48d06c03e50cb23a92914d9da75020f74a7ffa6163",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1109,
-      "line_sha256": "869cdb61e0e05b0f4f00a3d1afde6975b9aac86affdea023cd0eb3f93a8d14c7",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1116,
-      "line_sha256": "e6a853761ee4d77631cb2a48d06c03e50cb23a92914d9da75020f74a7ffa6163",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1153,
-      "line_sha256": "0c9df7a00b41dce014d83597a987e78008d79f8a9c139fba1e5c028b954942a2",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1164,
-      "line_sha256": "015f147159305f031ca7b6111cbacb622be0b7320428403b891f269304d25ebf",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1234,
-      "line_sha256": "524862624bb8013661e89d03bec00fe09038465db91849dcd9ea9f208ef800dd",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1302,
-      "line_sha256": "4d8f74baa2f22edd701adc8d9b64c10c4077d09aa3050fb25f1ee7a5a067ed80",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1326,
-      "line_sha256": "034ed492b4f43301f6f990abfe2178af9da43be1d0c05f1749ef3e21da4c34dd",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1369,
-      "line_sha256": "8ed04991eff9599ff47abb9a1f1f113f272e6844024d838d8b3c903b9035bc92",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1387,
-      "line_sha256": "112a2f675ef1bc4c7f98df86cfe85a86549819449b384ec6d7b547b23e4a3845",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1408,
-      "line_sha256": "973a887cfad714bcc84678700ecf88d7848f372ca355a5710241d20f5f0b0a6b",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1419,
-      "line_sha256": "34d12b841c7ce623f5111f8ae86b9b7e7741afaaf9b2832b200a1367342b014a",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1435,
-      "line_sha256": "0483b13531cc320ab86037493cebce54b78fa44580a55c14f3b36791b676bbfe",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "synthetic_fixture",
-      "line_no": 1650,
-      "line_sha256": "d7c0da2914d536e45b1144be6b78c28f4153b3a4cabcf1b1dc6bfd48288348cd",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
-      "verdict": "clean"
-    },
-    {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
       "file_sha256": "7120ec2881f4fd712633f7414126812b6bb13eeef725b6d37a481ba6d0a7e8f5",
@@ -1029,14 +778,6 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "1c84a6ab8e4218d7f845372c98fe1fcc9281930856a6eefbbab294d94f1da3a2",
-      "path": "docs/06-測試與裁決摘要.md",
-      "reason": "Pre-window dates are historical evaluation ranges recorded per test/verdict entry; post-window dates are 2026-08 authoring dates. Human review found no single selection or load interval spanning the candidate hold-out.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "spanning_candidate",
-      "category": "no_spanning_interval",
       "file_sha256": "b4e5814859216dfea60930c2d28b562e6b144123a8c58f9252d5597dd30efd9c",
       "path": "notes/workflow-runs/r1a-20260830.md",
       "reason": "Pre-window dates are the old 2015-2023 train/select/holdout ranges; post-window dates are the 2026-08-30/31 authoring and ruling dates. Human review found no single interval spanning the candidate hold-out.",
@@ -1067,31 +808,6 @@
       "line_sha256": "2787ea964552545acae0d5e4b4258a36a1b369d00c43611c59f0d719a9cfd84c",
       "path": "notes/workflow-runs/r1a-20260830.md",
       "reason": "Run digest describing the scanner rule itself (whether inner_metric date fields intersect 2024-01-01~2026-07-27). Mirrors the audit logic, not a record of consuming the window.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "spanning_candidate",
-      "category": "no_spanning_interval",
-      "file_sha256": "69cb266db0b98cf58ec994083dd89d9ddbacd104d764bee04d8f0358009d0f4e",
-      "path": "tests/test_holdout_audit.py",
-      "reason": "This file DOES contain date pairs that span the candidate hold-out (e.g. the 2023-01-01/2027-01-01 cross-window fixture), but every one of them is synthetic test data constructed to exercise the scanner, not a record of research use. Human review confirmed no real selection or load interval is recorded here.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "doc_mirror_of_code_constant",
-      "line_no": 23,
-      "line_sha256": "cf52f907949cc52234ee4b22608d12674bf3a7f04b1de5fc53149a86f8f068db",
-      "path": "docs/07-缺料與阻塞問題.md",
-      "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately.",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "spanning_candidate",
-      "category": "no_spanning_interval",
-      "file_sha256": "873b3fd5c55ab31bd37cee10a6a4498005c7879b4c72523070299bb0ea9ecf72",
-      "path": "docs/07-缺料與阻塞問題.md",
-      "reason": "Pre-window dates are historical data-coverage and range endpoints; post-window dates are 2026-08/09 authoring and reset dates. Human review found no single selection or load interval spanning the candidate hold-out.",
       "verdict": "clean"
     },
     {
@@ -1132,7 +848,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 64,
+      "line_no": 65,
       "line_sha256": "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -1141,7 +857,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 73,
+      "line_no": 74,
       "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -1150,7 +866,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 653,
+      "line_no": 655,
       "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -1159,7 +875,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 676,
+      "line_no": 678,
       "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -1168,7 +884,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 679,
+      "line_no": 681,
       "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
       "path": "task.md",
       "reason": "This task inventory records a broker loader coverage audit rather than hold-out use.",
@@ -1177,7 +893,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "742a55b800a819208198e710502fe9ed76512e2b30525fc1157fc4d50e774541",
+      "file_sha256": "c4697f9774450ded1bf9927f325bc6408926343ab0d5270a980e81e9c941373e",
       "path": "task.md",
       "reason": "Pre-window dates are historical train/select/holdout ranges and data-coverage endpoints; post-window dates are 2026-08/09 bookkeeping and ruling dates. Human review found no single selection or load interval spanning the candidate hold-out.",
       "verdict": "clean"
@@ -1374,6 +1090,1214 @@
       "line_sha256": "9f74abeff2e9a40a0745d8ab5c31d3f96dfbb74c13124663db17ca7db7a0a50e",
       "path": "task.md",
       "reason": "Director bookkeeping row for R1a-3a-2, rewritten on 2026-09-01 when the item was split. Its in-window dates are (a) the ruled hold-out window itself and (b) external ranges read out of the invest_lab registry export: declared date_splits and the externally observed event_time endpoint 2024-06-23 of xs_momentum_binance_1d. These record what other research lines declared or consumed; they are not an invest_ml selection or load window.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "artifact_unresolved_range",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"provenance\"],[\"key\",\"code_identity\"],[\"key\",\"gate_scope\"]]",
+      "digest": "7c341af8185f961c322e004e83519266971e806d3f8b1ecc3b40ce4ad08f8b07",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "non_temporal_value_type",
+      "verdict": "clean",
+      "reason": "具結者選擇程式端封閉的 code_scope 型別；機器覆核 typed path、namespace 與值皆吻合。",
+      "value_type": "namespaced_identifier_list",
+      "namespace": "code_scope",
+      "value_semantics": "程式身分 gate 的套件範圍"
+    },
+    {
+      "candidate_type": "artifact_unresolved_range",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"query_scope\"],[\"key\",\"tables\"]]",
+      "digest": "beab2895abd05e8ae1a03ed36654c39be5675590799bb5315ff296ee0c59ca24",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "non_temporal_value_type",
+      "verdict": "clean",
+      "reason": "具結者選擇程式端封閉的 registry_table 型別；機器覆核 typed path、namespace 與值皆吻合。",
+      "value_type": "namespaced_identifier_list",
+      "namespace": "registry_table",
+      "value_semantics": "registry 匯出包含的資料表名稱集合"
+    },
+    {
+      "candidate_type": "artifact_unresolved_range",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"0\"],[\"key\",\"spec_json\"],[\"key\",\"x_runner_protocol\"],[\"key\",\"horizons\"]]",
+      "digest": "5a68d7d2e41b95eb5aeb13d70a5be54a821800a10084b459df0bdd4c74596d0f",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "non_temporal_value_type",
+      "verdict": "clean",
+      "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
+      "value_type": "duration_token_list",
+      "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+    },
+    {
+      "candidate_type": "artifact_unresolved_range",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"1\"],[\"key\",\"spec_json\"],[\"key\",\"x_runner_protocol\"],[\"key\",\"_comment\"]]",
+      "digest": "ecac6baa70cacf81252e5dec916c8337a8289c6383e0c67e3146b40e88b1cabc",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "document_authoring_date",
+      "verdict": "clean",
+      "reason": "文字中的日期是 producer 註解所記的規格凍結日期，不是資料消耗區間。",
+      "value_semantics": "x_runner_protocol 規格凍結註解的撰寫日期",
+      "text_date_tokens": [
+        "2026-07-18",
+        "2026-07-18"
+      ]
+    },
+    {
+      "candidate_type": "artifact_unresolved_range",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"1\"],[\"key\",\"spec_json\"],[\"key\",\"x_runner_protocol\"],[\"key\",\"horizons\"]]",
+      "digest": "5a68d7d2e41b95eb5aeb13d70a5be54a821800a10084b459df0bdd4c74596d0f",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "non_temporal_value_type",
+      "verdict": "clean",
+      "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
+      "value_type": "duration_token_list",
+      "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+    },
+    {
+      "candidate_type": "artifact_unresolved_range",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"2\"],[\"key\",\"spec_json\"],[\"key\",\"candidate_family\"],[\"key\",\"horizons\"]]",
+      "digest": "5a68d7d2e41b95eb5aeb13d70a5be54a821800a10084b459df0bdd4c74596d0f",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "non_temporal_value_type",
+      "verdict": "clean",
+      "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
+      "value_type": "duration_token_list",
+      "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+    },
+    {
+      "candidate_type": "artifact_unresolved_range",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"3\"],[\"key\",\"spec_json\"],[\"key\",\"candidate_family\"],[\"key\",\"horizons\"]]",
+      "digest": "6060171dbe82cf7f38a58492ad7c33df8e46bb16123b6082f94bbadb14bef3ba",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "non_temporal_value_type",
+      "verdict": "clean",
+      "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
+      "value_type": "duration_token_list",
+      "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+    },
+    {
+      "candidate_type": "artifact_unresolved_range",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"4\"],[\"key\",\"spec_json\"],[\"key\",\"candidate_family\"],[\"key\",\"horizons\"]]",
+      "digest": "79fa8690f2215cab1835f52ebc3fde62671bc8b0688bc9b0791c2add652f1777",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "non_temporal_value_type",
+      "verdict": "clean",
+      "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
+      "value_type": "duration_token_list",
+      "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+    },
+    {
+      "candidate_type": "artifact_unresolved_range",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"4\"],[\"key\",\"spec_json\"],[\"key\",\"candidate_family\"],[\"key\",\"signal\"],[\"key\",\"lookbacks\"]]",
+      "digest": "0698c3b8c124b3c5759c9cde496c733a2db803b067bb3d9e8e997f282028170c",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "non_temporal_value_type",
+      "verdict": "clean",
+      "reason": "具結者選擇程式端封閉的 bounded integer grid 型別；機器覆核 typed path 與值皆吻合。",
+      "value_type": "bounded_integer_grid_list",
+      "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+    },
+    {
+      "candidate_type": "artifact_unresolved_range",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"4\"],[\"key\",\"spec_json\"],[\"key\",\"indicators\"]]",
+      "digest": "561e8ee03aaa8ac96b0b34d2ba9b85b011c796d4c18a739611fc08d5b2ed807d",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "free_structure_non_temporality_unverifiable",
+      "verdict": "unverifiable",
+      "reason": "此二元素自由結構沒有程式端封閉的非時間 schema，不能具結為 clean。",
+      "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+    },
+    {
+      "candidate_type": "artifact_unresolved_range",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"4\"],[\"key\",\"spec_json\"],[\"key\",\"required_indicators\"]]",
+      "digest": "6f95f45c6c91b22c8252bc90064ec3babca572d98adb34179fe27cece828d1e4",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "free_structure_non_temporality_unverifiable",
+      "verdict": "unverifiable",
+      "reason": "此二元素自由結構沒有程式端封閉的非時間 schema，不能具結為 clean。",
+      "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+    },
+    {
+      "candidate_type": "artifact_unresolved_range",
+      "path": "universe/tw_long_tb_v1.json",
+      "typed_locator": "[[\"key\",\"manifest_global_files\"]]",
+      "digest": "55067386c4a1f9d0b330cad252655746d98e936940912cb42a30ef78e7dca68e",
+      "file_sha256": "3e385e27fb684a38f52552da100ff2a79c8658cb396cd76c0f8075931099ac65",
+      "category": "non_temporal_value_type",
+      "verdict": "clean",
+      "reason": "具結者選擇程式端封閉的 relative asset path 型別；機器覆核 typed path 與值皆吻合。",
+      "value_type": "relative_asset_path_list",
+      "value_semantics": "研究宇宙引用的全域檔案名稱集合"
+    },
+    {
+      "candidate_type": "artifact_unresolved_range",
+      "path": "universe/tw_long_tb_v1.json",
+      "typed_locator": "[[\"key\",\"sources\"]]",
+      "digest": "f0457dc15be811fbb13b02d9713f8f2e3219c46814a94fb33615a9acc5d05273",
+      "file_sha256": "3e385e27fb684a38f52552da100ff2a79c8658cb396cd76c0f8075931099ac65",
+      "category": "non_temporal_value_type",
+      "verdict": "clean",
+      "reason": "具結者選擇程式端封閉的 data_source 型別；機器覆核 typed path、namespace 與值皆吻合。",
+      "value_type": "namespaced_identifier_list",
+      "namespace": "data_source",
+      "value_semantics": "研究宇宙需要的資料來源名稱集合"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"1\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "7ca8be7a06f344b45955d0b3da506c6ef1eb76432bbce9bb08f239b176ed5353",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"10\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "7ca8be7a06f344b45955d0b3da506c6ef1eb76432bbce9bb08f239b176ed5353",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"11\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "7ca8be7a06f344b45955d0b3da506c6ef1eb76432bbce9bb08f239b176ed5353",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"12\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "7ca8be7a06f344b45955d0b3da506c6ef1eb76432bbce9bb08f239b176ed5353",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"13\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "7ca8be7a06f344b45955d0b3da506c6ef1eb76432bbce9bb08f239b176ed5353",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"14\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "7ca8be7a06f344b45955d0b3da506c6ef1eb76432bbce9bb08f239b176ed5353",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"15\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "7ca8be7a06f344b45955d0b3da506c6ef1eb76432bbce9bb08f239b176ed5353",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"16\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "7ca8be7a06f344b45955d0b3da506c6ef1eb76432bbce9bb08f239b176ed5353",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"18\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "922c55313deb2a886b167bdfe5d82cec302d7bf2e6ffd4e2699ad419bb1b69fe",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"2\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "94efd89a4c9a7cd959ebfccae09321d5f3337c2c847f1695582fe8650b95b03c",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"22\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "f7d28b8455ef4d25c8d61d120a872b8d417cf59a97d88e714ee78119a19f278f",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"23\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "57593c00fb0685e9d8f38f2de95120f361344efb7e03236d227a8fb1349d2dbd",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"25\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "7ca8be7a06f344b45955d0b3da506c6ef1eb76432bbce9bb08f239b176ed5353",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"27\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "f545139e85804c388891773f332633bd6e5f53b28c10b9ecb41b9837215b40b0",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"29\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "7ca8be7a06f344b45955d0b3da506c6ef1eb76432bbce9bb08f239b176ed5353",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"3\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "488b8666a9acf5e0504b93bcc70b966fabdcfc6ee2c4b14a55afd240f6db64fa",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"31\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "cb435b0a7bd0e4cc05699e6b687161228555f875b90d38bf83bf14569b28aedb",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"36\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "7ca8be7a06f344b45955d0b3da506c6ef1eb76432bbce9bb08f239b176ed5353",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"4\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "ef43f70a1ecd60ae8d2d9a6da30be5fc3930d166aa6d7eed77c610e267c356bf",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"5\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "bfa6dce7a0a08291f57602f9e37b3a54edb1823cd8c4a021c7d8a1c50aeca885",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"6\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "2ac85201c4793fead79d0aa2563872aba08c1ecc173f2a92323f9d9d651ca964",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t1_lending_zero_activity_audit.json",
+      "typed_locator": "[[\"key\",\"symbols\"],[\"index\",\"9\"],[\"key\",\"price_tradable_span\"]]",
+      "digest": "6bf90b8d660180a77d4f9fe4f6ae6d380b727e22a11c6ee3d8530260215cb134",
+      "file_sha256": "772a08d5e2336c5eb48677b3728dea02c4753ccce2091b5e02d570735e6ff37f",
+      "category": "data_availability",
+      "verdict": "clean",
+      "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
+      "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+      "decision_window_ref": "applies_to.panel_window"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"0\"],[\"key\",\"spec_json\"],[\"key\",\"date_splits\"],[\"key\",\"test\"]]",
+      "digest": "baf71a39c8f846793d7b8b511be19f1a2cf66d7857c68e0e7e6507a58a5248c6",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "unverifiable",
+      "verdict": "unverifiable",
+      "reason": "event_time 證據範圍為 2020-01-01 至 2023-12-30，早於 hold-out；但 runner 先載入完整 ETH/USDT feather，沒有 committed source range/hash。跨市場裁決是否延伸到此 research line 尚未裁示，故保守維持 unverifiable。"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"0\"],[\"key\",\"spec_json\"],[\"key\",\"date_splits\"],[\"key\",\"valid\"]]",
+      "digest": "45491fc2cf69082510eb079df6aeb7ccb8ec54c77fb95f9bf7b210bf4d30be8d",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "unverifiable",
+      "verdict": "unverifiable",
+      "reason": "event_time 證據範圍為 2020-01-01 至 2023-12-30，早於 hold-out；但 runner 先載入完整 ETH/USDT feather，沒有 committed source range/hash。跨市場裁決是否延伸到此 research line 尚未裁示，故保守維持 unverifiable。"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"1\"],[\"key\",\"spec_json\"],[\"key\",\"date_splits\"],[\"key\",\"test\"]]",
+      "digest": "baf71a39c8f846793d7b8b511be19f1a2cf66d7857c68e0e7e6507a58a5248c6",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "unverifiable",
+      "verdict": "unverifiable",
+      "reason": "event_time 證據範圍為 2020-01-22 至 2023-12-26，早於 hold-out；但 runner 先載入完整 ETH/USDT feather，沒有 committed source range/hash。跨市場裁決是否延伸到此 research line 尚未裁示，故保守維持 unverifiable。"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"1\"],[\"key\",\"spec_json\"],[\"key\",\"date_splits\"],[\"key\",\"valid\"]]",
+      "digest": "45491fc2cf69082510eb079df6aeb7ccb8ec54c77fb95f9bf7b210bf4d30be8d",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "unverifiable",
+      "verdict": "unverifiable",
+      "reason": "event_time 證據範圍為 2020-01-22 至 2023-12-26，早於 hold-out；但 runner 先載入完整 ETH/USDT feather，沒有 committed source range/hash。跨市場裁決是否延伸到此 research line 尚未裁示，故保守維持 unverifiable。"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"2\"],[\"key\",\"spec_json\"],[\"key\",\"date_splits\"],[\"key\",\"test\"]]",
+      "digest": "baf71a39c8f846793d7b8b511be19f1a2cf66d7857c68e0e7e6507a58a5248c6",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "unverifiable",
+      "verdict": "unverifiable",
+      "reason": "已證執行 stage 僅切 train_range、features_train 評估上界與 settlement 均早於 hold-out；event_time 為 2016-01-15 至 2023-12-26。但 load_ohlcv 先讀整檔、全史算特徵後才切片，且沒有 committed source range/hash，故無法證明未載入 hold-out bars。"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"2\"],[\"key\",\"spec_json\"],[\"key\",\"date_splits\"],[\"key\",\"valid\"]]",
+      "digest": "45491fc2cf69082510eb079df6aeb7ccb8ec54c77fb95f9bf7b210bf4d30be8d",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "unverifiable",
+      "verdict": "unverifiable",
+      "reason": "已證執行 stage 僅切 train_range、features_train 評估上界與 settlement 均早於 hold-out；event_time 為 2016-01-15 至 2023-12-26。但 load_ohlcv 先讀整檔、全史算特徵後才切片，且沒有 committed source range/hash，故無法證明未載入 hold-out bars。"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"3\"],[\"key\",\"spec_json\"],[\"key\",\"date_splits\"],[\"key\",\"test\"]]",
+      "digest": "baf71a39c8f846793d7b8b511be19f1a2cf66d7857c68e0e7e6507a58a5248c6",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "unverifiable",
+      "verdict": "unverifiable",
+      "reason": "已證執行 stage 僅切 train_range、features_train 評估上界與 settlement 均早於 hold-out；event_time 為 2016-01-15 至 2023-12-28。但 load_ohlcv 先讀整檔、全史算特徵後才切片，且沒有 committed source range/hash，故無法證明未載入 hold-out bars。"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"3\"],[\"key\",\"spec_json\"],[\"key\",\"date_splits\"],[\"key\",\"valid\"]]",
+      "digest": "45491fc2cf69082510eb079df6aeb7ccb8ec54c77fb95f9bf7b210bf4d30be8d",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "unverifiable",
+      "verdict": "unverifiable",
+      "reason": "已證執行 stage 僅切 train_range、features_train 評估上界與 settlement 均早於 hold-out；event_time 為 2016-01-15 至 2023-12-28。但 load_ohlcv 先讀整檔、全史算特徵後才切片，且沒有 committed source range/hash，故無法證明未載入 hold-out bars。"
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"4\"],[\"key\",\"spec_json\"],[\"key\",\"date_splits\"],[\"key\",\"test\"]]",
+      "digest": "7060295110ac05de9e84250c2edf034c1b5bc6e5174cfc9d06196056b41a9d85",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "cross_market_ruling_exempt",
+      "verdict": "clean",
+      "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
+      "batch_id": "xs_momentum_binance_1d::train::run1",
+      "market_exchange": "binance",
+      "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+      "market_pairs_count": 224,
+      "required_market_data": [
+        "OHLCV"
+      ],
+      "evaluated_through": "2024-06-30",
+      "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+      "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+      "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+      "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+      "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+      "selection_use_basis": {
+        "results_used_in_tw_selection": false,
+        "features_used_in_tw_selection": false,
+        "market_read_used_in_tw_selection": false,
+        "surfaces_checked": [
+          "feature",
+          "threshold",
+          "direction",
+          "model",
+          "finalist"
+        ],
+        "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
+      }
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"4\"],[\"key\",\"spec_json\"],[\"key\",\"date_splits\"],[\"key\",\"train\"]]",
+      "digest": "4218346617b6b8a93b2c5717c082ac412697e444e20b507fc3e041c9dac36027",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "cross_market_ruling_exempt",
+      "verdict": "clean",
+      "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
+      "batch_id": "xs_momentum_binance_1d::train::run1",
+      "market_exchange": "binance",
+      "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+      "market_pairs_count": 224,
+      "required_market_data": [
+        "OHLCV"
+      ],
+      "evaluated_through": "2024-06-30",
+      "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+      "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+      "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+      "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+      "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+      "selection_use_basis": {
+        "results_used_in_tw_selection": false,
+        "features_used_in_tw_selection": false,
+        "market_read_used_in_tw_selection": false,
+        "surfaces_checked": [
+          "feature",
+          "threshold",
+          "direction",
+          "model",
+          "finalist"
+        ],
+        "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
+      }
+    },
+    {
+      "candidate_type": "artifact_window",
+      "path": "invest_ml/train/t3_registry_export.json",
+      "typed_locator": "[[\"key\",\"rows\"],[\"index\",\"4\"],[\"key\",\"spec_json\"],[\"key\",\"date_splits\"],[\"key\",\"valid\"]]",
+      "digest": "dd8261c89047373385fee233c636604af0e9bc4fc95e7e0ee50a69ea655bcba4",
+      "file_sha256": "38830fbbb1fcab303dc8817ab36b362e815cd987d94007339f94a21b55236773",
+      "category": "cross_market_ruling_exempt",
+      "verdict": "clean",
+      "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
+      "batch_id": "xs_momentum_binance_1d::train::run1",
+      "market_exchange": "binance",
+      "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+      "market_pairs_count": 224,
+      "required_market_data": [
+        "OHLCV"
+      ],
+      "evaluated_through": "2024-06-30",
+      "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+      "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+      "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+      "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+      "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+      "selection_use_basis": {
+        "results_used_in_tw_selection": false,
+        "features_used_in_tw_selection": false,
+        "market_read_used_in_tw_selection": false,
+        "surfaces_checked": [
+          "feature",
+          "threshold",
+          "direction",
+          "model",
+          "finalist"
+        ],
+        "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
+      }
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "notes/reviews/2026-09-01-t1-universe-applicability-ruling.md",
+      "file_sha256": "aa765ce877c90e0ca9636a780663cdc50d0ccd431986ec5178f1592225337925",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1050,
+      "line_sha256": "4739fd4910fd51f63575a0ac9a1c7db46be150bb05bc0812ccafb78528e158d4",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1058,
+      "line_sha256": "6f3c50a5df926a1e965423515824097eba4d9a4ad9503e9d11f669e066339100",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1079,
+      "line_sha256": "5cb08534dcfaae75010549073d326d4004f9412e4cc4a970659c9d9e6033e93e",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1086,
+      "line_sha256": "45b4d9107de8fdf218648297617b28655986f68e3058677dc9acec194fe97812",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1095,
+      "line_sha256": "91636be09573a35a73d1f7954a2dd44b7c13248353b366045cc1e29d1fc08e14",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1141,
+      "line_sha256": "e6a853761ee4d77631cb2a48d06c03e50cb23a92914d9da75020f74a7ffa6163",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1134,
+      "line_sha256": "869cdb61e0e05b0f4f00a3d1afde6975b9aac86affdea023cd0eb3f93a8d14c7",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1102,
+      "line_sha256": "e6a853761ee4d77631cb2a48d06c03e50cb23a92914d9da75020f74a7ffa6163",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1228,
+      "line_sha256": "0c9df7a00b41dce014d83597a987e78008d79f8a9c139fba1e5c028b954942a2",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1238,
+      "line_sha256": "ad4ea2ef067e4e164ea7c2a68ae73dbd7b5c622a1a1fd7c98ebb1d56beac5153",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1239,
+      "line_sha256": "c3f23cfa8265c6c3af3420e5491486788bc4baa296db762a05b981cdd897e11a",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1244,
+      "line_sha256": "015f147159305f031ca7b6111cbacb622be0b7320428403b891f269304d25ebf",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1287,
+      "line_sha256": "c9c2abe02776100b5643f6506978a338de4e5c7ae2f44b79a61185129308c542",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1314,
+      "line_sha256": "524862624bb8013661e89d03bec00fe09038465db91849dcd9ea9f208ef800dd",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1382,
+      "line_sha256": "4d8f74baa2f22edd701adc8d9b64c10c4077d09aa3050fb25f1ee7a5a067ed80",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1406,
+      "line_sha256": "034ed492b4f43301f6f990abfe2178af9da43be1d0c05f1749ef3e21da4c34dd",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1449,
+      "line_sha256": "8ed04991eff9599ff47abb9a1f1f113f272e6844024d838d8b3c903b9035bc92",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1467,
+      "line_sha256": "112a2f675ef1bc4c7f98df86cfe85a86549819449b384ec6d7b547b23e4a3845",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1488,
+      "line_sha256": "973a887cfad714bcc84678700ecf88d7848f372ca355a5710241d20f5f0b0a6b",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1499,
+      "line_sha256": "34d12b841c7ce623f5111f8ae86b9b7e7741afaaf9b2832b200a1367342b014a",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1515,
+      "line_sha256": "0483b13531cc320ab86037493cebce54b78fa44580a55c14f3b36791b676bbfe",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 154,
+      "line_sha256": "47b8a3f75501d07028dff671155808fa6b5980756e608b4a41c8256e8d9d0c30",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1730,
+      "line_sha256": "d7c0da2914d536e45b1144be6b78c28f4153b3a4cabcf1b1dc6bfd48288348cd",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2201,
+      "line_sha256": "ae6015d1d5177a233c35cd63641be715118cb493699631144223367d4772ee02",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2202,
+      "line_sha256": "e3068655955238f2007d5b472cd12dd3e9754a0ed2bf923c44d9373bdbfd42d5",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2203,
+      "line_sha256": "64ee929a430d319df68bb56fbff2d340f58406a2d3a97b0f50cfc7dd168b4cd1",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2215,
+      "line_sha256": "436a954c2387d7ff817020f846121231a70606ea69d2a7b32ec751564c1eef8e",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2225,
+      "line_sha256": "380be487e9ba6d0d908b20fd32c6b6618e259afe91bf0cc753cf33464c02bb8d",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2252,
+      "line_sha256": "da473e7c93845faecf8813417da16b6ce2f108880885aaa572190a36eeed024d",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2263,
+      "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2264,
+      "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2265,
+      "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2266,
+      "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2269,
+      "line_sha256": "6eb2465ad3294677790309d36520185f6282f0d769c5f33d141b344330f50c7e",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2270,
+      "line_sha256": "174452afee048e20a65c0d9310e54f9e3c6ad1c8ef66f92c1d296a63f9d2e2c9",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2271,
+      "line_sha256": "a42c4a9bf4a99e6ead6423cb60dac550de6dcf61c7b0bc430b88edfa1a3d8ce6",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2295,
+      "line_sha256": "ec39413d1d31d7712aa34f07e2ff560bf26dba1561d6834da8ca27abc57a04cb",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2310,
+      "line_sha256": "1bda05aea960294a7288f2f87be48d61290af16ac6fb3411e4d4c43c9baae600",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2311,
+      "line_sha256": "32187aa90d01ee368230905722b6cf46a76d9a3ee45ec7e0324d1634f2b98f84",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2326,
+      "line_sha256": "b374a018f4515c3899878404f5a9ec4371bc4ee0ab35a9c0d4980c3be94482cc",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2373,
+      "line_sha256": "d06ddbacad2ccee395b562997c978c305c552c7be2e9f4ca367d7200504b80d9",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2378,
+      "line_sha256": "fa502329c5fe1597d9c585687c08618e9b515404bf3a455d704ddf949bee33ca",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2384,
+      "line_sha256": "8c4d8c461d6978af2439ea99d3eb1bcd25125aa786b160704d0f3cb6fe773f6c",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2389,
+      "line_sha256": "8f8610c0712cf660bdad97de4813c039c596264bac4dfb32824ee977b26b0c7b",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2399,
+      "line_sha256": "8c4d8c461d6978af2439ea99d3eb1bcd25125aa786b160704d0f3cb6fe773f6c",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2430,
+      "line_sha256": "d53aa8d0b51e667871a4c3afaf11c9fa0c5869013b1df1ca26c4bb3288218bff",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 26,
+      "line_sha256": "888b57b4a7b5ba825e307f2edc4a3eb12efff5824c406ff2b682f39c6fc1f23b",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 720,
+      "line_sha256": "5dab056a0f69ff78d53f053c2a5e79ef942d60bc0704c54d532b0defb5dd275a",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 739,
+      "line_sha256": "04857fdba0d70126ac419568b42e1771cf4dddd5668d0d9d52991d227da041f4",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 754,
+      "line_sha256": "e9dbcb037392409a247216bb23fd2b13a15c0b5c5a14ea91b71252201a0c6ded",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 783,
+      "line_sha256": "84dbe32e962e49fc321d7a2302afdead6dd46f92daece6d03b63446346bb065a",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 917,
+      "line_sha256": "4242142b590db09c93e2588bf588a599c6f96a02b22aba879173634761901c97",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_mirror_of_code_constant",
+      "line_no": 23,
+      "line_sha256": "3c5b820528e3f4849d5c400e2843717871f3347d3f6a0d3ea7cdff692b570ab7",
+      "path": "docs/07-缺料與阻塞問題.md",
+      "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "a34ade836dd59b3e2c89380ec74f2e114396adabc1358de37c88d33f45f8efa4",
+      "path": "docs/06-測試與裁決摘要.md",
+      "reason": "Pre-window dates are historical evaluation ranges recorded per test/verdict entry; post-window dates are 2026-08 authoring dates. Human review found no single selection or load interval spanning the candidate hold-out.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "f3927a0bdc561c448166d423aebac70e31cd7c7085ac63ede934377ad8f14001",
+      "path": "docs/07-缺料與阻塞問題.md",
+      "reason": "Pre-window dates are historical data-coverage and range endpoints; post-window dates are 2026-08/09 authoring and reset dates. Human review found no single selection or load interval spanning the candidate hold-out.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "d906dd4c5596c640f045c871e5231e2b0670f20522243feb33f6d97b8437a645",
+      "path": "docs/README.md",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "path": "tests/test_holdout_audit.py",
+      "file_sha256": "a83afbea638e60438c4ac7a0d2e01ba9984d4a853d285342e84ec3d0e2b51a11",
+      "category": "no_spanning_interval",
+      "verdict": "clean",
+      "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1108,
+      "line_sha256": "2bd3712d9439b29706c3d80ce9696bb845925c1fc37ff53ed02850b827c354e7",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1109,
+      "line_sha256": "77d5848839be0815b21a5cd424114c9cfdf430a3c9e9e09bcc7b1977d8af2ed7",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1148,
+      "line_sha256": "189d3a9b9f874a801370a8cbac199d0cd0acb282b777c9285d911a79c3088bd0",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 1177,
+      "line_sha256": "e8d85ad2b03f2e0b2278856a3f3acfd0d55df4922d359b67d2ad5f66fb396570",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2471,
+      "line_sha256": "031e97773ad730126d35ff4f15df071ba0ce71fe7b348b1800ab50efbf2cd021",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2489,
+      "line_sha256": "b3a45bd393032f4b77972ae0c24a93d532cb33f33d742c6c3623c907ea8d5e77",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2490,
+      "line_sha256": "fcaf1047a4985da7693293dca751ea21713d91426504541ea3a7c0cf090a1e7f",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "binary_asset",
+      "category": "binary_asset",
+      "file_sha256": "fce05ae9accbcf0dbdaec8ceaef1a1128089598c2bbd6eed8beaa63da68a9046",
+      "path": "notes/listing_master/上市.csv",
+      "reason": "TWSE「申請上市公司」名冊，Big5／CRLF（故機器判為 non-UTF-8 binary asset），871 筆資料列，欄位為申請日期／上市審議日期／股票上市買賣日期等，最早申請 ROC 89/03/10。2026-09-02 由使用者自交易所取得並置於 notes/listing_master/，供 T1-D（那 14 檔 applicability 的獨立 listing evidence）使用。director 已解碼逐欄檢視：內容為交易所公布之掛牌行政事件，不含任何市場報價或報酬序列。**注意（不得視為疏漏）**：檔內為民國紀年，部分日期換算後落在 hold-out 窗內（例如 ROC 115/07 ＝ 2026-07），但那是個股掛牌日期這項交易所事實，不是本專案讀取 hold-out 行情的紀錄；截至本次凍結，沒有任何 driver、特徵或選模流程讀取此檔（T1-D 尚未排程實作）。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "binary_asset",
+      "category": "binary_asset",
+      "file_sha256": "bae57d5fd7f2a17050f4c69b78c488b76a29d915098653174824b3b91eb8f1ca",
+      "path": "notes/listing_master/下市.csv",
+      "reason": "TWSE「終止上市公司」名冊，Big5／CRLF（故機器判為 non-UTF-8 binary asset），267 筆，欄位為終止上市日期／公司名稱／上市編號，最舊 ROC 090/01/20。2026-09-02 由使用者自交易所取得並置於 notes/listing_master/，供 T1-D 使用；它是本專案首份獨立於自有 feather 的下市證據（跳出 sync_symbol_registry.py 的循環論證）。director 已解碼逐欄檢視：內容為交易所公布之終止上市行政事件，不含任何市場報價或報酬序列。**注意（不得視為疏漏）**：檔內為民國紀年，部分日期換算後落在 hold-out 窗內，但那是個股終止上市日期這項交易所事實，不是本專案讀取 hold-out 行情的紀錄；截至本次凍結，沒有任何 driver、特徵或選模流程讀取此檔。",
       "verdict": "clean"
     }
   ],
