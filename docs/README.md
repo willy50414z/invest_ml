@@ -96,6 +96,7 @@
 | 9 | **T3 單次 hold-out verdict**：唯一 finalist freeze 後裁決，輸出 p 值、matched-N null、成本敏感度與 overlap | hold-out 只用於凍結後的單次正式 verdict | [`../task.md`](../task.md) 軌道 B |
 | 10 | **docs 同步**：T3 後同步 `docs/05`、`docs/06`、`docs/07`、`task.md` 與本 TODO | 維持文件與程式碼/notes 一致 | [`../CLAUDE.md`](../CLAUDE.md) |
 | 11 | 盤中/分鐘資料、停牌明確時間軸 | 高難度、低優先 | [07 §一](./07-缺料與阻塞問題.md) |
+| 12 | **T1-D listing master operator apply**：檢視 dry-run 後，在隔離環境驗 DB contract／鎖競爭，再由 director 對 canonical frozen 300 執行正式 apply；盤點 prose 修正與重凍由 director 同批收尾 | 工具與離線測試已完成，但本輪禁止寫共用 DB；目前 listing 事實尚不可供下游引用 | [07 §六 T1-D-1](./07-缺料與阻塞問題.md)、[02 Listing master](./02-資料源與資料現況.md) |
 
 ## 慣例
 

@@ -49,7 +49,7 @@ matched-N null 問的是「同一段裡隨機進場的報酬」。如果模型�
 invest_ml/
   feature/     ML 專屬特徵工程（正規化、資料修剪、標籤生成、lag/交互項）—— 你自己顧洩漏紀律
   train/       多模型驗證（LightGBM / XGBoost / …＋超參搜尋），內圈快速迭代，產出凍結模型 artifact
-  adjudicate/  薄 wrapper：model_name → 生 entry/exit mask → 呼叫 invest_lab 純裁決入口
+  adjudicate/  薄 wrapper：model_name → 生 entry/exit mask → 呼叫 invest_lab 純裁決入口；data/ 事實資料匯入工具
 ```
 
 - **內圈（快、亂）**：`train/` 一晚跑 N 個變體、看 feature importance、砍特徵。自由，零 v3 儀式。

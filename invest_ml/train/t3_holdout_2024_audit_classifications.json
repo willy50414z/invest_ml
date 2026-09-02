@@ -39,7 +39,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "7d243d09274a7e1633ac4ea906b2e6e389a27d819251850493f6029278b7757d",
+      "file_sha256": "450f0057bc952025fae03b13baf7ff2eaf90b139eb804e0cb5451709d1c3f553",
       "path": "docs/02-資料源與資料現況.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
       "verdict": "clean"
@@ -2192,7 +2192,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "a34ade836dd59b3e2c89380ec74f2e114396adabc1358de37c88d33f45f8efa4",
+      "file_sha256": "9d469bfc0b5a954cdf3dec5aabc09d92eacb713e5d9e3229c1a3611b1cbfdf04",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "Pre-window dates are historical evaluation ranges recorded per test/verdict entry; post-window dates are 2026-08 authoring dates. Human review found no single selection or load interval spanning the candidate hold-out.",
       "verdict": "clean"
@@ -2200,7 +2200,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "f3927a0bdc561c448166d423aebac70e31cd7c7085ac63ede934377ad8f14001",
+      "file_sha256": "3e72981b615ebcd0ed91fefa267f03902ccf664f378fb25bccc52fe38c782c53",
       "path": "docs/07-缺料與阻塞問題.md",
       "reason": "Pre-window dates are historical data-coverage and range endpoints; post-window dates are 2026-08/09 authoring and reset dates. Human review found no single selection or load interval spanning the candidate hold-out.",
       "verdict": "clean"
@@ -2208,7 +2208,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "d906dd4c5596c640f045c871e5231e2b0670f20522243feb33f6d97b8437a645",
+      "file_sha256": "9dd2f405e9cac886e4c8942f7c923b4cb0e8f10692f6dd8a075c8fca6af65adc",
       "path": "docs/README.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
       "verdict": "clean"
@@ -2303,6 +2303,77 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
+      "line_no": 54,
+      "line_sha256": "e1733d9a281100384e8cc1af5a03588a67a538d09c3ccbb91c6c8d222f9d8247",
+      "path": "notes/listing_master/爭議標的盤點.md",
+      "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_mirror_of_code_constant",
+      "line_no": 62,
+      "line_sha256": "0a35dd32ac0161db82568dbca1d211be1996a93a59009f787576f0afdc8d1f7d",
+      "path": "notes/listing_master/爭議標的盤點.md",
+      "reason": "Director 盤點列：複述被裁定的 hold-out 窗 2024-04-01~2026-07-27，用意是標記 1585 的股價斷點落在該窗內、T3 pre-flight 需單獨複查。複述契約本身，不是選模或載入窗。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "data_availability",
+      "line_no": 76,
+      "line_sha256": "bf2e5dfbe0d7ec94c2382af5eb9977b6d98b64a08554e679c15319d4a8650171",
+      "path": "notes/listing_master/爭議標的盤點.md",
+      "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "data_availability",
+      "line_no": 77,
+      "line_sha256": "be07601776a1ad9cfbcdc5afd03a187c2f467fd8e6ac50bc9eeb71924de8d56c",
+      "path": "notes/listing_master/爭議標的盤點.md",
+      "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "data_availability",
+      "line_no": 78,
+      "line_sha256": "8da59f46bd3ffa844b66ccaab31fc39b195e7bfcb3f9c9288709bc979b5fc7d2",
+      "path": "notes/listing_master/爭議標的盤點.md",
+      "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "data_availability",
+      "line_no": 79,
+      "line_sha256": "982b6c18008838e38e92da19516e39d34fd77bc4e88befb8d242ec4ad959638c",
+      "path": "notes/listing_master/爭議標的盤點.md",
+      "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "data_availability",
+      "line_no": 80,
+      "line_sha256": "5522c2ddaf3e9c56fcc583d81da7dc44a56e5d1f3a4808461b0e15c4c8454123",
+      "path": "notes/listing_master/爭議標的盤點.md",
+      "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "ff4a15371b1525dab6a40e1c9d22036589666a0daa3df60b7ea85d68015a0d14",
+      "path": "notes/listing_master/爭議標的盤點.md",
+      "reason": "檔案層跨窗候選：窗前日期是各標的的歷史交易起訖與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與裁示日期。人工檢視後，全檔沒有任何一段被當成 selection 或 load 區間使用。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "data_availability",
       "line_no": 18,
       "line_sha256": "60f91b102908200e6fc4682ec714b6ce7d456473a3a01ca972c861567119d5db",
       "path": "notes/listing_master/爭議標的盤點.md",
@@ -2334,77 +2405,6 @@
       "line_sha256": "bfd68be2563be6e57c3280ea599c1d5d74e5e3d2232702271144e006ad19c685",
       "path": "notes/listing_master/爭議標的盤點.md",
       "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "data_availability",
-      "line_no": 44,
-      "line_sha256": "e1733d9a281100384e8cc1af5a03588a67a538d09c3ccbb91c6c8d222f9d8247",
-      "path": "notes/listing_master/爭議標的盤點.md",
-      "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "doc_mirror_of_code_constant",
-      "line_no": 52,
-      "line_sha256": "0a35dd32ac0161db82568dbca1d211be1996a93a59009f787576f0afdc8d1f7d",
-      "path": "notes/listing_master/爭議標的盤點.md",
-      "reason": "Director 盤點列：複述被裁定的 hold-out 窗 2024-04-01~2026-07-27，用意是標記 1585 的股價斷點落在該窗內、T3 pre-flight 需單獨複查。複述契約本身，不是選模或載入窗。",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "data_availability",
-      "line_no": 66,
-      "line_sha256": "bf2e5dfbe0d7ec94c2382af5eb9977b6d98b64a08554e679c15319d4a8650171",
-      "path": "notes/listing_master/爭議標的盤點.md",
-      "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "data_availability",
-      "line_no": 67,
-      "line_sha256": "be07601776a1ad9cfbcdc5afd03a187c2f467fd8e6ac50bc9eeb71924de8d56c",
-      "path": "notes/listing_master/爭議標的盤點.md",
-      "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "data_availability",
-      "line_no": 68,
-      "line_sha256": "8da59f46bd3ffa844b66ccaab31fc39b195e7bfcb3f9c9288709bc979b5fc7d2",
-      "path": "notes/listing_master/爭議標的盤點.md",
-      "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "data_availability",
-      "line_no": 69,
-      "line_sha256": "982b6c18008838e38e92da19516e39d34fd77bc4e88befb8d242ec4ad959638c",
-      "path": "notes/listing_master/爭議標的盤點.md",
-      "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "category": "data_availability",
-      "line_no": 70,
-      "line_sha256": "5522c2ddaf3e9c56fcc583d81da7dc44a56e5d1f3a4808461b0e15c4c8454123",
-      "path": "notes/listing_master/爭議標的盤點.md",
-      "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
-      "verdict": "clean"
-    },
-    {
-      "candidate_type": "spanning_candidate",
-      "category": "no_spanning_interval",
-      "file_sha256": "a46b87c06976d566712e1b957fbc5cdb87320399613c4674798a7098a026d3c8",
-      "path": "notes/listing_master/爭議標的盤點.md",
-      "reason": "檔案層跨窗候選：窗前日期是各標的的歷史交易起訖與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與裁示日期。人工檢視後，全檔沒有任何一段被當成 selection 或 load 區間使用。",
       "verdict": "clean"
     }
   ],

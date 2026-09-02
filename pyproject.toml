@@ -41,6 +41,11 @@ rl = [
 booking = [
     "psycopg[binary]>=3.1",
 ]
+# Operator-only writer for invest_ml's own listing_master schema.  This stays
+# separate from booking because it has a distinct authorization boundary.
+db = [
+    "psycopg[binary]>=3.1",
+]
 # The LangGraph + CAO development workflow under tools/orchestrator/.  It is a
 # DEV TOOL, not research code: nothing under invest_ml/ may import it, and
 # tests/test_dependency_boundary.py fails the research suite if that ever slips.
