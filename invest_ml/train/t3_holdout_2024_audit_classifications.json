@@ -893,7 +893,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "c4697f9774450ded1bf9927f325bc6408926343ab0d5270a980e81e9c941373e",
+      "file_sha256": "ce8b3b2fd99f2072a74a2cad3a3a8c4059f866f908bd0a24a0e217a59b4cf854",
       "path": "task.md",
       "reason": "Pre-window dates are historical train/select/holdout ranges and data-coverage endpoints; post-window dates are 2026-08/09 bookkeeping and ruling dates. Human review found no single selection or load interval spanning the candidate hold-out.",
       "verdict": "clean"
@@ -1087,9 +1087,9 @@
       "candidate_type": "in_range_token",
       "category": "data_availability",
       "line_no": 53,
-      "line_sha256": "9f74abeff2e9a40a0745d8ab5c31d3f96dfbb74c13124663db17ca7db7a0a50e",
+      "line_sha256": "59f9f9bd46deb6f1dca2e939caed3f86a47e29f462af5aba10d24780997f71a7",
       "path": "task.md",
-      "reason": "Director bookkeeping row for R1a-3a-2, rewritten on 2026-09-01 when the item was split. Its in-window dates are (a) the ruled hold-out window itself and (b) external ranges read out of the invest_lab registry export: declared date_splits and the externally observed event_time endpoint 2024-06-23 of xs_momentum_binance_1d. These record what other research lines declared or consumed; they are not an invest_ml selection or load window.",
+      "reason": "Director bookkeeping row for R1a-3a-2, rewritten on 2026-09-02 when the item was closed (commit e84c5d3). Its in-window dates are (a) the ruled hold-out window itself, restated as the contract T3 must satisfy, and (b) an external consumption endpoint read out of the invest_lab report for the xs_momentum registry row, which the 2026-09-01 cross-market ruling already covers. It documents the audit outcome; it is not a selection, load, or training window for this repo.",
       "verdict": "clean"
     },
     {
