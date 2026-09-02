@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-02T08:15:15.344691+00:00",
-  "git_head": "e84c5d381d0c7fb61cce4e43012a2f943b4eb8f3",
+  "generated_at": "2026-09-02T08:33:20.312535+00:00",
+  "git_head": "74d51845fc18f7fd3c3b8856ddb5fd0fe7a4dca9",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -698,6 +698,12 @@
       "path": "notes/listing_master/下櫃.json",
       "face": "notes",
       "sha256": "60be175a90cc140fa17a73a398b2c41b893e4a9432978fbc65a5c4c4fc8d2c7b",
+      "error": null
+    },
+    {
+      "path": "notes/listing_master/爭議標的盤點.md",
+      "face": "notes",
+      "sha256": "a46b87c06976d566712e1b957fbc5cdb87320399613c4674798a7098a026d3c8",
       "error": null
     },
     {
@@ -1505,9 +1511,9 @@
       "error": null
     }
   ],
-  "classifications_sha256": "76fe8381c07e194fc52dbe543a3c113891d13cbff05b3a09886763723648b2a6",
+  "classifications_sha256": "a07077a9051c198e8565a2bae636aef6844f67b555f25af09eb1d8cceb9e5aa1",
   "classifications_valid": true,
-  "spanning_candidate_count": 49,
+  "spanning_candidate_count": 50,
   "unclassified_count": 0,
   "faces": {
     "trials": {
@@ -3222,6 +3228,7 @@
         "notes/listing_master/上櫃.csv",
         "notes/listing_master/下市.csv",
         "notes/listing_master/下櫃.json",
+        "notes/listing_master/爭議標的盤點.md",
         "notes/p3-籌碼欄位揭露時點.md",
         "notes/q6-下市股terminal-outcome.md",
         "notes/research-branches/README.md",
@@ -3287,12 +3294,12 @@
         "notes/特徵盤點與RL資料集設計.md",
         "notes/資料稽核報表.md"
       ],
-      "record_count": 66,
+      "record_count": 78,
       "counts_are_independent": true,
       "counts": {
         "violation": 0,
         "unverifiable": 0,
-        "clean": 66
+        "clean": 78
       },
       "violation_hits": [],
       "unverifiable_hits": [],
@@ -3400,6 +3407,289 @@
             "category": "binary_asset",
             "verdict": "clean",
             "reason": "TWSE「終止上市公司」名冊，Big5／CRLF（故機器判為 non-UTF-8 binary asset），267 筆，欄位為終止上市日期／公司名稱／上市編號，最舊 ROC 090/01/20。2026-09-02 由使用者自交易所取得並置於 notes/listing_master/，供 T1-D 使用；它是本專案首份獨立於自有 feather 的下市證據（跳出 sync_symbol_registry.py 的循環論證）。director 已解碼逐欄檢視：內容為交易所公布之終止上市行政事件，不含任何市場報價或報酬序列。**注意（不得視為疏漏）**：檔內為民國紀年，部分日期換算後落在 hold-out 窗內，但那是個股終止上市日期這項交易所事實，不是本專案讀取 hold-out 行情的紀錄；截至本次凍結，沒有任何 driver、特徵或選模流程讀取此檔。"
+          }
+        },
+        {
+          "locator": "notes/listing_master/爭議標的盤點.md:18",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/listing_master/爭議標的盤點.md",
+            "line_no": 18,
+            "line_sha256": "60f91b102908200e6fc4682ec714b6ce7d456473a3a01ca972c861567119d5db",
+            "dates": [
+              "2026-07-27"
+            ],
+            "line": "資料尾端＝全宇宙最大 `price_last` ＝ **2026-07-27**。",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。"
+          }
+        },
+        {
+          "locator": "notes/listing_master/爭議標的盤點.md:31",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/listing_master/爭議標的盤點.md",
+            "line_no": 31,
+            "line_sha256": "2b807dd5aa814e1e4acf239cc3178bad798b1fbfabc2c15a66ef4235863351f6",
+            "dates": [
+              "2026-06-30"
+            ],
+            "line": "| `2056` | 2006-01-02 | **2012-11-19** | 2012-11-19 | **2026-06-30** | ⚠️ 見下 |",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。"
+          }
+        },
+        {
+          "locator": "notes/listing_master/爭議標的盤點.md:35",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/listing_master/爭議標的盤點.md",
+            "line_no": 35,
+            "line_sha256": "c29bd43408afa839e22f6e66beade9e92c17f00a5fa534abfc35d04c26398134",
+            "dates": [
+              "2026-06-30"
+            ],
+            "line": "| `1819` | 2015-06-24 | **2019-07-04** | 2019-07-04 | **2026-06-30** | ⚠️ 見下；**上市日期也無證據** |",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。"
+          }
+        },
+        {
+          "locator": "notes/listing_master/爭議標的盤點.md:37",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/listing_master/爭議標的盤點.md",
+            "line_no": 37,
+            "line_sha256": "bfd68be2563be6e57c3280ea599c1d5d74e5e3d2232702271144e006ad19c685",
+            "dates": [
+              "2025-05-26",
+              "2026-06-30"
+            ],
+            "line": "| `1585` | 2007-05-02 | **2025-05-26** | 2025-05-26 | **2026-06-30** | ⚠️⚠️ 見下 |",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。"
+          }
+        },
+        {
+          "locator": "notes/listing_master/爭議標的盤點.md:44",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/listing_master/爭議標的盤點.md",
+            "line_no": 44,
+            "line_sha256": "e1733d9a281100384e8cc1af5a03588a67a538d09c3ccbb91c6c8d222f9d8247",
+            "dates": [
+              "2026-06-30"
+            ],
+            "line": "`2056`／`1819`／`1585` 的**月營收持續到 2026-06-30**，代表**公司仍作為申報主體存在**，",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。"
+          }
+        },
+        {
+          "locator": "notes/listing_master/爭議標的盤點.md:52",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/listing_master/爭議標的盤點.md",
+            "line_no": 52,
+            "line_sha256": "0a35dd32ac0161db82568dbca1d211be1996a93a59009f787576f0afdc8d1f7d",
+            "dates": [
+              "2024-04-01",
+              "2025-05-26",
+              "2026-07-27"
+            ],
+            "line": "`price_last = 2025-05-26`，**落在 hold-out 窗 `2024-04-01 ~ 2026-07-27` 之內**。",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Director 盤點列：複述被裁定的 hold-out 窗 2024-04-01~2026-07-27，用意是標記 1585 的股價斷點落在該窗內、T3 pre-flight 需單獨複查。複述契約本身，不是選模或載入窗。"
+          }
+        },
+        {
+          "locator": "notes/listing_master/爭議標的盤點.md:66",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/listing_master/爭議標的盤點.md",
+            "line_no": 66,
+            "line_sha256": "bf2e5dfbe0d7ec94c2382af5eb9977b6d98b64a08554e679c15319d4a8650171",
+            "dates": [
+              "2026-07-27"
+            ],
+            "line": "| `1269` | **2016-08-29** | 2026-07-27 | 仍在交易 |",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
+            "window": {
+              "declared": [
+                "2016-08-29",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/listing_master/爭議標的盤點.md:67",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/listing_master/爭議標的盤點.md",
+            "line_no": 67,
+            "line_sha256": "be07601776a1ad9cfbcdc5afd03a187c2f467fd8e6ac50bc9eeb71924de8d56c",
+            "dates": [
+              "2026-07-27"
+            ],
+            "line": "| `1271` | **2021-01-18** | 2026-07-27 | 仍在交易 |",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
+            "window": {
+              "declared": [
+                "2021-01-18",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/listing_master/爭議標的盤點.md:68",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/listing_master/爭議標的盤點.md",
+            "line_no": 68,
+            "line_sha256": "8da59f46bd3ffa844b66ccaab31fc39b195e7bfcb3f9c9288709bc979b5fc7d2",
+            "dates": [
+              "2026-07-27"
+            ],
+            "line": "| `1343` | **2021-03-25** | 2026-07-27 | 仍在交易；T1 裁決 Q2 的 `not_yet_warmed_up` 案例 |",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
+            "window": {
+              "declared": [
+                "2021-03-25",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/listing_master/爭議標的盤點.md:69",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/listing_master/爭議標的盤點.md",
+            "line_no": 69,
+            "line_sha256": "982b6c18008838e38e92da19516e39d34fd77bc4e88befb8d242ec4ad959638c",
+            "dates": [
+              "2026-07-27"
+            ],
+            "line": "| `1293` | **2021-10-29** | 2026-07-27 | 仍在交易；同上 |",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
+            "window": {
+              "declared": [
+                "2021-10-29",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/listing_master/爭議標的盤點.md:70",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/listing_master/爭議標的盤點.md",
+            "line_no": 70,
+            "line_sha256": "5522c2ddaf3e9c56fcc583d81da7dc44a56e5d1f3a4808461b0e15c4c8454123",
+            "dates": [
+              "2026-07-27"
+            ],
+            "line": "| `1480` | **2023-10-27** | 2026-07-27 | 仍在交易；與 readiness 窗零交集 |",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Director 盤點列：記錄 price／chip／revenue 各來源的實際涵蓋端點（最後一根 bar／最後一期營收），用來分辨「真的停止交易」與「資料缺漏」。這是資料可得性的敘述，不是本 repo 讀取 hold-out 行情、選模或訓練的紀錄。",
+            "window": {
+              "declared": [
+                "2023-10-27",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
           }
         },
         {
@@ -4375,6 +4665,59 @@
             "category": "no_spanning_interval",
             "verdict": "clean",
             "reason": "人工逐行檢視：2015–2023 是舊 train/select/holdout，2026 日期是報告與重驗 provenance；沒有以窗外兩端包住 2024+ 的 selection interval。"
+          }
+        },
+        {
+          "locator": "notes/listing_master/爭議標的盤點.md",
+          "status": "clean",
+          "classification": "no_spanning_interval",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "spanning_candidate",
+            "path": "notes/listing_master/爭議標的盤點.md",
+            "file_sha256": "a46b87c06976d566712e1b957fbc5cdb87320399613c4674798a7098a026d3c8",
+            "before_dates": [
+              "2006-01-02",
+              "2007-05-02",
+              "2007-10-20",
+              "2007-12-31",
+              "2008-02-18",
+              "2008-03-31",
+              "2008-04-21",
+              "2008-04-30",
+              "2009-10-22",
+              "2010-12-31",
+              "2011-01-27",
+              "2011-01-28",
+              "2012-06-07",
+              "2012-11-19",
+              "2014-06-01",
+              "2014-11-19",
+              "2015-06-24",
+              "2015-07-09",
+              "2015-08-31",
+              "2016-02-26",
+              "2016-03-21",
+              "2016-08-29",
+              "2018-05-30",
+              "2018-06-29",
+              "2019-07-04",
+              "2019-10-23",
+              "2019-11-29",
+              "2021-01-18",
+              "2021-03-25",
+              "2021-10-29",
+              "2022-01-01",
+              "2023-10-27"
+            ],
+            "after_dates": [
+              "2026-09-01",
+              "2026-09-02"
+            ],
+            "category": "no_spanning_interval",
+            "verdict": "clean",
+            "reason": "檔案層跨窗候選：窗前日期是各標的的歷史交易起訖與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與裁示日期。人工檢視後，全檔沒有任何一段被當成 selection 或 load 區間使用。"
           }
         },
         {
@@ -9711,8 +10054,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 code_scope 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "value_type": "namespaced_identifier_list",
             "namespace": "code_scope",
+            "value_type": "namespaced_identifier_list",
             "value_semantics": "程式身分 gate 的套件範圍"
           }
         },
@@ -9737,8 +10080,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 registry_table 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "value_type": "namespaced_identifier_list",
             "namespace": "registry_table",
+            "value_type": "namespaced_identifier_list",
             "value_semantics": "registry 匯出包含的資料表名稱集合"
           }
         },
@@ -10026,8 +10369,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 data_source 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "value_type": "namespaced_identifier_list",
             "namespace": "data_source",
+            "value_type": "namespaced_identifier_list",
             "value_semantics": "研究宇宙需要的資料來源名稱集合"
           }
         },
@@ -10795,17 +11138,18 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "market_pairs_count": 224,
+            "market_exchange": "binance",
+            "evaluated_through": "2024-06-30",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
             "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
             "required_market_data": [
               "OHLCV"
             ],
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "evaluated_through": "2024-06-30",
-            "market_exchange": "binance",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_count": 224,
+            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -10819,8 +11163,7 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection"
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8"
           }
         },
         {
@@ -10861,17 +11204,18 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "market_pairs_count": 224,
+            "market_exchange": "binance",
+            "evaluated_through": "2024-06-30",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
             "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
             "required_market_data": [
               "OHLCV"
             ],
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "evaluated_through": "2024-06-30",
-            "market_exchange": "binance",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_count": 224,
+            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -10885,8 +11229,7 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection"
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8"
           }
         },
         {
@@ -10927,17 +11270,18 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "market_pairs_count": 224,
+            "market_exchange": "binance",
+            "evaluated_through": "2024-06-30",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
             "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
             "required_market_data": [
               "OHLCV"
             ],
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "evaluated_through": "2024-06-30",
-            "market_exchange": "binance",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_count": 224,
+            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -10951,8 +11295,7 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection"
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8"
           }
         }
       ],
@@ -11122,5 +11465,5 @@
       }
     ]
   },
-  "sha256": "e468d55fd5a6662ae242fc6a769e6320eaca10763907f1889caba98551a34028"
+  "sha256": "f6075137f5501d11f486d978bf7d91db52f95c23eaf19093e31eb8bd451e1a3d"
 }
