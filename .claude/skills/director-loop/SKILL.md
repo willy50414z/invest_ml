@@ -358,6 +358,50 @@ CAO terminal log 可以直接餵**，不需要先用 sed 清理（在那之前 r
 **如果還有其他帳號可用，切帳號不等於交接**——角色沒有缺席，迴圈可以繼續。
 只有在**所有帳號都被擋**、該角色真的無人執行時，才是下面這個必須問使用者的岔路。
 
+#### 還有帳號可用時：**在那個 agent 的 tmux window 裡就地救活，不要用 LangGraph resume**
+
+**2026-09-03 使用者裁示。** 額度打死某個 agent 時，正確處置是**就地**：
+
+1. `tmux list-windows -t <session>` 認出是哪個角色的 window（`0 code_supervisor`／`1 planner`／
+   `2 plan_reviewer`／`3 arbiter`／`4 developer`／`5 reviewer`／`6 consultant`／`7 adjudicator`）
+2. 照上面的 SOP 用 `handle-terminal` 判讀並記帳，切到可用帳號
+3. **在那個 window 內重啟 agent**
+4. 送 `continue`
+
+agent 會把被打斷的那一步做完、吐出 outcome，**graph 自己就往下走了**——不需要
+`runs.create(command={"resume": ...})`。
+
+**為什麼不要用 resume（根因已從程式碼查證）**：
+
+- `Command(resume=...)` 在**全新 process** 裡從中斷的 node 內部重啟，那個 `Workflow`
+  的 terminal map 是空的，所以 graph 特意把 `ESCALATE → RECONCILE` 連起來
+  （`graph.py:1512`，註解就寫在那裡），否則直接跳 `planning` 會噴
+  "planner has no terminal"。
+- reconcile **本來應該重用**還活著的 terminal（`_maybe_teardown` 特意不在 interrupt 時拆，
+  理由是「Rebuilding one costs its conversational memory」）。
+- **但實際上每次都重開**，根因在 `tools/orchestrator/studio.py:44-47`：
+  ```python
+  thread = configurable.get("run_id") or configurable.get("thread_id")
+  return f"studio-{str(thread)[:24]}"
+  ```
+  docstring 說「One run directory per Studio thread……resuming a thread lands in the
+  **same** run directory」，但 **`run_id` 排在 `thread_id` 前面**，而 LangGraph 每次
+  `runs.create` 都會往 `configurable` 塞一個**新的** `run_id`（連你自己傳的
+  `configurable.run_id` 也會被蓋掉）。run_dir 換名 → `session_name =
+  f"cao-invest-ml-{run_id}"`（`config.py:298`）換名 → reconcile 拿到空 roster → 全部重生。
+
+於是一次 resume 的代價是**三件事同時發生**：
+
+1. 全部 8-9 個 agent 的**對話記憶歸零**（只剩磁碟上的 artifact 可讀）
+2. 新開 8-9 個 terminal，舊的變孤兒（P15 的記憶體黑洞）
+3. `plan.md`／`plan-review.md`／`arbitration.md` 落在舊 run dir，agent 得自己跨目錄搬（P18）
+
+**就地救活完全避開這三件事**，因為 terminal 沒死、session 沒換、run_dir 沒變。
+
+實例（`mvpl-20260903`）：planner 寫完 801 行 `plan.md` 後被 session limit 打斷，
+沒能吐出 outcome。走 resume 的代價是 planner 得重讀自己的 plan 才知道昨天想過什麼，
+還多燒掉一輪 `plan_iter`（上限 3，用掉就 escalate）。**就地送 `continue` 就沒有這些成本。**
+
 停下來，把兩個選項攤給使用者，**不要替他選**：
 
 1. **交接給 director**——由你代行那個角色該做的事（例如 reviewer 掛了就由你做驗證），
