@@ -1,0 +1,76 @@
+{
+  "code": {
+    "dirty": true,
+    "sha": "09c6dbb3c6897ed92521e993c9ffab45bf2a3d81"
+  },
+  "config": {
+    "arm": "large_q90_s40",
+    "evaluate": {
+      "end": "2023-12-31",
+      "start": "2022-02-01"
+    },
+    "fee": 0.005,
+    "label": {
+      "horizon": 20,
+      "sl": 0.05,
+      "tp": 0.1
+    },
+    "seed": 7,
+    "select": {
+      "end": "2021-12-31",
+      "start": "2021-01-01"
+    },
+    "slots": 40,
+    "threshold_q": 0.9,
+    "tier": "large",
+    "tier_members_sha256": "cd707c3a5f22524ea776305d41cdc21795641a2f61837f9e9eef299144c2e96a",
+    "train": {
+      "end": "2020-12-31",
+      "start": "2015-01-01"
+    }
+  },
+  "config_sha256_8": "2dc2e0c1",
+  "created_at": "20260903T095029Z",
+  "data": {
+    "columns": 11,
+    "rows": 801549,
+    "sha256": "3be72369e50935c7406c08b2f7ad3a1fffc08bdde38703f14cd3e10efc9498af",
+    "symbols": 399
+  },
+  "gates": {
+    "cagr_at_least": {
+      "observed": -0.020009,
+      "pass": false,
+      "threshold": 0.1
+    },
+    "drawdown_no_worse_than": {
+      "observed": -0.278785,
+      "pass": false,
+      "threshold": -0.2
+    },
+    "positive_at_stress_fee": {
+      "observed": -0.119688,
+      "pass": false,
+      "threshold": 0.01
+    }
+  },
+  "not_a_verdict": true,
+  "pass": false,
+  "result": {
+    "cagr": -0.020009,
+    "final_equity": 0.962536,
+    "max_drawdown": -0.278785,
+    "trades": 1625,
+    "win_rate": 0.460308
+  },
+  "result_at_stress_fee": {
+    "cagr": -0.119688,
+    "final_equity": 0.785981,
+    "max_drawdown": -0.359273,
+    "trades": 1625,
+    "win_rate": 0.440615
+  },
+  "schema": "invest_ml.mvp_screen/v1",
+  "signals": 6226,
+  "threshold_value": 0.401261
+}
