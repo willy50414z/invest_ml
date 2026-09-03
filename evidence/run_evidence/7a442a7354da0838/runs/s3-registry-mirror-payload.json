@@ -1,0 +1,17 @@
+{
+  "batch_id": "ext::tw_long_tb::2022-2023::lgbm_pc_modreg_v3",
+  "credibility_patch": {
+    "decided_at": "2026-08-27T00:00:00+00:00",
+    "decided_by": "codex+deepseek-arbiter/director-verified",
+    "evidence_ref": "notes/reviews/2026-08-27-生死線-booked-verdict.md",
+    "reason": "selection (feature set + regularization) for the booked finalist appears to have used HOLDOUT-segment lift (notes/lgbm_pc_modreg_v3-裁決報告.md §7); audit-grade evidence, not replay-grade; codex + deepseek arbiter, director-verified 2026-08-27",
+    "status": "not_credible"
+  },
+  "evidence_refs": [
+    "notes/reviews/2026-08-27-生死線-booked-verdict.md",
+    "notes/lgbm_pc_modreg_v3-裁決報告.md",
+    "docs/06-測試與裁決摘要.md"
+  ],
+  "model_sha256": "12da0c6a08b12bd1e32cd6e5e454966fe3f011ef8c47cdb7902be73cc700a7e2",
+  "signal_id": "lgbm_pc_modreg_v3"
+}

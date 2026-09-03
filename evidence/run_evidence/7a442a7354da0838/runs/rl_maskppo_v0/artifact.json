@@ -1,0 +1,237 @@
+{
+  "allow_short": false,
+  "cost_model": {
+    "broker_discount": 1.0,
+    "commission_rate": 0.001425,
+    "day_trade_sell_tax_rate": 0.0015,
+    "min_commission": 20.0,
+    "sell_tax_rate": 0.003,
+    "slippage_rate": 0.0
+  },
+  "direction": "long",
+  "extra": {
+    "algo": "MaskablePPO",
+    "episode_length": [
+      40,
+      120
+    ],
+    "features": [
+      "ret_1",
+      "ret_5",
+      "ret_20",
+      "bias_20",
+      "bias_60",
+      "rsi_14",
+      "atr_pct_14",
+      "macd_hist_norm",
+      "bull_struct",
+      "bear_struct",
+      "broke_prev_high",
+      "foreign_net_ratio",
+      "total_net_ratio",
+      "foreign_hold_chg_5",
+      "margin_balance_chg_5",
+      "margin_usage",
+      "short_to_margin",
+      "inst_trend_days"
+    ],
+    "target": "close_to_close_reward",
+    "total_timesteps": 300000
+  },
+  "feature_spec": {
+    "features": [
+      {
+        "columns": [
+          "close"
+        ],
+        "func": "invest_ml.feature.build._ret_ln_cum",
+        "kind": "per_symbol",
+        "name": "ret_1",
+        "params": {
+          "window": 1
+        }
+      },
+      {
+        "columns": [
+          "close"
+        ],
+        "func": "invest_ml.feature.build._ret_ln_cum",
+        "kind": "per_symbol",
+        "name": "ret_5",
+        "params": {
+          "window": 5
+        }
+      },
+      {
+        "columns": [
+          "close"
+        ],
+        "func": "invest_ml.feature.build._ret_ln_cum",
+        "kind": "per_symbol",
+        "name": "ret_20",
+        "params": {
+          "window": 20
+        }
+      },
+      {
+        "columns": [
+          "close"
+        ],
+        "func": "invest_ml.feature.build._bias",
+        "kind": "per_symbol",
+        "name": "bias_20",
+        "params": {
+          "period": 20
+        }
+      },
+      {
+        "columns": [
+          "close"
+        ],
+        "func": "invest_ml.feature.build._bias",
+        "kind": "per_symbol",
+        "name": "bias_60",
+        "params": {
+          "period": 60
+        }
+      },
+      {
+        "columns": [
+          "close"
+        ],
+        "func": "invest_lab.indicators.momentum.rsi",
+        "kind": "per_symbol",
+        "name": "rsi_14",
+        "params": {
+          "period": 14
+        }
+      },
+      {
+        "columns": [
+          "high",
+          "low",
+          "close"
+        ],
+        "func": "invest_ml.feature.build._atr_pct",
+        "kind": "per_symbol",
+        "name": "atr_pct_14",
+        "params": {}
+      },
+      {
+        "columns": [
+          "high",
+          "low",
+          "close"
+        ],
+        "func": "invest_ml.feature.build._macd_hist_norm",
+        "kind": "per_symbol",
+        "name": "macd_hist_norm",
+        "params": {}
+      },
+      {
+        "columns": [
+          "high",
+          "low"
+        ],
+        "func": "invest_lab.indicators.structure.bull_structure_recent",
+        "kind": "per_symbol",
+        "name": "bull_struct",
+        "params": {}
+      },
+      {
+        "columns": [
+          "high",
+          "low"
+        ],
+        "func": "invest_lab.indicators.structure.bear_structure_recent",
+        "kind": "per_symbol",
+        "name": "bear_struct",
+        "params": {}
+      },
+      {
+        "columns": [
+          "high",
+          "close"
+        ],
+        "func": "invest_lab.indicators.structure.broke_prev_high_recent",
+        "kind": "per_symbol",
+        "name": "broke_prev_high",
+        "params": {}
+      },
+      {
+        "columns": [
+          "foreign_net_chg",
+          "outstanding_shares_mn"
+        ],
+        "func": "invest_ml.feature.enriched._foreign_net_ratio",
+        "kind": "per_symbol",
+        "name": "foreign_net_ratio",
+        "params": {}
+      },
+      {
+        "columns": [
+          "total_net_chg",
+          "outstanding_shares_mn"
+        ],
+        "func": "invest_ml.feature.enriched._total_net_ratio",
+        "kind": "per_symbol",
+        "name": "total_net_ratio",
+        "params": {}
+      },
+      {
+        "columns": [
+          "foreign_hold_ratio"
+        ],
+        "func": "invest_ml.feature.enriched._foreign_hold_chg_5",
+        "kind": "per_symbol",
+        "name": "foreign_hold_chg_5",
+        "params": {}
+      },
+      {
+        "columns": [
+          "margin_balance"
+        ],
+        "func": "invest_ml.feature.enriched._margin_balance_chg_5",
+        "kind": "per_symbol",
+        "name": "margin_balance_chg_5",
+        "params": {}
+      },
+      {
+        "columns": [
+          "margin_usage_ratio",
+          "short_to_margin_ratio",
+          "inst_trend_days"
+        ],
+        "func": "invest_ml.feature.enriched._passthrough",
+        "kind": "per_symbol",
+        "name": "chip_passthrough",
+        "params": {}
+      }
+    ],
+    "shift": 1
+  },
+  "mask_rule": "entry when the greedy policy position enters the adjudicated direction (0 -> +1 long / 0 -> -1 short); exit when it leaves it (-> 0 or a flip). Each decision uses shift(1) features (info <= t-1) and is marked at bar t — causal, no look-ahead.",
+  "policy": {
+    "path": "policy.zip",
+    "sha256": "12c0f69c4a4ee904ccc283656dfc5359eb8f786ee62637a3dd376e4de666c255"
+  },
+  "ranges": {
+    "holdout": [
+      "2022-02-01",
+      "2023-12-31"
+    ],
+    "select": [
+      "2021-02-01",
+      "2021-12-31"
+    ],
+    "train": [
+      "2015-01-01",
+      "2020-12-31"
+    ]
+  },
+  "scaler": {
+    "path": "scaler.json",
+    "sha256": "54b6570632407dd029efc3c3bfc20a0270ad1847c8a73651d5d395f1ffd60522"
+  },
+  "signal_id": "rl_maskppo_v0"
+}

@@ -12,7 +12,10 @@ import csv
 import hashlib
 import io
 import json
+import os
 import re
+import stat
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
@@ -33,7 +36,6 @@ FACE_IDS = frozenset(FACE_ORDER)
 # Freshness inventory is intentionally broader than parser support.  Every
 # regular file selected here is hashed before a face decides how to inspect it.
 SCAN_GLOBS = (
-    "runs/**/*",
     "notes/**/*",
     "invest_ml/**/*.py",
     "invest_ml/train/*.json",
@@ -43,6 +45,12 @@ SCAN_GLOBS = (
     "universe/*.json",
     "*.md",
 )
+RUN_EVIDENCE_EXPORT_PATH = "invest_ml/train/t3_run_evidence_export.json"
+RUN_EVIDENCE_ROOT = "evidence/run_evidence"
+RUN_EVIDENCE_STAGING_ROOT = ".run_evidence_staging"
+RUN_EVIDENCE_SCHEMA = "invest_ml.t3_run_evidence_export/v1"
+RUN_EVIDENCE_SHA256_SCOPE = "canonical JSON excluding top-level sha256"
+RUN_EVIDENCE_GENERATION_RE = re.compile(r"[0-9a-f]{16}\Z")
 SCAN_EXCLUDED_PATHS = frozenset(
     {
         "invest_ml/train/t3_holdout_2024_audit.json",
@@ -135,7 +143,10 @@ AUDIT_DEFINITION: dict[str, Any] = {
         "inner_metric": "every ISO date field is checked as a point or interval",
     },
     "report_rules": {
-        "inventory": "Hash every regular file under runs/** before parsing.",
+        "inventory": (
+            "Read every logical runs/** source from the committed run-evidence export; "
+            "small files are re-parsed from immutable copies and large/binary files use hash-bound derivations."
+        ),
         "typed_paths": (
             "Retain dict-key versus list-index segments internally; render legacy locators unchanged, "
             "and normalize only genuine list indexes to [] for closed producer schemas."
@@ -197,9 +208,10 @@ AUDIT_DEFINITION: dict[str, Any] = {
             "C1 legacy_disposition is not legacy_ignored",
             "C2 an exact-set candidate was emitted for the typed locator",
             "C3 artifacts emitted a per-field mechanical_non_overlap record",
-            "C4 artifacts emitted a per-field mechanical_non_temporal record",
+            "C4 artifacts or reports emitted a per-field mechanical_non_temporal record",
+            "C5 reports emitted a mechanical_container record while independently retaining date descendants",
         ],
-        "surface_limit": "Only artifacts enable C2, C3, and C4 in this change.",
+        "surface_limit": "Artifacts enable C2-C4; reports enable bounded C4-C5 producer schemas.",
         "identity": (
             "Canonical typed_locator is the only join key. Paired sibling endpoints use a pair "
             "segment; malformed sibling groups additionally bind the sorted endpoint-key multiset. "
@@ -369,10 +381,16 @@ AUDIT_DEFINITION: dict[str, Any] = {
 
 SCOPE_LIMITS: dict[str, Any] = {
     "scanned_evidence": [
-        {"id": "trial_ledger", "scope": "runs/trials.jsonl, row by row"},
+        {
+            "id": "trial_ledger",
+            "scope": "committed byte-identical copy of runs/trials.jsonl, row by row",
+        },
         {
             "id": "run_reports",
-            "scope": "all regular files under runs/**; every file is hashed before parsing",
+            "scope": (
+                "all logical runs/** sources through the committed export; T1 copies are parsed "
+                "from bytes and T2 derivations remain hash-bound"
+            ),
         },
         {"id": "notes", "scope": "all regular files under notes/**"},
         {
@@ -414,14 +432,6 @@ SCOPE_LIMITS: dict[str, Any] = {
                 "artifact candidate vocabulary is introduced."
             ),
             "next_step": "Publish deterministic UTF-8 metadata sidecars for binary artifacts.",
-        },
-        {
-            "id": "shape_first_not_reconciled_on_reports",
-            "reason": (
-                "Shape-first report findings are visible and block clean, but only legacy "
-                "consumption is reconciled on reports in R1a-3a-2."
-            ),
-            "next_step": "Connect report findings to per-field exact-set review in R1a-3a-3.",
         },
         {
             "id": "unversioned_work",
@@ -466,6 +476,22 @@ SCOPE_LIMITS: dict[str, Any] = {
                 "re-run this audit against that evidence."
             ),
         },
+        {
+            "id": "producer_identity_time_evidence_is_mutable",
+            "reason": (
+                "Filesystem and recorded mtimes can be moved in either direction, so they may "
+                "miss a contradiction or create a false contradiction; they never prove identity."
+            ),
+            "next_step": "Future producers should embed immutable commit/code hashes and signed creation metadata.",
+        },
+        {
+            "id": "t2_derived_summary_not_recomputable_from_absent_bytes",
+            "reason": (
+                "Five large or binary run sources are represented by hash-bound derivations; a clean clone "
+                "can validate internal consistency but cannot recompute them from absent source bytes."
+            ),
+            "next_step": "Retain the source hashes and regenerate the export whenever original run evidence is available.",
+        },
     ],
     "structural_gaps": [
         {
@@ -479,12 +505,23 @@ SCOPE_LIMITS: dict[str, Any] = {
         {
             "id": "gitignored_run_evidence_machine_local",
             "reason": (
-                "The entire runs/ tree is gitignored, so trials.jsonl and report/log hashes describe "
-                "machine-local files that a clean clone cannot independently reproduce."
+                "The runs/ tree remains gitignored. Twenty-five small files now have immutable committed "
+                "copies; three large reports and two policy archives remain hash-bound derivations."
             ),
             "next_step": (
-                "Move decision-relevant inputs such as trials.jsonl and hold-out usage logs to a "
-                "versioned evidence path, or publish a committed deterministic export."
+                "Keep the export current and preserve the explicit T2 limitation; do not claim that "
+                "derived summaries provide the same zero-trust replay as committed bytes."
+            ),
+        },
+        {
+            "id": "report_producer_identity_absent",
+            "reason": (
+                "Under currently committed evidence and actions allowed by this task, no logical run source "
+                "has all-of exact producer identity; the two historical logs therefore keep reports unverifiable."
+            ),
+            "next_step": (
+                "Reassess only if historical evidence mechanically binds original log hash, metrics, producer "
+                "identity, and a committed corroborating record."
             ),
         },
         {
@@ -581,6 +618,29 @@ SPANNING_CATEGORY_VERDICTS = {
 }
 BINARY_CATEGORY_VERDICTS = {"binary_asset": "clean", "unverifiable": "unverifiable"}
 REPORT_WINDOW_CATEGORY_VERDICTS = {"unverifiable": "unverifiable"}
+PRODUCER_IDENTITY_VERDICTS = frozenset(
+    {"identity_proven", "identity_absent", "identity_contradicted"}
+)
+PRODUCER_IDENTITY_REASONS = frozenset(
+    {
+        "declaration_invalid",
+        "record_precedes_commit",
+        "working_tree_dirty",
+        "commit_time_unavailable",
+        "no_declaration",
+    }
+)
+PRODUCER_IDENTITY_TIME_SOURCES = frozenset(
+    {
+        "self_declared_in_file",
+        "run_id_directory",
+        "export_recorded_mtime",
+        "filesystem_mtime",
+    }
+)
+PRODUCER_IDENTITY_CONTRADICTION_STRENGTHS = frozenset(
+    {"self_declared_time", "mutable_recorded_time"}
+)
 ARTIFACT_WINDOW_CATEGORY_VERDICTS = {
     "data_availability": "clean",
     "cross_market_ruling_exempt": "clean",
@@ -613,7 +673,7 @@ class MechanicalSchemaMatch:
     """One machine-owned scope/path rule match and its value-predicate result."""
 
     rule_id: str
-    scope_pattern: tuple[str, ...]
+    scope_pattern: tuple[Any, ...]
     typed_path_pattern: TypedPath
     valid: bool
     reason: str | None
@@ -639,7 +699,7 @@ class RangeFindingIdentityError(ValueError):
 
 
 _MECHANICAL_NON_TEMPORAL_SCHEMAS: dict[
-    tuple[str, ...], dict[TypedPath, str]
+    tuple[Any, ...], dict[TypedPath, str]
 ] = {
     ("artifacts", "*", "artifact.json"): {
         (
@@ -672,7 +732,68 @@ _MECHANICAL_NON_TEMPORAL_SCHEMAS: dict[
             ("key", "*"),
         ): "numeric_search_grid",
     },
+    (
+        "runs",
+        "holding_cadence_audit",
+        re.compile(r"\d{8}T\d{6}Z\Z"),
+        re.compile(r"baseline_universe_[0-9a-f]{7}_parent\.json\Z"),
+    ): {
+        (("key", "sources"),): "run_baseline_data_sources",
+    },
+    (
+        "runs",
+        frozenset({"rl_maskppo_v0", "rl_maskppo_v1"}),
+        "artifact.json",
+    ): {
+        (("key", "extra"), ("key", "episode_length")): "rl_episode_length_grid",
+        (
+            ("key", "feature_spec"),
+            ("key", "features"),
+            ("index", "*"),
+            ("key", "columns"),
+        ): "run_artifact_feature_columns",
+    },
+    (
+        "runs",
+        "t1_smoke",
+        re.compile(
+            r"(?:\d{8}T\d{6}Z|coverage-check|determinism-check|p5-coverage-check|p5b-coverage-check)\Z"
+        ),
+        "report.json",
+    ): {
+        (
+            ("key", "boundary_warmup"),
+            ("key", "rows"),
+            ("index", "*"),
+            ("key", "budget_understated_symbols"),
+        ): "tw_symbol_list",
+    },
 }
+_MECHANICAL_CONTAINER_SCHEMAS: dict[tuple[Any, ...], dict[TypedPath, str]] = {
+    (
+        "runs",
+        "holding_cadence_audit",
+        re.compile(r"\d{8}T\d{6}Z\Z"),
+        "report.json",
+    ): {
+        (
+            ("key", "symbols"),
+            ("index", "*"),
+            ("key", "violations"),
+        ): "holding_cadence_violations",
+    },
+    (
+        "runs",
+        "t1_smoke",
+        re.compile(
+            r"(?:\d{8}T\d{6}Z|coverage-check|determinism-check|p5-coverage-check|p5b-coverage-check)\Z"
+        ),
+        "report.json",
+    ): {
+        (("key", "manifest"), ("key", "repos")): "repo_state_declarations",
+    },
+}
+_REPO_STATE_KEYS = frozenset({"name", "root", "head_sha", "branch", "dirty"})
 REPORT_NON_TEMPORAL_RANGE_PATHS = {
     (
         ("key", "feature_spec"),
@@ -758,6 +879,13 @@ _TEXT_FIELD_TOKEN_RE = re.compile(
 
 def _path_face(relative: str) -> str | None:
     """Assign each inventoried path to exactly one evidence face."""
+    if relative == RUN_EVIDENCE_EXPORT_PATH:
+        return "reports"
+    evidence_prefix = f"{RUN_EVIDENCE_ROOT}/"
+    if relative.startswith(evidence_prefix):
+        suffix = relative[len(evidence_prefix):].split("/", 1)
+        if len(suffix) == 2 and RUN_EVIDENCE_GENERATION_RE.fullmatch(suffix[0]):
+            return _path_face(suffix[1])
     if relative == "runs/trials.jsonl":
         return "trials"
     if relative.startswith("runs/"):
@@ -843,6 +971,27 @@ def audit_payload_sha256(payload: dict[str, Any]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def run_evidence_generation_id(payload: dict[str, Any]) -> str:
+    """Bind a generation name to every stable export identity input.
+
+    The top-level payload hash includes ``generation_id``.  This independent
+    digest excludes both self-referential fields so the loader can recompute
+    the content address instead of trusting any syntactically valid name.
+    """
+    material = {
+        key: value
+        for key, value in payload.items()
+        if key not in {"generation_id", "sha256"}
+    }
+    encoded = json.dumps(
+        material,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()[:16]
+
+
 def _sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -853,6 +1002,204 @@ def _sha256_file(path: Path) -> str:
 
 def _read_utf8(path: Path) -> str:
     return path.read_text(encoding="utf-8")
+
+
+def _valid_run_logical_path(value: Any) -> bool:
+    """Enforce the canonical POSIX path grammar at the evidence trust boundary."""
+    if not isinstance(value, str) or not value or "\\" in value or "\x00" in value:
+        return False
+    pure = PurePosixPath(value)
+    parts = value.split("/")
+    return bool(
+        not pure.is_absolute()
+        and parts[0] == "runs"
+        and all(part not in {"", ".", ".."} for part in parts)
+        and pure.as_posix() == value
+    )
+
+
+def _ordinary_file_without_symlinks(path: Path, root: Path) -> bool:
+    """Reject symlinks in every component, escapes, and non-regular targets."""
+    try:
+        relative = path.relative_to(root)
+        current = root
+        for part in relative.parts:
+            current = current / part
+            mode = current.lstat().st_mode
+            if stat.S_ISLNK(mode):
+                return False
+        resolved_root = root.resolve(strict=True)
+        resolved = path.resolve(strict=True)
+        resolved.relative_to(resolved_root)
+        return stat.S_ISREG(resolved.stat().st_mode)
+    except (OSError, ValueError):
+        return False
+
+
+def _declarations_from_payload(payload: Any) -> tuple[list[dict[str, Any]], bool]:
+    if not isinstance(payload, dict) or not isinstance(payload.get("manifest"), dict):
+        return [], False
+    manifest = payload["manifest"]
+    if "repos" not in manifest:
+        return [], False
+    declarations = manifest["repos"]
+    if not isinstance(declarations, list) or not declarations:
+        return [], True
+    valid_entries = [copy.deepcopy(item) for item in declarations if _repo_state_is_valid(item)]
+    names = [item["name"] for item in valid_entries]
+    declaration_invalid = len(valid_entries) != len(declarations) or len(set(names)) != len(names)
+    return valid_entries, declaration_invalid
+
+
+def _commit_index_map(value: Any) -> tuple[dict[tuple[str, str], dict[str, Any]], bool]:
+    if not isinstance(value, list):
+        return {}, False
+    result: dict[tuple[str, str], dict[str, Any]] = {}
+    valid = True
+    for row in value:
+        if not isinstance(row, dict):
+            valid = False
+            continue
+        repo, head_sha = row.get("repo"), row.get("head_sha")
+        key = (repo, head_sha)
+        resolved = set(row) == {"repo", "head_sha", "committer_epoch"} and isinstance(
+            row.get("committer_epoch"), int
+        ) and not isinstance(row.get("committer_epoch"), bool)
+        unresolved = set(row) == {"repo", "head_sha", "status"} and row.get(
+            "status"
+        ) == "unresolvable_external_repo"
+        if (
+            not isinstance(repo, str)
+            or not repo
+            or not isinstance(head_sha, str)
+            or _GIT_HEAD_RE.fullmatch(head_sha) is None
+            or not (resolved or unresolved)
+            or key in result
+        ):
+            valid = False
+            continue
+        result[key] = {
+            key: copy.deepcopy(item)
+            for key, item in row.items()
+            if key not in {"repo", "head_sha"}
+        }
+    return result, valid
+
+
+def _load_run_evidence_export(
+    repo_root: Path,
+    expected_holdout: tuple[str, str],
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Load and fully validate the committed run-evidence trust anchor."""
+    path = repo_root / RUN_EVIDENCE_EXPORT_PATH
+    if not path.exists():
+        return None, "export_missing"
+    if not _ordinary_file_without_symlinks(path, repo_root):
+        return None, "export_path_invalid"
+    try:
+        payload = _json_loads_strict(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError, DuplicateJSONKeyError):
+        return None, "export_unreadable"
+    if not isinstance(payload, dict):
+        return None, "export_schema_invalid"
+    if (
+        payload.get("schema") != RUN_EVIDENCE_SCHEMA
+        or payload.get("expected_holdout") != list(expected_holdout)
+        or payload.get("sha256_scope") != RUN_EVIDENCE_SHA256_SCOPE
+        or not isinstance(payload.get("sha256"), str)
+        or _SHA256_RE.fullmatch(payload["sha256"]) is None
+        or audit_payload_sha256(payload) != payload["sha256"]
+        or not isinstance(payload.get("generation_id"), str)
+        or RUN_EVIDENCE_GENERATION_RE.fullmatch(payload["generation_id"]) is None
+        or run_evidence_generation_id(payload) != payload["generation_id"]
+        or not isinstance(payload.get("logical_sources"), list)
+    ):
+        return None, "export_schema_invalid"
+    generation_id = payload["generation_id"]
+    generation_root = repo_root / RUN_EVIDENCE_ROOT / generation_id
+    sources: dict[str, dict[str, Any]] = {}
+    expected_declarations: set[tuple[str, str]] = set()
+    t1_paths: set[str] = set()
+    for row in payload["logical_sources"]:
+        if not isinstance(row, dict):
+            return None, "source_declaration_invalid"
+        logical = row.get("path")
+        kind = row.get("storage")
+        required = {"path", "face", "sha256", "size", "recorded_mtime", "storage", "declarations", "declaration_invalid"}
+        expected_keys = required | ({"derived"} if kind == "derived" else set())
+        if (
+            set(row) != expected_keys
+            or not _valid_run_logical_path(logical)
+            or logical in sources
+            or row.get("face") != _path_face(logical)
+            or kind not in {"copy", "derived"}
+            or not isinstance(row.get("sha256"), str)
+            or _SHA256_RE.fullmatch(row["sha256"]) is None
+            or not isinstance(row.get("size"), int)
+            or row["size"] < 0
+            or not isinstance(row.get("recorded_mtime"), (int, float))
+            or isinstance(row.get("recorded_mtime"), bool)
+            or not isinstance(row.get("declarations"), list)
+            or not isinstance(row.get("declaration_invalid"), bool)
+        ):
+            return None, "source_declaration_invalid"
+        if not all(_repo_state_is_valid(item) for item in row["declarations"]):
+            return None, "source_declaration_invalid"
+        for item in row["declarations"]:
+            expected_declarations.add((item["name"], item["head_sha"]))
+        if kind == "copy":
+            physical = generation_root.joinpath(*logical.split("/"))
+            if not _ordinary_file_without_symlinks(physical, generation_root):
+                return None, "copy_path_invalid"
+            try:
+                resolved = physical.resolve(strict=True)
+                resolved.relative_to(generation_root.resolve(strict=True))
+            except (OSError, ValueError):
+                return None, "copy_path_invalid"
+            if _sha256_file(physical) != row["sha256"] or physical.stat().st_size != row["size"]:
+                return None, "copy_hash_mismatch"
+            t1_paths.add(logical)
+            row = {**row, "physical_path": physical}
+        else:
+            derived = row.get("derived")
+            if not isinstance(derived, dict) or set(derived) != {
+                "records", "candidates", "date_token_histogram", "date_candidate_count"
+            }:
+                return None, "derived_summary_invalid"
+            histogram = derived["date_token_histogram"]
+            if (
+                not isinstance(derived["records"], list)
+                or not isinstance(derived["candidates"], list)
+                or not isinstance(histogram, dict)
+                or not all(isinstance(k, str) and isinstance(v, int) and v >= 0 for k, v in histogram.items())
+                or sum(histogram.values()) != derived.get("date_candidate_count")
+            ):
+                return None, "derived_summary_invalid"
+        sources[logical] = row
+    if not sources or set(sources) != {row["path"] for row in payload["logical_sources"]}:
+        return None, "source_exact_set_invalid"
+    # Physical paths are derived, never trusted from the export. Reject every
+    # unlisted file, symlinked directory/file, FIFO, or other special node.
+    actual_t1: set[str] = set()
+    if not generation_root.is_dir() or generation_root.is_symlink():
+        return None, "generation_path_invalid"
+    for candidate in generation_root.rglob("*"):
+        if candidate.is_dir() and not candidate.is_symlink():
+            continue
+        if not _ordinary_file_without_symlinks(candidate, generation_root):
+            return None, "copy_path_invalid"
+        relative = candidate.relative_to(generation_root).as_posix()
+        if not _valid_run_logical_path(relative):
+            return None, "copy_path_invalid"
+        actual_t1.add(relative)
+    if actual_t1 != t1_paths:
+        return None, "copy_exact_set_invalid"
+    commit_index, commit_valid = _commit_index_map(payload.get("commit_index"))
+    if not commit_valid or set(commit_index) != expected_declarations:
+        return None, "commit_index_invalid"
+    payload["_sources"] = sources
+    payload["_commit_index"] = commit_index
+    return payload, None
 
 
 def _iso_date(value: Any) -> date | None:
@@ -967,13 +1314,150 @@ def _is_bounded_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 1000
 
 
-def _scope_matches(pattern: tuple[str, ...], scope: str) -> bool:
-    """Match a repository-relative scope; ``*`` consumes one non-empty segment."""
+def _scope_segment_matches(expected: Any, actual: str) -> bool:
+    """Match one closed scope segment without broadening existing wildcard rules."""
+    if isinstance(expected, str):
+        return actual == expected or (expected == "*" and bool(actual))
+    if isinstance(expected, frozenset):
+        return actual in expected
+    if isinstance(expected, re.Pattern):
+        return expected.fullmatch(actual) is not None
+    raise TypeError(f"unsupported scope segment: {expected!r}")
+
+
+def _scope_pattern_text(pattern: tuple[Any, ...]) -> str:
+    parts: list[str] = []
+    for segment in pattern:
+        if isinstance(segment, str):
+            parts.append(segment)
+        elif isinstance(segment, frozenset):
+            parts.append("{" + ",".join(sorted(segment)) + "}")
+        elif isinstance(segment, re.Pattern):
+            parts.append(f"re:{segment.pattern}")
+        else:  # pragma: no cover - tables and renderer are one closed contract.
+            raise TypeError(f"unsupported scope segment: {segment!r}")
+    return "/".join(parts)
+
+
+def _scope_matches(pattern: tuple[Any, ...], scope: str) -> bool:
+    """Match a repository-relative scope using literal, allowlist, or regex segments."""
     segments = tuple(scope.split("/"))
     return len(segments) == len(pattern) and all(
-        actual == expected or (expected == "*" and bool(actual))
+        _scope_segment_matches(expected, actual)
         for actual, expected in zip(segments, pattern, strict=True)
     )
+
+
+def _repo_state_is_valid(value: Any) -> bool:
+    return bool(
+        isinstance(value, dict)
+        and set(value) == _REPO_STATE_KEYS
+        and isinstance(value.get("name"), str)
+        and bool(value["name"])
+        and isinstance(value.get("root"), str)
+        and isinstance(value.get("head_sha"), str)
+        and _GIT_HEAD_RE.fullmatch(value["head_sha"]) is not None
+        and isinstance(value.get("branch"), str)
+        and isinstance(value.get("dirty"), bool)
+    )
+
+
+def _holding_violation_is_valid(value: Any) -> bool:
+    if not isinstance(value, dict) or not isinstance(value.get("kind"), str):
+        return False
+    required: dict[str, dict[str, type[Any]]] = {
+        "missing_holding_feather": {"kind": str, "symbol": str, "error": str},
+        "raw_nan_release": {
+            "kind": str,
+            "symbol": str,
+            "column": str,
+            "release_date": object,
+        },
+        "unclassified_gap": {
+            "kind": str,
+            "symbol": str,
+            "prev_release": str,
+            "next_release": str,
+            "gap_days": int,
+            "classification": str,
+        },
+    }
+    fields = required.get(value["kind"])
+    if fields is None:
+        return False
+    allowed = set(fields) | ({"reason"} if value["kind"] == "raw_nan_release" else set())
+    if not (set(value) <= allowed and set(fields) <= set(value)):
+        return False
+    for name, expected in fields.items():
+        if name == "release_date":
+            if value[name] is not None and _iso_date(value[name]) is None:
+                return False
+        elif not isinstance(value[name], expected) or (
+            expected is int and isinstance(value[name], bool)
+        ):
+            return False
+    return "reason" not in value or isinstance(value["reason"], str)
+
+
+def _date_like_typed_paths(value: Any, *, path: TypedPath = ()) -> set[TypedPath]:
+    """Independently enumerate every date-like descendant for container safety."""
+    found: set[TypedPath] = set()
+    if _is_date_like_element(value):
+        found.add(path)
+    elif isinstance(value, dict):
+        for key, child in value.items():
+            found.update(_date_like_typed_paths(child, path=(*path, ("key", str(key)))))
+    elif isinstance(value, (list, tuple)):
+        for index, child in enumerate(value):
+            found.update(
+                _date_like_typed_paths(child, path=(*path, ("index", str(index))))
+            )
+    return found
+
+
+def _mechanical_container_match(
+    path: TypedPath,
+    value: Any,
+    scope: str | None,
+) -> MechanicalSchemaMatch | None:
+    """Validate a machine-owned parent while keeping every temporal child visible."""
+    if scope is None:
+        return None
+    for scope_pattern, path_schemas in _MECHANICAL_CONTAINER_SCHEMAS.items():
+        if not _scope_matches(scope_pattern, scope):
+            continue
+        for typed_path_pattern, rule_id in path_schemas.items():
+            if _schema_value_for_path(path, {typed_path_pattern: rule_id}) is None:
+                continue
+            reason: str | None = None
+            if not isinstance(value, (list, tuple)):
+                reason = "not_a_list"
+            elif rule_id == "holding_cadence_violations" and not all(
+                _holding_violation_is_valid(item) for item in value
+            ):
+                reason = "violation_row_outside_closed_union"
+            elif rule_id == "repo_state_declarations" and (
+                not value
+                or not all(_repo_state_is_valid(item) for item in value)
+                or len({item["name"] for item in value}) != len(value)
+            ):
+                reason = "repo_state_declaration_invalid"
+            if reason is None:
+                enumerated = {
+                    tuple(candidate["typed_path"])
+                    for candidate in _report_date_candidates(value, path=path)
+                }
+                if not _date_like_typed_paths(value, path=path) <= enumerated:
+                    reason = "date_like_descendant_not_enumerated"
+            return MechanicalSchemaMatch(
+                rule_id=rule_id,
+                scope_pattern=scope_pattern,
+                typed_path_pattern=typed_path_pattern,
+                valid=reason is None,
+                reason=reason,
+                basis="machine-owned parent schema; temporal descendants remain independently enumerated",
+            )
+    return None
 
 
 def _mechanical_non_temporal_match(
@@ -1017,6 +1501,39 @@ def _mechanical_non_temporal_match(
                     )
                 ):
                     reason = "not_a_bounded_integer_grid"
+            elif rule_id == "run_baseline_data_sources":
+                if not _matches_namespaced_identifier_list(value, "data_source"):
+                    reason = "element_outside_data_source_enum"
+            elif rule_id == "rl_episode_length_grid":
+                if not (
+                    isinstance(value, (list, tuple))
+                    and bool(value)
+                    and len(value) <= 64
+                    and all(_is_bounded_int(item) for item in value)
+                    and list(value) == sorted(set(value))
+                ):
+                    reason = "not_an_increasing_bounded_integer_grid"
+            elif rule_id == "run_artifact_feature_columns":
+                if not isinstance(value, (list, tuple)):
+                    reason = "not_a_list"
+                elif not 1 <= len(value) <= 64:
+                    reason = "length_out_of_range"
+                elif _contains_date_like_element(value):
+                    reason = "date_like_element_present"
+                elif not all(
+                    isinstance(item, str)
+                    and _FROZEN_ARTIFACT_COLUMN_RE.fullmatch(item) is not None
+                    for item in value
+                ):
+                    reason = "element_not_snake_token"
+            elif rule_id == "tw_symbol_list":
+                if not (
+                    isinstance(value, (list, tuple))
+                    and len(value) == len(set(value))
+                    and all(isinstance(item, str) and re.fullmatch(r"[0-9]{4}", item) for item in value)
+                    and not _contains_date_like_element(value)
+                ):
+                    reason = "not_a_unique_tw_symbol_list"
             else:  # pragma: no cover - the table and matcher are one closed contract.
                 raise AssertionError(f"unsupported mechanical schema rule: {rule_id}")
             return MechanicalSchemaMatch(
@@ -1070,6 +1587,15 @@ def _finding_kind(
         if schema_match.valid:
             return "mechanical_non_temporal", None, schema_match
         return "unresolved", None, schema_match
+    # A closed producer scope/path is authoritative for every value shape.
+    # The matcher itself validates the value and returns an unresolved result
+    # for malformed containers; candidate discovery must never depend on the
+    # historical two-element heuristic that originally exposed H-5.
+    container_match = _mechanical_container_match(path, value, schema_scope)
+    if container_match is not None:
+        if container_match.valid:
+            return "mechanical_container", None, container_match
+        return "unresolved", None, container_match
     if _schema_proves_non_temporal(path, value):
         return None
     if isinstance(value, (list, tuple)) and len(value) == 2:
@@ -1890,6 +2416,16 @@ def _face(name: str, files: list[str], records: list[dict[str, Any]]) -> dict[st
                 row["classification"] == "mechanical_non_temporal"
                 for row in records
             ),
+            **(
+                {
+                    "mechanical_container": sum(
+                        row["classification"] == "mechanical_container"
+                        for row in records
+                    )
+                }
+                if any(row["classification"] == "mechanical_container" for row in records)
+                else {}
+            ),
         },
         "violation_hits": violation_hits,
         "unverifiable_hits": unverifiable_hits,
@@ -2005,8 +2541,12 @@ def _scan_trials(
     repo_root: Path,
     holdout: tuple[date, date],
     read_text: Callable[[Path], str],
+    *,
+    path: Path | None = None,
+    logical_path: str = "runs/trials.jsonl",
 ) -> tuple[list[Path], list[dict[str, Any]]]:
-    path = repo_root / "runs" / "trials.jsonl"
+    emit_identity = path is not None
+    path = path or (repo_root / "runs" / "trials.jsonl")
     if not path.is_file():
         return [], [
             _record(
@@ -2025,10 +2565,24 @@ def _scan_trials(
                 unverifiable_details=[f"ledger read failed: {type(exc).__name__}"],
             )
         ]
-    records: list[dict[str, Any]] = []
+    records: list[dict[str, Any]] = ([
+        _record(
+            f"{logical_path}#producer_identity",
+            classification="producer_identity",
+            evidence={
+                "producer_identity": "identity_absent",
+                "producer_identity_reason": "no_declaration",
+                "verdict": "identity_absent",
+                "reason": "no_declaration",
+                "producer_identity_declarations": [],
+                "identifier_rule": "family_token_is_not_range_evidence",
+                "excluded_identifier_fields": [],
+            },
+        )
+    ] if emit_identity else [])
     face_findings: list[tuple[str, RangeFinding]] = []
     for line_number, line in enumerate(lines, 1):
-        locator = f"runs/trials.jsonl:{line_number}"
+        locator = f"{logical_path}:{line_number}"
         try:
             row = _json_loads_strict(line)
         except DuplicateJSONKeyError as exc:
@@ -2128,6 +2682,7 @@ def _report_date_candidates(
             candidates.append(
                 {
                     "locator": locator,
+                    "typed_path": path,
                     "token": token,
                     "parsed": _iso_date(token),
                 }
@@ -2148,6 +2703,158 @@ def _text_report_date_candidates(text: str) -> list[dict[str, Any]]:
                 }
             )
     return candidates
+
+
+def _identity_record_time(
+    locator: str,
+    payload: Any,
+    file_meta: dict[str, Any],
+) -> tuple[int | None, str, str]:
+    """Choose a declared/recorded time without ever using it as positive identity proof."""
+    if isinstance(payload, dict):
+        freeze_info = payload.get("freeze_info")
+        if isinstance(freeze_info, dict) and isinstance(freeze_info.get("created_at"), str):
+            try:
+                parsed = datetime.fromisoformat(
+                    freeze_info["created_at"].replace("Z", "+00:00")
+                )
+                return int(parsed.timestamp()), "self_declared_in_file", "self_declared_time"
+            except ValueError:
+                pass
+    for segment in locator.split("/"):
+        if re.fullmatch(r"\d{8}T\d{6}Z", segment):
+            parsed = datetime.strptime(segment, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+            return int(parsed.timestamp()), "run_id_directory", "self_declared_time"
+    recorded = file_meta.get("recorded_mtime")
+    if isinstance(recorded, (int, float)) and not isinstance(recorded, bool):
+        return int(recorded), "export_recorded_mtime", "mutable_recorded_time"
+    filesystem = file_meta.get("filesystem_mtime")
+    if isinstance(filesystem, (int, float)) and not isinstance(filesystem, bool):
+        return int(filesystem), "filesystem_mtime", "mutable_recorded_time"
+    return None, "export_recorded_mtime", "mutable_recorded_time"
+
+
+def _producer_identity_entry(
+    entry: dict[str, Any],
+    commit_index: dict[tuple[str, str], dict[str, Any]],
+    record_time: int | None,
+    time_source: str,
+    contradiction_strength: str,
+) -> dict[str, Any]:
+    indexed = commit_index.get((entry["name"], entry["head_sha"]))
+    if indexed is None:
+        # The export loader owns this condition and rejects it before scanning.
+        # Direct parser tests without an export remain conservatively absent.
+        indexed = {"status": "unresolvable_external_repo"}
+    result: dict[str, Any] = {
+        "repo": entry["name"],
+        "head_sha": entry["head_sha"],
+        "dirty": entry["dirty"],
+        "time_source": time_source,
+    }
+    if "committer_epoch" in indexed:
+        result["index_status"] = "resolved"
+    else:
+        result["index_status"] = indexed.get("status")
+    commit_time = indexed.get("committer_epoch")
+    if (
+        isinstance(commit_time, int)
+        and record_time is not None
+        and record_time < commit_time
+    ):
+        result.update(
+            {
+                "verdict": "identity_contradicted",
+                "reason": "record_precedes_commit",
+                "record_epoch": record_time,
+                "committer_epoch": commit_time,
+                "contradiction_strength": contradiction_strength,
+            }
+        )
+    elif entry["dirty"]:
+        result.update(
+            {"verdict": "identity_absent", "reason": "working_tree_dirty"}
+        )
+    elif indexed.get("status") == "unresolvable_external_repo":
+        result.update(
+            {"verdict": "identity_absent", "reason": "commit_time_unavailable"}
+        )
+    else:
+        result.update({"verdict": "identity_proven", "reason": None})
+    return result
+
+
+def _family_tokens_excluded_from_range_evidence(value: Any) -> list[str]:
+    """Record that family/research identifiers are never accepted as range evidence."""
+    excluded: list[str] = []
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if (
+                str(key) in {"family_for_booking", "research_line"}
+                and isinstance(child, str)
+                and re.search(r"(?<!\d)20\d{2}-20\d{2}(?!\d)", child)
+            ):
+                excluded.append(str(key))
+            excluded.extend(_family_tokens_excluded_from_range_evidence(child))
+    elif isinstance(value, (list, tuple)):
+        for child in value:
+            excluded.extend(_family_tokens_excluded_from_range_evidence(child))
+    return sorted(set(excluded))
+
+
+def _producer_identity(
+    locator: str,
+    payload: Any,
+    file_meta: dict[str, Any],
+    commit_index: dict[tuple[str, str], dict[str, Any]],
+) -> dict[str, Any]:
+    """Aggregate exact producer declarations with fail-closed all-of semantics."""
+    declarations: Any = None
+    declaration_present = False
+    if isinstance(payload, dict) and isinstance(payload.get("manifest"), dict):
+        manifest = payload["manifest"]
+        if "repos" in manifest:
+            declaration_present = True
+            declarations = manifest["repos"]
+    common = {
+        "excluded_identifier_fields": _family_tokens_excluded_from_range_evidence(payload),
+        "identifier_rule": "family_token_is_not_range_evidence",
+    }
+    if not declaration_present:
+        return {
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            **common,
+        }
+    valid_declarations, declaration_invalid = _declarations_from_payload(payload)
+    record_time, time_source, strength = _identity_record_time(locator, payload, file_meta)
+    details = sorted(
+        (
+            _producer_identity_entry(
+                item, commit_index, record_time, time_source, strength
+            )
+            for item in valid_declarations
+        ),
+        key=lambda item: (item["repo"], item["head_sha"]),
+    )
+    contradictions = [item for item in details if item["verdict"] == "identity_contradicted"]
+    if declaration_invalid:
+        verdict, reason = "identity_absent", "declaration_invalid"
+    elif contradictions:
+        verdict, reason = "identity_contradicted", "record_precedes_commit"
+    elif all(item["verdict"] == "identity_proven" for item in details):
+        verdict, reason = "identity_proven", None
+    elif any(item["reason"] == "working_tree_dirty" for item in details):
+        verdict, reason = "identity_absent", "working_tree_dirty"
+    else:
+        verdict, reason = "identity_absent", "commit_time_unavailable"
+    return {
+        "verdict": verdict,
+        "reason": reason,
+        "producer_identity_declarations": details,
+        **common,
+    }
 
 
 def _structured_interval_fields(field: str) -> tuple[str, ...]:
@@ -2248,12 +2955,16 @@ def _scan_run_reports(
     repo_root: Path,
     holdout: tuple[date, date],
     read_text: Callable[[Path], str],
+    *,
+    paths: list[tuple[str, Path, dict[str, Any]]] | None = None,
+    commit_index: dict[tuple[str, str], dict[str, Any]] | None = None,
 ) -> tuple[list[Path], list[dict[str, Any]], list[dict[str, Any]]]:
     runs_root = repo_root / "runs"
     records: list[dict[str, Any]] = []
     classified_candidates: list[dict[str, Any]] = []
     face_findings: list[tuple[str, RangeFinding]] = []
-    if not runs_root.exists() or not runs_root.is_dir():
+    emit_identity = commit_index is not None
+    if paths is None and (not runs_root.exists() or not runs_root.is_dir()):
         return (
             [],
             [
@@ -2268,7 +2979,7 @@ def _scan_run_reports(
             [],
         )
     try:
-        paths = _paths_for_face(repo_root, "reports")
+        physical_paths = _paths_for_face(repo_root, "reports") if paths is None else []
     except OSError as exc:
         return (
             [],
@@ -2281,7 +2992,15 @@ def _scan_run_reports(
             ],
             [],
         )
-    if not paths:
+    source_entries = paths if paths is not None else [
+        (
+            path.relative_to(repo_root).as_posix(),
+            path,
+            {"filesystem_mtime": path.stat().st_mtime},
+        )
+        for path in physical_paths
+    ]
+    if not source_entries:
         records.append(
             _record(
                 "runs/",
@@ -2289,8 +3008,9 @@ def _scan_run_reports(
                 evidence={"rationale": "runs/ was enumerated successfully and has no report files"},
             )
         )
-    for path in paths:
-        locator = path.relative_to(repo_root).as_posix()
+    returned_paths: list[Path] = []
+    for locator, path, file_meta in source_entries:
+        returned_paths.append(path)
         try:
             text = read_text(path)
         except UnicodeError:
@@ -2312,6 +3032,19 @@ def _scan_run_reports(
             }
             candidate["_key"] = _classification_key(candidate)
             classified_candidates.append(candidate)
+            identity = _producer_identity(locator, None, file_meta, commit_index or {})
+            if emit_identity:
+                records.append(
+                    _record(
+                        f"{locator}#producer_identity",
+                        classification="producer_identity",
+                        evidence={
+                            "producer_identity": identity["verdict"],
+                            "producer_identity_reason": identity["reason"],
+                            **identity,
+                        },
+                    )
+                )
             continue
         except OSError as exc:
             records.append(
@@ -2346,6 +3079,19 @@ def _scan_run_reports(
                 continue
         else:
             payload = text
+        identity = _producer_identity(locator, payload, file_meta, commit_index or {})
+        if emit_identity:
+            records.append(
+                _record(
+                    f"{locator}#producer_identity",
+                    classification="producer_identity",
+                    evidence={
+                        "producer_identity": identity["verdict"],
+                        "producer_identity_reason": identity["reason"],
+                        **identity,
+                    },
+                )
+            )
         raw_report_candidates: list[dict[str, Any]] = []
         report_findings: list[RangeFinding] = []
         try:
@@ -2356,6 +3102,7 @@ def _scan_run_reports(
                     consume_date_like_points=True,
                     report_window_candidates=raw_report_candidates,
                     findings=report_findings,
+                    schema_scope=locator,
                 )
                 if structured
                 else _text_usage_windows(
@@ -2363,6 +3110,7 @@ def _scan_run_reports(
                     csv_mode=path.suffix.lower() == ".csv",
                     report_window_candidates=raw_report_candidates,
                     findings=report_findings,
+                    schema_scope=locator,
                 )
             )
         except RangeFindingIdentityError as exc:
@@ -2396,6 +3144,15 @@ def _scan_run_reports(
                 "digest": digest,
                 "value": copy.deepcopy(raw_value),
             }
+            if emit_identity:
+                candidate.update(
+                    {
+                        "producer_identity": identity["verdict"],
+                        "producer_identity_reason": identity["reason"],
+                        "producer_identity_evidence": copy.deepcopy(identity),
+                        "identity_binding_required": True,
+                    }
+                )
             candidate["_key"] = _classification_key(candidate)
             classified_candidates.append(candidate)
         candidates = (
@@ -2444,6 +3201,65 @@ def _scan_run_reports(
                 },
             )
         )
+        mechanical_locators: set[str] = set()
+        container_locators: set[str] = set()
+        for finding in report_findings:
+            if finding.kind not in {"mechanical_non_temporal", "mechanical_container"}:
+                continue
+            match = finding.schema_match
+            assert match is not None and match.valid
+            classification = finding.kind
+            records.append(
+                _record(
+                    f"{locator}:{finding.display_locator}",
+                    classification=classification,
+                    evidence={
+                        "path": locator,
+                        "typed_locator": finding.typed_locator,
+                        "locator": finding.display_locator,
+                        "digest": _canonical_value_sha256(finding.value),
+                        "schema_rule": match.rule_id,
+                        "schema_basis": match.basis,
+                        "schema_scope": _scope_pattern_text(match.scope_pattern),
+                        "schema_typed_path": _typed_locator(match.typed_path_pattern),
+                    },
+                )
+            )
+            (mechanical_locators if classification == "mechanical_non_temporal" else container_locators).add(
+                finding.typed_locator
+            )
+        consumed = {
+            (locator, finding.typed_locator)
+            for finding in report_findings
+            if finding.legacy_disposition != "legacy_ignored"
+            or finding.typed_locator in mechanical_locators
+            or finding.typed_locator in container_locators
+        }
+        if mechanical_locators & container_locators:
+            raise AssertionError("report finding occupied more than one reconciliation disposition")
+        # Preserve the exact-set join independently from the legacy parser.
+        for key in consumed:
+            if key not in {(item[0], item[1].typed_locator) for item in face_findings}:
+                raise AssertionError("consumed report finding was not mechanically observed")
+        for index, (finding_locator, finding) in enumerate(face_findings):
+            if finding_locator == locator and (locator, finding.typed_locator) in consumed:
+                face_findings[index] = (
+                    finding_locator,
+                    RangeFinding(
+                        typed_path=finding.typed_path,
+                        typed_locator=finding.typed_locator,
+                        display_locator=finding.display_locator,
+                        kind=finding.kind,
+                        interval=finding.interval,
+                        value=finding.value,
+                        legacy_disposition=(
+                            finding.legacy_disposition
+                            if finding.legacy_disposition != "legacy_ignored"
+                            else "legacy_report_candidate"
+                        ),
+                        schema_match=finding.schema_match,
+                    ),
+                )
     unreconciled = _shape_first_unreconciled_record(
         "reports",
         face_findings,
@@ -2451,7 +3267,125 @@ def _scan_run_reports(
     )
     if unreconciled is not None:
         records.append(unreconciled)
-    return paths, records, classified_candidates
+    return returned_paths, records, classified_candidates
+
+
+def _scan_reports_from_export(
+    repo_root: Path,
+    holdout: tuple[date, date],
+    read_text: Callable[[Path], str],
+    export: dict[str, Any],
+) -> tuple[list[str], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Rebuild reports once per logical source from copies or bound derivations."""
+    logical_paths: list[str] = []
+    records: list[dict[str, Any]] = []
+    candidates: list[dict[str, Any]] = []
+    commit_index = export["_commit_index"]
+    for logical, row in sorted(export["_sources"].items()):
+        if row["face"] != "reports":
+            continue
+        logical_paths.append(logical)
+        if row["storage"] == "copy":
+            _, source_records, source_candidates = _scan_run_reports(
+                repo_root,
+                holdout,
+                read_text,
+                paths=[
+                    (
+                        logical,
+                        row["physical_path"],
+                        {"recorded_mtime": row["recorded_mtime"]},
+                    )
+                ],
+                commit_index=commit_index,
+            )
+        else:
+            source_records = copy.deepcopy(row["derived"]["records"])
+            source_candidates = copy.deepcopy(row["derived"]["candidates"])
+            for candidate in source_candidates:
+                candidate["_key"] = _classification_key(candidate)
+        records.extend(source_records)
+        candidates.extend(source_candidates)
+    return logical_paths, records, candidates
+
+
+def derive_report_source(
+    repo_root: Path,
+    logical: str,
+    physical: Path,
+    holdout: tuple[date, date],
+    *,
+    recorded_mtime: float,
+    commit_index: dict[tuple[str, str], dict[str, Any]],
+) -> dict[str, Any]:
+    """Create the complete hash-bound contribution for one non-copied source."""
+    _, records, candidates = _scan_run_reports(
+        repo_root,
+        holdout,
+        _read_utf8,
+        paths=[(logical, physical, {"recorded_mtime": recorded_mtime})],
+        commit_index=commit_index,
+    )
+    try:
+        text = physical.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        tokens: list[str] = []
+    else:
+        tokens = _ISO_DATE_RE.findall(text)
+    histogram = dict(sorted(Counter(tokens).items()))
+    return {
+        "records": copy.deepcopy(records),
+        "candidates": [
+            {key: copy.deepcopy(value) for key, value in candidate.items() if key != "_key"}
+            for candidate in candidates
+        ],
+        "date_token_histogram": histogram,
+        "date_candidate_count": len(tokens),
+    }
+
+
+def _run_evidence_consistent_with_live(
+    repo_root: Path,
+    export: dict[str, Any],
+    holdout: tuple[date, date],
+) -> bool:
+    runs_root = repo_root / "runs"
+    if not runs_root.exists():
+        return True
+    if not runs_root.is_dir() or runs_root.is_symlink():
+        return False
+    live: dict[str, Path] = {}
+    for path in runs_root.rglob("*"):
+        if path.is_dir() and not path.is_symlink():
+            continue
+        if not _ordinary_file_without_symlinks(path, runs_root):
+            return False
+        logical = path.relative_to(repo_root).as_posix()
+        if not _valid_run_logical_path(logical) or logical in live:
+            return False
+        live[logical] = path
+    sources = export["_sources"]
+    if set(live) != set(sources):
+        return False
+    for logical, path in live.items():
+        row = sources[logical]
+        if _sha256_file(path) != row["sha256"] or path.stat().st_size != row["size"]:
+            return False
+        if row["storage"] == "copy":
+            if _sha256_file(row["physical_path"]) != row["sha256"]:
+                return False
+        else:
+            derived = derive_report_source(
+                repo_root,
+                logical,
+                path,
+                holdout,
+                recorded_mtime=row["recorded_mtime"],
+                commit_index=export["_commit_index"],
+            )
+            if derived != row["derived"]:
+                return False
+    return True
 
 
 def _classification_key(row: dict[str, Any]) -> tuple[Any, ...] | None:
@@ -2847,6 +3781,12 @@ def _validated_classification_row(
         not isinstance(row.get("locator"), str) or not row["locator"]
     ):
         return None, "classification report locator is invalid"
+    if (
+        candidate_type == "report_window"
+        and "producer_identity" in row
+        and row.get("producer_identity") not in PRODUCER_IDENTITY_VERDICTS
+    ):
+        return None, "classification producer_identity is outside the closed vocabulary"
     if candidate_type in {"artifact_window", "artifact_unresolved_range"}:
         if not _validated_typed_locator(row.get("typed_locator")):
             return None, "classification typed_locator is invalid"
@@ -2934,6 +3874,15 @@ def _candidate_classification_error(
     """Validate category rules that require the discovered candidate value."""
     candidate_type = candidate.get("candidate_type")
     category = row.get("category")
+    if candidate_type == "report_window":
+        if candidate.get("identity_binding_required") and row.get("producer_identity") != candidate.get("producer_identity"):
+            return "report_window producer_identity does not match mechanical identity"
+        if (
+            row.get("verdict") == "clean"
+            and candidate.get("producer_identity") != "identity_proven"
+        ):
+            return "clean report_window requires identity_proven"
+        return None
     unresolved_only_categories = (
         ARTIFACT_UNRESOLVED_CATEGORY_VERDICTS.keys() - ARTIFACT_WINDOW_CATEGORY_VERDICTS.keys()
     )
@@ -3133,12 +4082,39 @@ def _scan_classified_surface(
     classifications_path: Path,
     *,
     surface: str,
+    run_evidence_export: dict[str, Any] | None = None,
 ) -> tuple[list[Path], list[dict[str, Any]], dict[str, Any]]:
     """Enumerate one classified surface and reconcile it with human review."""
     if surface not in {"reports", "notes", "code_windows"}:
         raise ValueError(f"unsupported classified surface: {surface}")
     if surface == "reports":
-        paths, records, candidates = _scan_run_reports(repo_root, holdout, read_text)
+        if run_evidence_export is None:
+            live_paths = sorted(
+                (
+                    path
+                    for path in (repo_root / "runs").rglob("*")
+                    if path.is_file() and path.relative_to(repo_root).as_posix() != "runs/trials.jsonl"
+                ),
+                key=lambda path: path.as_posix(),
+            ) if (repo_root / "runs").is_dir() else []
+            paths, records, candidates = _scan_run_reports(
+                repo_root,
+                holdout,
+                read_text,
+                paths=[
+                    (
+                        path.relative_to(repo_root).as_posix(),
+                        path,
+                        {"filesystem_mtime": path.stat().st_mtime},
+                    )
+                    for path in live_paths
+                ] if live_paths else None,
+            )
+        else:
+            logical_paths, records, candidates = _scan_reports_from_export(
+                repo_root, holdout, read_text, run_evidence_export
+            )
+            paths = [repo_root / logical for logical in logical_paths]
         records, summary = _reconcile_classified_candidates(
             candidates=candidates,
             records=records,
@@ -3383,7 +4359,7 @@ def _scan_artifacts(
                                 if match.basis is not None
                                 else {}
                             ),
-                            "schema_scope": "/".join(match.scope_pattern),
+                            "schema_scope": _scope_pattern_text(match.scope_pattern),
                             "schema_typed_path": _typed_locator(
                                 match.typed_path_pattern
                             ),
@@ -3511,13 +4487,36 @@ def scan_repository(
     root = Path(repo_root).resolve()
     holdout = _validated_holdout(expected_holdout)
     reader = read_text or _read_utf8
+    run_export, run_export_error = _load_run_evidence_export(root, expected_holdout)
+    run_export_valid = run_export is not None
+    run_export_consistent = (
+        _run_evidence_consistent_with_live(root, run_export, holdout)
+        if run_export is not None
+        else False
+    )
     classification_file = (
         Path(classifications_path)
         if classifications_path is not None
         else root / "invest_ml/train" / HOLDOUT_CLASSIFICATIONS_PATH.name
     )
+    if run_export is not None:
+        trial_row = run_export["_sources"].get("runs/trials.jsonl")
+    else:
+        trial_row = None
     scanners = {
-        "trials": lambda: _scan_trials(root, holdout, reader),
+        "trials": lambda: _scan_trials(
+            root,
+            holdout,
+            reader,
+            **(
+                {
+                    "path": trial_row["physical_path"],
+                    "logical_path": "runs/trials.jsonl",
+                }
+                if isinstance(trial_row, dict) and trial_row.get("storage") == "copy"
+                else {}
+            ),
+        ),
         "registry": _scan_registry,
     }
     faces: dict[str, Any] = {}
@@ -3530,6 +4529,7 @@ def scan_repository(
                 reader,
                 classification_file,
                 surface=name,
+                run_evidence_export=run_export,
             )
             summaries.append(summary)
         elif name == "artifacts":
@@ -3546,12 +4546,36 @@ def scan_repository(
         else:
             paths, records = scanners[name]()
         relative_paths = [path.relative_to(root).as_posix() for path in paths]
+        if name == "trials" and run_export is not None and trial_row is not None:
+            relative_paths = ["runs/trials.jsonl"]
         faces[name] = _face(name, relative_paths, records)
 
     inventory = [
         _inventory_entry(root, path, _path_face(path.relative_to(root).as_posix()) or "")
         for path in _enumerate_scan_paths(root)
     ]
+    if run_export is not None:
+        for logical, row in run_export["_sources"].items():
+            inventory.append(
+                {
+                    "path": logical,
+                    "face": row["face"],
+                    "sha256": row["sha256"],
+                    "error": None,
+                }
+            )
+            if row["storage"] == "copy":
+                inventory.append(
+                    _inventory_entry(root, row["physical_path"], row["face"])
+                )
+    else:
+        runs_root = root / "runs"
+        if runs_root.is_dir():
+            inventory.extend(
+                _inventory_entry(root, path, _path_face(path.relative_to(root).as_posix()) or "")
+                for path in runs_root.rglob("*")
+                if path.is_file()
+            )
     inventory.sort(key=lambda row: (row["path"], row["face"]))
     status = max(
         (face["status"] for face in faces.values()),
@@ -3594,6 +4618,9 @@ def scan_repository(
         summary.get("classifications_sha256") for summary in summaries
     }
     return {
+        "run_evidence_export_valid": run_export_valid,
+        "run_evidence_export_error": run_export_error,
+        "run_evidence_export_consistent": run_export_consistent,
         "scan_files": inventory,
         "classifications_sha256": (
             next(iter(classification_digests)) if len(classification_digests) == 1 else None
@@ -3673,6 +4700,8 @@ def resolve_holdout_audit(
         "status", "ok", "findings", "remediation", "scope_limits",
         "classifications_sha256", "classifications_valid", "spanning_candidate_count",
         "unclassified_count", "max_touched_date", "earliest_clean_start",
+        "run_evidence_export_valid", "run_evidence_export_error",
+        "run_evidence_export_consistent",
     }
     checks["required_fields"] = required <= payload.keys()
     checks["schema"] = payload.get("schema") == SCHEMA
@@ -3748,6 +4777,22 @@ def resolve_holdout_audit(
         expected_holdout=expected_holdout,
         classifications_path=classifications_path,
     )
+    requires_run_export = bool(
+        payload.get("run_evidence_export_valid") is True
+        or artifact.name == HOLDOUT_AUDIT_PATH.name
+        or artifact.name.startswith(f".{HOLDOUT_AUDIT_PATH.name}.")
+    )
+    checks["run_evidence_export.valid"] = (
+        current.get("run_evidence_export_valid") is True or not requires_run_export
+    )
+    checks["run_evidence_export.consistent"] = (
+        current.get("run_evidence_export_consistent") is True or not requires_run_export
+    )
+    if requires_run_export and (
+        not checks["run_evidence_export.valid"]
+        or not checks["run_evidence_export.consistent"]
+    ):
+        return _failure("run_evidence_export_invalid", checks, payload)
     checks["inventory.current"] = inventory_is_valid(current.get("scan_files"))
     if not checks["inventory.current"]:
         return _failure("current_inventory_invalid", checks, payload)
@@ -3766,6 +4811,9 @@ def resolve_holdout_audit(
         "remediation",
         "max_touched_date",
         "earliest_clean_start",
+        "run_evidence_export_valid",
+        "run_evidence_export_error",
+        "run_evidence_export_consistent",
     ):
         checks[f"recomputed.{key}"] = payload.get(key) == current[key]
     if not all(value for key, value in checks.items() if key.startswith("recomputed.")):
@@ -3800,6 +4848,10 @@ __all__ = [
     "HoldoutAuditResolution",
     "REPO_ROOT",
     "REQUIRED_BY",
+    "RUN_EVIDENCE_EXPORT_PATH",
+    "RUN_EVIDENCE_ROOT",
+    "RUN_EVIDENCE_SCHEMA",
+    "RUN_EVIDENCE_STAGING_ROOT",
     "SCHEMA",
     "SCOPE_LIMITS",
     "audit_payload_sha256",

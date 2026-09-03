@@ -1,0 +1,23 @@
+[universe] 300  [embargo] 31d
+[train] rows=317176 short_fav_pos=45945 neg=271231 base_rate=0.145
+[threshold] short p95=0.7128
+[adjudicate] short_pc_v0 (dry, select, direction=short) ...
+[result] short_pc_v0  n=2266  observed=-0.00251  net@0.5%=-0.00751  PF=0.8783  p=0.00010  null_mean=-0.00600
+=== RESULT_JSON_BEGIN ===
+{
+  "universe": 300,
+  "family_for_booking": "ext::tw_short_tb::2022-2023",
+  "threshold_p95": 0.7127630210273111,
+  "short_pc_v0": {
+    "variant": "short_pc_v0",
+    "n": 2266,
+    "observed_mean": -0.0025087825457802432,
+    "net_0p5": -0.007508782545780243,
+    "pf": 0.8783,
+    "win_rate": 0.3094,
+    "p_value_dry": 9.999000099990002e-05,
+    "null_mean": -0.005996659451084178,
+    "n_symbols": 201
+  }
+}
+=== RESULT_JSON_END ===

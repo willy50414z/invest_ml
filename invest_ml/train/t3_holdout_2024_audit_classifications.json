@@ -2,6 +2,23 @@
   "classifications": [
     {
       "candidate_type": "in_range_token",
+      "category": "doc_mirror_of_code_constant",
+      "line_no": 80,
+      "line_sha256": "a8dbe3bc2b4906f56c38e7224110abd4bfc02bdbd29290d7bbac06016577ff64",
+      "path": "notes/reviews/2026-09-03-p16-t3-gate-codex-ruling.md",
+      "reason": "Director review note mirroring the machine-derived cutover constants (max_touched_date 2024-02-29 -> earliest_clean_start 2024-04-01, holdout_audit.py:4602). It restates an audit output and does not use the hold-out for model, feature, threshold or direction selection.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "53fd5065dc98a10ae4f96201bc61d9b9bf87ed46b3d1450a525c934f84ea1ff5",
+      "path": "notes/reviews/2026-09-03-p16-t3-gate-codex-ruling.md",
+      "reason": "The only pre-window date is the 2024-02-29 max_touched precedent; the post-window dates are 2026-09 authoring dates. Human review found no single selection or load interval spanning the candidate hold-out.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
       "category": "doc_example",
       "line_no": 69,
       "line_sha256": "33e75b7ba5093f5cdaed89f89e81fa37593fe741f6025e5bdf0e95363cdeeaa6",
@@ -848,7 +865,16 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 65,
+      "line_no": 55,
+      "line_sha256": "ac2cb6727e44ca5789b9f739090705bf456da08b82dca0be3f0c02d4ad99fff8",
+      "path": "task.md",
+      "reason": "Director bookkeeping row recording the accepted T3 gate conclusion and the audit-derived earliest clean start. It documents the machine-derived boundary and does not use the hold-out for model, feature, threshold or direction selection.",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_mirror_of_code_constant",
+      "line_no": 73,
       "line_sha256": "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -857,7 +883,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 74,
+      "line_no": 82,
       "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -866,7 +892,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 655,
+      "line_no": 663,
       "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -875,7 +901,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 678,
+      "line_no": 686,
       "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -884,7 +910,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 681,
+      "line_no": 689,
       "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
       "path": "task.md",
       "reason": "This task inventory records a broker loader coverage audit rather than hold-out use.",
@@ -893,7 +919,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 50,
+      "line_no": 58,
       "line_sha256": "9f29e42dd65fecab866d7806532cbc07d910bdc5dcbb7b35459bbff483e661c6",
       "path": "task.md",
       "reason": "Director bookkeeping row recording the R1a audit outcome: it restates the audited window, the three driver load windows found in violation, and the derived max_touched_date/earliest_clean_start. It documents the audit result and therefore mirrors the contract; it is not itself a record of using the hold-out for selection.",
@@ -921,6 +947,7 @@
       "digest": "3b5fa20795675dcc5c3c647d877be39ee7f66e9f72b337efc3b65fbcdba79a3d",
       "locator": "line[1].holdout",
       "path": "runs/rev_surprise_v0/holdout_accel_k100.log",
+      "producer_identity": "identity_absent",
       "reason": "The log omits its date window and exact producer identity is unavailable: the run predates d55a1ba by 43 minutes, the ledger has no commit field, and no matching trial row exists. R1a-3a-2 requires an exact validator plus committed evidence; this audit-grade note is not replay proof and does not erase prior old-hold-out use.",
       "verdict": "unverifiable"
     },
@@ -930,6 +957,7 @@
       "digest": "ff28ad146df8ff3420ce37e6d1bc030a6a3fa8568e28dffe219fea1333bdbcca",
       "locator": "line[2].train",
       "path": "runs/short_pc_v0_select.log",
+      "producer_identity": "identity_absent",
       "reason": "The log omits its date window and exact producer identity is unavailable: the run predates 715cebc by about three hours and that commit did not contain the later HOLDOUT_RANGE constant. R1a-3a-2 requires an exact validator plus committed evidence; this audit-grade note is not replay proof and does not erase prior old-hold-out use.",
       "verdict": "unverifiable"
     },
@@ -939,6 +967,7 @@
       "digest": "baacc9ec6628748bdd59ed72c2adb49f82fdb31c80c45564e52c639fb1713f78",
       "locator": "line[4].select",
       "path": "runs/short_pc_v0_select.log",
+      "producer_identity": "identity_absent",
       "reason": "The select-dry log omits its date window and exact producer identity is unavailable: the run predates 715cebc by about three hours and that commit did not contain the later HOLDOUT_RANGE constant. R1a-3a-2 requires an exact validator plus committed evidence; this audit-grade note is not replay proof and does not erase prior old-hold-out use.",
       "verdict": "unverifiable"
     },
@@ -948,6 +977,7 @@
       "digest": "baacc9ec6628748bdd59ed72c2adb49f82fdb31c80c45564e52c639fb1713f78",
       "locator": "line[4].adjudicate",
       "path": "runs/short_pc_v0_select.log",
+      "producer_identity": "identity_absent",
       "reason": "The adjudicate/select-dry log omits its date window and exact producer identity is unavailable: the run predates 715cebc by about three hours and that commit did not contain the later HOLDOUT_RANGE constant. R1a-3a-2 requires an exact validator plus committed evidence; this audit-grade note is not replay proof and does not erase prior old-hold-out use.",
       "verdict": "unverifiable"
     },
@@ -1078,7 +1108,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 53,
+      "line_no": 61,
       "line_sha256": "59f9f9bd46deb6f1dca2e939caed3f86a47e29f462af5aba10d24780997f71a7",
       "path": "task.md",
       "reason": "Director bookkeeping row for R1a-3a-2, rewritten on 2026-09-02 when the item was closed (commit e84c5d3). Its in-window dates are (a) the ruled hold-out window itself, restated as the contract T3 must satisfy, and (b) an external consumption endpoint read out of the invest_lab report for the xs_momentum registry row, which the 2026-09-01 cross-market ruling already covers. It documents the audit outcome; it is not a selection, load, or training window for this repo.",
@@ -1914,7 +1944,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2201,
+      "line_no": 2205,
       "line_sha256": "ae6015d1d5177a233c35cd63641be715118cb493699631144223367d4772ee02",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -1923,7 +1953,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2202,
+      "line_no": 2206,
       "line_sha256": "e3068655955238f2007d5b472cd12dd3e9754a0ed2bf923c44d9373bdbfd42d5",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -1932,7 +1962,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2203,
+      "line_no": 2207,
       "line_sha256": "64ee929a430d319df68bb56fbff2d340f58406a2d3a97b0f50cfc7dd168b4cd1",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -1941,7 +1971,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2215,
+      "line_no": 2219,
       "line_sha256": "436a954c2387d7ff817020f846121231a70606ea69d2a7b32ec751564c1eef8e",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -1950,7 +1980,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2225,
+      "line_no": 2229,
       "line_sha256": "380be487e9ba6d0d908b20fd32c6b6618e259afe91bf0cc753cf33464c02bb8d",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -1959,7 +1989,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2252,
+      "line_no": 2256,
       "line_sha256": "da473e7c93845faecf8813417da16b6ce2f108880885aaa572190a36eeed024d",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -1968,7 +1998,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2263,
+      "line_no": 2267,
       "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -1977,25 +2007,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2264,
-      "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
-      "category": "synthetic_fixture",
-      "verdict": "clean",
-      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "path": "tests/test_holdout_audit.py",
-      "line_no": 2265,
-      "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
-      "category": "synthetic_fixture",
-      "verdict": "clean",
-      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
-    },
-    {
-      "candidate_type": "in_range_token",
-      "path": "tests/test_holdout_audit.py",
-      "line_no": 2266,
+      "line_no": 2268,
       "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2005,7 +2017,7 @@
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
       "line_no": 2269,
-      "line_sha256": "6eb2465ad3294677790309d36520185f6282f0d769c5f33d141b344330f50c7e",
+      "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
       "category": "synthetic_fixture",
       "verdict": "clean",
       "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
@@ -2014,6 +2026,24 @@
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
       "line_no": 2270,
+      "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2273,
+      "line_sha256": "6eb2465ad3294677790309d36520185f6282f0d769c5f33d141b344330f50c7e",
+      "category": "synthetic_fixture",
+      "verdict": "clean",
+      "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "path": "tests/test_holdout_audit.py",
+      "line_no": 2274,
       "line_sha256": "174452afee048e20a65c0d9310e54f9e3c6ad1c8ef66f92c1d296a63f9d2e2c9",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2022,7 +2052,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2271,
+      "line_no": 2275,
       "line_sha256": "a42c4a9bf4a99e6ead6423cb60dac550de6dcf61c7b0bc430b88edfa1a3d8ce6",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2031,7 +2061,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2295,
+      "line_no": 2299,
       "line_sha256": "ec39413d1d31d7712aa34f07e2ff560bf26dba1561d6834da8ca27abc57a04cb",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2040,7 +2070,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2310,
+      "line_no": 2314,
       "line_sha256": "1bda05aea960294a7288f2f87be48d61290af16ac6fb3411e4d4c43c9baae600",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2049,7 +2079,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2311,
+      "line_no": 2315,
       "line_sha256": "32187aa90d01ee368230905722b6cf46a76d9a3ee45ec7e0324d1634f2b98f84",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2058,7 +2088,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2326,
+      "line_no": 2330,
       "line_sha256": "b374a018f4515c3899878404f5a9ec4371bc4ee0ab35a9c0d4980c3be94482cc",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2067,7 +2097,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2373,
+      "line_no": 2377,
       "line_sha256": "d06ddbacad2ccee395b562997c978c305c552c7be2e9f4ca367d7200504b80d9",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2076,7 +2106,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2378,
+      "line_no": 2382,
       "line_sha256": "fa502329c5fe1597d9c585687c08618e9b515404bf3a455d704ddf949bee33ca",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2085,7 +2115,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2384,
+      "line_no": 2388,
       "line_sha256": "8c4d8c461d6978af2439ea99d3eb1bcd25125aa786b160704d0f3cb6fe773f6c",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2094,7 +2124,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2389,
+      "line_no": 2393,
       "line_sha256": "8f8610c0712cf660bdad97de4813c039c596264bac4dfb32824ee977b26b0c7b",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2103,7 +2133,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2399,
+      "line_no": 2403,
       "line_sha256": "8c4d8c461d6978af2439ea99d3eb1bcd25125aa786b160704d0f3cb6fe773f6c",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2112,7 +2142,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2430,
+      "line_no": 2434,
       "line_sha256": "d53aa8d0b51e667871a4c3afaf11c9fa0c5869013b1df1ca26c4bb3288218bff",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2173,18 +2203,9 @@
       "reason": "此日期位於測試 fixture 或契約字面，用來驗證掃描器，並非實際研究資料或選模視窗。"
     },
     {
-      "candidate_type": "in_range_token",
-      "category": "doc_mirror_of_code_constant",
-      "line_no": 23,
-      "line_sha256": "3c5b820528e3f4849d5c400e2843717871f3347d3f6a0d3ea7cdff692b570ab7",
-      "path": "docs/07-缺料與阻塞問題.md",
-      "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately.",
-      "verdict": "clean"
-    },
-    {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "d78e2953c33a64d08550b5d455d6cf1c546e457f91123ebb5fbe3ce5f59a94c8",
+      "file_sha256": "c8aa95bee46fcc13f7a16d4ce46248b69eab57c69c781a22e0d76c161c8a3a8f",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "Pre-window dates are historical evaluation ranges recorded per test/verdict entry; post-window dates are 2026-08 authoring dates. Human review found no single selection or load interval spanning the candidate hold-out.",
       "verdict": "clean"
@@ -2192,7 +2213,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "c1920a311d6bc91b10f0bab8d5ff4629a3ad00cd3d19cee18b5f9985d3264589",
+      "file_sha256": "47d1001a750f69a0e796988ebc24e1cc6ad8a5f2cb18241ffd86032dc4fe9a9f",
       "path": "docs/07-缺料與阻塞問題.md",
       "reason": "Pre-window dates are historical data-coverage and range endpoints; post-window dates are 2026-08/09 authoring and reset dates. Human review found no single selection or load interval spanning the candidate hold-out.",
       "verdict": "clean"
@@ -2200,7 +2221,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "d5d5070e4961eda0f8ad44419acac47241208575bdccfd817235f169895b1e4c",
+      "file_sha256": "c174266044e497a78e91184d741d52550b25d17fec0be9e0309ef22f4cf85bf0",
       "path": "docs/README.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
       "verdict": "clean"
@@ -2208,7 +2229,7 @@
     {
       "candidate_type": "spanning_candidate",
       "path": "tests/test_holdout_audit.py",
-      "file_sha256": "dc8b4c18ae4598ae2d6805df6e61b3e579ed51724d37240986eac87ee90818a3",
+      "file_sha256": "145358a6b48c30f121a6de7d4bb10babc7b71c5e8a167cb46f94de1f01878e4b",
       "category": "no_spanning_interval",
       "verdict": "clean",
       "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。"
@@ -2252,7 +2273,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2471,
+      "line_no": 2475,
       "line_sha256": "031e97773ad730126d35ff4f15df071ba0ce71fe7b348b1800ab50efbf2cd021",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2261,7 +2282,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2489,
+      "line_no": 2493,
       "line_sha256": "b3a45bd393032f4b77972ae0c24a93d532cb33f33d742c6c3623c907ea8d5e77",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2270,7 +2291,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2490,
+      "line_no": 2494,
       "line_sha256": "fcaf1047a4985da7693293dca751ea21713d91426504541ea3a7c0cf090a1e7f",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2443,9 +2464,18 @@
       "verdict": "clean"
     },
     {
+      "candidate_type": "in_range_token",
+      "category": "doc_mirror_of_code_constant",
+      "line_no": 39,
+      "line_sha256": "c8ebaa7cd82258da5430a052f4fa3fb6e226649faee885c676bc71e8188e40cf",
+      "path": "invest_ml/train/freeze_run_evidence_export.py",
+      "reason": "Export producer mirrors the frozen hold-out contract so a mismatched committed evidence root is rejected; it does not load or inspect hold-out market data.",
+      "verdict": "clean"
+    },
+    {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "bf82db158450c3c1c9ff7d7c1be89234c3d6973da6c3bd25035b1c609a26f1b3",
+      "file_sha256": "bba97c48aa0b0c56a083ea3fb7c30a14df6d40ea1f1a196a7bb9ab073b018d47",
       "path": "task.md",
       "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期。人工檢視後，全檔沒有任何一段被當成 selection 或 load 區間使用。",
       "verdict": "clean"

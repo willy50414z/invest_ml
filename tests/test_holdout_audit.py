@@ -2049,7 +2049,7 @@ def test_committed_holdout_audit_is_fresh_but_not_clean() -> None:
 
 
 def test_runs_absent_probe_rejects_false_green_mutations() -> None:
-    """ENG-011: checker success or a copied runs/ tree must fail the probe."""
+    """ENG-011: stale audit/export state or a copied runs/ tree must fail."""
     import subprocess
 
     root = Path(__file__).resolve().parents[1]
@@ -2064,8 +2064,12 @@ def test_runs_absent_probe_rejects_false_green_mutations() -> None:
     )
 
     assert result.returncode == 0, result.stderr
-    assert "mutation=checker_success exit=20" in result.stdout
+    assert "mutation=checker_stale exit=1" in result.stdout
     assert "mutation=copy_contains_runs exit=22" in result.stdout
+    assert "mutation=export_missing exit=21" in result.stdout
+    assert "mutation=export_tampered exit=21" in result.stdout
+    assert "mutation=t1_copy_drift exit=21" in result.stdout
+    assert "mutation=stale_generation_present exit=2" in result.stdout
     assert "OK: probe mutation self-test passed" in result.stdout
 
 

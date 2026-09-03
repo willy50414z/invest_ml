@@ -42,7 +42,8 @@ data/
 
 # Local research output: the trial ledger is append-only local state; the
 # durable FDR accounting lives in invest_lab's registry DB, not in git.
-runs/
+/runs/
+/.run_evidence_staging/
 
 # task-relay runtime state
 /.task_relay/jobs/

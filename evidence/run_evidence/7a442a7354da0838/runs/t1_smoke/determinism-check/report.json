@@ -1,0 +1,3771 @@
+{
+  "all_ok": true,
+  "booked": false,
+  "boundary_warmup": {
+    "ok": true,
+    "rows": [
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "ret_1",
+        "ok": true,
+        "warmup_required_bars": 2,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "ret_5",
+        "ok": true,
+        "warmup_required_bars": 6,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "ret_20",
+        "ok": true,
+        "warmup_required_bars": 21,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "bias_20",
+        "ok": true,
+        "warmup_required_bars": 21,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "bias_60",
+        "ok": true,
+        "warmup_required_bars": 61,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "rsi_14",
+        "ok": true,
+        "warmup_required_bars": 15,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "atr_pct_14",
+        "ok": true,
+        "warmup_required_bars": 15,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "macd_hist_norm",
+        "ok": true,
+        "warmup_required_bars": 35,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "bull_struct",
+        "ok": true,
+        "warmup_required_bars": 24,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "bear_struct",
+        "ok": true,
+        "warmup_required_bars": 24,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "broke_prev_high",
+        "ok": true,
+        "warmup_required_bars": 39,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "foreign_net_ratio",
+        "ok": true,
+        "warmup_required_bars": 1,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "total_net_ratio",
+        "ok": true,
+        "warmup_required_bars": 1,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "foreign_hold_chg_5",
+        "ok": true,
+        "warmup_required_bars": 6,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "margin_balance_chg_5",
+        "ok": true,
+        "warmup_required_bars": 6,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "margin_usage",
+        "ok": true,
+        "warmup_required_bars": 1,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "short_to_margin",
+        "ok": true,
+        "warmup_required_bars": 1,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "inst_trend_days",
+        "ok": true,
+        "warmup_required_bars": 1,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "fund_roe",
+        "ok": true,
+        "warmup_required_bars": 1,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "fund_net_margin",
+        "ok": true,
+        "warmup_required_bars": 1,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "fund_revenue_growth",
+        "ok": true,
+        "warmup_required_bars": 1,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "fund_debt_to_equity",
+        "ok": true,
+        "warmup_required_bars": 1,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "mixed",
+        "coverage_status_counts": {
+          "available": 14,
+          "source_not_started": 1
+        },
+        "feature": "div_cash_yield",
+        "ok": true,
+        "warmup_required_bars": 1,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "mixed",
+        "coverage_status_counts": {
+          "available": 5,
+          "in_span_missing": 9,
+          "source_not_started": 1
+        },
+        "feature": "lending_fee",
+        "ok": true,
+        "warmup_required_bars": 1,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "mixed",
+        "coverage_status_counts": {
+          "available": 14,
+          "source_not_started": 1
+        },
+        "feature": "lending_intensity",
+        "ok": true,
+        "warmup_required_bars": 61,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "big_holder_pct",
+        "ok": true,
+        "warmup_required_bars": 1,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "available",
+        "coverage_status_counts": {
+          "available": 15
+        },
+        "feature": "big_holder_chg_20",
+        "ok": true,
+        "warmup_required_bars": 22,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "source_not_started",
+        "coverage_status_counts": {
+          "source_not_started": 15
+        },
+        "feature": "broker_net_norm",
+        "ok": true,
+        "warmup_required_bars": 61,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "mixed",
+        "coverage_status_counts": {
+          "available": 13,
+          "panel_peer_gap": 2
+        },
+        "feature": "sector_rs_20",
+        "ok": true,
+        "warmup_required_bars": 21,
+        "warmup_satisfied_before_select": true
+      },
+      {
+        "bars_before_select_min": 1638,
+        "budget_understated": false,
+        "budget_understated_symbols": [],
+        "coverage_status_at_select_start": "mixed",
+        "coverage_status_counts": {
+          "available": 13,
+          "panel_peer_gap": 2
+        },
+        "feature": "sector_mom_rank_20",
+        "ok": true,
+        "warmup_required_bars": 21,
+        "warmup_satisfied_before_select": true
+      }
+    ]
+  },
+  "coverage": {
+    "ok": true,
+    "rows": [
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1101"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1101"
+      },
+      {
+        "first": "2014-06-10",
+        "last": "2021-12-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1101"
+      },
+      {
+        "first": "2014-08-14",
+        "last": "2021-11-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1101"
+      },
+      {
+        "first": "2014-08-14",
+        "last": "2021-11-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1101"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-07-28",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 9,
+        "source": "dividends",
+        "symbol": "1101"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-29",
+        "missing_bars_in_span": 502,
+        "out_of_coverage_bars": 1,
+        "present": true,
+        "rows": 1377,
+        "source": "lending",
+        "symbol": "1101"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 356,
+        "source": "holding",
+        "symbol": "1101"
+      },
+      {
+        "first": "2015-04-10",
+        "last": "2021-08-06",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 15,
+        "source": "short_suspension",
+        "symbol": "1101"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1101"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1102"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1102"
+      },
+      {
+        "first": "2014-06-10",
+        "last": "2021-12-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1102"
+      },
+      {
+        "first": "2014-08-14",
+        "last": "2021-11-15",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1102"
+      },
+      {
+        "first": "2014-08-14",
+        "last": "2021-11-15",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1102"
+      },
+      {
+        "first": "2014-08-15",
+        "last": "2021-07-20",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 8,
+        "source": "dividends",
+        "symbol": "1102"
+      },
+      {
+        "first": "2014-06-04",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 520,
+        "out_of_coverage_bars": 1,
+        "present": true,
+        "rows": 1351,
+        "source": "lending",
+        "symbol": "1102"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 355,
+        "source": "holding",
+        "symbol": "1102"
+      },
+      {
+        "first": "2015-04-17",
+        "last": "2021-07-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 14,
+        "source": "short_suspension",
+        "symbol": "1102"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1102"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1103"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1103"
+      },
+      {
+        "first": "2014-06-10",
+        "last": "2021-12-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1103"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-12",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1103"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-12",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1103"
+      },
+      {
+        "first": "2014-06-26",
+        "last": "2021-08-18",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 8,
+        "source": "dividends",
+        "symbol": "1103"
+      },
+      {
+        "first": "2014-06-09",
+        "last": "2021-11-10",
+        "missing_bars_in_span": 1664,
+        "out_of_coverage_bars": 40,
+        "present": true,
+        "rows": 158,
+        "source": "lending",
+        "symbol": "1103"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 356,
+        "source": "holding",
+        "symbol": "1103"
+      },
+      {
+        "first": "2015-04-10",
+        "last": "2021-09-02",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 14,
+        "source": "short_suspension",
+        "symbol": "1103"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1103"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1104"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1104"
+      },
+      {
+        "first": "2014-06-10",
+        "last": "2021-12-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1104"
+      },
+      {
+        "first": "2014-08-14",
+        "last": "2021-11-15",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1104"
+      },
+      {
+        "first": "2014-08-14",
+        "last": "2021-11-15",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1104"
+      },
+      {
+        "first": "2014-07-08",
+        "last": "2021-07-29",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 8,
+        "source": "dividends",
+        "symbol": "1104"
+      },
+      {
+        "first": "2014-07-09",
+        "last": "2021-11-10",
+        "missing_bars_in_span": 1625,
+        "out_of_coverage_bars": 62,
+        "present": true,
+        "rows": 175,
+        "source": "lending",
+        "symbol": "1104"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 354,
+        "source": "holding",
+        "symbol": "1104"
+      },
+      {
+        "first": "2015-04-10",
+        "last": "2021-08-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 14,
+        "source": "short_suspension",
+        "symbol": "1104"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1104"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1108"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1108"
+      },
+      {
+        "first": "2014-06-09",
+        "last": "2021-12-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1108"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-15",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1108"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-15",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1108"
+      },
+      {
+        "first": "2014-07-02",
+        "last": "2021-08-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 6,
+        "source": "dividends",
+        "symbol": "1108"
+      },
+      {
+        "first": "2015-03-20",
+        "last": "2021-08-30",
+        "missing_bars_in_span": 1544,
+        "out_of_coverage_bars": 282,
+        "present": true,
+        "rows": 37,
+        "source": "lending",
+        "symbol": "1108"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 354,
+        "source": "holding",
+        "symbol": "1108"
+      },
+      {
+        "first": "2015-04-02",
+        "last": "2021-08-20",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 12,
+        "source": "short_suspension",
+        "symbol": "1108"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1108"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1110"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1110"
+      },
+      {
+        "first": "2014-06-10",
+        "last": "2021-12-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1110"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-12",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1110"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-12",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1110"
+      },
+      {
+        "first": "2014-07-09",
+        "last": "2021-08-27",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 8,
+        "source": "dividends",
+        "symbol": "1110"
+      },
+      {
+        "first": "2015-05-12",
+        "last": "2021-12-21",
+        "missing_bars_in_span": 1552,
+        "out_of_coverage_bars": 238,
+        "present": true,
+        "rows": 72,
+        "source": "lending",
+        "symbol": "1110"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 356,
+        "source": "holding",
+        "symbol": "1110"
+      },
+      {
+        "first": "2015-04-10",
+        "last": "2021-09-08",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 14,
+        "source": "short_suspension",
+        "symbol": "1110"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1110"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1201"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1201"
+      },
+      {
+        "first": "2014-06-10",
+        "last": "2021-12-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1201"
+      },
+      {
+        "first": "2014-08-14",
+        "last": "2021-11-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1201"
+      },
+      {
+        "first": "2014-08-14",
+        "last": "2021-11-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1201"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-08-17",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 4,
+        "source": "dividends",
+        "symbol": "1201"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-17",
+        "missing_bars_in_span": 1536,
+        "out_of_coverage_bars": 9,
+        "present": true,
+        "rows": 319,
+        "source": "lending",
+        "symbol": "1201"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 355,
+        "source": "holding",
+        "symbol": "1201"
+      },
+      {
+        "first": "2015-04-17",
+        "last": "2021-09-01",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 10,
+        "source": "short_suspension",
+        "symbol": "1201"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1201"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1210"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1210"
+      },
+      {
+        "first": "2014-06-09",
+        "last": "2021-12-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1210"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-08",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1210"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-08",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1210"
+      },
+      {
+        "first": "2014-08-12",
+        "last": "2021-08-09",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 8,
+        "source": "dividends",
+        "symbol": "1210"
+      },
+      {
+        "first": "2014-06-25",
+        "last": "2021-12-20",
+        "missing_bars_in_span": 1495,
+        "out_of_coverage_bars": 24,
+        "present": true,
+        "rows": 344,
+        "source": "lending",
+        "symbol": "1210"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 356,
+        "source": "holding",
+        "symbol": "1210"
+      },
+      {
+        "first": "2015-04-01",
+        "last": "2021-08-17",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 14,
+        "source": "short_suspension",
+        "symbol": "1210"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1210"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1215"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1215"
+      },
+      {
+        "first": "2014-06-10",
+        "last": "2021-12-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1215"
+      },
+      {
+        "first": "2014-08-12",
+        "last": "2021-11-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1215"
+      },
+      {
+        "first": "2014-08-12",
+        "last": "2021-11-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1215"
+      },
+      {
+        "first": "2014-07-18",
+        "last": "2021-06-04",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 8,
+        "source": "dividends",
+        "symbol": "1215"
+      },
+      {
+        "first": "2014-07-03",
+        "last": "2021-12-15",
+        "missing_bars_in_span": 1516,
+        "out_of_coverage_bars": 33,
+        "present": true,
+        "rows": 313,
+        "source": "lending",
+        "symbol": "1215"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 356,
+        "source": "holding",
+        "symbol": "1215"
+      },
+      {
+        "first": "2015-04-10",
+        "last": "2021-06-22",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 14,
+        "source": "short_suspension",
+        "symbol": "1215"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1215"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1216"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1216"
+      },
+      {
+        "first": "2014-06-10",
+        "last": "2021-12-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1216"
+      },
+      {
+        "first": "2014-08-11",
+        "last": "2021-11-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1216"
+      },
+      {
+        "first": "2014-08-11",
+        "last": "2021-11-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1216"
+      },
+      {
+        "first": "2014-07-15",
+        "last": "2021-08-18",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 8,
+        "source": "dividends",
+        "symbol": "1216"
+      },
+      {
+        "first": "2014-06-04",
+        "last": "2021-12-29",
+        "missing_bars_in_span": 601,
+        "out_of_coverage_bars": 2,
+        "present": true,
+        "rows": 1265,
+        "source": "lending",
+        "symbol": "1216"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 356,
+        "source": "holding",
+        "symbol": "1216"
+      },
+      {
+        "first": "2015-04-20",
+        "last": "2021-09-03",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 14,
+        "source": "short_suspension",
+        "symbol": "1216"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1216"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1217"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1217"
+      },
+      {
+        "first": "2014-06-10",
+        "last": "2021-12-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1217"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1217"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1217"
+      },
+      {
+        "first": "2016-08-22",
+        "last": "2016-08-22",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1,
+        "source": "dividends",
+        "symbol": "1217"
+      },
+      {
+        "first": "2014-06-12",
+        "last": "2021-08-27",
+        "missing_bars_in_span": 1607,
+        "out_of_coverage_bars": 93,
+        "present": true,
+        "rows": 162,
+        "source": "lending",
+        "symbol": "1217"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 356,
+        "source": "holding",
+        "symbol": "1217"
+      },
+      {
+        "first": "2015-04-17",
+        "last": "2021-04-16",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 8,
+        "source": "short_suspension",
+        "symbol": "1217"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1217"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1218"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1218"
+      },
+      {
+        "first": "2014-06-10",
+        "last": "2021-12-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1218"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1218"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1218"
+      },
+      {
+        "first": "2017-11-20",
+        "last": "2021-09-03",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 5,
+        "source": "dividends",
+        "symbol": "1218"
+      },
+      {
+        "first": "2014-06-09",
+        "last": "2021-10-20",
+        "missing_bars_in_span": 1632,
+        "out_of_coverage_bars": 55,
+        "present": true,
+        "rows": 175,
+        "source": "lending",
+        "symbol": "1218"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 356,
+        "source": "holding",
+        "symbol": "1218"
+      },
+      {
+        "first": "2015-04-10",
+        "last": "2021-09-14",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 12,
+        "source": "short_suspension",
+        "symbol": "1218"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1218"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1219"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1219"
+      },
+      {
+        "first": "2014-06-09",
+        "last": "2021-12-09",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1219"
+      },
+      {
+        "first": "2014-08-12",
+        "last": "2021-11-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1219"
+      },
+      {
+        "first": "2014-08-12",
+        "last": "2021-11-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1219"
+      },
+      {
+        "first": "2014-07-09",
+        "last": "2021-07-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 8,
+        "source": "dividends",
+        "symbol": "1219"
+      },
+      {
+        "first": "2014-06-09",
+        "last": "2021-11-05",
+        "missing_bars_in_span": 1770,
+        "out_of_coverage_bars": 43,
+        "present": true,
+        "rows": 49,
+        "source": "lending",
+        "symbol": "1219"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 355,
+        "source": "holding",
+        "symbol": "1219"
+      },
+      {
+        "first": "2015-04-10",
+        "last": "2021-08-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 14,
+        "source": "short_suspension",
+        "symbol": "1219"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1219"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1220"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1220"
+      },
+      {
+        "first": "2014-06-09",
+        "last": "2021-12-09",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1220"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1220"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-10",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1220"
+      },
+      {
+        "first": "2014-06-23",
+        "last": "2021-08-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 8,
+        "source": "dividends",
+        "symbol": "1220"
+      },
+      {
+        "first": "2021-04-23",
+        "last": "2021-04-23",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1861,
+        "present": true,
+        "rows": 1,
+        "source": "lending",
+        "symbol": "1220"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 356,
+        "source": "holding",
+        "symbol": "1220"
+      },
+      {
+        "first": "2015-04-09",
+        "last": "2021-08-18",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 14,
+        "source": "short_suspension",
+        "symbol": "1220"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1220"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "price",
+        "symbol": "1225"
+      },
+      {
+        "first": "2014-06-03",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 1862,
+        "source": "chip",
+        "symbol": "1225"
+      },
+      {
+        "first": "2014-06-09",
+        "last": "2021-12-09",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 84,
+        "source": "revenue",
+        "symbol": "1225"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-12",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_statements",
+        "symbol": "1225"
+      },
+      {
+        "first": "2014-08-13",
+        "last": "2021-11-12",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 30,
+        "source": "financial_ratios",
+        "symbol": "1225"
+      },
+      {
+        "first": "2014-08-12",
+        "last": "2021-08-11",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 8,
+        "source": "dividends",
+        "symbol": "1225"
+      },
+      {
+        "first": "2014-07-08",
+        "last": "2021-09-27",
+        "missing_bars_in_span": 1714,
+        "out_of_coverage_bars": 92,
+        "present": true,
+        "rows": 56,
+        "source": "lending",
+        "symbol": "1225"
+      },
+      {
+        "first": "2014-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 355,
+        "source": "holding",
+        "symbol": "1225"
+      },
+      {
+        "first": "2015-04-17",
+        "last": "2021-08-20",
+        "missing_bars_in_span": null,
+        "out_of_coverage_bars": null,
+        "present": true,
+        "rows": 14,
+        "source": "short_suspension",
+        "symbol": "1225"
+      },
+      {
+        "first": "2021-06-30",
+        "last": "2021-12-30",
+        "missing_bars_in_span": 0,
+        "out_of_coverage_bars": 1733,
+        "present": true,
+        "rows": 129,
+        "source": "broker",
+        "symbol": "1225"
+      }
+    ]
+  },
+  "embargo_days": 30,
+  "holdout_look": false,
+  "leakage": {
+    "audited_boundary": "train_to_select",
+    "checks": [
+      {
+        "detail": "chronological, disjoint, embargo respected",
+        "name": "segment_ranges",
+        "passed": true,
+        "severity": "critical"
+      },
+      {
+        "detail": "segments share no rows",
+        "name": "row_overlap",
+        "passed": true,
+        "severity": "critical"
+      },
+      {
+        "detail": "first 1 bar(s)/symbol are NaN in all columns",
+        "name": "feature_shift",
+        "passed": true,
+        "severity": "warning"
+      }
+    ],
+    "ok": true
+  },
+  "manifest": {
+    "broker_available_count": 200,
+    "feature_spec_id": "f3c79685dae9",
+    "ok": true,
+    "repos": [
+      {
+        "branch": "main",
+        "dirty": true,
+        "head_sha": "0fcfbd0369349aaba535ab4a934e4561dad15528",
+        "name": "invest_ml",
+        "root": "/home/willy/code/invest_ml"
+      },
+      {
+        "branch": "feat/indicators-tw-data-foundation",
+        "dirty": true,
+        "head_sha": "41676627756d8dd923795b4cf177941e2a5f7650",
+        "name": "invest_lab",
+        "root": "/home/willy/code/invest_lab"
+      }
+    ],
+    "subset_selection_method": "sorted(universe ∩ broker_available)[:15]",
+    "subset_size": 15,
+    "subset_symbols": [
+      "1101",
+      "1102",
+      "1103",
+      "1104",
+      "1108",
+      "1110",
+      "1201",
+      "1210",
+      "1215",
+      "1216",
+      "1217",
+      "1218",
+      "1219",
+      "1220",
+      "1225"
+    ],
+    "universe_verification": {
+      "combined_sha256": "a7c2cda6ad3d091a6ebd274c1669c7edae96c57413a1671bfc96c34c7d59965b",
+      "member_count": 300,
+      "name": "tw_long_tb_v1",
+      "path": "/home/willy/code/invest_ml/universe/tw_long_tb_v1.json",
+      "scope_note": "frozen universe verification hash is full-history price/chip integrity, not the smoke read window",
+      "source": "frozen",
+      "verified": true
+    },
+    "windowed_source_fingerprint": {
+      "combined_sha256": "eab5fcdae71c733cd429b15de3a444841931b58a5df37e051e2ccd8455799441",
+      "global_files": {
+        "industry/categories.feather": {
+          "first": null,
+          "last": null,
+          "rows": 832,
+          "sha256": "639f0f1af59fafb6dbe180b5eef2aa198af3dbd36bcc33d252c025707c674fa8",
+          "window_column": null
+        },
+        "industry/membership.feather": {
+          "first": null,
+          "last": null,
+          "rows": 6861,
+          "sha256": "1e102a58b0dd3c4d8d4a55978a8def3aa91d6f753c6104a9b6a653473fa48bca",
+          "window_column": null
+        }
+      },
+      "root": "/home/willy/code/invest_lab/data/tw_stock/1d",
+      "scope": "windowed",
+      "sources": [
+        "price",
+        "chip",
+        "revenue",
+        "financial_statements",
+        "financial_ratios",
+        "dividends",
+        "lending",
+        "holding",
+        "short_suspension",
+        "broker"
+      ],
+      "symbol_count": 15,
+      "symbols": {
+        "1101": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "0b4f26a9c3e5c1a0401ef60c832a1273fe58b8730dbea5440e56954d461f0228",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "b9b34db70a2b5c0fa36f31dbd1eab49e25e58accf011c483eeec1726b676456d",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2014-06-30",
+            "last": "2021-07-28",
+            "rows": 9,
+            "sha256": "0c08728b15880c2536193da5c6fdf713f435bec0760ead3db4f25367685e9494",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-14",
+            "last": "2021-11-11",
+            "rows": 30,
+            "sha256": "53fc9e188e5ee6f2001221061471e7fca3ab0bd6808498c235c0a76724204cda",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-14",
+            "last": "2021-11-11",
+            "rows": 30,
+            "sha256": "dd6ed3e826f8c34481a855e0db1dc51679f4aef98c75bdc2c885f858b70c968b",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 356,
+            "sha256": "2f14e6aa3f91d550c4bc7e856416fc5b564391253e0c7d54e7abc36ba35ad5d9",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2014-06-03",
+            "last": "2021-12-29",
+            "rows": 1377,
+            "sha256": "4b3337ca14e41a8ad7ec7a78d451cedecf57a121f3de7ed349b62b7647c0f173",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "93de3e3c79c7ecb045791ee7d2196d2e375b9679c820307e56a9a2fb8a7c0642",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-10",
+            "last": "2021-12-10",
+            "rows": 84,
+            "sha256": "d1b37b231b75db0ec1d2e890ab61ce70ab21ef96f9d55d8663483e33e0cd4327",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-10",
+            "last": "2021-08-06",
+            "rows": 15,
+            "sha256": "a0e98838f8a6221082493fb3eb18e47974e89c96c39cb7aabdd0d2c167592763",
+            "window_column": "date"
+          }
+        },
+        "1102": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "36dc44b02a9a99b2abf866c83eaf16cb3d23be636df57709ff5e0479e824c195",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "f9ec5daa5e308207a66173be2ad08de28d77569728b1bc02f59267702f440a6e",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2014-08-15",
+            "last": "2021-07-20",
+            "rows": 8,
+            "sha256": "7aa0f9054c43fb314ac1090508dbc982ff4817289690d49c34d516640a3ffcff",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-14",
+            "last": "2021-11-15",
+            "rows": 30,
+            "sha256": "38f3080f30fd99fc1ef85e13fde0c4cfe6aaa3814b3d58614d949876402bf2fb",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-14",
+            "last": "2021-11-15",
+            "rows": 30,
+            "sha256": "8c3eb03f13ad2149fc645ff09a22d265586d5fa94e5ce1d118722224e776aeb9",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 355,
+            "sha256": "4252ed5f6c05b56d337889258d717efe78899da080b5639a08e867967db834f6",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2014-06-04",
+            "last": "2021-12-30",
+            "rows": 1351,
+            "sha256": "36ccc62559f91937a5518d633385891bbf56653bbdf24edf9189181f05731d23",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "9e2467b54e83020772735b7deb6f7f43e7958c95945996ae5657929a6b87900c",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-10",
+            "last": "2021-12-10",
+            "rows": 84,
+            "sha256": "7349593288869beba97d0a6586372d05e6aac6c8c905a80f3ec8c59d315c88c2",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-17",
+            "last": "2021-07-30",
+            "rows": 14,
+            "sha256": "f3114515b3cb41f1c196b5ae00c38545769426234bd317a6662823ed045eb677",
+            "window_column": "date"
+          }
+        },
+        "1103": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "019ca7fe883b8f3c4abb6f86f59b7f8810484e7aa0564a2faa787d45fcd93ae6",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "aca37c775f5462dd1a89e19e167b21a670a5d8469fc6425137c9fe94e9807207",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2014-06-26",
+            "last": "2021-08-18",
+            "rows": 8,
+            "sha256": "723431af29e30f5e2d6bda80b190134b00a01a30320772b1acc8c7e97cd6b0c5",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-13",
+            "last": "2021-11-12",
+            "rows": 30,
+            "sha256": "41508e637ab6e31fe41bdbec059c97c5b5aa9b5421009ac4af6817b780a6ab36",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-13",
+            "last": "2021-11-12",
+            "rows": 30,
+            "sha256": "3f8a5f6b22918abd666a48672999bfc9ffba36bd4ba457a4015c1d6e3f62c10a",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 356,
+            "sha256": "96c0f4963bcb87bb23d30f68f2e3219b6117b844d1fb0d67df5b3793c8efae3b",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2014-06-09",
+            "last": "2021-11-10",
+            "rows": 158,
+            "sha256": "4fd2327136ffdb30307fb4564ca6d0a16be0fc377ba5588f307c80b9f7311e9f",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "53eac7437351b94ce0de090772232f3a766e5b3b51caf7434e01c21b1c7ff001",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-10",
+            "last": "2021-12-10",
+            "rows": 84,
+            "sha256": "5344306a9fc0f1f867168fe3bff5cc48c1d2bad42302d970290bb465f08e8173",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-10",
+            "last": "2021-09-02",
+            "rows": 14,
+            "sha256": "4f9a67329bb336c5c202bf712527f949cc97e4a22eeeaf1c1327b255a5011a9c",
+            "window_column": "date"
+          }
+        },
+        "1104": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "2ecae210a46d3a4eddd869c0529c65eda68ebd2f6e82f5cd6e15f2cf25d76a7c",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "9a62b694041c74dcf3cc165720ea18ae4dccad402b6faecc4f5697176fe5c4d7",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2014-07-08",
+            "last": "2021-07-29",
+            "rows": 8,
+            "sha256": "50d8f6fbb65ee3afc52b0b58afc1279d1b6b4ae3c4d8e3d4416b03026f0a16e0",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-14",
+            "last": "2021-11-15",
+            "rows": 30,
+            "sha256": "3c45dff6e063c4c5634b74702f9d0488501640ddbae054c112b28a4a8872e3fa",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-14",
+            "last": "2021-11-15",
+            "rows": 30,
+            "sha256": "12442f91c09daf9faab8c2394c6ced90af6e0f311c7d397b814a0a61a2442f02",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 354,
+            "sha256": "2d9908b44adfbc0bbf4b19a987efd4b9b6dc9ff424da6be91e8d9d55208b8234",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2014-07-09",
+            "last": "2021-11-10",
+            "rows": 175,
+            "sha256": "0f88061245f5e0d9d832cb0454805ab580d90ef4db8339e8a6772d4631d1b83f",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "cac2a80f8a6aba376a24587d6733ee188a421591cd3a0dc84e66b7434548aa2c",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-10",
+            "last": "2021-12-10",
+            "rows": 84,
+            "sha256": "2d2e570331f0b3ef0e5de968200d792841e548cc4808ee591a1fd7225dadb1fa",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-10",
+            "last": "2021-08-10",
+            "rows": 14,
+            "sha256": "5b07d6b617dae21bfbc7e42e3f7242b17399d1c6424e791c84f3f67198b2c2a5",
+            "window_column": "date"
+          }
+        },
+        "1108": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "5ae0869483e5e82e84a0aba819cc75b8051ed78f1328a9302929df3de4912493",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "1667537d63aa3229f070cbf486e1fb610967f312c9bfb5dcf46a7491d6c00ab7",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2014-07-02",
+            "last": "2021-08-11",
+            "rows": 6,
+            "sha256": "96ff7037a0585dc56de0b4eaa4a41814e9801f134feeb5383840563da0e50599",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-13",
+            "last": "2021-11-15",
+            "rows": 30,
+            "sha256": "0d64571fc6316f1c88276ef8a31f6872e468f01095eb169bda80dbcd0a3c9a4e",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-13",
+            "last": "2021-11-15",
+            "rows": 30,
+            "sha256": "63e804ad182c6aeb2865cecaa6c33711da38fef3535325db0eafcec5e4e76e9e",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 354,
+            "sha256": "06f498a2e2f121df0eca27aeb799a809029c914f4e37a689e10cf73ac0fb1067",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2015-03-20",
+            "last": "2021-08-30",
+            "rows": 37,
+            "sha256": "c13669786f4a6f28f1782ec63b9951342c967f9596ff41f2d60e488f19f99dd5",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "c1e1ca03f5a6858259991687ad09a51bea3b1f60d8f0073a6ac73656388e7068",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-09",
+            "last": "2021-12-10",
+            "rows": 84,
+            "sha256": "6abdd96bdf212d3e925b9318ebffc36f7f3d5b2736eed71d1dfa6c101b2566bc",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-02",
+            "last": "2021-08-20",
+            "rows": 12,
+            "sha256": "49c317ac4f42e8b50cafde145ae8e44bd6390185b11a93edb3cc8fd566706fc1",
+            "window_column": "date"
+          }
+        },
+        "1110": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "d9007abd0eb1ecd59f2da9487c5c1d45bc965ae02d3029648613a39570351929",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "5f1c852bbbcb70f59907899514b604cdff0099e4f294014b33bbe8c94aea228d",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2014-07-09",
+            "last": "2021-08-27",
+            "rows": 8,
+            "sha256": "7b1b8bed1d9c02dbcf26b5fea1899c8014241560445721b602872d5cfd251ced",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-13",
+            "last": "2021-11-12",
+            "rows": 30,
+            "sha256": "43f5436779f66eb60a05367e4bbe32bce2dd4fcfa381a7b98cd562ff3be454f8",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-13",
+            "last": "2021-11-12",
+            "rows": 30,
+            "sha256": "7029f3d29fef40b1ab7b0993e5f657289d7dfb73a1e85dc8e4b7fbe19e1c0a4d",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 356,
+            "sha256": "79d36e3f355c569e4b011661cff68011107bfe44954ed757e21ea76abf2af891",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2015-05-12",
+            "last": "2021-12-21",
+            "rows": 72,
+            "sha256": "7c9d5dfa85def575a657c2bd68099ed7a2a119c105ad3dc804fed99b608d144f",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "14c4ff1b8bab070c6cda5a989ec75cf7a4c289fc7864989a4a0cc98e6c1ace48",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-10",
+            "last": "2021-12-10",
+            "rows": 84,
+            "sha256": "d14befce2a90705b50f08a9222ac597358b0280ec21ff251214f86378989f781",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-10",
+            "last": "2021-09-08",
+            "rows": 14,
+            "sha256": "7553f82f9fa4985145e78256fc82cbf035b070df4c4ff93ca3f553c78297b178",
+            "window_column": "date"
+          }
+        },
+        "1201": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "0592c7818c2d6a696e1744921302581b335adb9c00651a3640e16b4283e6733f",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "70d0a6f77f3f817726f840124bbd2389489b7868ef989c8fb2c183f7cd9ec89a",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2014-06-30",
+            "last": "2021-08-17",
+            "rows": 4,
+            "sha256": "17df16eb90fc2d8285a30c18f96505c0db18300681884668260ebd2be231e813",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-14",
+            "last": "2021-11-11",
+            "rows": 30,
+            "sha256": "14208b63e8f0dae667dce6e26d1461dc284b08d3ab1ac118f483666b1dcf93bd",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-14",
+            "last": "2021-11-11",
+            "rows": 30,
+            "sha256": "8a550920958c29acff7c8d5f7e014a6d5b6c645b5e6ad9a63c14da53d33fe63e",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 355,
+            "sha256": "b6a374684298b5cac5c5f8a4db3ac1b6e90a2f02ecc1ffc5869a43a2e18d29dd",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2014-06-03",
+            "last": "2021-12-17",
+            "rows": 319,
+            "sha256": "089293298ab8031493170e138564b708ec29bd4a134c1af2b9d11c84aecd9030",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "422ca71835586dc6c97a6cd30eff83b9253f7af4819f89c69550216a8b2e8302",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-10",
+            "last": "2021-12-10",
+            "rows": 84,
+            "sha256": "d7324f5df76f91c6e8aa9b454928600c001dd46f2f570d3a548051947dd05209",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-17",
+            "last": "2021-09-01",
+            "rows": 10,
+            "sha256": "9d1c12a8cef92612e536b16ad9b94e7c6b6dfd26f1b25eb0eafc5317d74d6fa4",
+            "window_column": "date"
+          }
+        },
+        "1210": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "72c14289c87a49cc9e09e7aeeaef7c48dd438791e9c35961b0fa4197454adf3f",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "6c372c89e0c5f53251e2c0f8fd41abc30c38ec6ef1603134c4cfe9d5133073c4",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2014-08-12",
+            "last": "2021-08-09",
+            "rows": 8,
+            "sha256": "8cee913787153c87b818de4515ba7b5366d8fd510ab04b67a91b17d136007389",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-13",
+            "last": "2021-11-08",
+            "rows": 30,
+            "sha256": "789a7fa0c04c85841115055e064cc7a3a1ae0f823e980e445cfbf2bd0326ee71",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-13",
+            "last": "2021-11-08",
+            "rows": 30,
+            "sha256": "1952c95c5dcd81c419039325a9518d96124a14827ce3f3925f580e13f24be0f6",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 356,
+            "sha256": "8c1d320165f94b4452ce57a1851b3db93db37a362da3d9f3696925576050b643",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2014-06-25",
+            "last": "2021-12-20",
+            "rows": 344,
+            "sha256": "fdebef8502300a4230df37cda2fe6918242b7c1c687ac390a68a082bbe47ccf8",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "44aa65d1081e027d3dea46939defd0d2d0d2bd24fede110626661373b527051f",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-09",
+            "last": "2021-12-10",
+            "rows": 84,
+            "sha256": "ad2c690be25f4003bf0df8a6bb1fa7ab1eb6e4385a6075bfc5152eb821980183",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-01",
+            "last": "2021-08-17",
+            "rows": 14,
+            "sha256": "879286cda80f55a5040e9ca0b83bb69afdcd7887a9ffec895f791f2875b0a070",
+            "window_column": "date"
+          }
+        },
+        "1215": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "6834baaaf18994a608946d1255c3d48d2d829b995ff719ece2191167763936de",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "00b5b08141c19857a640a892a824ecb83cdd8faa328029d2d61466f70932faa3",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2014-07-18",
+            "last": "2021-06-04",
+            "rows": 8,
+            "sha256": "9631f1a283b67e7e4932efba0d3e7eedb46af4a8c0854fc288496f457a848d8d",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-12",
+            "last": "2021-11-11",
+            "rows": 30,
+            "sha256": "611f481eac473a86b45d7382b2567547c55151734cbdcf4e8aeade0498431e8c",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-12",
+            "last": "2021-11-11",
+            "rows": 30,
+            "sha256": "cb73ea8dd772f2453885e2bb8db12b9f330c1bc68eb79d09db7d4378d40951e0",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 356,
+            "sha256": "c81015ea191359165fb016021bc394d7e3c390de0be9a7d431a5a4a1ae423b2b",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2014-07-03",
+            "last": "2021-12-15",
+            "rows": 313,
+            "sha256": "6c474e607cff3ab84537f8e031d7cb21cc96dcaccad1314afc88c81b9cfed9b9",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "14ea116a349824b0013f34f024e930dc0d57c99f4598d80f0992fd4d2a0e853e",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-10",
+            "last": "2021-12-10",
+            "rows": 84,
+            "sha256": "400bbe5eefa46b76c23968a8d5cf545bb63e2347f942bab0ceffef9ca01f52fb",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-10",
+            "last": "2021-06-22",
+            "rows": 14,
+            "sha256": "3cfb877796ece681a87b0f146a78019c4486ff32c43c4bcbf1bc0f9b155baa73",
+            "window_column": "date"
+          }
+        },
+        "1216": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "f4d5fb3701702dc40ff5f69b1a64c2db31afba5004b1eb597d1edf92da7164d4",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "d863dac81adbe10780d5e4cf212633e0a1c1eb23bddb04e47bd9913090da7b1c",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2014-07-15",
+            "last": "2021-08-18",
+            "rows": 8,
+            "sha256": "960d2294ec4d95bd7a56a815edef89d4e24ef2c4809156c0fefee6620de95102",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-11",
+            "last": "2021-11-10",
+            "rows": 30,
+            "sha256": "b658f3894f1bd5b41f45fa7a41a49ffc76fdf4994fc6d2e54a1f02e9dfb8ec28",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-11",
+            "last": "2021-11-10",
+            "rows": 30,
+            "sha256": "f0d9a48a00575b1d370098ac9766e34ef070caf49143a7011176008acd00cd50",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 356,
+            "sha256": "27183c040bd3b42068eb50ea3d360355cb15e415fd23f7f249b842b6b75ee76b",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2014-06-04",
+            "last": "2021-12-29",
+            "rows": 1265,
+            "sha256": "a21f3b16bdbafb5368f99822a054e389bab17971ce803b89fa8117fbc768cdd7",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "4ea64d098db56a003723b24d16bdd6f1d25f66d50c2c940878ece5678375219a",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-10",
+            "last": "2021-12-10",
+            "rows": 84,
+            "sha256": "674f39d1daeb0563ac2ff27232700a6ffe92f2d990d7446078f934bc67c1b651",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-20",
+            "last": "2021-09-03",
+            "rows": 14,
+            "sha256": "3b8f5e9f251ac6f3c58057779e1a292422063df04cc865c948910fdf21560280",
+            "window_column": "date"
+          }
+        },
+        "1217": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "e46a4d2f6a9f80e1c37dc26c719623dbd943cb51370625e580ef931ca8d64d03",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "9e2aff95893459e48427bb1ad40659d056aeacc4841ed88d39acf054cfbacfd4",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2016-08-22",
+            "last": "2016-08-22",
+            "rows": 1,
+            "sha256": "8e203551ccb6bfcef5290889a9a16924ac512c0db57aab4b50185999937086f6",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-13",
+            "last": "2021-11-11",
+            "rows": 30,
+            "sha256": "673f1bcbb70b64ff0120e03ccd74e67f3a9aa35784104f6103ca411768210d61",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-13",
+            "last": "2021-11-11",
+            "rows": 30,
+            "sha256": "ddfd7bb974a68226bb7c50150212d9e5d6646f929c9b01edc36d0cf80f5c48d6",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 356,
+            "sha256": "725ea8182a0ac9e4e2f8ee7f6218b6b6c4a8795ae2c0588fa552c16c9afd44e9",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2014-06-12",
+            "last": "2021-08-27",
+            "rows": 162,
+            "sha256": "c5253a288bbca623210f4d31991f8a7433c6c4dbb3a0ad1937310eef963e79d8",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "c49c540bc0fcfdeaff545e961a415a26eb213d079cc96f24301edc304baf98a3",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-10",
+            "last": "2021-12-10",
+            "rows": 84,
+            "sha256": "b23f2d1ddb3f0b5e914f8888d47fc3a46df34ad27ad49908c44d6898b408c9fe",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-17",
+            "last": "2021-04-16",
+            "rows": 8,
+            "sha256": "217023ccd5fe601abe070805a15c7f66c35f38edd2b019a6b6d8c9a7a181a9d7",
+            "window_column": "date"
+          }
+        },
+        "1218": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "2a1d3a74e6c666a679b0bf8b8f5a5a2e3708f63a2d71ef4cd4a64e17375da104",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "574b8a400eaea5ef0b6c7f54b388baa7b9466e27f7c5cfaf80da36c7ea8a9ca0",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2017-11-20",
+            "last": "2021-09-03",
+            "rows": 5,
+            "sha256": "b242cc2915ba115df7aeae24af76e9829d29bc3cdd1672ab5e848f2f93b642f3",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-13",
+            "last": "2021-11-11",
+            "rows": 30,
+            "sha256": "ac34d039977ac7c5089c300fbd7a4937144ca3c614ece057051717d4a6c81293",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-13",
+            "last": "2021-11-11",
+            "rows": 30,
+            "sha256": "77700600927408ccd345b1c4d353758f140b01fc0e292cf22e6b8660675f5607",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 356,
+            "sha256": "d9eef0b151b90fa4b4765feb53855dd582761b541b2701683619ecc8b96bfa57",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2014-06-09",
+            "last": "2021-10-20",
+            "rows": 175,
+            "sha256": "4fa0b528fa5395ad02af3e909156100c5d28b9191d2e8d4cf1eacc0a278079b1",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "f34b74903fda46e3ec21d7a2795bdca67a4b1d675fa3f6c5283f33911968ac65",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-10",
+            "last": "2021-12-10",
+            "rows": 84,
+            "sha256": "b599d7e2533b47324f81eeba67bc6e352f2456a71efc98ae7706ef58e870aed2",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-10",
+            "last": "2021-09-14",
+            "rows": 12,
+            "sha256": "27622edf04f67d5a0e7b8d634e0c00651cfa9e194a69973ac5ecd51322d1bdb9",
+            "window_column": "date"
+          }
+        },
+        "1219": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "ffdd8a7bc09d900548854abfb2d53d84a1fbd9e33abffaeef19792ed7027ede0",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "75b5efc24c0ce4bec8b63cecca2db6f4a73858517117412adab1115e0abc2e86",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2014-07-09",
+            "last": "2021-07-30",
+            "rows": 8,
+            "sha256": "d0dbc463e53bd461778e62390de8bb16798370049b2008d7d02020952d99c6a9",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-12",
+            "last": "2021-11-11",
+            "rows": 30,
+            "sha256": "dbb152e82c3c5fa8fb077c879f19410c07bc4acbc4c8ea9f34db35c752a928c6",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-12",
+            "last": "2021-11-11",
+            "rows": 30,
+            "sha256": "0ff6ddac8d6e179210a7200dcd655a9a2f5e7e0799d918dcaa4132998d201d5e",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 355,
+            "sha256": "3e8dcc7fc53df8f55871b9dfcb5326b0f2d54e0745c5d7e4caeb2fb388afea1c",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2014-06-09",
+            "last": "2021-11-05",
+            "rows": 49,
+            "sha256": "8f0567a64845167f8434a4135901724ef747fb64b7e5166a8cf1cfd8659fbba1",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "ca33a70e251ed20604463243eb4df4e18388fd59e9b1df8aa6466ab8c71bb4b6",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-09",
+            "last": "2021-12-09",
+            "rows": 84,
+            "sha256": "ef53efe17156b21d08bca613a1fd532eeb9d1ea2d24cb17031ffd9e9b0d81e8b",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-10",
+            "last": "2021-08-10",
+            "rows": 14,
+            "sha256": "d977b57c14447626d75c213bfdcee966913d54b32e303f74f2cdd8afa6908aff",
+            "window_column": "date"
+          }
+        },
+        "1220": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "9d5edefc8afbbb0241fe193686e0727b126976d17982bcc79006c59315722615",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "b41e36293c2c3272c4ffd0488e2f1a019d3d346c17a42c0384c59ed8b0941bb2",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2014-06-23",
+            "last": "2021-08-11",
+            "rows": 8,
+            "sha256": "8a1d9d9edad6106e73b8fdd5031198d8934b10c3677e20aa4bcf0920f1b5274e",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-13",
+            "last": "2021-11-10",
+            "rows": 30,
+            "sha256": "a9f9eccaead7522d109fe9fd38b4b274a5864f65bfa750f90ccc334b05c0a848",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-13",
+            "last": "2021-11-10",
+            "rows": 30,
+            "sha256": "31e21b754d05da8eee6631f4507f29ed7b6f14ce571ed555aa57a789424de835",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 356,
+            "sha256": "6958e2ee6a8a073241e90e2ebd9e737673a1587c88dd6a2a20831d9589864ec3",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2021-04-23",
+            "last": "2021-04-23",
+            "rows": 1,
+            "sha256": "29eff225c3cc02a5ea0b1b5e6cf62ca7cffc13ce3b654ba1c31c80226a3aa8c9",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "661afbfda67553a7395f0e21650d863c465bdb9c5cb4ce39efd3277380b1017e",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-09",
+            "last": "2021-12-09",
+            "rows": 84,
+            "sha256": "a16f7f3484a2680732b01e6d03733ab90539dd37fc36d6e0af8cbe4aecf82f14",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-09",
+            "last": "2021-08-18",
+            "rows": 14,
+            "sha256": "ac44ee04f6da90eab92873a4686ce3651d38aa0c48f37cc4a5c678835400c3d3",
+            "window_column": "date"
+          }
+        },
+        "1225": {
+          "broker": {
+            "first": "2021-06-30",
+            "last": "2021-12-30",
+            "rows": 129,
+            "sha256": "0ac74f48f38330f1963186d4b32358f457e5c9dbf00ea82194506799bdc0dd06",
+            "window_column": "date"
+          },
+          "chip": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "0a0e28dc2e2ce33cea66f64b7a23154083126a75aea6a7869e91f075b7b0973b",
+            "window_column": "date"
+          },
+          "dividends": {
+            "first": "2014-08-12",
+            "last": "2021-08-11",
+            "rows": 8,
+            "sha256": "49144598976fa60d3128e53464145925bd576bb72e88765cc17a19fb85763093",
+            "window_column": "announce_date"
+          },
+          "financial_ratios": {
+            "first": "2014-08-13",
+            "last": "2021-11-12",
+            "rows": 30,
+            "sha256": "0741fcdd4e9cc537172ba68e9c1ce3110c41071a8392f57da475518cb9605212",
+            "window_column": "announce_date"
+          },
+          "financial_statements": {
+            "first": "2014-08-13",
+            "last": "2021-11-12",
+            "rows": 30,
+            "sha256": "c28dff635fed7166495c62bea3b340b9d052def60cf6d1f2afa1b5a42f449b2b",
+            "window_column": "announce_date"
+          },
+          "holding": {
+            "first": "2014-06-30",
+            "last": "2021-12-30",
+            "rows": 355,
+            "sha256": "8aea6f24344f98be81221847db115f0c92f8c5579c90d4ab5771e56b8c5d8cdd",
+            "window_column": "date"
+          },
+          "lending": {
+            "first": "2014-07-08",
+            "last": "2021-09-27",
+            "rows": 56,
+            "sha256": "523df0d84941804f6c3d7fdba14cf811a436bef564b1c9b41422bedff6c24e8d",
+            "window_column": "date"
+          },
+          "price": {
+            "first": "2014-06-03",
+            "last": "2021-12-30",
+            "rows": 1862,
+            "sha256": "f77cd92841190eb0a56938c079c4ab01976436fd699b1c605106125a03ada3aa",
+            "window_column": "date"
+          },
+          "revenue": {
+            "first": "2014-06-09",
+            "last": "2021-12-09",
+            "rows": 84,
+            "sha256": "9700b30ea77c20134c6dc4b5d589af077325c9d1cca08705a79a8aae2f14652d",
+            "window_column": "revenue_release_date"
+          },
+          "short_suspension": {
+            "first": "2015-04-17",
+            "last": "2021-08-20",
+            "rows": 14,
+            "sha256": "7cff8273fe11636d9b56f60d0d503c48beab903d23868b7966c13baee9c461ae",
+            "window_column": "date"
+          }
+        }
+      },
+      "window": [
+        "2014-06-01",
+        "2022-01-01"
+      ]
+    }
+  },
+  "nan": {
+    "ok": true,
+    "rows": [
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "ret_1",
+        "nan_count_total": 30,
+        "nan_count_true_missing_or_undefined": 0,
+        "nan_count_warmup": 30,
+        "nan_rate_total": 0.0010741138560687433,
+        "nan_rate_true_missing_or_undefined": 0.0,
+        "nan_rate_warmup": 0.0010741138560687433,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "ret_5",
+        "nan_count_total": 90,
+        "nan_count_true_missing_or_undefined": 0,
+        "nan_count_warmup": 90,
+        "nan_rate_total": 0.00322234156820623,
+        "nan_rate_true_missing_or_undefined": 0.0,
+        "nan_rate_warmup": 0.00322234156820623,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "ret_20",
+        "nan_count_total": 315,
+        "nan_count_true_missing_or_undefined": 0,
+        "nan_count_warmup": 315,
+        "nan_rate_total": 0.011278195488721804,
+        "nan_rate_true_missing_or_undefined": 0.0,
+        "nan_rate_warmup": 0.011278195488721804,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "bias_20",
+        "nan_count_total": 300,
+        "nan_count_true_missing_or_undefined": 0,
+        "nan_count_warmup": 300,
+        "nan_rate_total": 0.010741138560687433,
+        "nan_rate_true_missing_or_undefined": 0.0,
+        "nan_rate_warmup": 0.010741138560687433,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "bias_60",
+        "nan_count_total": 900,
+        "nan_count_true_missing_or_undefined": 0,
+        "nan_count_warmup": 900,
+        "nan_rate_total": 0.0322234156820623,
+        "nan_rate_true_missing_or_undefined": 0.0,
+        "nan_rate_warmup": 0.0322234156820623,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 25,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "rsi_14",
+        "nan_count_total": 250,
+        "nan_count_true_missing_or_undefined": 25,
+        "nan_count_warmup": 225,
+        "nan_rate_total": 0.00895094880057286,
+        "nan_rate_true_missing_or_undefined": 0.0008950948800572861,
+        "nan_rate_warmup": 0.008055853920515575,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "atr_pct_14",
+        "nan_count_total": 210,
+        "nan_count_true_missing_or_undefined": 0,
+        "nan_count_warmup": 210,
+        "nan_rate_total": 0.007518796992481203,
+        "nan_rate_true_missing_or_undefined": 0.0,
+        "nan_rate_warmup": 0.007518796992481203,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "macd_hist_norm",
+        "nan_count_total": 510,
+        "nan_count_true_missing_or_undefined": 0,
+        "nan_count_warmup": 510,
+        "nan_rate_total": 0.018259935553168637,
+        "nan_rate_true_missing_or_undefined": 0.0,
+        "nan_rate_warmup": 0.018259935553168637,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "bull_struct",
+        "nan_count_total": 15,
+        "nan_count_true_missing_or_undefined": 0,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.0005370569280343716,
+        "nan_rate_true_missing_or_undefined": 0.0,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "bear_struct",
+        "nan_count_total": 15,
+        "nan_count_true_missing_or_undefined": 0,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.0005370569280343716,
+        "nan_rate_true_missing_or_undefined": 0.0,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "broke_prev_high",
+        "nan_count_total": 15,
+        "nan_count_true_missing_or_undefined": 0,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.0005370569280343716,
+        "nan_rate_true_missing_or_undefined": 0.0,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "foreign_net_ratio",
+        "nan_count_total": 15,
+        "nan_count_true_missing_or_undefined": 0,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.0005370569280343716,
+        "nan_rate_true_missing_or_undefined": 0.0,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "total_net_ratio",
+        "nan_count_total": 15,
+        "nan_count_true_missing_or_undefined": 0,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.0005370569280343716,
+        "nan_rate_true_missing_or_undefined": 0.0,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "foreign_hold_chg_5",
+        "nan_count_total": 90,
+        "nan_count_true_missing_or_undefined": 0,
+        "nan_count_warmup": 90,
+        "nan_rate_total": 0.00322234156820623,
+        "nan_rate_true_missing_or_undefined": 0.0,
+        "nan_rate_warmup": 0.00322234156820623,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 31,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "margin_balance_chg_5",
+        "nan_count_total": 121,
+        "nan_count_true_missing_or_undefined": 31,
+        "nan_count_warmup": 90,
+        "nan_rate_total": 0.004332259219477264,
+        "nan_rate_true_missing_or_undefined": 0.0011099176512710347,
+        "nan_rate_warmup": 0.00322234156820623,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 161,
+          "undefined_no_activity": 0
+        },
+        "feature": "margin_usage",
+        "nan_count_total": 176,
+        "nan_count_true_missing_or_undefined": 161,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.006301467955603294,
+        "nan_rate_true_missing_or_undefined": 0.0057644110275689225,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 32,
+          "undefined_no_activity": 0
+        },
+        "feature": "short_to_margin",
+        "nan_count_total": 47,
+        "nan_count_true_missing_or_undefined": 32,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.0016827783745076979,
+        "nan_rate_true_missing_or_undefined": 0.0011457214464733261,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 1952,
+          "undefined_no_activity": 0
+        },
+        "feature": "inst_trend_days",
+        "nan_count_total": 1967,
+        "nan_count_true_missing_or_undefined": 1952,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.07042606516290727,
+        "nan_rate_true_missing_or_undefined": 0.0698890082348729,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 750,
+          "undefined_no_activity": 0
+        },
+        "feature": "fund_roe",
+        "nan_count_total": 765,
+        "nan_count_true_missing_or_undefined": 750,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.027389903329752954,
+        "nan_rate_true_missing_or_undefined": 0.02685284640171858,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 750,
+          "undefined_no_activity": 0
+        },
+        "feature": "fund_net_margin",
+        "nan_count_total": 765,
+        "nan_count_true_missing_or_undefined": 750,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.027389903329752954,
+        "nan_rate_true_missing_or_undefined": 0.02685284640171858,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 750,
+          "undefined_no_activity": 0
+        },
+        "feature": "fund_revenue_growth",
+        "nan_count_total": 765,
+        "nan_count_true_missing_or_undefined": 750,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.027389903329752954,
+        "nan_rate_true_missing_or_undefined": 0.02685284640171858,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 750,
+          "undefined_no_activity": 0
+        },
+        "feature": "fund_debt_to_equity",
+        "nan_count_total": 765,
+        "nan_count_true_missing_or_undefined": 750,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.027389903329752954,
+        "nan_rate_true_missing_or_undefined": 0.02685284640171858,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 3417,
+          "undefined_no_activity": 0
+        },
+        "feature": "div_cash_yield",
+        "nan_count_total": 3432,
+        "nan_count_true_missing_or_undefined": 3417,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.12287862513426423,
+        "nan_rate_true_missing_or_undefined": 0.12234156820622986,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 2822,
+          "undefined_no_activity": 19278
+        },
+        "feature": "lending_fee",
+        "nan_count_total": 22115,
+        "nan_count_true_missing_or_undefined": 22100,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.7918009308986753,
+        "nan_rate_true_missing_or_undefined": 0.7912638739706409,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 49,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 10,
+          "source_out_of_coverage": 2532,
+          "undefined_no_activity": 0
+        },
+        "feature": "lending_intensity",
+        "nan_count_total": 3244,
+        "nan_count_true_missing_or_undefined": 2591,
+        "nan_count_warmup": 653,
+        "nan_rate_total": 0.11614751163623344,
+        "nan_rate_true_missing_or_undefined": 0.09276763336913713,
+        "nan_rate_warmup": 0.023379878267096314,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 1845,
+          "undefined_no_activity": 0
+        },
+        "feature": "big_holder_pct",
+        "nan_count_total": 1860,
+        "nan_count_true_missing_or_undefined": 1845,
+        "nan_count_warmup": 15,
+        "nan_rate_total": 0.06659505907626208,
+        "nan_rate_true_missing_or_undefined": 0.06605800214822771,
+        "nan_rate_warmup": 0.0005370569280343716,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 600,
+          "source_out_of_coverage": 1560,
+          "undefined_no_activity": 0
+        },
+        "feature": "big_holder_chg_20",
+        "nan_count_total": 2490,
+        "nan_count_true_missing_or_undefined": 2160,
+        "nan_count_warmup": 330,
+        "nan_rate_total": 0.08915145005370569,
+        "nan_rate_true_missing_or_undefined": 0.07733619763694952,
+        "nan_rate_warmup": 0.011815252416756176,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 0,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 25095,
+          "undefined_no_activity": 0
+        },
+        "feature": "broker_net_norm",
+        "nan_count_total": 26010,
+        "nan_count_true_missing_or_undefined": 25095,
+        "nan_count_warmup": 915,
+        "nan_rate_total": 0.9312567132116004,
+        "nan_rate_true_missing_or_undefined": 0.8984962406015038,
+        "nan_rate_warmup": 0.03276047261009667,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 3682,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "sector_rs_20",
+        "nan_count_total": 3997,
+        "nan_count_true_missing_or_undefined": 3682,
+        "nan_count_warmup": 315,
+        "nan_rate_total": 0.1431077694235589,
+        "nan_rate_true_missing_or_undefined": 0.1318295739348371,
+        "nan_rate_warmup": 0.011278195488721804,
+        "ok": true,
+        "unclassified": 0
+      },
+      {
+        "buckets": {
+          "budget_understated": 0,
+          "in_span_missing": 0,
+          "panel_peer_gap": 3682,
+          "raw_missing_or_math_nan": 0,
+          "source_out_of_coverage": 0,
+          "undefined_no_activity": 0
+        },
+        "feature": "sector_mom_rank_20",
+        "nan_count_total": 3997,
+        "nan_count_true_missing_or_undefined": 3682,
+        "nan_count_warmup": 315,
+        "nan_rate_total": 0.1431077694235589,
+        "nan_rate_true_missing_or_undefined": 0.1318295739348371,
+        "nan_rate_warmup": 0.011278195488721804,
+        "ok": true,
+        "unclassified": 0
+      }
+    ]
+  },
+  "panel_window": [
+    "2014-06-01",
+    "2022-01-01"
+  ],
+  "schema": "invest_ml.t1_smoke/v1",
+  "select_range": [
+    "2021-02-01",
+    "2021-12-31"
+  ],
+  "train_range": [
+    "2015-01-01",
+    "2020-12-31"
+  ],
+  "training": {
+    "feature_columns": [
+      "ret_1",
+      "ret_5",
+      "ret_20",
+      "bias_20",
+      "bias_60",
+      "rsi_14",
+      "atr_pct_14",
+      "macd_hist_norm",
+      "bull_struct",
+      "bear_struct",
+      "broke_prev_high",
+      "foreign_net_ratio",
+      "total_net_ratio",
+      "foreign_hold_chg_5",
+      "margin_balance_chg_5",
+      "margin_usage",
+      "short_to_margin",
+      "inst_trend_days",
+      "fund_roe",
+      "fund_net_margin",
+      "fund_revenue_growth",
+      "fund_debt_to_equity",
+      "div_cash_yield",
+      "lending_fee",
+      "lending_intensity",
+      "big_holder_pct",
+      "big_holder_chg_20",
+      "broker_net_norm",
+      "sector_rs_20",
+      "sector_mom_rank_20"
+    ],
+    "model_class": "LGBMClassifier",
+    "ok": true,
+    "params": {
+      "class_weight": "balanced",
+      "colsample_bytree": 0.7,
+      "learning_rate": 0.03,
+      "max_depth": 4,
+      "min_child_samples": 500,
+      "n_estimators": 200,
+      "n_jobs": -1,
+      "num_leaves": 15,
+      "random_state": 7,
+      "reg_lambda": 5.0,
+      "subsample": 0.7,
+      "subsample_freq": 1,
+      "verbose": -1
+    },
+    "required_columns": [
+      "ret_1",
+      "ret_5",
+      "ret_20",
+      "bias_20",
+      "bias_60",
+      "rsi_14",
+      "atr_pct_14",
+      "macd_hist_norm",
+      "bull_struct",
+      "bear_struct",
+      "broke_prev_high",
+      "foreign_net_ratio",
+      "total_net_ratio",
+      "foreign_hold_chg_5",
+      "margin_balance_chg_5",
+      "margin_usage",
+      "short_to_margin",
+      "inst_trend_days"
+    ],
+    "select_entry_count": 167,
+    "select_rows": 3345,
+    "threshold": 0.7297505019210877,
+    "threshold_percentile": 95.0,
+    "train_neg": 16693,
+    "train_pos": 3260,
+    "train_rows": 19953
+  }
+}
