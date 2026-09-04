@@ -329,3 +329,110 @@ def test_labels_tail_is_nan_and_bad_horizon_raises() -> None:
     assert xs["label"].iloc[-2:].isna().all()  # last horizon bars unlabelled
     with pytest.raises(LabelError, match="horizon"):
         make_labels(_panel({"X": df}), horizon=0)
+
+
+# --- entry_delay: the execution clock the backtest actually fills on ---------
+
+
+def _bars_for_delay():
+    """Prices where the up-barrier is touched on exactly one known bar."""
+    import pandas as pd
+
+    idx = pd.bdate_range("2022-01-03", periods=8)
+    # close flat at 100 except the touch bar; high spikes only on index 3.
+    df = pd.DataFrame(
+        {
+            "open": 100.0,
+            "high": [100.0, 100.0, 100.0, 120.0, 100.0, 100.0, 100.0, 100.0],
+            "low": 100.0,
+            "close": 100.0,
+            "volume": 1_000.0,
+        },
+        index=idx,
+    )
+    return df
+
+
+def test_entry_delay_shifts_the_barrier_scan_and_the_offset_origin() -> None:
+    """The offset must count from the bar the trade opens on.
+
+    Same prices, same barrier, same touch bar (index 3).  Deciding on row 0 and
+    filling on row 0 is 3 bars away; filling on row 1 is 2 bars away.  If the
+    offset did not move with the entry, a backtest filling at t+1 would hold one
+    bar too long -- the outcome-leak this parameter exists to close.
+    """
+    panel = _panel({"X": _bars_for_delay()})
+
+    same_bar = make_labels(panel, horizon=5, tp=0.10, sl=0.50)
+    next_bar = make_labels(panel, horizon=5, tp=0.10, sl=0.50, entry_delay=1)
+
+    assert same_bar["exit_offset"].iloc[0] == 3.0
+    assert next_bar["exit_offset"].iloc[0] == 2.0
+    assert same_bar["exit_reason"].iloc[0] == "tp"
+    assert next_bar["exit_reason"].iloc[0] == "tp"
+
+
+def test_entry_delay_one_can_see_a_touch_on_the_very_next_bar() -> None:
+    """offset=1 means "the barrier went in the bar after I filled".
+
+    Under the old clock this case was unrepresentable at the fill bar: the exit
+    was scheduled for t+2 even though the barrier had already gone at t+1.
+    """
+    import pandas as pd
+
+    df = _bars_for_delay()
+    df.loc[df.index[2], "high"] = 120.0   # touch one bar after a t+1 fill
+    df.loc[df.index[3], "high"] = 100.0
+    panel = _panel({"X": df})
+
+    labels = make_labels(panel, horizon=5, tp=0.10, sl=0.50, entry_delay=1)
+
+    assert labels["exit_offset"].iloc[0] == 1.0
+
+
+def test_entry_delay_extends_the_unlabelled_tail() -> None:
+    """A delayed fill needs one more bar of future, so one more row is NaN."""
+    panel = _panel({"X": _bars_for_delay()})
+
+    same_bar = make_labels(panel, horizon=3, tp=0.10, sl=0.50)
+    next_bar = make_labels(panel, horizon=3, tp=0.10, sl=0.50, entry_delay=1)
+
+    assert same_bar["exit_offset"].notna().sum() - next_bar["exit_offset"].notna().sum() == 1
+
+
+def test_entry_delay_defaults_to_the_historical_semantics() -> None:
+    """Every pre-existing caller must keep meaning what it meant."""
+    panel = _panel({"X": _bars_for_delay()})
+
+    default = make_labels(panel, horizon=5, tp=0.10, sl=0.50)
+    explicit = make_labels(panel, horizon=5, tp=0.10, sl=0.50, entry_delay=0)
+
+    pd.testing.assert_frame_equal(default, explicit)
+
+
+def test_entry_delay_rejects_a_negative_value() -> None:
+    panel = _panel({"X": _bars_for_delay()})
+    with pytest.raises(LabelError):
+        make_labels(panel, horizon=3, tp=0.10, sl=0.50, entry_delay=-1)
+
+
+def test_entry_delay_does_not_count_a_touch_on_the_fill_bar_itself() -> None:
+    """The scan starts after the fill, not at it.
+
+    You are filled at ``close[e]``.  A barrier touched during bar ``e`` happened
+    at or before that fill, so it cannot be the exit for a position that did not
+    exist yet.  Scanning from the decision row instead would pick it up and
+    report an exit that never happened.
+    """
+    import pandas as pd
+
+    df = _bars_for_delay()
+    df.loc[:, "high"] = 100.0
+    df.loc[df.index[1], "high"] = 120.0   # the fill bar for a row-0 decision
+    df.loc[df.index[5], "high"] = 120.0   # the first touch that may legitimately count
+    panel = _panel({"X": df})
+
+    labels = make_labels(panel, horizon=5, tp=0.10, sl=0.50, entry_delay=1)
+
+    # Fill is bar 1; bar 1's own spike is not an exit.  Bar 5 is, at offset 4.
+    assert labels["exit_offset"].iloc[0] == 4.0

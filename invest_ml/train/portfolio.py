@@ -87,19 +87,27 @@ class PortfolioResult:
         return float((self.equity / peak - 1.0).min())
 
     @property
-    def win_rate(self) -> float:
+    def win_rate(self) -> float | None:
+        """Fraction of trades that made money, or ``None`` when there were none.
+
+        A book that never traded has no win rate.  Returning ``0.0`` there
+        would dress "undefined" up as a confident zero, and any average taken
+        over cells would silently absorb it as the worst possible outcome
+        rather than refusing to be computed.
+        """
         if not self.trades:
-            return 0.0
+            return None
         wins = sum(1 for t in self.trades if t.net_return > 0)
         return wins / len(self.trades)
 
     def summary(self) -> dict[str, Any]:
+        win_rate = self.win_rate
         return {
             "final_equity": round(self.final_equity, 6),
             "cagr": round(self.cagr, 6),
             "max_drawdown": round(self.max_drawdown, 6),
             "trades": len(self.trades),
-            "win_rate": round(self.win_rate, 6),
+            "win_rate": None if win_rate is None else round(win_rate, 6),
         }
 
 

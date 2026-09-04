@@ -125,3 +125,30 @@ def test_rejects_bad_inputs() -> None:
         simulate(entries.drop(columns=["exit_offset"]), closes, slots=1, fee=0.0)
     with pytest.raises(PortfolioError):
         simulate(entries, closes.iloc[0:0], slots=1, fee=0.0)
+
+
+def test_a_book_that_never_traded_has_no_win_rate() -> None:
+    """Zero trades is undefined, not zero.
+
+    Returning 0.0 would dress "undefined" up as a confident worst-possible
+    outcome, and any main effect averaged over cells would absorb it silently
+    instead of refusing to be computed.
+    """
+    import pandas as pd
+    from invest_ml.train.portfolio import simulate
+
+    dates = pd.bdate_range("2022-01-03", periods=5)
+    closes = pd.DataFrame(1.0, index=dates, columns=["A"])
+    empty = pd.DataFrame(
+        {"score": [], "exit_offset": []},
+        index=pd.MultiIndex.from_arrays(
+            [pd.DatetimeIndex([]), []], names=["date", "symbol"]
+        ),
+    )
+
+    result = simulate(empty, closes, slots=3, fee=0.0)
+
+    assert result.trades == []
+    assert result.win_rate is None
+    assert result.summary()["win_rate"] is None
+    assert result.summary()["trades"] == 0

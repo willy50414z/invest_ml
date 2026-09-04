@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-04T02:51:05.874651+00:00",
-  "git_head": "664539a084bb03ccf960a9c7c969b8a02aaa504d",
+  "generated_at": "2026-09-04T05:10:57.997651+00:00",
+  "git_head": "b0aee47a02f2a2281872cfefdca01d1d9a4c21f4",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -542,7 +542,7 @@
     {
       "path": "invest_ml/feature/labels.py",
       "face": "code_windows",
-      "sha256": "e4d56dbeff5cdf2e05c58406ffa475cc3de1c814be2293ed2cf17fc77869a49d",
+      "sha256": "f0db17443e5b7634132705475e9a6f1066ca48ca45500bb58ce3580e4cc960ab",
       "error": null
     },
     {
@@ -728,7 +728,7 @@
     {
       "path": "invest_ml/train/mvp_run.py",
       "face": "code_windows",
-      "sha256": "c4099895505f3be457b6d689106552389d20b9522d0cf0e3adb36f833d3030b4",
+      "sha256": "b1ce70881bad7d821ed83bc02c96d2adb9c0cb1eb6ac3c955e4b19f56f98a72d",
       "error": null
     },
     {
@@ -740,7 +740,7 @@
     {
       "path": "invest_ml/train/portfolio.py",
       "face": "code_windows",
-      "sha256": "252e9ad6c76999707830c7386e843375613ccd54e613b665a75af489ef1209b3",
+      "sha256": "b83517d3c27be8fff24bf3321e86c9b493bcecafa6cb74a2c87ef1e647c94cf7",
       "error": null
     },
     {
@@ -974,13 +974,13 @@
     {
       "path": "notes/mvp-runs/README.md",
       "face": "notes",
-      "sha256": "037690dc867b626e7acb4484b07635c91ac66fc43ba3ee56608dc1b1a9ba6dcc",
+      "sha256": "75126527e2918a848828f8cccb927bae253dede2fa20976bd69c4a5f42b504a2",
       "error": null
     },
     {
       "path": "notes/mvp-runs/preregistration-step2-robustness.md",
       "face": "notes",
-      "sha256": "8e35b2c92f30033b859b7c04c777b8210808ad49eac8157834aaefc7d81a1b47",
+      "sha256": "8a70fdba8b070bd8435143297daedd2a365ff64ec5e413e50f2b9f15d08d9009",
       "error": null
     },
     {
@@ -1161,6 +1161,12 @@
       "path": "notes/reviews/2026-09-03-p16-t3-gate-codex-ruling.md",
       "face": "notes",
       "sha256": "53fd5065dc98a10ae4f96201bc61d9b9bf87ed46b3d1450a525c934f84ea1ff5",
+      "error": null
+    },
+    {
+      "path": "notes/reviews/20260904Z-step2-year-split-codex-consult.md",
+      "face": "notes",
+      "sha256": "14b224cd57c2546b6027d53e1d77dc8f6713e4420a5d7bcb6836d8e2e5563544",
       "error": null
     },
     {
@@ -1622,7 +1628,7 @@
     {
       "path": "tests/test_feature_m_series.py",
       "face": "code_windows",
-      "sha256": "4216b56c1c74807e242cbb5a21b6740c37351a8f9cf78a8787e3f4c40866e81d",
+      "sha256": "edf9cc8959135e9a9d396c361e9b218f0e54686ab10e8ddf1ce5050cf2d0cd00",
       "error": null
     },
     {
@@ -1688,7 +1694,7 @@
     {
       "path": "tests/test_mvp_run.py",
       "face": "code_windows",
-      "sha256": "11c665186e92f48264fae542136e7bc3cd99abcbf3e0cb3fd4acf7656afcc01d",
+      "sha256": "f702b0be1dca7616bf2cb371d7730bc9f6dd9a140c38cc7a5d08ab923fde12ab",
       "error": null
     },
     {
@@ -1718,7 +1724,7 @@
     {
       "path": "tests/test_portfolio.py",
       "face": "code_windows",
-      "sha256": "46854c7d9ccb13000200e1854fa04f59e5352b567b41c5bc0b61b74b5749fc22",
+      "sha256": "83334d33ccf98d5984de206bd6b9d4052441d2559e8578ef6186c665c2b90242",
       "error": null
     },
     {
@@ -24647,6 +24653,7 @@
         "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
         "notes/reviews/2026-09-02-non-temporal-gate-codex-ruling.md",
         "notes/reviews/2026-09-03-p16-t3-gate-codex-ruling.md",
+        "notes/reviews/20260904Z-step2-year-split-codex-consult.md",
         "notes/t1-readiness-spec.md",
         "notes/t2-preregistration.matrix.json",
         "notes/t2-preregistration.md",
@@ -33505,8 +33512,8 @@
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 code_scope 型別；機器覆核 typed path、namespace 與值皆吻合。",
             "value_type": "namespaced_identifier_list",
-            "namespace": "code_scope",
-            "value_semantics": "程式身分 gate 的套件範圍"
+            "value_semantics": "程式身分 gate 的套件範圍",
+            "namespace": "code_scope"
           }
         },
         {
@@ -33531,8 +33538,8 @@
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 registry_table 型別；機器覆核 typed path、namespace 與值皆吻合。",
             "value_type": "namespaced_identifier_list",
-            "namespace": "registry_table",
-            "value_semantics": "registry 匯出包含的資料表名稱集合"
+            "value_semantics": "registry 匯出包含的資料表名稱集合",
+            "namespace": "registry_table"
           }
         },
         {
@@ -33596,11 +33603,11 @@
             "category": "document_authoring_date",
             "verdict": "clean",
             "reason": "文字中的日期是 producer 註解所記的規格凍結日期，不是資料消耗區間。",
+            "value_semantics": "x_runner_protocol 規格凍結註解的撰寫日期",
             "text_date_tokens": [
               "2026-07-18",
               "2026-07-18"
-            ],
-            "value_semantics": "x_runner_protocol 規格凍結註解的撰寫日期"
+            ]
           }
         },
         {
@@ -33820,8 +33827,8 @@
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 data_source 型別；機器覆核 typed path、namespace 與值皆吻合。",
             "value_type": "namespaced_identifier_list",
-            "namespace": "data_source",
-            "value_semantics": "研究宇宙需要的資料來源名稱集合"
+            "value_semantics": "研究宇宙需要的資料來源名稱集合",
+            "namespace": "data_source"
           }
         },
         {
@@ -33853,8 +33860,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -33886,8 +33893,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -33919,8 +33926,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -33952,8 +33959,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -33985,8 +33992,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34018,8 +34025,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34051,8 +34058,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34084,8 +34091,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34117,8 +34124,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34150,8 +34157,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34183,8 +34190,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34216,8 +34223,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34249,8 +34256,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34282,8 +34289,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34315,8 +34322,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34348,8 +34355,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34381,8 +34388,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34414,8 +34421,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34447,8 +34454,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34480,8 +34487,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34513,8 +34520,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34546,8 +34553,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -34588,7 +34595,10 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "required_market_data": [
+              "OHLCV"
+            ],
+            "market_exchange": "binance",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -34602,18 +34612,15 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "market_pairs_count": 224,
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
             "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "market_exchange": "binance",
-            "required_market_data": [
-              "OHLCV"
-            ],
-            "market_pairs_count": 224,
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "evaluated_through": "2024-06-30",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62"
+            "evaluated_through": "2024-06-30"
           }
         },
         {
@@ -34654,7 +34661,10 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "required_market_data": [
+              "OHLCV"
+            ],
+            "market_exchange": "binance",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -34668,18 +34678,15 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "market_pairs_count": 224,
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
             "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "market_exchange": "binance",
-            "required_market_data": [
-              "OHLCV"
-            ],
-            "market_pairs_count": 224,
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "evaluated_through": "2024-06-30",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62"
+            "evaluated_through": "2024-06-30"
           }
         },
         {
@@ -34720,7 +34727,10 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "required_market_data": [
+              "OHLCV"
+            ],
+            "market_exchange": "binance",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -34734,18 +34744,15 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "market_pairs_count": 224,
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
             "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "market_exchange": "binance",
-            "required_market_data": [
-              "OHLCV"
-            ],
-            "market_pairs_count": 224,
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "evaluated_through": "2024-06-30",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62"
+            "evaluated_through": "2024-06-30"
           }
         }
       ],
@@ -34926,5 +34933,5 @@
       }
     ]
   },
-  "sha256": "44a12d9197cd6e176fc40ac911baba2daae3b130d6000d30b0a92d46186bbcd9"
+  "sha256": "04c0e4efa459a1f25eed8ef90bfdd7df5409fe5b3d9141896c1b8c0a4148cea4"
 }

@@ -51,8 +51,23 @@ def _label_one(
     sl: float | None,
     label_by_terminal: bool,
     side: str = "long",
+    entry_delay: int = 0,
 ) -> pd.DataFrame:
-    """First-passage labels for a single symbol (DatetimeIndex, sorted)."""
+    """First-passage labels for a single symbol (DatetimeIndex, sorted).
+
+    ``entry_delay`` moves the *execution* bar without moving the decision row.
+    The label still lands on row ``i`` -- that is the bar whose features the
+    model sees -- but the barriers, the entry price and the first-passage scan
+    all start at ``i + entry_delay``, and ``exit_offset`` is counted from there.
+
+    This exists because a backtest that opens at ``i+1`` while holding an
+    ``exit_offset`` measured from ``i`` is not executable: at ``i+1`` nobody can
+    know when a barrier drawn around ``close[i]`` will first be touched, and the
+    position is not watching those barriers anyway -- it was filled at a
+    different price.  Consuming such an offset as an exit instruction is outcome
+    leakage.  With ``entry_delay=1`` the offset is relative to the bar the trade
+    actually opens on, so the exit is a rule the trader could have followed.
+    """
     close = df["close"].to_numpy(dtype=float)
     high = df["high"].to_numpy(dtype=float)
     low = df["low"].to_numpy(dtype=float)
@@ -64,8 +79,9 @@ def _label_one(
     offset = np.full(n, np.nan)
     reason = np.array([""] * n, dtype=object)
 
-    for i in range(n - horizon):
-        entry = close[i]
+    for i in range(n - horizon - entry_delay):
+        e = i + entry_delay          # the bar the trade actually opens on
+        entry = close[e]
         if not np.isfinite(entry) or entry <= 0:
             continue
         if long_side:
@@ -75,7 +91,7 @@ def _label_one(
             tp_price = entry * (1.0 - tp) if tp is not None else -np.inf  # favourable down
             sl_price = entry * (1.0 + sl) if sl is not None else np.inf   # adverse up
         hit = False
-        for j in range(i + 1, i + horizon + 1):
+        for j in range(e + 1, e + horizon + 1):
             hi, lo = high[j], low[j]
             if long_side:
                 touched_tp = tp is not None and hi >= tp_price
@@ -93,11 +109,11 @@ def _label_one(
                 else:
                     label[i], reason[i] = 1.0, "tp"
                     ret[i] = tp
-                offset[i] = j - i
+                offset[i] = j - e
                 hit = True
                 break
         if not hit:
-            raw = close[i + horizon] / entry - 1.0
+            raw = close[e + horizon] / entry - 1.0
             exit_ret = raw if long_side else -raw
             ret[i] = exit_ret
             offset[i] = horizon
@@ -123,6 +139,7 @@ def make_labels(
     sl: float | None = None,
     label_by_terminal: bool = False,
     side: str = "long",
+    entry_delay: int = 0,
 ) -> pd.DataFrame:
     """First-passage labels for every ``(date, symbol)`` row (inner-loop target).
 
@@ -142,18 +159,28 @@ def make_labels(
         ``"long"`` (default) or ``"short"``.  Mirrors the barriers and signs the
         return in the trade's favour; see the module docstring.  ``y = label > 0``
         means "favourable outcome" for either side.
+    entry_delay:
+        Bars between the decision row and the bar the trade opens on.  ``0``
+        (default) keeps the historical semantics -- decide and fill on the same
+        close.  ``1`` is what a backtest that fills on the next bar must pass:
+        the barriers, the entry price and ``exit_offset`` are then all measured
+        from that next bar, so the exit is executable rather than read off a
+        future path around a price the trade never paid.  Every existing caller
+        keeps ``0``; changing it changes what the label means, so it is opt-in.
 
     Returns
     -------
     pd.DataFrame
         ``label`` (+1/-1/0), ``label_return``, ``exit_offset`` (bars to exit),
-        ``exit_reason`` (``tp``/``sl``/``timeout``).  Last ``horizon`` bars per
-        symbol are NaN.
+        ``exit_reason`` (``tp``/``sl``/``timeout``).  Last
+        ``horizon + entry_delay`` bars per symbol are NaN.
     """
     if list(panel.index.names) != list(PANEL_INDEX_NAMES):
         raise LabelError(f"make_labels expects a {PANEL_INDEX_NAMES} MultiIndex panel")
     if horizon < 1:
         raise LabelError(f"horizon must be >= 1, got {horizon}")
+    if entry_delay < 0:
+        raise LabelError(f"entry_delay must be >= 0, got {entry_delay}")
     for name, v in (("tp", tp), ("sl", sl)):
         if v is not None and v <= 0:
             raise LabelError(f"{name} must be a positive fraction or None, got {v}")
@@ -165,7 +192,7 @@ def make_labels(
     parts: list[pd.DataFrame] = []
     for sym, group in panel.groupby(level="symbol", sort=False):
         gd = group.droplevel("symbol").sort_index()
-        one = _label_one(gd, horizon, tp, sl, label_by_terminal, side)
+        one = _label_one(gd, horizon, tp, sl, label_by_terminal, side, entry_delay)
         one = pd.concat({sym: one}, names=["symbol"]).swaplevel(0, 1)
         parts.append(one)
 

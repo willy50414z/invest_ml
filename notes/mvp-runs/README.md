@@ -57,3 +57,26 @@
 
 寫在 `invest_ml/train/mvp_run.py` 的 `GATES` 常數裡，並有測試釘住數值。
 **跑出難看的數字時不得搬動門檻**——那是本專案最嚴重的失敗模式。
+
+## ⚠️ 20260904Z：既有 11 份紀錄為 legacy clock-invalid
+
+本目錄下 `20260903T*` 那 11 份（步驟 ①、MVP-L 兩批）是在一個**有 outcome leakage 的
+execution clock** 上產生的：labels 以 `close[t]` 定 barrier 求出 `exit_offset`，
+但 runner 把進場位移到 `t+1` 卻沿用同一個 offset，於是出場日是用**未來資訊預先排定**的。
+詳見 [`preregistration-step2-robustness.md`](./preregistration-step2-robustness.md)
+的 Amendment A2 與
+[`../reviews/20260904Z-step2-year-split-codex-consult.md`](../reviews/20260904Z-step2-year-split-codex-consult.md)。
+
+**這 11 份一字不改、不刪除**——留存的意義就是不能事後修飾，而且它們花掉的 19 次試模
+仍然算數（它們產生的選擇知識是真的，即使數字不可信）。
+
+但是：
+
+- 它們的 `result`／`gates`／`pass` **不得**再被引用為可執行策略的證據；
+- 步驟 ① 的「勝率門檻主效果 +7.80pp」與「是門檻在起作用、不是倉位」的歸因，
+  **效力已撤回**，需在修正後的 clock 上重做才能重新主張；
+- **不得**與 `execution_policy = "entry_next_bar_first_passage/v2"` 的新紀錄混算、
+  合併或對比——兩者描述的是不同的交易。
+
+新紀錄的 `config` 帶 `execution_policy` 欄位，因此 `config_sha256_8` 與舊紀錄天然不同；
+沒有該欄位就是 legacy。
