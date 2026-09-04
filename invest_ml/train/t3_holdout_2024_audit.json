@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-04T06:49:00.725565+00:00",
-  "git_head": "ef89b2ac7c341d49af419814cd5516d2009125b0",
+  "generated_at": "2026-09-04T08:06:25.806457+00:00",
+  "git_head": "4b09e5a08365edb4ed482f92c47d8722b08d107d",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -308,19 +308,19 @@
     {
       "path": "docs/06-測試與裁決摘要.md",
       "face": "code_windows",
-      "sha256": "6083c9deb3ed3a0054e7904401c8cfa4f552d0cf4d285883276b1d45ed8516f5",
+      "sha256": "0fc1f4fcb7efa33a290972291b42e8ac2b0f0d20c1e7dbaaccc7273de9ba63f5",
       "error": null
     },
     {
       "path": "docs/07-缺料與阻塞問題.md",
       "face": "code_windows",
-      "sha256": "47d1001a750f69a0e796988ebc24e1cc6ad8a5f2cb18241ffd86032dc4fe9a9f",
+      "sha256": "a803077ed19cdb4da3df65dedfd4c6260055819071116b7c9bf76e6348bbae7e",
       "error": null
     },
     {
       "path": "docs/README.md",
       "face": "code_windows",
-      "sha256": "53fc950915f33ed014ed99376c6a0398cb5173c47a5a4d57387602419df02d2b",
+      "sha256": "3e974f6456727b5482323852929a4ff82bff80aaee570f78206139f6dcf8adfa",
       "error": null
     },
     {
@@ -978,6 +978,150 @@
       "error": null
     },
     {
+      "path": "notes/mvp-runs/20260904T070544Z-mid_small_q95_s10_seed7-35d42872.json",
+      "face": "notes",
+      "sha256": "2d7a5c8811816fe7e42071f1fba018eb32e80bd5b69b37599a41352861d78f73",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T070559Z-mid_small_q95_s40_seed7-9fab4f33.json",
+      "face": "notes",
+      "sha256": "20a4add8bf251c63bcf434a45b1ac9a9c466249899927448fcd8e4ffb657562c",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T070606Z-mid_small_q99_s10_seed7-9552c6ca.json",
+      "face": "notes",
+      "sha256": "4aad4deb3e68ea732140643fc934a6d4070b0c6dac113d88b4f502416676f340",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T070612Z-mid_small_q99_s40_seed7-0f1169ef.json",
+      "face": "notes",
+      "sha256": "a1015ebce4597a8b5215ef8c4cdbb8f2722eb0e579ae8257d43e9bd62dfa50cd",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T071709Z-mid_small_q95_s10_seed1-e90017a8.json",
+      "face": "notes",
+      "sha256": "3dec3c441314c037e58b82354991fa5c9ea1ba53b2bfabbffea14ff9305c8411",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T071726Z-mid_small_q95_s40_seed1-74d13cbd.json",
+      "face": "notes",
+      "sha256": "e9257df86cd063220a26db10b1f1869129a37e06a41a21965863d0a5a4fe0be9",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T071733Z-mid_small_q99_s10_seed1-6fbe5704.json",
+      "face": "notes",
+      "sha256": "ca5a41bbfd98c0008bf255c4275ec95ae1b1f27ca8a35985cfcf57d77bfdf16f",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T071740Z-mid_small_q99_s40_seed1-85731679.json",
+      "face": "notes",
+      "sha256": "1edf08e06a8f91dc8f11fc7ba83ea8c7f426b3a21b10736b7070ccb8a258b33b",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T072514Z-mid_small_q95_s10_seed2-9172e6a3.json",
+      "face": "notes",
+      "sha256": "17e0f72fe687b178940c4abb1fe634ec084976c5fd47cbd6b66ff7ba40329b85",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T072530Z-mid_small_q95_s40_seed2-9900b0a2.json",
+      "face": "notes",
+      "sha256": "a3098420f3eb1493629d0bbc350c270cab4347d0642036463e94a5dcb42bfb43",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T072538Z-mid_small_q99_s10_seed2-abe7ede4.json",
+      "face": "notes",
+      "sha256": "da7fcc209fad89590d0a119323d78c1b2c79102c26661d9111b90a0161566b88",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T072544Z-mid_small_q99_s40_seed2-8d0ba0e4.json",
+      "face": "notes",
+      "sha256": "bd8c0c7bb14c6f9943d44750d4afb66b863fe2c8b9c1fc989504b1da080f891a",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T073326Z-mid_small_q95_s10_seed3-08b59aee.json",
+      "face": "notes",
+      "sha256": "159f6142510bc454dc8953bd0979cdf77c518b46eb4b30312f933b139bad858e",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T073342Z-mid_small_q95_s40_seed3-9a44c7f7.json",
+      "face": "notes",
+      "sha256": "cd3dcacec4898e796a48c88774192562aafa4b94e9957dba0bda6a7fbaa293e3",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T073349Z-mid_small_q99_s10_seed3-967be804.json",
+      "face": "notes",
+      "sha256": "b2b2ab342637327f84cb7526de0ca0d75cc9cb4ec0a073a83f53bef23d636d4e",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T073356Z-mid_small_q99_s40_seed3-b5b2f223.json",
+      "face": "notes",
+      "sha256": "fd8787b0d19fedfb937d58fb9d24b85581f01ee8fc40c56f743663efee173c19",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T074132Z-mid_small_q95_s10_seed4-9135fe1d.json",
+      "face": "notes",
+      "sha256": "20318684b8993be4626f650bbba0c98d7821346abbad1195013fc1bd3fecba6b",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T074149Z-mid_small_q95_s40_seed4-12b5150a.json",
+      "face": "notes",
+      "sha256": "a2f3dac867acbb7f8ac523f37f6ca8c5f3c26d51a0d577196c7a870777b1c502",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T074157Z-mid_small_q99_s10_seed4-65689fea.json",
+      "face": "notes",
+      "sha256": "b1589c12e125957a197f227d5d868a110718741fc05333ef89e31c19bc61a56f",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T074204Z-mid_small_q99_s40_seed4-340d4dd4.json",
+      "face": "notes",
+      "sha256": "42ec0ee64e2b665411c96bea897157c2d9490d2420048aa936f092bd2aa2b0f7",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T074945Z-mid_small_q95_s10_seed5-0b4095e0.json",
+      "face": "notes",
+      "sha256": "e2119070eb97ddf0a5ddb6740b1e8aa8ba25ff591d291421986f8e87abbb45be",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T075002Z-mid_small_q95_s40_seed5-f0b9cf02.json",
+      "face": "notes",
+      "sha256": "df1e30d39b99b0fdd9ab3d6aa97b13c88fe7c644a4b60d42f0aca172527226d0",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T075009Z-mid_small_q99_s10_seed5-2472ce72.json",
+      "face": "notes",
+      "sha256": "4748f2043cb4c787bc2bfee2d4a4b859195fc73da085591d0e79f4758e6d8644",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260904T075015Z-mid_small_q99_s40_seed5-5832b363.json",
+      "face": "notes",
+      "sha256": "a571f0425acde32f70dd8c41387694571aa8d024a725c3480147b9064d47da8a",
+      "error": null
+    },
+    {
       "path": "notes/mvp-runs/README.md",
       "face": "notes",
       "sha256": "75126527e2918a848828f8cccb927bae253dede2fa20976bd69c4a5f42b504a2",
@@ -1172,7 +1316,7 @@
     {
       "path": "notes/reviews/20260904Z-step2-year-split-codex-consult.md",
       "face": "notes",
-      "sha256": "14b224cd57c2546b6027d53e1d77dc8f6713e4420a5d7bcb6836d8e2e5563544",
+      "sha256": "395d13a4e6418b2b9470bb959c1076c72a5bf9cd884dcf68de62f93e631959ec",
       "error": null
     },
     {
@@ -1580,7 +1724,7 @@
     {
       "path": "task.md",
       "face": "code_windows",
-      "sha256": "8fdbf06887f5e1775406217aa13a2b839e645e9e5ba026b27abc396ab0bbcc16",
+      "sha256": "cc511592c1fcb3f24f734d3b129c33318541eb51cffaa858b464fcbd0bad1d99",
       "error": null
     },
     {
@@ -1854,7 +1998,7 @@
       "error": null
     }
   ],
-  "classifications_sha256": "ed2ace2a4e3ff9fb82d4ba7c7ea26d1bc284bc58b4fd374f79430bb0970d7937",
+  "classifications_sha256": "3521a0e34071e6aea91203d8f1fa1b88c759dab08282cffd43d87600a2081a3e",
   "classifications_valid": true,
   "spanning_candidate_count": 53,
   "unclassified_count": 0,
@@ -24633,6 +24777,30 @@
         "notes/mvp-runs/20260903T095314Z-mid_small_q99_s10-0bbd038b.json",
         "notes/mvp-runs/20260903T131208Z-mid_small_q99_s40-e46d772e.json",
         "notes/mvp-runs/20260903T131217Z-mid_small_q95_s10-812581d2.json",
+        "notes/mvp-runs/20260904T070544Z-mid_small_q95_s10_seed7-35d42872.json",
+        "notes/mvp-runs/20260904T070559Z-mid_small_q95_s40_seed7-9fab4f33.json",
+        "notes/mvp-runs/20260904T070606Z-mid_small_q99_s10_seed7-9552c6ca.json",
+        "notes/mvp-runs/20260904T070612Z-mid_small_q99_s40_seed7-0f1169ef.json",
+        "notes/mvp-runs/20260904T071709Z-mid_small_q95_s10_seed1-e90017a8.json",
+        "notes/mvp-runs/20260904T071726Z-mid_small_q95_s40_seed1-74d13cbd.json",
+        "notes/mvp-runs/20260904T071733Z-mid_small_q99_s10_seed1-6fbe5704.json",
+        "notes/mvp-runs/20260904T071740Z-mid_small_q99_s40_seed1-85731679.json",
+        "notes/mvp-runs/20260904T072514Z-mid_small_q95_s10_seed2-9172e6a3.json",
+        "notes/mvp-runs/20260904T072530Z-mid_small_q95_s40_seed2-9900b0a2.json",
+        "notes/mvp-runs/20260904T072538Z-mid_small_q99_s10_seed2-abe7ede4.json",
+        "notes/mvp-runs/20260904T072544Z-mid_small_q99_s40_seed2-8d0ba0e4.json",
+        "notes/mvp-runs/20260904T073326Z-mid_small_q95_s10_seed3-08b59aee.json",
+        "notes/mvp-runs/20260904T073342Z-mid_small_q95_s40_seed3-9a44c7f7.json",
+        "notes/mvp-runs/20260904T073349Z-mid_small_q99_s10_seed3-967be804.json",
+        "notes/mvp-runs/20260904T073356Z-mid_small_q99_s40_seed3-b5b2f223.json",
+        "notes/mvp-runs/20260904T074132Z-mid_small_q95_s10_seed4-9135fe1d.json",
+        "notes/mvp-runs/20260904T074149Z-mid_small_q95_s40_seed4-12b5150a.json",
+        "notes/mvp-runs/20260904T074157Z-mid_small_q99_s10_seed4-65689fea.json",
+        "notes/mvp-runs/20260904T074204Z-mid_small_q99_s40_seed4-340d4dd4.json",
+        "notes/mvp-runs/20260904T074945Z-mid_small_q95_s10_seed5-0b4095e0.json",
+        "notes/mvp-runs/20260904T075002Z-mid_small_q95_s40_seed5-f0b9cf02.json",
+        "notes/mvp-runs/20260904T075009Z-mid_small_q99_s10_seed5-2472ce72.json",
+        "notes/mvp-runs/20260904T075015Z-mid_small_q99_s40_seed5-5832b363.json",
         "notes/mvp-runs/README.md",
         "notes/mvp-runs/preregistration-step2-robustness.md",
         "notes/p3-籌碼欄位揭露時點.md",
@@ -27325,7 +27493,7 @@
           }
         },
         {
-          "locator": "task.md:56",
+          "locator": "task.md:66",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -27333,7 +27501,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 56,
+            "line_no": 66,
             "line_sha256": "ac2cb6727e44ca5789b9f739090705bf456da08b82dca0be3f0c02d4ad99fff8",
             "dates": [
               "2024-04-01"
@@ -27345,28 +27513,7 @@
           }
         },
         {
-          "locator": "task.md:59",
-          "status": "clean",
-          "classification": "doc_mirror_of_code_constant",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "task.md",
-            "line_no": 59,
-            "line_sha256": "9f29e42dd65fecab866d7806532cbc07d910bdc5dcbb7b35459bbff483e661c6",
-            "dates": [
-              "2024-04-01",
-              "2026-07-27"
-            ],
-            "line": "| **R1a** | **hold-out 換到 2024+**（審計完成，**結論：不乾淨**） | ✅ | — | **2026-08-31 run `r1a-20260830` 完成**（724 passed；11 輪 code review 後 APPROVED）。凍結的 `invest_ml/train/t3_holdout_2024_audit.json` 判 **`status=violation`、`ok=false`**：第六面 `code_windows` 機械掃到三筆 horizon-tail `data_load_window`——`reverify_pc_modreg.py:60`／`revenue_signal.py:46`／`rl_train.py:71` 都宣告 `[2021-06-01, 2024-03-01)`，半開窗語義下實際讀到 `2024-01-01~2024-02-29`；**第一筆是唯一 booked verdict 的 U2 重驗**。機械推導 `max_touched_date=2024-02-29`、`earliest_clean_start=2024-04-01`（一個月 embargo）。設計是「機械層產生有限候選集 ＋ 人工分類表雙向對帳」，`clean` 永不為預設值；consumer 要求六面 exact set，T3 pre-flight 走 `--check`。**H-1 因此維持開啟、T3 不得裁決。下一步是 director/使用者裁示：採 `2024-04-01` 起點，還是先處理那三支 driver。** 原裁示理由與代價見下： | **2026-08-30 使用者裁示：換。** 理由是嚴格改善——不花錢、不作廢任何既有 artifact，樣本還變大。實測 `2024-01-01~2026-07-27` 每檔 **619 根** bar，vs 舊 hold-out `2022-02-01~2023-12-31` 約 470 根（**多約 30%**）；六個資料源都覆蓋該段（price/chip/broker 到 `2026-07-27`，lending/holding 到 `2026-07-31`）。family 鍵是 `ext::<target>::<holdout>`（`ledger.py:653`），所以換 hold-out **自動開新 family**，不需另外決定。`2022-2023` 成為延長 embargo。**落地要做三件事**：① **2024+ 乾淨性審計**——必須是 fail-closed、可重驗、凍成 committed artifact（比照 lending zero-activity audit 的形狀），不能只靠人肉 grep；② 把新 hold-out 範圍寫進 T2/T3 預註冊（併入 P11）；③ 明確記下 `2022-2023` 已 burned。**已知代價**：train 是 2015–2020，與新 hold-out 隔三年，測的偏向「三年後還有效嗎」；regime drift 會吃掉一部分 edge。把 train 延伸到 2022–2023 可以縮小這個間隔，但那會改 `READINESS_WINDOW` → 作廢 lending audit／holding manifest／剛完成的 T1 driver，**本輪不做**，記為選項 |",
-            "category": "doc_mirror_of_code_constant",
-            "verdict": "clean",
-            "reason": "Director bookkeeping row recording the R1a audit outcome: it restates the audited window, the three driver load windows found in violation, and the derived max_touched_date/earliest_clean_start. It documents the audit result and therefore mirrors the contract; it is not itself a record of using the hold-out for selection."
-          }
-        },
-        {
-          "locator": "task.md:62",
+          "locator": "task.md:675",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -27374,29 +27521,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 62,
-            "line_sha256": "59f9f9bd46deb6f1dca2e939caed3f86a47e29f462af5aba10d24780997f71a7",
-            "dates": [
-              "2024-04-01",
-              "2024-06-23",
-              "2026-07-27"
-            ],
-            "line": "| ~~**R1a-3a-2**~~ | ~~**registry 匯出納入掃描語料 ＋ `artifacts` 面的具結途徑**~~ | ✅ | — | **2026-09-02 `e84c5d3` 完成**（858 passed，基線 835）。`_is_range_key` 鍵名白名單改成 shape-first 四分法（同一份匯出：認出的重疊 1 → 11 筆）；`artifacts` 接上 hash-bound、typed-locator-bound 的逐欄雙向 exact-set；registry 唯讀全表匯出原 byte 落地。六輪 code review，最後一輪抓到**真 false clean**：`non_temporal_value_type` 靠「偵測不到日期」准簽，`2026/07/18`／`07/18/2026`／`2026.07.18`／`18 Jul 2026` 端到端全部洗成 clean。**駁回 reviewer 補日期格式的藥方**（黑名單，本 run 已被同構手法繞過三次），經 codex 裁決改採程式端封閉的四型別正向 schema ＋ namespace enum，日期偵測降為第二層；原 12 筆中 10 筆通過、2 筆自由結構改判 `free_structure_non_temporality_unverifiable`。**殘留**：P23 候選粒度未修（那 2 筆進 exact set 只因策略恰好有兩個 indicator）、H-4／H-5／H-6 三筆新開。裁決紀錄 `notes/reviews/2026-09-02-non-temporal-gate-codex-ruling.md`。**`ok=false` 仍是正確結果**，T3 仍不得裁決。原缺口描述見下： | **2026-09-01 director 拆分**：原 R1a-3a-2 同時背著 S4/S5 與裁決追加的 artifacts 具結，兩者耦合度低而設計負擔差很多，S4/S5 拆去 **R1a-3a-3**；本項先做「讓證據看得見、可具結」這半，因為它同時是 **R1a-3c 的前置**（consumer 要有 committed export 才有東西可消費）。**發 brief 前 director 自己量出一個比原記載嚴重一級的缺口**：`holdout_audit.py:495-503` 的 `_is_range_key` 是**鍵名白名單**（`_SHORT_RANGE_KEYS` 只有 train/select/holdout/adjudicate/oos），所以 `date_splits.train` 看得見、**同一個 dict 裡形狀與語義完全相同的 `date_splits.valid`／`date_splits.test` 完全隱形**。read-only dry-run 實測（拿 R1a-3c 匯出當輸入、窗 2024-04-01~2026-07-27）：現行掃描器只認出 **1** 筆重疊，把 `valid`/`test` 納入後是 **11** 筆——被漏掉的 10 筆裡有 **4 筆是 `bbh_twstock_1d`（同市場同日頻台股）**，宣告的 valid/test 兩段都落在 hold-out 內。**這正是 R1a-3a 剛修掉的那一類靜默假 clean。**擴張的代價實測為零：對今天的語料六面結果一模一樣，也就是說這修正現在不花具結成本，但決定了匯出落地時是「看得見」還是「瞎著」——**所以順序不可交換：先修可見性，再提交匯出**，否則會凍結一份帶簽章的錯誤結論。第二個缺口：`:1546-1550` 的 `allowed_types` 沒有 `artifacts`，`_scan_artifacts()`（`:1791-1852`）一個檔案只產一筆 record、重疊全擠在一個 list 裡，**沒有候選鍵、沒有 reconcile、沒有人能具結的地方**。**director 已把 11 筆重疊的消耗證據查好交進 brief**（唯讀讀 invest_lab 報表 `event_time` 極值，只讀時間欄不讀 bar 內容）：row 0 `bbh_ladder_ethusdt_1h` →2023-12-30／row 1 `bbh_dn_ethusdt_1h` →2023-12-26／row 2 `bbh_ladder_twstock_1d` →2023-12-26／row 3 `..._run2` →2023-12-28／row 4 `xs_momentum_binance_1d` →2024-06-23。**row 0–3 的具結理由比 row 4 強**：宣告區間從未被消耗、實際全部終止於 2023-12，嚴格早於 2024-04-01，**不依賴市場身分**（row 2/3 確實是同市場台股，結論一樣）；只有 row 4 真的消耗到窗內，靠的是跨市場裁決。兩類理由不得混成同一個 category——日後重新檢討跨市場判準時要能一眼看出只有 row 4 會被影響。裁決否決的「機械按 `market.exchange` 分流」實測也不可行：**匯出裡根本沒有這種欄位**，市場身分只在 `research_line`／`batch_id` 字串裡，要分流就得 parse 名字子字串＝猜 |",
-            "category": "data_availability",
-            "verdict": "clean",
-            "reason": "Director bookkeeping row for R1a-3a-2, rewritten on 2026-09-02 when the item was closed (commit e84c5d3). Its in-window dates are (a) the ruled hold-out window itself, restated as the contract T3 must satisfy, and (b) an external consumption endpoint read out of the invest_lab report for the xs_momentum registry row, which the 2026-09-01 cross-market ruling already covers. It documents the audit outcome; it is not a selection, load, or training window for this repo."
-          }
-        },
-        {
-          "locator": "task.md:665",
-          "status": "clean",
-          "classification": "data_availability",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "task.md",
-            "line_no": 665,
+            "line_no": 675,
             "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
             "dates": [
               "2026-07-27"
@@ -27420,7 +27545,28 @@
           }
         },
         {
-          "locator": "task.md:688",
+          "locator": "task.md:69",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "task.md",
+            "line_no": 69,
+            "line_sha256": "9f29e42dd65fecab866d7806532cbc07d910bdc5dcbb7b35459bbff483e661c6",
+            "dates": [
+              "2024-04-01",
+              "2026-07-27"
+            ],
+            "line": "| **R1a** | **hold-out 換到 2024+**（審計完成，**結論：不乾淨**） | ✅ | — | **2026-08-31 run `r1a-20260830` 完成**（724 passed；11 輪 code review 後 APPROVED）。凍結的 `invest_ml/train/t3_holdout_2024_audit.json` 判 **`status=violation`、`ok=false`**：第六面 `code_windows` 機械掃到三筆 horizon-tail `data_load_window`——`reverify_pc_modreg.py:60`／`revenue_signal.py:46`／`rl_train.py:71` 都宣告 `[2021-06-01, 2024-03-01)`，半開窗語義下實際讀到 `2024-01-01~2024-02-29`；**第一筆是唯一 booked verdict 的 U2 重驗**。機械推導 `max_touched_date=2024-02-29`、`earliest_clean_start=2024-04-01`（一個月 embargo）。設計是「機械層產生有限候選集 ＋ 人工分類表雙向對帳」，`clean` 永不為預設值；consumer 要求六面 exact set，T3 pre-flight 走 `--check`。**H-1 因此維持開啟、T3 不得裁決。下一步是 director/使用者裁示：採 `2024-04-01` 起點，還是先處理那三支 driver。** 原裁示理由與代價見下： | **2026-08-30 使用者裁示：換。** 理由是嚴格改善——不花錢、不作廢任何既有 artifact，樣本還變大。實測 `2024-01-01~2026-07-27` 每檔 **619 根** bar，vs 舊 hold-out `2022-02-01~2023-12-31` 約 470 根（**多約 30%**）；六個資料源都覆蓋該段（price/chip/broker 到 `2026-07-27`，lending/holding 到 `2026-07-31`）。family 鍵是 `ext::<target>::<holdout>`（`ledger.py:653`），所以換 hold-out **自動開新 family**，不需另外決定。`2022-2023` 成為延長 embargo。**落地要做三件事**：① **2024+ 乾淨性審計**——必須是 fail-closed、可重驗、凍成 committed artifact（比照 lending zero-activity audit 的形狀），不能只靠人肉 grep；② 把新 hold-out 範圍寫進 T2/T3 預註冊（併入 P11）；③ 明確記下 `2022-2023` 已 burned。**已知代價**：train 是 2015–2020，與新 hold-out 隔三年，測的偏向「三年後還有效嗎」；regime drift 會吃掉一部分 edge。把 train 延伸到 2022–2023 可以縮小這個間隔，但那會改 `READINESS_WINDOW` → 作廢 lending audit／holding manifest／剛完成的 T1 driver，**本輪不做**，記為選項 |",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Director bookkeeping row recording the R1a audit outcome: it restates the audited window, the three driver load windows found in violation, and the derived max_touched_date/earliest_clean_start. It documents the audit result and therefore mirrors the contract; it is not itself a record of using the hold-out for selection."
+          }
+        },
+        {
+          "locator": "task.md:698",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -27428,7 +27574,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 688,
+            "line_no": 698,
             "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
             "dates": [
               "2026-07-27"
@@ -27452,7 +27598,7 @@
           }
         },
         {
-          "locator": "task.md:691",
+          "locator": "task.md:701",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -27460,7 +27606,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 691,
+            "line_no": 701,
             "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
             "dates": [
               "2026-07-27"
@@ -27484,7 +27630,29 @@
           }
         },
         {
-          "locator": "task.md:74",
+          "locator": "task.md:72",
+          "status": "clean",
+          "classification": "data_availability",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "task.md",
+            "line_no": 72,
+            "line_sha256": "59f9f9bd46deb6f1dca2e939caed3f86a47e29f462af5aba10d24780997f71a7",
+            "dates": [
+              "2024-04-01",
+              "2024-06-23",
+              "2026-07-27"
+            ],
+            "line": "| ~~**R1a-3a-2**~~ | ~~**registry 匯出納入掃描語料 ＋ `artifacts` 面的具結途徑**~~ | ✅ | — | **2026-09-02 `e84c5d3` 完成**（858 passed，基線 835）。`_is_range_key` 鍵名白名單改成 shape-first 四分法（同一份匯出：認出的重疊 1 → 11 筆）；`artifacts` 接上 hash-bound、typed-locator-bound 的逐欄雙向 exact-set；registry 唯讀全表匯出原 byte 落地。六輪 code review，最後一輪抓到**真 false clean**：`non_temporal_value_type` 靠「偵測不到日期」准簽，`2026/07/18`／`07/18/2026`／`2026.07.18`／`18 Jul 2026` 端到端全部洗成 clean。**駁回 reviewer 補日期格式的藥方**（黑名單，本 run 已被同構手法繞過三次），經 codex 裁決改採程式端封閉的四型別正向 schema ＋ namespace enum，日期偵測降為第二層；原 12 筆中 10 筆通過、2 筆自由結構改判 `free_structure_non_temporality_unverifiable`。**殘留**：P23 候選粒度未修（那 2 筆進 exact set 只因策略恰好有兩個 indicator）、H-4／H-5／H-6 三筆新開。裁決紀錄 `notes/reviews/2026-09-02-non-temporal-gate-codex-ruling.md`。**`ok=false` 仍是正確結果**，T3 仍不得裁決。原缺口描述見下： | **2026-09-01 director 拆分**：原 R1a-3a-2 同時背著 S4/S5 與裁決追加的 artifacts 具結，兩者耦合度低而設計負擔差很多，S4/S5 拆去 **R1a-3a-3**；本項先做「讓證據看得見、可具結」這半，因為它同時是 **R1a-3c 的前置**（consumer 要有 committed export 才有東西可消費）。**發 brief 前 director 自己量出一個比原記載嚴重一級的缺口**：`holdout_audit.py:495-503` 的 `_is_range_key` 是**鍵名白名單**（`_SHORT_RANGE_KEYS` 只有 train/select/holdout/adjudicate/oos），所以 `date_splits.train` 看得見、**同一個 dict 裡形狀與語義完全相同的 `date_splits.valid`／`date_splits.test` 完全隱形**。read-only dry-run 實測（拿 R1a-3c 匯出當輸入、窗 2024-04-01~2026-07-27）：現行掃描器只認出 **1** 筆重疊，把 `valid`/`test` 納入後是 **11** 筆——被漏掉的 10 筆裡有 **4 筆是 `bbh_twstock_1d`（同市場同日頻台股）**，宣告的 valid/test 兩段都落在 hold-out 內。**這正是 R1a-3a 剛修掉的那一類靜默假 clean。**擴張的代價實測為零：對今天的語料六面結果一模一樣，也就是說這修正現在不花具結成本，但決定了匯出落地時是「看得見」還是「瞎著」——**所以順序不可交換：先修可見性，再提交匯出**，否則會凍結一份帶簽章的錯誤結論。第二個缺口：`:1546-1550` 的 `allowed_types` 沒有 `artifacts`，`_scan_artifacts()`（`:1791-1852`）一個檔案只產一筆 record、重疊全擠在一個 list 裡，**沒有候選鍵、沒有 reconcile、沒有人能具結的地方**。**director 已把 11 筆重疊的消耗證據查好交進 brief**（唯讀讀 invest_lab 報表 `event_time` 極值，只讀時間欄不讀 bar 內容）：row 0 `bbh_ladder_ethusdt_1h` →2023-12-30／row 1 `bbh_dn_ethusdt_1h` →2023-12-26／row 2 `bbh_ladder_twstock_1d` →2023-12-26／row 3 `..._run2` →2023-12-28／row 4 `xs_momentum_binance_1d` →2024-06-23。**row 0–3 的具結理由比 row 4 強**：宣告區間從未被消耗、實際全部終止於 2023-12，嚴格早於 2024-04-01，**不依賴市場身分**（row 2/3 確實是同市場台股，結論一樣）；只有 row 4 真的消耗到窗內，靠的是跨市場裁決。兩類理由不得混成同一個 category——日後重新檢討跨市場判準時要能一眼看出只有 row 4 會被影響。裁決否決的「機械按 `market.exchange` 分流」實測也不可行：**匯出裡根本沒有這種欄位**，市場身分只在 `research_line`／`batch_id` 字串裡，要分流就得 parse 名字子字串＝猜 |",
+            "category": "data_availability",
+            "verdict": "clean",
+            "reason": "Director bookkeeping row for R1a-3a-2, rewritten on 2026-09-02 when the item was closed (commit e84c5d3). Its in-window dates are (a) the ruled hold-out window itself, restated as the contract T3 must satisfy, and (b) an external consumption endpoint read out of the invest_lab report for the xs_momentum registry row, which the 2026-09-01 cross-market ruling already covers. It documents the audit outcome; it is not a selection, load, or training window for this repo."
+          }
+        },
+        {
+          "locator": "task.md:84",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -27492,7 +27660,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 74,
+            "line_no": 84,
             "line_sha256": "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f",
             "dates": [
               "2024-04-01",
@@ -27505,7 +27673,7 @@
           }
         },
         {
-          "locator": "task.md:83",
+          "locator": "task.md:93",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -27513,7 +27681,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 83,
+            "line_no": 93,
             "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
             "dates": [
               "2024-04-01",
@@ -29853,7 +30021,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/06-測試與裁決摘要.md",
-            "file_sha256": "6083c9deb3ed3a0054e7904401c8cfa4f552d0cf4d285883276b1d45ed8516f5",
+            "file_sha256": "0fc1f4fcb7efa33a290972291b42e8ac2b0f0d20c1e7dbaaccc7273de9ba63f5",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
@@ -29891,7 +30059,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/07-缺料與阻塞問題.md",
-            "file_sha256": "47d1001a750f69a0e796988ebc24e1cc6ad8a5f2cb18241ffd86032dc4fe9a9f",
+            "file_sha256": "a803077ed19cdb4da3df65dedfd4c6260055819071116b7c9bf76e6348bbae7e",
             "before_dates": [
               "2010-01-29",
               "2014-06-01",
@@ -29922,7 +30090,7 @@
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
-            "reason": "Pre-window dates are historical data-coverage and range endpoints; post-window dates are 2026-08/09 authoring and reset dates. Human review found no single selection or load interval spanning the candidate hold-out."
+            "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點。人工複核 3 行同時帶窗前與窗後日期的列（L-2／S-3／D-1），每一行都是「歷史區間 + 記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。"
           }
         },
         {
@@ -29934,7 +30102,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/README.md",
-            "file_sha256": "53fc950915f33ed014ed99376c6a0398cb5173c47a5a4d57387602419df02d2b",
+            "file_sha256": "3e974f6456727b5482323852929a4ff82bff80aaee570f78206139f6dcf8adfa",
             "before_dates": [
               "2021-06-30"
             ],
@@ -30114,7 +30282,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "task.md",
-            "file_sha256": "8fdbf06887f5e1775406217aa13a2b839e645e9e5ba026b27abc396ab0bbcc16",
+            "file_sha256": "cc511592c1fcb3f24f734d3b129c33318541eb51cffaa858b464fcbd0bad1d99",
             "before_dates": [
               "2007-10-20",
               "2012-06-07",
@@ -33525,9 +33693,9 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 code_scope 型別；機器覆核 typed path、namespace 與值皆吻合。",
+            "namespace": "code_scope",
             "value_type": "namespaced_identifier_list",
-            "value_semantics": "程式身分 gate 的套件範圍",
-            "namespace": "code_scope"
+            "value_semantics": "程式身分 gate 的套件範圍"
           }
         },
         {
@@ -33551,9 +33719,9 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 registry_table 型別；機器覆核 typed path、namespace 與值皆吻合。",
+            "namespace": "registry_table",
             "value_type": "namespaced_identifier_list",
-            "value_semantics": "registry 匯出包含的資料表名稱集合",
-            "namespace": "registry_table"
+            "value_semantics": "registry 匯出包含的資料表名稱集合"
           }
         },
         {
@@ -33617,11 +33785,11 @@
             "category": "document_authoring_date",
             "verdict": "clean",
             "reason": "文字中的日期是 producer 註解所記的規格凍結日期，不是資料消耗區間。",
-            "value_semantics": "x_runner_protocol 規格凍結註解的撰寫日期",
             "text_date_tokens": [
               "2026-07-18",
               "2026-07-18"
-            ]
+            ],
+            "value_semantics": "x_runner_protocol 規格凍結註解的撰寫日期"
           }
         },
         {
@@ -33840,9 +34008,9 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 data_source 型別；機器覆核 typed path、namespace 與值皆吻合。",
+            "namespace": "data_source",
             "value_type": "namespaced_identifier_list",
-            "value_semantics": "研究宇宙需要的資料來源名稱集合",
-            "namespace": "data_source"
+            "value_semantics": "研究宇宙需要的資料來源名稱集合"
           }
         },
         {
@@ -34609,8 +34777,9 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "market_exchange": "binance",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "market_pairs_count": 224,
+            "evaluated_through": "2024-06-30",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -34624,17 +34793,16 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "market_pairs_count": 224,
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
             "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "evaluated_through": "2024-06-30",
             "required_market_data": [
               "OHLCV"
-            ]
+            ],
+            "market_exchange": "binance",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "batch_id": "xs_momentum_binance_1d::train::run1"
           }
         },
         {
@@ -34675,8 +34843,9 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "market_exchange": "binance",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "market_pairs_count": 224,
+            "evaluated_through": "2024-06-30",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -34690,17 +34859,16 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "market_pairs_count": 224,
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
             "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "evaluated_through": "2024-06-30",
             "required_market_data": [
               "OHLCV"
-            ]
+            ],
+            "market_exchange": "binance",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "batch_id": "xs_momentum_binance_1d::train::run1"
           }
         },
         {
@@ -34741,8 +34909,9 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "market_exchange": "binance",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "market_pairs_count": 224,
+            "evaluated_through": "2024-06-30",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -34756,17 +34925,16 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "market_pairs_count": 224,
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
             "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "evaluated_through": "2024-06-30",
             "required_market_data": [
               "OHLCV"
-            ]
+            ],
+            "market_exchange": "binance",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "batch_id": "xs_momentum_binance_1d::train::run1"
           }
         }
       ],
@@ -34947,5 +35115,5 @@
       }
     ]
   },
-  "sha256": "24fbea8b99869ae75f0a35113e1712a083c2471f4398f289071bb522533f5a90"
+  "sha256": "f90782da109e41e5a0293f480e3bdfaf84b26b55fdd9de1f394e2c54700f3726"
 }

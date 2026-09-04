@@ -1,0 +1,134 @@
+{
+  "by_year": {
+    "2022": {
+      "bars": {
+        "end": "2023-02-09",
+        "start": "2022-02-07"
+      },
+      "cagr": -0.017289,
+      "entries": 4317,
+      "final_equity": 0.982629,
+      "max_drawdown": -0.226099,
+      "trades": 985,
+      "win_rate": 0.413198
+    },
+    "2023": {
+      "bars": {
+        "end": "2023-12-29",
+        "start": "2023-01-03"
+      },
+      "cagr": 0.048426,
+      "entries": 660,
+      "final_equity": 1.047713,
+      "max_drawdown": -0.060631,
+      "trades": 304,
+      "win_rate": 0.421053
+    }
+  },
+  "code": {
+    "dirty": false,
+    "sha": "4b09e5a08365edb4ed482f92c47d8722b08d107d"
+  },
+  "config": {
+    "arm": "mid_small_q95_s40_seed5",
+    "evaluate": {
+      "end": "2023-12-31",
+      "start": "2022-02-01"
+    },
+    "execution_policy": "entry_next_bar_first_passage/v2",
+    "fee": 0.005,
+    "label": {
+      "horizon": 20,
+      "sl": 0.05,
+      "tp": 0.1
+    },
+    "seed": 5,
+    "select": {
+      "end": "2021-12-31",
+      "start": "2021-01-01"
+    },
+    "slots": 40,
+    "threshold_q": 0.95,
+    "tier": "mid_small",
+    "tier_identity": {
+      "members_sha256": "4dfeec094a7834352a765874fbdb4629498c8070b448d5974821282beaf9e359",
+      "membership_counts": {
+        "2015": 300,
+        "2016": 300,
+        "2017": 300,
+        "2018": 300,
+        "2019": 300,
+        "2020": 300,
+        "2021": 300,
+        "2022": 300,
+        "2023": 300
+      },
+      "min_bars": 60,
+      "rank_hi": 450,
+      "rank_lo": 151,
+      "ranking_rule": "mean daily price.value over calendar year (year - 1)",
+      "schema": "invest_ml.pit_liquidity_universe/v1",
+      "sources": [
+        "price",
+        "chip"
+      ],
+      "tier": "mid_small"
+    },
+    "tier_members_sha256": "4dfeec094a7834352a765874fbdb4629498c8070b448d5974821282beaf9e359",
+    "train": {
+      "end": "2020-12-31",
+      "start": "2015-01-01"
+    }
+  },
+  "config_sha256_8": "f0b9cf02",
+  "created_at": "20260904T075002Z",
+  "data": {
+    "columns": 11,
+    "rows": 1863749,
+    "sha256": "0cbf65498ab3a327245875aa2f69225adb5617966fe5bfa5c89b65c6c32656be",
+    "symbols": 931
+  },
+  "funnel": {
+    "filled": 1289,
+    "in_tier_on_the_open_bar": 4977,
+    "scored_over_threshold": 13754,
+    "shifted_to_a_tradeable_bar": 13754,
+    "with_full_followup": 13754
+  },
+  "gates": {
+    "cagr_at_least": {
+      "observed": 0.01552,
+      "pass": false,
+      "threshold": 0.1
+    },
+    "drawdown_no_worse_than": {
+      "observed": -0.226099,
+      "pass": false,
+      "threshold": -0.2
+    },
+    "positive_at_stress_fee": {
+      "observed": -0.067645,
+      "pass": false,
+      "threshold": 0.01
+    }
+  },
+  "not_a_verdict": true,
+  "pass": false,
+  "result": {
+    "cagr": 0.01552,
+    "final_equity": 1.029521,
+    "max_drawdown": -0.226099,
+    "trades": 1289,
+    "win_rate": 0.41505
+  },
+  "result_at_stress_fee": {
+    "cagr": -0.067645,
+    "final_equity": 0.876064,
+    "max_drawdown": -0.302013,
+    "trades": 1289,
+    "win_rate": 0.408844
+  },
+  "schema": "invest_ml.mvp_screen/v1",
+  "signals": 13754,
+  "threshold_value": 0.402401
+}
