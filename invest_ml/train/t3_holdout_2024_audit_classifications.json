@@ -2479,6 +2479,24 @@
       "path": "task.md",
       "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 這兩個資料涵蓋端點。人工複核 8 行同時帶窗前與窗後日期的待辦列，每一行都是「歷史設定 + 本輪記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。",
       "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_mirror_of_code_constant",
+      "line_no": 111,
+      "line_sha256": "c161c56f7aea49e23742b518d74f7bd775cc27f10e4c199e596a80df87369b59",
+      "path": "notes/mvp-runs/preregistration-step2-robustness.md",
+      "reason": "步驟 ② 的預註冊文件，複述現行 hold-out 的邊界常數，用途是**宣告該段不被碰觸**（② 只用已燒掉的舊 hold-out 2022-02-01~2023-12-31 作為延長 embargo）。它沒有拿 hold-out 做模型、特徵、門檻或方向的選擇，是機器推導常數的文件鏡射。 本行為該宣告的起界。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "doc_mirror_of_code_constant",
+      "line_no": 112,
+      "line_sha256": "9b3a9f6766b7c2f5d52451efaa40c44009c7fa7c2eda30842269b8bc618c5b27",
+      "path": "notes/mvp-runs/preregistration-step2-robustness.md",
+      "reason": "步驟 ② 的預註冊文件，複述現行 hold-out 的邊界常數，用途是**宣告該段不被碰觸**（② 只用已燒掉的舊 hold-out 2022-02-01~2023-12-31 作為延長 embargo）。它沒有拿 hold-out 做模型、特徵、門檻或方向的選擇，是機器推導常數的文件鏡射。 本行為同一宣告的迄界（markdown 折行所致）。",
+      "verdict": "clean"
     }
   ],
   "schema": "invest_ml.t3_holdout_audit_classifications/v1"
