@@ -2205,9 +2205,9 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "b19391f35c7a560c3081a17c1aa9e86008fe3660ede13d7c80717cf684f64dac",
+      "file_sha256": "6083c9deb3ed3a0054e7904401c8cfa4f552d0cf4d285883276b1d45ed8516f5",
       "path": "docs/06-測試與裁決摘要.md",
-      "reason": "Pre-window dates are historical evaluation ranges recorded per test/verdict entry; post-window dates are 2026-08 authoring dates. Human review found no single selection or load interval spanning the candidate hold-out.",
+      "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核（逐行檢查同時帶窗前與窗後日期的行，本檔為 0 行）確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。",
       "verdict": "clean"
     },
     {
@@ -2475,9 +2475,9 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "079dc529e6e980e8d2c25f799bffe7442c1ec9d9258007186ba96461a8ed25e5",
+      "file_sha256": "8fdbf06887f5e1775406217aa13a2b839e645e9e5ba026b27abc396ab0bbcc16",
       "path": "task.md",
-      "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期。人工檢視後，全檔沒有任何一段被當成 selection 或 load 區間使用。",
+      "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 這兩個資料涵蓋端點。人工複核 8 行同時帶窗前與窗後日期的待辦列，每一行都是「歷史設定 + 本輪記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。",
       "verdict": "clean"
     }
   ],

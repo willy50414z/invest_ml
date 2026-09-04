@@ -77,15 +77,24 @@ def _compact_utc() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
+#: Paths whose state bears on whether a screen result can be trusted and replayed.
+_CODE_PATHS = ("invest_ml", "tests", "pyproject.toml")
+
+
 def _git_state() -> dict[str, Any]:
     def _run(*args: str) -> str:
         return subprocess.run(
             args, cwd=REPO_ROOT, capture_output=True, text=True, check=False
         ).stdout.strip()
 
+    # Scoped to the code that produced the result, on purpose.  An unscoped
+    # ``git status`` also sees untracked files -- and the first record of a
+    # batch *is* an untracked file, so every later record in the same batch
+    # reported ``dirty: true`` while running identical code.  A provenance
+    # flag that answers "were you first in the batch?" answers nothing.
     return {
         "sha": _run("git", "rev-parse", "HEAD"),
-        "dirty": bool(_run("git", "status", "--porcelain")),
+        "dirty": bool(_run("git", "status", "--porcelain", "--", *_CODE_PATHS)),
     }
 
 

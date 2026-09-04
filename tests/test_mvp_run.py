@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
 
+from invest_ml.train import mvp_run
 from invest_ml.train.mvp_run import GATES, Window, write_record
 
 COMPACT_UTC = re.compile(r"\A\d{8}T\d{6}Z\Z")
@@ -105,3 +107,41 @@ def test_window_mask_is_inclusive_on_both_ends() -> None:
     mask = Window("2022-02-01", "2023-12-31").mask(dates)
 
     assert list(mask) == [False, True, True, False]
+
+
+def _git_repo(root: Path) -> None:
+    for args in (
+        ("init", "-q"),
+        ("config", "user.email", "t@t"),
+        ("config", "user.name", "t"),
+    ):
+        subprocess.run(("git", *args), cwd=root, check=True, capture_output=True)
+
+
+def test_writing_a_record_does_not_make_the_next_record_look_dirty(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The batch-position bug: an unscoped ``git status`` sees the untracked
+    record the previous config just wrote, so every record after the first
+    claimed the code was modified when nothing had been.  A provenance flag
+    that flips on its own sibling is not provenance."""
+    _git_repo(tmp_path)
+    (tmp_path / "invest_ml").mkdir()
+    (tmp_path / "invest_ml" / "m.py").write_text("x = 1\n", encoding="utf-8")
+    subprocess.run(("git", "add", "-A"), cwd=tmp_path, check=True, capture_output=True)
+    subprocess.run(
+        ("git", "commit", "-qm", "c"), cwd=tmp_path, check=True, capture_output=True
+    )
+    monkeypatch.setattr(mvp_run, "REPO_ROOT", tmp_path)
+
+    assert mvp_run._git_state()["dirty"] is False
+
+    # What a previous config in the same batch leaves behind.
+    records = tmp_path / "notes" / "mvp-runs"
+    records.mkdir(parents=True)
+    (records / "20260903T000000Z-arm-deadbeef.json").write_text("{}", encoding="utf-8")
+    assert mvp_run._git_state()["dirty"] is False
+
+    # Counter-example: touching the code that computes the result must show.
+    (tmp_path / "invest_ml" / "m.py").write_text("x = 2\n", encoding="utf-8")
+    assert mvp_run._git_state()["dirty"] is True
