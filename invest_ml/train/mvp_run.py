@@ -689,6 +689,107 @@ def _iter_scopes(record: Mapping[str, Any]):
         yield f"year {year}", summary
 
 
+#: Pre-registered in Amendment A1, before any step-2 result existed.
+R2_MIN_MEDIAN_PP = 5.0
+
+
+def threshold_main_effect(cells: Mapping[tuple[float, int], Any]) -> float:
+    """The 2x2 win-rate main effect of the threshold, averaged over both slots.
+
+    Averaging the two simple effects is the estimand the pre-registration names.
+    They are not interchangeable -- step 1 measured +9.04pp at s10 and +6.55pp
+    at s40 -- so taking either one alone answers a different question.
+    """
+    missing = [c for c in EXPECTED_CELLS if c not in cells]
+    if missing:
+        raise MvpRunError(f"main effect needs all four cells; missing {missing}")
+    values = {}
+    for cell in EXPECTED_CELLS:
+        win = cells[cell]
+        if win is None:
+            raise MvpRunError(f"cell {cell} has no win rate; the effect is undefined")
+        values[cell] = float(win)
+    s10 = values[(0.99, 10)] - values[(0.95, 10)]
+    s40 = values[(0.99, 40)] - values[(0.95, 40)]
+    return (s10 + s40) / 2.0 * 100.0
+
+
+def _median(values: list[float]) -> float:
+    ordered = sorted(values)
+    mid = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[mid]
+    return (ordered[mid - 1] + ordered[mid]) / 2.0
+
+
+def evaluate_step2_gates(records: list[Mapping[str, Any]]) -> dict[str, Any]:
+    """R1-R4 exactly as pre-registered.  Incomplete beats a guessed pass.
+
+    The aggregation operators are fixed here, not chosen when the numbers
+    arrive: R1 counts signs, R2 and R3 take an unweighted median of unrounded
+    effects.  Amendment A1 spells out why median rather than mean or per-year
+    5/5, and forbids pooling, trade-count weighting and seed picking.
+    """
+    manifest = build_batch_manifest(records)
+    if not manifest["complete"]:
+        return {
+            "complete": False,
+            "reasons": manifest["reasons"],
+            "verdict": "incomplete",
+        }
+
+    full: dict[int, dict] = {}
+    per_year: dict[str, dict[int, dict]] = {}
+    for record in records:
+        config = record["config"]
+        seed = int(config["seed"])
+        cell = (float(config["threshold_q"]), int(config["slots"]))
+        full.setdefault(seed, {})[cell] = record["result"]["win_rate"]
+        for year, summary in (record.get("by_year") or {}).items():
+            per_year.setdefault(year, {}).setdefault(seed, {})[cell] = summary["win_rate"]
+
+    effects = {seed: threshold_main_effect(cells) for seed, cells in sorted(full.items())}
+    year_medians = {
+        year: _median([threshold_main_effect(c) for c in seeds.values()])
+        for year, seeds in sorted(per_year.items())
+    }
+
+    r1 = all(v > 0 for v in effects.values())
+    r2_median = _median(list(effects.values()))
+    r3 = bool(year_medians) and all(v > 0 for v in year_medians.values())
+
+    gates = {
+        "R1_all_seeds_positive": {
+            "observed": {str(s): round(v, 4) for s, v in effects.items()},
+            "pass": r1,
+        },
+        "R2_median_at_least": {
+            "threshold_pp": R2_MIN_MEDIAN_PP,
+            "observed_pp": round(r2_median, 4),
+            "pass": r2_median >= R2_MIN_MEDIAN_PP,
+        },
+        "R3_every_year_positive": {
+            "observed_pp": {y: round(v, 4) for y, v in year_medians.items()},
+            "pass": r3,
+        },
+        "R4_cost_gate_untouched": {
+            "observed": dict(GATES),
+            "pass": GATES == {"min_cagr": 0.10, "max_drawdown": -0.20, "stress_fee": 0.010},
+        },
+    }
+    passed = all(g["pass"] for g in gates.values())
+    return {
+        "schema": "invest_ml.mvp_step2_gates/v1",
+        "not_a_verdict": True,
+        "complete": True,
+        "gates": gates,
+        "verdict": "pass" if passed else "fail",
+        # Passing these says the threshold effect is real, not that any config
+        # cleared the MVP bar -- both q99 cells failed CAGR in step 1.
+        "means": "threshold effect is robust" if passed else "not established",
+    }
+
+
 def write_record(record: Mapping[str, Any], *, root: Path | None = None) -> Path:
     """Land one record under ``notes/mvp-runs/`` and return its path."""
     root = Path(root) if root is not None else RECORDS_ROOT
@@ -716,11 +817,13 @@ __all__ = [
     "Window",
     "DESCRIPTOR_IDENTITY_FIELDS",
     "build_batch_manifest",
+    "evaluate_step2_gates",
     "descriptor_identity",
     "eligible_for_full_followup",
     "prepare_arm",
     "require_single_fit_for_year_split",
     "run_screen",
     "screen_config",
+    "threshold_main_effect",
     "write_record",
 ]

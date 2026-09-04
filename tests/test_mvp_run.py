@@ -604,3 +604,100 @@ def test_batch_manifest_is_not_a_verdict() -> None:
     flat = json.dumps(manifest)
     for forbidden in ("p_value", "fdr", "booked"):
         assert forbidden not in flat
+
+
+def test_main_effect_averages_both_slot_settings() -> None:
+    """The two simple effects are not interchangeable.
+
+    Step 1 measured +9.04pp at s10 and +6.55pp at s40; taking either alone
+    answers a different question from the one the pre-registration names.
+    """
+    cells = {(0.95, 10): 0.40, (0.99, 10): 0.50, (0.95, 40): 0.45, (0.99, 40): 0.51}
+
+    assert mvp_run.threshold_main_effect(cells) == pytest.approx((10.0 + 6.0) / 2)
+
+
+def test_main_effect_refuses_an_undefined_cell() -> None:
+    cells = {(0.95, 10): 0.40, (0.99, 10): None, (0.95, 40): 0.45, (0.99, 40): 0.51}
+
+    with pytest.raises(mvp_run.MvpRunError, match="no win rate"):
+        mvp_run.threshold_main_effect(cells)
+
+
+def _batch_with(effect_by_seed, year_effects=None):
+    """Records whose win rates realise a chosen per-seed main effect."""
+    out = []
+    for seed, eff in effect_by_seed.items():
+        base = 0.45
+        for q, slots in mvp_run.EXPECTED_CELLS:
+            win = base + (eff / 100.0 if q == 0.99 else 0.0)
+            years = {}
+            for year, ye in (year_effects or {"2022": eff, "2023": eff}).items():
+                years[year] = {
+                    "trades": 50,
+                    "win_rate": base + (ye / 100.0 if q == 0.99 else 0.0),
+                }
+            out.append(
+                _cell(seed, q, slots, result={"trades": 100, "win_rate": win}, by_year=years)
+            )
+    return out
+
+
+def test_gates_pass_when_every_seed_and_year_holds_up() -> None:
+    verdict = mvp_run.evaluate_step2_gates(
+        _batch_with({1: 8.0, 2: 7.0, 3: 9.0, 4: 6.0, 5: 7.5})
+    )
+
+    assert verdict["complete"] is True
+    assert verdict["verdict"] == "pass"
+    assert verdict["gates"]["R2_median_at_least"]["observed_pp"] == pytest.approx(7.5)
+
+
+def test_r1_fails_when_one_seed_turns_negative() -> None:
+    verdict = mvp_run.evaluate_step2_gates(
+        _batch_with({1: 8.0, 2: 7.0, 3: -1.0, 4: 6.0, 5: 7.5})
+    )
+
+    assert verdict["gates"]["R1_all_seeds_positive"]["pass"] is False
+    assert verdict["verdict"] == "fail"
+
+
+def test_r2_uses_the_median_so_one_huge_seed_cannot_carry_the_batch() -> None:
+    """A mean would pass this; the median is why it does not."""
+    verdict = mvp_run.evaluate_step2_gates(
+        _batch_with({1: 0.5, 2: 0.5, 3: 0.5, 4: 0.5, 5: 40.0})
+    )
+
+    assert verdict["gates"]["R1_all_seeds_positive"]["pass"] is True
+    assert verdict["gates"]["R2_median_at_least"]["observed_pp"] == pytest.approx(0.5)
+    assert verdict["gates"]["R2_median_at_least"]["pass"] is False
+
+
+def test_r3_fails_when_the_effect_lives_in_only_one_year() -> None:
+    verdict = mvp_run.evaluate_step2_gates(
+        _batch_with(
+            {1: 8.0, 2: 8.0, 3: 8.0, 4: 8.0, 5: 8.0},
+            year_effects={"2022": 16.0, "2023": -1.0},
+        )
+    )
+
+    assert verdict["gates"]["R3_every_year_positive"]["pass"] is False
+
+
+def test_an_incomplete_batch_is_never_a_pass() -> None:
+    records = _batch_with({1: 8.0, 2: 7.0, 3: 9.0, 4: 6.0, 5: 7.5})[:-1]
+
+    verdict = mvp_run.evaluate_step2_gates(records)
+
+    assert verdict["complete"] is False
+    assert verdict["verdict"] == "incomplete"
+    assert "gates" not in verdict
+
+
+def test_passing_the_gates_is_not_a_claim_that_mvp_passed() -> None:
+    verdict = mvp_run.evaluate_step2_gates(
+        _batch_with({1: 8.0, 2: 7.0, 3: 9.0, 4: 6.0, 5: 7.5})
+    )
+
+    assert verdict["means"] == "threshold effect is robust"
+    assert verdict["not_a_verdict"] is True
