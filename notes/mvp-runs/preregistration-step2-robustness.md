@@ -117,3 +117,90 @@ pre-registered 地位。
 
 判準一旦 commit，**不得因為看到執行結果而修改**。要改只能以 amendment 形式**追加**，
 並明確標示為 post-result。原判準逐字保留——預註冊的意義就是不能事後修飾。
+
+---
+
+## Amendment A1 — R3 seed 聚合（post-commit、pre-result）
+
+> **兩個時鐘要分開讀**：本檔在 `ea28624` 已 commit（那是「判準先於執行」的證據），
+> 但**此刻尚未存在任何步驟 ② 的執行結果**。上一節「修改本檔的規則」把所有 post-commit
+> amendment 一律稱為 post-result，**在本次事實下會構成假記載**，故本 amendment 明確
+> 標示為 pre-result clarification，並以下方 `result_exposure` 欄位留下機械可查的聲明。
+
+- **amendment_at**: 20260904Z
+- **classification**: pre-result clarification（post-commit，但先於任何結果）
+- **trigger**: 獨立 review 發現原 R3 缺少 seed 聚合運算子
+  （`notes/reviews/20260904Z-step2-year-split-codex-consult.md` 第二輪 B1／B2）
+- **result_exposure**: none —— 本 amendment commit 之前，不存在任何步驟 ② 的 record、
+  batch manifest 或彙總結果
+- **unchanged**: R1 = 5/5、R2 median ≥ 5.0pp、R3 兩年皆正、R4 = 既有 `stress_fee`；
+  seed 集合 `{1,2,3,4,5}`、seed 7 的發現用身分、MVP `GATES` **全部不變**
+
+### exact_rule
+
+1. 對每個 seed `s`、年度 `y`，以**四個完整且非零交易**的 cell 的**未四捨五入** `win_rate`
+   計算既定 2×2 主效果
+   `E[s,y] = ((q99_s10 − q95_s10) + (q99_s40 − q95_s40)) / 2`。
+2. 任一 cell **缺漏、失敗、重複或 `trades == 0`**，整批判為 **incomplete**，
+   不得以剩餘值聚合。
+3. `E_year[y] = median(E[1,y], …, E[5,y])`——**五個 seed 等權**，
+   **不得** pooled、**不得**按交易數加權、**不得**改用 mean、**不得**挑 seed，
+   **不得**先四捨五入再取中位數。
+4. **R3 pass** iff `E_year[2022] > 0` **且** `E_year[2023] > 0`。
+
+### 為什麼是 median，不是 mean 或每年 5/5
+
+- **mean**：留下「單一幅度極大的 seed 救回一整年」的自由度。
+- **每年 5/5**：把 R3 升格成十個 seed-year 全同號的更強命題。年度樣本較小、估計更離散，
+  會大幅增加假陰性。與 R1 形式一致只有審計易讀性的價值，**沒有獨立統計價值**——
+  R1 與 R3 的 estimand 不同，不應只為表面對稱而加嚴。
+- **median**：n=5 時直接回答「典型 seed 在該年是否為正」，且單一極端 seed 無法翻轉年度符號。
+
+三道 gate 的分工因此是：**R1 管全窗每-seed 方向、R2 管典型幅度、R3 管典型 seed 的跨年方向。**
+
+### provenance 要求
+
+所有步驟 ② 的 record 與 closed batch manifest **必須釘住本檔的 sha256**，
+以及包含本 amendment 的 git commit。判定「預先」成立的機械證據，是
+**本 amendment 的 commit 早於所有 record**。
+
+---
+
+## Amendment A2 — execution clock 修正與試模計數（post-commit、pre-result）
+
+- **amendment_at**: 20260904Z
+- **classification**: pre-result clarification
+- **trigger**: 同一份 review 的 B4–B6：現行 execution clock 為 outcome look-ahead
+- **result_exposure**: none
+
+### 事實
+
+`make_labels` 以 `close[t]` 定 barrier、掃 `t+1..t+horizon` 求首次觸及，寫成 `exit_offset`
+（相對進場當根）。但 `screen_config` 把 entry 位移到 `t+1` 後**沿用同一個 offset**，
+`simulate` 因而在 `t+1+offset` 出場、以 `close[t+1]` 為進場價。
+
+**在 `t+1` 進場當下無法知道該 offset**（那要求知道未來哪一根首次觸及以 `close[t]` 為基準的
+barrier），也不能解釋成「盯著 barrier 實作」（barrier 基準不是實際進場價）。
+兩種解釋都不成立，故為 **outcome leakage**——把 future-derived 的出場 metadata 當成交易指令。
+這不是 feature leakage：entry score 仍由當下 features 產生。
+
+### 後果
+
+- 既有 11 份 `notes/mvp-runs/*.json` **一字不改、不刪除**，但標示為 **legacy clock-invalid**,
+  不得再當 corrected baseline。
+- 步驟 ① 的 `+7.80pp` 主效果與「門檻在起作用、不是倉位」的歸因，
+  **撤回其作為可執行策略證據的效力**。
+
+### 試模計數
+
+既有 **19 次全部已花掉，不得因 simulator 有 bug 而回溯刪除**——即使數字不再可信，
+它們產生的選擇知識仍然存在。新的執行序為：
+
+```
+19  →  23   corrected ① 的四個 config（每個實跑 config 計 1 次，
+            依 notes/mvp-runs/README.md 的既有計數單位）
+23  →  24   預先鎖定的整批 ②（事前封閉、只有一個過／不過 bit 的複合估計量）
+```
+
+原文 `19 → 20` 是**修 bug 前的歷史基線**，逐字保留不改寫。
+② 的「整批記 1 次」是事前封閉的特例，**不得回溯套用到 corrected ①** 以節省分母。
