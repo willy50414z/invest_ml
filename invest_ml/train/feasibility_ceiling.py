@@ -63,6 +63,20 @@ LABELS: tuple[dict[str, Any], ...] = (
 )
 
 SLOTS = (10, 20, 40)
+
+#: The skill axis.  "Top X% of outcomes" is a *filtering* model: it grants the
+#: selector perfect avoidance of everything below the cut and then makes it
+#: choose at random above it.  Real rankers make false positives, so each point
+#: is still an upper bound for that level of selectivity -- but a far tighter one
+#: than the clairvoyant ceiling, and one that maps onto a question worth asking:
+#: how selective must the model become before the gate is reachable?
+#: ``1.0`` is the zero-skill anchor: pick uniformly at random from every
+#: candidate.
+SKILL_LEVELS = (0.001, 0.005, 0.01, 0.02, 0.05, 0.10, 0.20, 0.35, 0.50, 1.0)
+
+#: Three draws per level, reported as the median.  Random selection inside the
+#: band is itself noisy, and a single draw would let that noise read as skill.
+SKILL_SEEDS = (1, 2, 3)
 FEES = (0.005, GATES["stress_fee"])
 
 WINDOWS = {
@@ -138,6 +152,41 @@ def oracle_entries(
     return out
 
 
+def outcome_percentile(entries: pd.DataFrame) -> pd.Series:
+    """Rank each row's realised outcome against the SAME DAY's other candidates.
+
+    Cross-sectional by date because that is the choice actually being made: of
+    everything available today, which do I take?  Ranking against the whole
+    window instead would let a selector look skilful merely for trading in good
+    months, which is a different (and easier) ability.
+
+    ``1.0`` is the best outcome available that day.
+    """
+    return entries.groupby(level="date")["score"].rank(pct=True, method="average")
+
+
+def skill_entries(
+    entries: pd.DataFrame, top_fraction: float, seed: int
+) -> pd.DataFrame:
+    """Keep the top ``top_fraction`` of each day's outcomes, then score at random.
+
+    The random score is what makes this a skill *level* rather than a second
+    oracle: the selector is granted the ability to stay inside the band, and
+    nothing more.  Sorting by the true outcome inside the band would smuggle the
+    clairvoyant back in and the curve would collapse onto the ceiling.
+    """
+    if not 0.0 < top_fraction <= 1.0:
+        raise CeilingError(f"top_fraction must be in (0, 1], got {top_fraction}")
+    keep = outcome_percentile(entries) > (1.0 - top_fraction)
+    band = entries[keep]
+    if band.empty:
+        raise CeilingError(f"no rows in the top {top_fraction:.1%} band")
+    rng = np.random.default_rng(seed)
+    out = band.copy()
+    out["score"] = rng.random(len(band))
+    return out
+
+
 def _gate_verdict(cagr: float, drawdown: float, stressed_cagr: float) -> dict[str, Any]:
     """The three MVP gates, unchanged, applied to the ceiling instead of a screen."""
     gates = {
@@ -195,6 +244,71 @@ def ceiling_for(
         "gates": _gate_verdict(
             base["cagr"], base["max_drawdown"], stressed["cagr"]
         ),
+    }
+
+
+def skill_curve(
+    labels: pd.DataFrame,
+    closes: pd.DataFrame,
+    window: Window,
+    *,
+    slots: int,
+    fee: float,
+) -> list[dict[str, Any]]:
+    """CAGR as a function of how selective the model would have to be."""
+    from invest_ml.train.portfolio import simulate
+
+    entries = oracle_entries(labels, closes, window)
+    windowed = closes.loc[window.mask(pd.DatetimeIndex(closes.index))]
+
+    rows: list[dict[str, Any]] = []
+    for level in SKILL_LEVELS:
+        books = []
+        for seed in SKILL_SEEDS:
+            band = skill_entries(entries, level, seed)
+            book = simulate(band, windowed, slots=slots, fee=fee)
+            books.append(book)
+        cagrs = sorted(b.cagr for b in books)
+        rows.append(
+            {
+                "top_fraction": level,
+                "slots": slots,
+                "fee": fee,
+                "candidate_rows": int(len(skill_entries(entries, level, SKILL_SEEDS[0]))),
+                "cagr_median": round(cagrs[len(cagrs) // 2], 6),
+                "cagr_min": round(cagrs[0], 6),
+                "cagr_max": round(cagrs[-1], 6),
+                "max_drawdown_median": round(
+                    sorted(b.max_drawdown for b in books)[len(books) // 2], 6
+                ),
+                "trades_median": sorted(len(b.trades) for b in books)[len(books) // 2],
+                "win_rate_median": sorted(
+                    (b.win_rate if b.win_rate is not None else 0.0) for b in books
+                )[len(books) // 2],
+            }
+        )
+    return rows
+
+
+def locate(curve: Sequence[Mapping[str, Any]], target_cagr: float) -> dict[str, Any]:
+    """Which selectivity band brackets a given CAGR.
+
+    Reported as a bracket, never interpolated: the curve has ten points and three
+    draws each, and a smooth-looking number between them would claim a precision
+    this does not have.
+    """
+    ordered = sorted(curve, key=lambda r: r["top_fraction"])
+    above = [r for r in ordered if r["cagr_median"] >= target_cagr]
+    if not above:
+        return {"target_cagr": target_cagr, "reachable": False}
+    loosest = max(above, key=lambda r: r["top_fraction"])
+    tighter = [r for r in ordered if r["top_fraction"] > loosest["top_fraction"]]
+    return {
+        "target_cagr": target_cagr,
+        "reachable": True,
+        "loosest_band_that_clears": loosest["top_fraction"],
+        "next_band_misses": tighter[0]["top_fraction"] if tighter else None,
+        "cagr_at_loosest": loosest["cagr_median"],
     }
 
 
@@ -272,18 +386,107 @@ def run_ceiling(
     }
 
 
+#: The best CAGR any of the 24 screened cells actually achieved, and the gate it
+#: missed.  Both are quoted so the curve can be read against something real.
+OBSERVED_BEST_CAGR = 0.0767
+SKILL_LABEL = {"horizon": 20, "tp": 0.10, "sl": 0.05}
+SKILL_WINDOW = "evaluate_2022_2023"
+SKILL_SLOTS = (10, 40)
+
+
+def run_skill_curve(
+    tier_name: str = "mid_small", *, data_root: str | Path | None = None
+) -> dict[str, Any]:
+    """The graded version: how selective must the model be, in units it can be judged in.
+
+    Only the MVP-L label and the window whose 24 cells are on record, because the
+    curve is only useful next to results that exist.
+    """
+    descriptor = build_descriptor(TIERS[tier_name], data_root=data_root)
+    members = union_members(descriptor)
+    panel = build_panel(
+        members, start=PANEL_START, end=PANEL_END, require_chip=False, data_root=data_root
+    )
+    closes = panel["close"].unstack("symbol")
+    labels = make_labels(
+        panel,
+        horizon=int(SKILL_LABEL["horizon"]),
+        tp=SKILL_LABEL["tp"],
+        sl=SKILL_LABEL["sl"],
+        entry_delay=0,
+    )
+    window = WINDOWS[SKILL_WINDOW]
+
+    curves: dict[str, Any] = {}
+    for slots in SKILL_SLOTS:
+        for fee in FEES:
+            key = f"s{slots}_fee{fee}"
+            curve = skill_curve(labels, closes, window, slots=slots, fee=fee)
+            curves[key] = {
+                "curve": curve,
+                "to_clear_gate": locate(curve, GATES["min_cagr"]),
+                "to_match_observed_best": locate(curve, OBSERVED_BEST_CAGR),
+            }
+            print(f"  {key}")
+            for row in curve:
+                print(
+                    f"    top {row['top_fraction']:>6.1%}  cagr={row['cagr_median']:+9.4f}  "
+                    f"[{row['cagr_min']:+.4f},{row['cagr_max']:+.4f}]  "
+                    f"dd={row['max_drawdown_median']:+.4f}  trades={row['trades_median']:5d}  "
+                    f"win={row['win_rate_median']:.3f}"
+                )
+
+    return {
+        "schema": SCHEMA,
+        "purpose": "feasibility_skill_curve",
+        "not_a_verdict": True,
+        "promotion_eligible": False,
+        "decision_use": "kill_only",
+        "counts_as_trial": False,
+        "reading": (
+            "Each point grants the selector perfect avoidance of everything below "
+            "the cut and random choice above it, so every point remains an upper "
+            "bound for that selectivity. It says how selective a model must "
+            "become for the gate to be reachable -- it does not say any model can "
+            "get there, and must not be used to pick a label or slot count."
+        ),
+        "created_at": _compact_utc(),
+        "code": _git_state(),
+        "config": {
+            "tier": descriptor["tier"],
+            "tier_members_sha256": descriptor["members_sha256"],
+            "label": dict(SKILL_LABEL),
+            "window": window.as_dict(),
+            "slots": list(SKILL_SLOTS),
+            "fees": list(FEES),
+            "skill_levels": list(SKILL_LEVELS),
+            "skill_seeds": list(SKILL_SEEDS),
+            "gates": dict(GATES),
+            "observed_best_cagr": OBSERVED_BEST_CAGR,
+            "entry_delay": 0,
+        },
+        "curves": curves,
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="feasibility ceiling (not a trial)")
     parser.add_argument("--tier", default="mid_small", choices=sorted(TIERS))
+    parser.add_argument("--mode", default="ceiling", choices=("ceiling", "skill-curve"))
     parser.add_argument("--data-root", default=None)
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
 
-    payload = run_ceiling(args.tier, data_root=args.data_root)
+    if args.mode == "skill-curve":
+        payload = run_skill_curve(args.tier, data_root=args.data_root)
+        default_name = "-feasibility-skill-curve.json"
+    else:
+        payload = run_ceiling(args.tier, data_root=args.data_root)
+        default_name = "-feasibility-ceiling.json"
     out = (
         Path(args.out)
         if args.out
-        else OUTPUT_ROOT / f"{payload['created_at'][:8]}Z-feasibility-ceiling.json"
+        else OUTPUT_ROOT / f"{payload['created_at'][:8]}Z{default_name}"
     )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(
@@ -299,6 +502,14 @@ if __name__ == "__main__":  # pragma: no cover - exercised through main tests
 
 __all__ = [
     "LABELS",
+    "OBSERVED_BEST_CAGR",
+    "SKILL_LEVELS",
+    "SKILL_SEEDS",
+    "locate",
+    "outcome_percentile",
+    "run_skill_curve",
+    "skill_curve",
+    "skill_entries",
     "SCHEMA",
     "SLOTS",
     "WINDOWS",

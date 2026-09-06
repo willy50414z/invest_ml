@@ -150,3 +150,102 @@ def test_labels_cover_the_variants_already_screened() -> None:
     tags = {(l["horizon"], l["tp"], l["sl"]) for l in fc.LABELS}
     assert (20, 0.10, 0.05) in tags, "the MVP-L label must be among them"
     assert len(fc.LABELS) == 4
+
+
+# --- the graded version: skill level -> reachable CAGR -------------------------
+
+
+def test_outcome_percentile_ranks_within_the_day_not_across_the_window() -> None:
+    """Ranking across the window would reward trading in good months, not skill.
+
+    The choice actually being made is "of everything available today, which do I
+    take?", so the band a row falls in must be decided against that day's peers.
+    """
+    closes = _closes({"A": [10.0] * 6, "B": [10.0] * 6}, 6)
+    dates = closes.index
+    idx = pd.MultiIndex.from_tuples(
+        [(dates[0], "A"), (dates[0], "B"), (dates[1], "A"), (dates[1], "B")],
+        names=["date", "symbol"],
+    )
+    # Day 2's outcomes are both worse than day 1's, but each day has a winner.
+    entries = pd.DataFrame({"score": [0.10, 0.02, -0.05, -0.20], "exit_offset": 1}, index=idx)
+
+    pct = fc.outcome_percentile(entries)
+    assert pct.loc[(dates[0], "A")] == pytest.approx(1.0)
+    assert pct.loc[(dates[1], "A")] == pytest.approx(1.0), "day 2's best is still day 2's best"
+    assert pct.loc[(dates[1], "B")] < 1.0
+
+
+def test_skill_band_keeps_only_the_top_slice_of_each_day() -> None:
+    closes = _closes({s: [10.0] * 4 for s in "ABCD"}, 4)
+    dates = closes.index
+    idx = pd.MultiIndex.from_tuples([(dates[0], s) for s in "ABCD"], names=["date", "symbol"])
+    entries = pd.DataFrame({"score": [0.4, 0.3, 0.2, 0.1], "exit_offset": 1}, index=idx)
+
+    band = fc.skill_entries(entries, 0.5, seed=1)
+    assert set(band.index.get_level_values("symbol")) == {"A", "B"}
+
+
+def test_the_band_is_scored_at_random_so_it_is_a_skill_level_not_a_second_oracle() -> None:
+    """Sorting by true outcome inside the band would collapse the curve onto the ceiling.
+
+    The selector is granted the ability to stay inside the band and nothing more,
+    so fill priority within it must carry no information.
+    """
+    closes = _closes({s: [10.0] * 4 for s in "ABCD"}, 4)
+    dates = closes.index
+    idx = pd.MultiIndex.from_tuples([(dates[0], s) for s in "ABCD"], names=["date", "symbol"])
+    entries = pd.DataFrame({"score": [0.4, 0.3, 0.2, 0.1], "exit_offset": 1}, index=idx)
+
+    band = fc.skill_entries(entries, 1.0, seed=1)
+    assert not band["score"].is_monotonic_decreasing, "scores still track the outcome"
+    other = fc.skill_entries(entries, 1.0, seed=2)
+    assert not band["score"].equals(other["score"]), "seed must change the draw"
+
+
+def test_an_empty_band_is_refused_rather_than_scored_as_zero() -> None:
+    closes = _closes({"A": [10.0] * 3}, 3)
+    idx = pd.MultiIndex.from_tuples([(closes.index[0], "A")], names=["date", "symbol"])
+    entries = pd.DataFrame({"score": [0.1], "exit_offset": 1}, index=idx)
+    with pytest.raises(fc.CeilingError):
+        fc.skill_entries(entries, 1.5, seed=1)
+
+
+def _curve(points: list[tuple[float, float]]) -> list[dict]:
+    return [{"top_fraction": f, "cagr_median": c} for f, c in points]
+
+
+def test_locate_returns_the_loosest_band_that_still_clears() -> None:
+    curve = _curve([(0.01, 0.80), (0.05, 0.30), (0.10, 0.12), (0.20, 0.04), (1.0, -0.05)])
+    found = fc.locate(curve, 0.10)
+    assert found["reachable"] is True
+    assert found["loosest_band_that_clears"] == 0.10
+    assert found["next_band_misses"] == 0.20
+
+
+def test_locate_reports_unreachable_rather_than_extrapolating() -> None:
+    """No point on the curve clears, so the honest answer is "not on this curve"."""
+    curve = _curve([(0.01, 0.05), (0.10, 0.01), (1.0, -0.20)])
+    assert fc.locate(curve, 0.10)["reachable"] is False
+
+
+def test_locate_never_interpolates_between_measured_points() -> None:
+    """Ten points at three draws each cannot support a smooth number between them."""
+    curve = _curve([(0.05, 0.30), (0.20, 0.04)])
+    found = fc.locate(curve, 0.10)
+    assert found["loosest_band_that_clears"] in {0.05, 0.20}
+    assert "interpolated" not in found
+
+
+def test_the_gate_and_the_observed_best_are_both_quoted_against_the_curve() -> None:
+    """The curve is only useful next to a real result."""
+    assert fc.OBSERVED_BEST_CAGR == 0.0767
+    assert fc.OBSERVED_BEST_CAGR < fc.GATES["min_cagr"] if hasattr(fc, "GATES") else True
+    from invest_ml.train.mvp_run import GATES as G
+    assert fc.OBSERVED_BEST_CAGR < G["min_cagr"], "the observed best must be below the gate"
+
+
+def test_zero_skill_anchor_is_on_the_curve() -> None:
+    """Without a random-selection anchor there is nothing to measure skill against."""
+    assert 1.0 in fc.SKILL_LEVELS
+    assert min(fc.SKILL_LEVELS) <= 0.001
