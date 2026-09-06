@@ -1,0 +1,1151 @@
+{
+  "schema": "invest_ml.feasibility_ceiling/v1",
+  "purpose": "feasibility_ceiling",
+  "not_a_verdict": true,
+  "promotion_eligible": false,
+  "decision_use": "kill_only",
+  "counts_as_trial": false,
+  "reading": "An upper bound computed with hindsight scores under the unchanged capital, cost and mark-to-market rules. Unreachable by any model. A ceiling below a gate proves that gate unreachable for that configuration; a configuration whose ceiling clears a gate is NOT thereby endorsed, and picking a configuration because its ceiling looked best would be selection on outcome data.",
+  "created_at": "20260906T085250Z",
+  "code": {
+    "sha": "8d3790192de41f5d00c61b3d7fe345e4859db309",
+    "dirty": false
+  },
+  "config": {
+    "tier": "mid_small",
+    "tier_members_sha256": "4dfeec094a7834352a765874fbdb4629498c8070b448d5974821282beaf9e359",
+    "labels": [
+      {
+        "horizon": 10,
+        "tp": 0.06,
+        "sl": 0.06
+      },
+      {
+        "horizon": 20,
+        "tp": 0.1,
+        "sl": 0.05
+      },
+      {
+        "horizon": 40,
+        "tp": 0.2,
+        "sl": 0.1
+      },
+      {
+        "horizon": 60,
+        "tp": 0.3,
+        "sl": 0.15
+      }
+    ],
+    "slots": [
+      10,
+      20,
+      40
+    ],
+    "fees": [
+      0.005,
+      0.01
+    ],
+    "gates": {
+      "min_cagr": 0.1,
+      "max_drawdown": -0.2,
+      "stress_fee": 0.01
+    },
+    "windows": {
+      "evaluate_2022_2023": {
+        "start": "2022-02-01",
+        "end": "2023-12-31"
+      },
+      "train_era_2015_2020": {
+        "start": "2015-01-01",
+        "end": "2020-12-31"
+      }
+    },
+    "panel": {
+      "start": "2015-01-01",
+      "end": "2023-12-31"
+    },
+    "entry_delay": 0
+  },
+  "cells": [
+    {
+      "slots": 10,
+      "candidate_rows": 401895,
+      "results": {
+        "fee_0.005": {
+          "cagr": 282.223154,
+          "max_drawdown": -0.033539,
+          "trades": 900,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 231.100736,
+          "max_drawdown": -0.03362,
+          "trades": 900,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 282.223154,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.033539,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 231.100736,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 10,
+        "tp": 0.06,
+        "sl": 0.06
+      },
+      "label_tag": "h10_tp6_sl6",
+      "window": "evaluate_2022_2023"
+    },
+    {
+      "slots": 20,
+      "candidate_rows": 401895,
+      "results": {
+        "fee_0.005": {
+          "cagr": 173.302191,
+          "max_drawdown": -0.026703,
+          "trades": 1795,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 141.580702,
+          "max_drawdown": -0.026756,
+          "trades": 1795,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 173.302191,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.026703,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 141.580702,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 10,
+        "tp": 0.06,
+        "sl": 0.06
+      },
+      "label_tag": "h10_tp6_sl6",
+      "window": "evaluate_2022_2023"
+    },
+    {
+      "slots": 40,
+      "candidate_rows": 401895,
+      "results": {
+        "fee_0.005": {
+          "cagr": 107.7105,
+          "max_drawdown": -0.021777,
+          "trades": 3677,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 87.166666,
+          "max_drawdown": -0.022053,
+          "trades": 3677,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 107.7105,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.021777,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 87.166666,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 10,
+        "tp": 0.06,
+        "sl": 0.06
+      },
+      "label_tag": "h10_tp6_sl6",
+      "window": "evaluate_2022_2023"
+    },
+    {
+      "slots": 10,
+      "candidate_rows": 1296855,
+      "results": {
+        "fee_0.005": {
+          "cagr": 351.22983,
+          "max_drawdown": -0.021416,
+          "trades": 2844,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 288.245925,
+          "max_drawdown": -0.021444,
+          "trades": 2844,
+          "win_rate": 0.9992967651195499
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 351.22983,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.021416,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 288.245925,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 10,
+        "tp": 0.06,
+        "sl": 0.06
+      },
+      "label_tag": "h10_tp6_sl6",
+      "window": "train_era_2015_2020"
+    },
+    {
+      "slots": 20,
+      "candidate_rows": 1296855,
+      "results": {
+        "fee_0.005": {
+          "cagr": 196.228091,
+          "max_drawdown": -0.022413,
+          "trades": 5635,
+          "win_rate": 0.9978704525288377
+        },
+        "fee_0.01": {
+          "cagr": 160.844886,
+          "max_drawdown": -0.022469,
+          "trades": 5635,
+          "win_rate": 0.9968056787932564
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 196.228091,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.022413,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 160.844886,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 10,
+        "tp": 0.06,
+        "sl": 0.06
+      },
+      "label_tag": "h10_tp6_sl6",
+      "window": "train_era_2015_2020"
+    },
+    {
+      "slots": 40,
+      "candidate_rows": 1296855,
+      "results": {
+        "fee_0.005": {
+          "cagr": 117.328626,
+          "max_drawdown": -0.020873,
+          "trades": 11509,
+          "win_rate": 0.9959162394647667
+        },
+        "fee_0.01": {
+          "cagr": 95.331078,
+          "max_drawdown": -0.020924,
+          "trades": 11509,
+          "win_rate": 0.9952211312885568
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 117.328626,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.020873,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 95.331078,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 10,
+        "tp": 0.06,
+        "sl": 0.06
+      },
+      "label_tag": "h10_tp6_sl6",
+      "window": "train_era_2015_2020"
+    },
+    {
+      "slots": 10,
+      "candidate_rows": 393045,
+      "results": {
+        "fee_0.005": {
+          "cagr": 450.230572,
+          "max_drawdown": -0.022405,
+          "trades": 696,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 389.013335,
+          "max_drawdown": -0.022435,
+          "trades": 696,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 450.230572,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.022405,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 389.013335,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 20,
+        "tp": 0.1,
+        "sl": 0.05
+      },
+      "label_tag": "h20_tp10_sl5",
+      "window": "evaluate_2022_2023"
+    },
+    {
+      "slots": 20,
+      "candidate_rows": 393045,
+      "results": {
+        "fee_0.005": {
+          "cagr": 152.480247,
+          "max_drawdown": -0.030107,
+          "trades": 1227,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 133.828068,
+          "max_drawdown": -0.030897,
+          "trades": 1227,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 152.480247,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.030107,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 133.828068,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 20,
+        "tp": 0.1,
+        "sl": 0.05
+      },
+      "label_tag": "h20_tp10_sl5",
+      "window": "evaluate_2022_2023"
+    },
+    {
+      "slots": 40,
+      "candidate_rows": 393045,
+      "results": {
+        "fee_0.005": {
+          "cagr": 56.73093,
+          "max_drawdown": -0.018723,
+          "trades": 2177,
+          "win_rate": 0.9972439136426274
+        },
+        "fee_0.01": {
+          "cagr": 50.370843,
+          "max_drawdown": -0.018883,
+          "trades": 2177,
+          "win_rate": 0.9958658704639411
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 56.73093,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.018723,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 50.370843,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 20,
+        "tp": 0.1,
+        "sl": 0.05
+      },
+      "label_tag": "h20_tp10_sl5",
+      "window": "evaluate_2022_2023"
+    },
+    {
+      "slots": 10,
+      "candidate_rows": 1296496,
+      "results": {
+        "fee_0.005": {
+          "cagr": 698.181462,
+          "max_drawdown": -0.021363,
+          "trades": 2316,
+          "win_rate": 0.9995682210708118
+        },
+        "fee_0.01": {
+          "cagr": 599.350863,
+          "max_drawdown": -0.022461,
+          "trades": 2316,
+          "win_rate": 0.9987046632124352
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 698.181462,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.021363,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 599.350863,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 20,
+        "tp": 0.1,
+        "sl": 0.05
+      },
+      "label_tag": "h20_tp10_sl5",
+      "window": "train_era_2015_2020"
+    },
+    {
+      "slots": 20,
+      "candidate_rows": 1296496,
+      "results": {
+        "fee_0.005": {
+          "cagr": 195.720731,
+          "max_drawdown": -0.030475,
+          "trades": 4004,
+          "win_rate": 0.9972527472527473
+        },
+        "fee_0.01": {
+          "cagr": 171.278221,
+          "max_drawdown": -0.031047,
+          "trades": 4004,
+          "win_rate": 0.9965034965034965
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 195.720731,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.030475,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 171.278221,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 20,
+        "tp": 0.1,
+        "sl": 0.05
+      },
+      "label_tag": "h20_tp10_sl5",
+      "window": "train_era_2015_2020"
+    },
+    {
+      "slots": 40,
+      "candidate_rows": 1296496,
+      "results": {
+        "fee_0.005": {
+          "cagr": 69.903442,
+          "max_drawdown": -0.024896,
+          "trades": 7132,
+          "win_rate": 0.9901850813236119
+        },
+        "fee_0.01": {
+          "cagr": 61.881763,
+          "max_drawdown": -0.02585,
+          "trades": 7132,
+          "win_rate": 0.9880818844643858
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 69.903442,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.024896,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 61.881763,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 20,
+        "tp": 0.1,
+        "sl": 0.05
+      },
+      "label_tag": "h20_tp10_sl5",
+      "window": "train_era_2015_2020"
+    },
+    {
+      "slots": 10,
+      "candidate_rows": 375345,
+      "results": {
+        "fee_0.005": {
+          "cagr": 18.324273,
+          "max_drawdown": -0.038539,
+          "trades": 229,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 17.531525,
+          "max_drawdown": -0.038963,
+          "trades": 229,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 18.324273,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.038539,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 17.531525,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 40,
+        "tp": 0.2,
+        "sl": 0.1
+      },
+      "label_tag": "h40_tp20_sl10",
+      "window": "evaluate_2022_2023"
+    },
+    {
+      "slots": 20,
+      "candidate_rows": 375345,
+      "results": {
+        "fee_0.005": {
+          "cagr": 13.569036,
+          "max_drawdown": -0.044704,
+          "trades": 432,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 13.00034,
+          "max_drawdown": -0.045145,
+          "trades": 432,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 13.569036,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.044704,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 13.00034,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 40,
+        "tp": 0.2,
+        "sl": 0.1
+      },
+      "label_tag": "h40_tp20_sl10",
+      "window": "evaluate_2022_2023"
+    },
+    {
+      "slots": 40,
+      "candidate_rows": 375345,
+      "results": {
+        "fee_0.005": {
+          "cagr": 9.377298,
+          "max_drawdown": -0.039901,
+          "trades": 806,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 8.990981,
+          "max_drawdown": -0.040072,
+          "trades": 806,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 9.377298,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.039901,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 8.990981,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 40,
+        "tp": 0.2,
+        "sl": 0.1
+      },
+      "label_tag": "h40_tp20_sl10",
+      "window": "evaluate_2022_2023"
+    },
+    {
+      "slots": 10,
+      "candidate_rows": 1295750,
+      "results": {
+        "fee_0.005": {
+          "cagr": 20.656475,
+          "max_drawdown": -0.044896,
+          "trades": 750,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 19.739049,
+          "max_drawdown": -0.045007,
+          "trades": 750,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 20.656475,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.044896,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 19.739049,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 40,
+        "tp": 0.2,
+        "sl": 0.1
+      },
+      "label_tag": "h40_tp20_sl10",
+      "window": "train_era_2015_2020"
+    },
+    {
+      "slots": 20,
+      "candidate_rows": 1295750,
+      "results": {
+        "fee_0.005": {
+          "cagr": 16.345366,
+          "max_drawdown": -0.054726,
+          "trades": 1457,
+          "win_rate": 0.9951956074124915
+        },
+        "fee_0.01": {
+          "cagr": 15.62544,
+          "max_drawdown": -0.054812,
+          "trades": 1457,
+          "win_rate": 0.9924502402196294
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 16.345366,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.054726,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 15.62544,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 40,
+        "tp": 0.2,
+        "sl": 0.1
+      },
+      "label_tag": "h40_tp20_sl10",
+      "window": "train_era_2015_2020"
+    },
+    {
+      "slots": 40,
+      "candidate_rows": 1295750,
+      "results": {
+        "fee_0.005": {
+          "cagr": 11.773962,
+          "max_drawdown": -0.049063,
+          "trades": 2774,
+          "win_rate": 0.9848594087959625
+        },
+        "fee_0.01": {
+          "cagr": 11.259179,
+          "max_drawdown": -0.052577,
+          "trades": 2774,
+          "win_rate": 0.9830569574621485
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 11.773962,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.049063,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 11.259179,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 40,
+        "tp": 0.2,
+        "sl": 0.1
+      },
+      "label_tag": "h40_tp20_sl10",
+      "window": "train_era_2015_2020"
+    },
+    {
+      "slots": 10,
+      "candidate_rows": 357659,
+      "results": {
+        "fee_0.005": {
+          "cagr": 8.227726,
+          "max_drawdown": -0.08091,
+          "trades": 131,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 8.030387,
+          "max_drawdown": -0.081075,
+          "trades": 131,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 8.227726,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.08091,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 8.030387,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 60,
+        "tp": 0.3,
+        "sl": 0.15
+      },
+      "label_tag": "h60_tp30_sl15",
+      "window": "evaluate_2022_2023"
+    },
+    {
+      "slots": 20,
+      "candidate_rows": 357659,
+      "results": {
+        "fee_0.005": {
+          "cagr": 6.527589,
+          "max_drawdown": -0.059488,
+          "trades": 246,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 6.37588,
+          "max_drawdown": -0.059802,
+          "trades": 246,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 6.527589,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.059488,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 6.37588,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 60,
+        "tp": 0.3,
+        "sl": 0.15
+      },
+      "label_tag": "h60_tp30_sl15",
+      "window": "evaluate_2022_2023"
+    },
+    {
+      "slots": 40,
+      "candidate_rows": 357659,
+      "results": {
+        "fee_0.005": {
+          "cagr": 5.365123,
+          "max_drawdown": -0.060139,
+          "trades": 472,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 5.239262,
+          "max_drawdown": -0.06029,
+          "trades": 472,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 5.365123,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.060139,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 5.239262,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 60,
+        "tp": 0.3,
+        "sl": 0.15
+      },
+      "label_tag": "h60_tp30_sl15",
+      "window": "evaluate_2022_2023"
+    },
+    {
+      "slots": 10,
+      "candidate_rows": 1294957,
+      "results": {
+        "fee_0.005": {
+          "cagr": 12.847142,
+          "max_drawdown": -0.102911,
+          "trades": 487,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 12.502377,
+          "max_drawdown": -0.103093,
+          "trades": 487,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 12.847142,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.102911,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 12.502377,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 60,
+        "tp": 0.3,
+        "sl": 0.15
+      },
+      "label_tag": "h60_tp30_sl15",
+      "window": "train_era_2015_2020"
+    },
+    {
+      "slots": 20,
+      "candidate_rows": 1294957,
+      "results": {
+        "fee_0.005": {
+          "cagr": 9.333088,
+          "max_drawdown": -0.114767,
+          "trades": 897,
+          "win_rate": 1.0
+        },
+        "fee_0.01": {
+          "cagr": 9.094899,
+          "max_drawdown": -0.115122,
+          "trades": 897,
+          "win_rate": 1.0
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 9.333088,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.114767,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 9.094899,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 60,
+        "tp": 0.3,
+        "sl": 0.15
+      },
+      "label_tag": "h60_tp30_sl15",
+      "window": "train_era_2015_2020"
+    },
+    {
+      "slots": 40,
+      "candidate_rows": 1294957,
+      "results": {
+        "fee_0.005": {
+          "cagr": 7.091819,
+          "max_drawdown": -0.100032,
+          "trades": 1692,
+          "win_rate": 0.9964539007092199
+        },
+        "fee_0.01": {
+          "cagr": 6.912823,
+          "max_drawdown": -0.100382,
+          "trades": 1692,
+          "win_rate": 0.9964539007092199
+        }
+      },
+      "gates": {
+        "per_gate": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 7.091819,
+            "clears": true
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.100032,
+            "clears": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 6.912823,
+            "clears": true
+          }
+        },
+        "all_clear": true
+      },
+      "label": {
+        "horizon": 60,
+        "tp": 0.3,
+        "sl": 0.15
+      },
+      "label_tag": "h60_tp30_sl15",
+      "window": "train_era_2015_2020"
+    }
+  ]
+}
