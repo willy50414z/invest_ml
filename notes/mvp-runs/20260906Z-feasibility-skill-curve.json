@@ -1,0 +1,613 @@
+{
+  "schema": "invest_ml.feasibility_ceiling/v1",
+  "purpose": "feasibility_skill_curve",
+  "not_a_verdict": true,
+  "promotion_eligible": false,
+  "decision_use": "kill_only",
+  "counts_as_trial": false,
+  "reading": "Each point grants the selector perfect avoidance of everything below the cut and random choice above it, so every point remains an upper bound for that selectivity. It says how selective a model must become for the gate to be reachable -- it does not say any model can get there, and must not be used to pick a label or slot count.",
+  "created_at": "20260906T104405Z",
+  "code": {
+    "sha": "99f4989d0e62d7f8df5bdc354748d8b66e665773",
+    "dirty": false
+  },
+  "config": {
+    "tier": "mid_small",
+    "tier_members_sha256": "4dfeec094a7834352a765874fbdb4629498c8070b448d5974821282beaf9e359",
+    "label": {
+      "horizon": 20,
+      "tp": 0.1,
+      "sl": 0.05
+    },
+    "window": {
+      "start": "2022-02-01",
+      "end": "2023-12-31"
+    },
+    "slots": [
+      10,
+      40
+    ],
+    "fees": [
+      0.005,
+      0.01
+    ],
+    "skill_levels": [
+      0.001,
+      0.005,
+      0.01,
+      0.02,
+      0.05,
+      0.1,
+      0.2,
+      0.35,
+      0.5,
+      1.0
+    ],
+    "skill_seeds": [
+      1,
+      2,
+      3
+    ],
+    "gates": {
+      "min_cagr": 0.1,
+      "max_drawdown": -0.2,
+      "stress_fee": 0.01
+    },
+    "observed_best_cagr": 0.0767,
+    "entry_delay": 0
+  },
+  "curves": {
+    "s10_fee0.005": {
+      "curve": [
+        {
+          "top_fraction": 0.001,
+          "slots": 10,
+          "fee": 0.005,
+          "candidate_rows": 447,
+          "cagr_median": 21.378161,
+          "cagr_min": 21.378161,
+          "cagr_max": 21.378161,
+          "max_drawdown_median": -0.010697,
+          "trades_median": 300,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.005,
+          "slots": 10,
+          "fee": 0.005,
+          "candidate_rows": 2235,
+          "cagr_median": 282.935587,
+          "cagr_min": 242.940055,
+          "cagr_max": 306.597346,
+          "max_drawdown_median": -0.037172,
+          "trades_median": 645,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.01,
+          "slots": 10,
+          "fee": 0.005,
+          "candidate_rows": 4023,
+          "cagr_median": 149.415676,
+          "cagr_min": 118.785986,
+          "cagr_max": 167.94922,
+          "max_drawdown_median": -0.034568,
+          "trades_median": 609,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.02,
+          "slots": 10,
+          "fee": 0.005,
+          "candidate_rows": 8046,
+          "cagr_median": 68.713806,
+          "cagr_min": 57.32103,
+          "cagr_max": 69.626098,
+          "max_drawdown_median": -0.027982,
+          "trades_median": 568,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.05,
+          "slots": 10,
+          "fee": 0.005,
+          "candidate_rows": 19776,
+          "cagr_median": 29.56264,
+          "cagr_min": 27.303796,
+          "cagr_max": 33.403032,
+          "max_drawdown_median": -0.024227,
+          "trades_median": 535,
+          "win_rate_median": 0.9904397705544933
+        },
+        {
+          "top_fraction": 0.1,
+          "slots": 10,
+          "fee": 0.005,
+          "candidate_rows": 39441,
+          "cagr_median": 13.862441,
+          "cagr_min": 13.303757,
+          "cagr_max": 14.579413,
+          "max_drawdown_median": -0.034338,
+          "trades_median": 488,
+          "win_rate_median": 0.9713114754098361
+        },
+        {
+          "top_fraction": 0.2,
+          "slots": 10,
+          "fee": 0.005,
+          "candidate_rows": 78763,
+          "cagr_median": 6.181366,
+          "cagr_min": 5.783855,
+          "cagr_max": 6.183271,
+          "max_drawdown_median": -0.042192,
+          "trades_median": 443,
+          "win_rate_median": 0.9187358916478555
+        },
+        {
+          "top_fraction": 0.35,
+          "slots": 10,
+          "fee": 0.005,
+          "candidate_rows": 137750,
+          "cagr_median": 2.618348,
+          "cagr_min": 2.345008,
+          "cagr_max": 2.803402,
+          "max_drawdown_median": -0.064758,
+          "trades_median": 396,
+          "win_rate_median": 0.7966101694915254
+        },
+        {
+          "top_fraction": 0.5,
+          "slots": 10,
+          "fee": 0.005,
+          "candidate_rows": 196626,
+          "cagr_median": 1.447054,
+          "cagr_min": 1.265984,
+          "cagr_max": 1.550961,
+          "max_drawdown_median": -0.069421,
+          "trades_median": 378,
+          "win_rate_median": 0.712082262210797
+        },
+        {
+          "top_fraction": 1.0,
+          "slots": 10,
+          "fee": 0.005,
+          "candidate_rows": 393045,
+          "cagr_median": 0.096624,
+          "cagr_min": -0.010333,
+          "cagr_max": 0.096866,
+          "max_drawdown_median": -0.199162,
+          "trades_median": 393,
+          "win_rate_median": 0.4601542416452442
+        }
+      ],
+      "to_clear_gate": {
+        "target_cagr": 0.1,
+        "reachable": true,
+        "loosest_band_that_clears": 0.5,
+        "next_band_misses": 1.0,
+        "cagr_at_loosest": 1.447054
+      },
+      "to_match_observed_best": {
+        "target_cagr": 0.0767,
+        "reachable": true,
+        "loosest_band_that_clears": 1.0,
+        "next_band_misses": null,
+        "cagr_at_loosest": 0.096624
+      }
+    },
+    "s10_fee0.01": {
+      "curve": [
+        {
+          "top_fraction": 0.001,
+          "slots": 10,
+          "fee": 0.01,
+          "candidate_rows": 447,
+          "cagr_median": 19.81985,
+          "cagr_min": 19.81985,
+          "cagr_max": 19.81985,
+          "max_drawdown_median": -0.010701,
+          "trades_median": 300,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.005,
+          "slots": 10,
+          "fee": 0.01,
+          "candidate_rows": 2235,
+          "cagr_median": 246.958572,
+          "cagr_min": 212.723669,
+          "cagr_max": 267.144783,
+          "max_drawdown_median": -0.037232,
+          "trades_median": 645,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.01,
+          "slots": 10,
+          "fee": 0.01,
+          "candidate_rows": 4023,
+          "cagr_median": 131.256661,
+          "cagr_min": 104.884698,
+          "cagr_max": 146.84714,
+          "max_drawdown_median": -0.035106,
+          "trades_median": 609,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.02,
+          "slots": 10,
+          "fee": 0.01,
+          "candidate_rows": 8046,
+          "cagr_median": 60.709328,
+          "cagr_min": 50.88369,
+          "cagr_max": 61.479268,
+          "max_drawdown_median": -0.028065,
+          "trades_median": 568,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.05,
+          "slots": 10,
+          "fee": 0.01,
+          "candidate_rows": 19776,
+          "cagr_median": 26.151067,
+          "cagr_min": 24.209966,
+          "cagr_max": 29.498666,
+          "max_drawdown_median": -0.024267,
+          "trades_median": 535,
+          "win_rate_median": 0.9887850467289719
+        },
+        {
+          "top_fraction": 0.1,
+          "slots": 10,
+          "fee": 0.01,
+          "candidate_rows": 39441,
+          "cagr_median": 12.313881,
+          "cagr_min": 11.800138,
+          "cagr_max": 12.916666,
+          "max_drawdown_median": -0.034412,
+          "trades_median": 488,
+          "win_rate_median": 0.9713114754098361
+        },
+        {
+          "top_fraction": 0.2,
+          "slots": 10,
+          "fee": 0.01,
+          "candidate_rows": 78763,
+          "cagr_median": 5.446695,
+          "cagr_min": 5.12984,
+          "cagr_max": 5.475099,
+          "max_drawdown_median": -0.044683,
+          "trades_median": 443,
+          "win_rate_median": 0.9051918735891648
+        },
+        {
+          "top_fraction": 0.35,
+          "slots": 10,
+          "fee": 0.01,
+          "candidate_rows": 137750,
+          "cagr_median": 2.284202,
+          "cagr_min": 2.040392,
+          "cagr_max": 2.438147,
+          "max_drawdown_median": -0.069978,
+          "trades_median": 396,
+          "win_rate_median": 0.7820823244552058
+        },
+        {
+          "top_fraction": 0.5,
+          "slots": 10,
+          "fee": 0.01,
+          "candidate_rows": 196626,
+          "cagr_median": 1.225678,
+          "cagr_min": 1.078135,
+          "cagr_max": 1.315187,
+          "max_drawdown_median": -0.084305,
+          "trades_median": 378,
+          "win_rate_median": 0.6940874035989717
+        },
+        {
+          "top_fraction": 1.0,
+          "slots": 10,
+          "fee": 0.01,
+          "candidate_rows": 393045,
+          "cagr_median": -0.01129,
+          "cagr_min": -0.108644,
+          "cagr_max": -0.009737,
+          "max_drawdown_median": -0.259271,
+          "trades_median": 393,
+          "win_rate_median": 0.44080604534005036
+        }
+      ],
+      "to_clear_gate": {
+        "target_cagr": 0.1,
+        "reachable": true,
+        "loosest_band_that_clears": 0.5,
+        "next_band_misses": 1.0,
+        "cagr_at_loosest": 1.225678
+      },
+      "to_match_observed_best": {
+        "target_cagr": 0.0767,
+        "reachable": true,
+        "loosest_band_that_clears": 0.5,
+        "next_band_misses": 1.0,
+        "cagr_at_loosest": 1.225678
+      }
+    },
+    "s40_fee0.005": {
+      "curve": [
+        {
+          "top_fraction": 0.001,
+          "slots": 40,
+          "fee": 0.005,
+          "candidate_rows": 447,
+          "cagr_median": 1.232466,
+          "cagr_min": 1.232466,
+          "cagr_max": 1.232466,
+          "max_drawdown_median": -0.002701,
+          "trades_median": 300,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.005,
+          "slots": 40,
+          "fee": 0.005,
+          "candidate_rows": 2235,
+          "cagr_median": 9.65698,
+          "cagr_min": 9.65698,
+          "cagr_max": 9.65698,
+          "max_drawdown_median": -0.009425,
+          "trades_median": 1013,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.01,
+          "slots": 40,
+          "fee": 0.005,
+          "candidate_rows": 4023,
+          "cagr_median": 25.678063,
+          "cagr_min": 25.507525,
+          "cagr_max": 25.685103,
+          "max_drawdown_median": -0.017214,
+          "trades_median": 1551,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.02,
+          "slots": 40,
+          "fee": 0.005,
+          "candidate_rows": 8046,
+          "cagr_median": 45.299424,
+          "cagr_min": 44.575562,
+          "cagr_max": 46.509407,
+          "max_drawdown_median": -0.025333,
+          "trades_median": 2068,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.05,
+          "slots": 40,
+          "fee": 0.005,
+          "candidate_rows": 19776,
+          "cagr_median": 23.450516,
+          "cagr_min": 23.169634,
+          "cagr_max": 25.78049,
+          "max_drawdown_median": -0.024123,
+          "trades_median": 2009,
+          "win_rate_median": 0.989
+        },
+        {
+          "top_fraction": 0.1,
+          "slots": 40,
+          "fee": 0.005,
+          "candidate_rows": 39441,
+          "cagr_median": 12.887274,
+          "cagr_min": 12.492802,
+          "cagr_max": 12.950831,
+          "max_drawdown_median": -0.027403,
+          "trades_median": 1920,
+          "win_rate_median": 0.9666666666666667
+        },
+        {
+          "top_fraction": 0.2,
+          "slots": 40,
+          "fee": 0.005,
+          "candidate_rows": 78763,
+          "cagr_median": 5.863434,
+          "cagr_min": 5.280756,
+          "cagr_max": 5.924061,
+          "max_drawdown_median": -0.03526,
+          "trades_median": 1750,
+          "win_rate_median": 0.9174729652817302
+        },
+        {
+          "top_fraction": 0.35,
+          "slots": 40,
+          "fee": 0.005,
+          "candidate_rows": 137750,
+          "cagr_median": 2.478457,
+          "cagr_min": 2.417554,
+          "cagr_max": 2.723071,
+          "max_drawdown_median": -0.053825,
+          "trades_median": 1582,
+          "win_rate_median": 0.8078381795195955
+        },
+        {
+          "top_fraction": 0.5,
+          "slots": 40,
+          "fee": 0.005,
+          "candidate_rows": 196626,
+          "cagr_median": 1.323382,
+          "cagr_min": 1.230162,
+          "cagr_max": 1.355882,
+          "max_drawdown_median": -0.078662,
+          "trades_median": 1497,
+          "win_rate_median": 0.7028647568287808
+        },
+        {
+          "top_fraction": 1.0,
+          "slots": 40,
+          "fee": 0.005,
+          "candidate_rows": 393045,
+          "cagr_median": 0.01886,
+          "cagr_min": -0.000646,
+          "cagr_max": 0.039468,
+          "max_drawdown_median": -0.236451,
+          "trades_median": 1618,
+          "win_rate_median": 0.43730697961704756
+        }
+      ],
+      "to_clear_gate": {
+        "target_cagr": 0.1,
+        "reachable": true,
+        "loosest_band_that_clears": 0.5,
+        "next_band_misses": 1.0,
+        "cagr_at_loosest": 1.323382
+      },
+      "to_match_observed_best": {
+        "target_cagr": 0.0767,
+        "reachable": true,
+        "loosest_band_that_clears": 0.5,
+        "next_band_misses": 1.0,
+        "cagr_at_loosest": 1.323382
+      }
+    },
+    "s40_fee0.01": {
+      "curve": [
+        {
+          "top_fraction": 0.001,
+          "slots": 40,
+          "fee": 0.01,
+          "candidate_rows": 447,
+          "cagr_median": 1.189686,
+          "cagr_min": 1.189686,
+          "cagr_max": 1.189686,
+          "max_drawdown_median": -0.002701,
+          "trades_median": 300,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.005,
+          "slots": 40,
+          "fee": 0.01,
+          "candidate_rows": 2235,
+          "cagr_median": 9.034521,
+          "cagr_min": 9.034521,
+          "cagr_max": 9.034521,
+          "max_drawdown_median": -0.009431,
+          "trades_median": 1013,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.01,
+          "slots": 40,
+          "fee": 0.01,
+          "candidate_rows": 4023,
+          "cagr_median": 23.46161,
+          "cagr_min": 23.308822,
+          "cagr_max": 23.468183,
+          "max_drawdown_median": -0.017472,
+          "trades_median": 1551,
+          "win_rate_median": 1.0
+        },
+        {
+          "top_fraction": 0.02,
+          "slots": 40,
+          "fee": 0.01,
+          "candidate_rows": 8046,
+          "cagr_median": 40.416217,
+          "cagr_min": 39.776076,
+          "cagr_max": 41.467156,
+          "max_drawdown_median": -0.025624,
+          "trades_median": 2068,
+          "win_rate_median": 0.9995164410058027
+        },
+        {
+          "top_fraction": 0.05,
+          "slots": 40,
+          "fee": 0.01,
+          "candidate_rows": 19776,
+          "cagr_median": 20.888315,
+          "cagr_min": 20.647442,
+          "cagr_max": 22.909535,
+          "max_drawdown_median": -0.024306,
+          "trades_median": 2009,
+          "win_rate_median": 0.9878522837706512
+        },
+        {
+          "top_fraction": 0.1,
+          "slots": 40,
+          "fee": 0.01,
+          "candidate_rows": 39441,
+          "cagr_median": 11.456885,
+          "cagr_min": 11.118966,
+          "cagr_max": 11.513726,
+          "max_drawdown_median": -0.029763,
+          "trades_median": 1920,
+          "win_rate_median": 0.9631190727081138
+        },
+        {
+          "top_fraction": 0.2,
+          "slots": 40,
+          "fee": 0.01,
+          "candidate_rows": 78763,
+          "cagr_median": 5.192739,
+          "cagr_min": 4.668265,
+          "cagr_max": 5.2466,
+          "max_drawdown_median": -0.039407,
+          "trades_median": 1750,
+          "win_rate_median": 0.9060899260102447
+        },
+        {
+          "top_fraction": 0.35,
+          "slots": 40,
+          "fee": 0.01,
+          "candidate_rows": 137750,
+          "cagr_median": 2.159235,
+          "cagr_min": 2.102206,
+          "cagr_max": 2.37566,
+          "max_drawdown_median": -0.065521,
+          "trades_median": 1582,
+          "win_rate_median": 0.7907711757269279
+        },
+        {
+          "top_fraction": 0.5,
+          "slots": 40,
+          "fee": 0.01,
+          "candidate_rows": 196626,
+          "cagr_median": 1.115021,
+          "cagr_min": 1.032184,
+          "cagr_max": 1.144748,
+          "max_drawdown_median": -0.091559,
+          "trades_median": 1497,
+          "win_rate_median": 0.6808794137241839
+        },
+        {
+          "top_fraction": 1.0,
+          "slots": 40,
+          "fee": 0.01,
+          "candidate_rows": 393045,
+          "cagr_median": -0.084439,
+          "cagr_min": -0.102967,
+          "cagr_max": -0.062149,
+          "max_drawdown_median": -0.300357,
+          "trades_median": 1617,
+          "win_rate_median": 0.42191435768261965
+        }
+      ],
+      "to_clear_gate": {
+        "target_cagr": 0.1,
+        "reachable": true,
+        "loosest_band_that_clears": 0.5,
+        "next_band_misses": 1.0,
+        "cagr_at_loosest": 1.115021
+      },
+      "to_match_observed_best": {
+        "target_cagr": 0.0767,
+        "reachable": true,
+        "loosest_band_that_clears": 0.5,
+        "next_band_misses": 1.0,
+        "cagr_at_loosest": 1.115021
+      }
+    }
+  }
+}
