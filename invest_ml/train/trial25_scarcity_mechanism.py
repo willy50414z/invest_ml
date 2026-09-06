@@ -134,12 +134,12 @@ def segment_mask(
     the boundary leak that a walk-forward is supposed to close, and the same
     class of error as the execution-clock look-ahead fixed in Amendment A2.
     """
-    start = pd.Timestamp(window.start)
-    end = pd.Timestamp(window.end)
-    decided = (dates >= start) & (dates <= end)
-    resolved = resolves.notna().to_numpy() & (
-        resolves.fillna(pd.Timestamp.max).to_numpy() <= np.datetime64(end)
-    )
+    # Reuse Window.mask rather than re-deriving the bounds: it already fixes the
+    # UTC convention the panel index carries, and a second implementation is a
+    # second place for that convention to drift.
+    decided = window.mask(dates)
+    end = pd.Timestamp(window.end, tz="UTC")
+    resolved = (resolves.notna() & (resolves <= end)).to_numpy()
     return decided & resolved
 
 

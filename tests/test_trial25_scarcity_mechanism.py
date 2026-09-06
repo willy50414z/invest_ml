@@ -64,7 +64,7 @@ def test_the_mechanism_layer_never_touches_the_portfolio() -> None:
 
 
 def _panel(symbols: list[str], periods: int) -> pd.DataFrame:
-    dates = pd.date_range("2015-01-05", periods=periods, freq="B")
+    dates = pd.date_range("2015-01-05", periods=periods, freq="B", tz="UTC")
     idx = pd.MultiIndex.from_product([dates, symbols], names=["date", "symbol"])
     return pd.DataFrame({"close": 1.0}, index=idx).sort_index()
 
@@ -81,7 +81,7 @@ def test_resolution_date_is_lookahead_bars_ahead_on_the_symbols_own_calendar() -
 
 def test_resolution_uses_each_symbols_own_bars_not_the_panel_calendar() -> None:
     """A symbol that did not trade on a day never had that bar to resolve on."""
-    dates = pd.date_range("2015-01-05", periods=6, freq="B")
+    dates = pd.date_range("2015-01-05", periods=6, freq="B", tz="UTC")
     rows = [(d, "A") for d in dates] + [(d, "B") for d in dates[::2]]
     idx = pd.MultiIndex.from_tuples(sorted(rows), names=["date", "symbol"])
     panel = pd.DataFrame({"close": 1.0}, index=idx)
