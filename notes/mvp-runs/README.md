@@ -80,3 +80,22 @@ execution clock** 上產生的：labels 以 `close[t]` 定 barrier 求出 `exit_
 
 新紀錄的 `config` 帶 `execution_policy` 欄位，因此 `config_sha256_8` 與舊紀錄天然不同；
 沒有該欄位就是 legacy。
+
+## 曝光紀錄（exposure log）——與試模計數是兩本不同的帳
+
+試模計數控制的是 multiple testing，分母只算「每個實跑並寫下紀錄的 config」。
+曝光紀錄控制的是另一件事：**哪些（特徵組 × 資料窗）組合已經不是未見資料。**
+
+一次不進計數的探索性執行，仍然會永久燒掉那個組合作為確認樣本的資格。
+兩者都要記，而且不可互相抵充。
+
+| 時點 | 組合 | 進計數？ | 效果 |
+|---|---|---|---|
+| `20260906Z` | `price_chip` × 評估窗 2022-2023 | **否**（維持 24） | 該組合不再是未見資料；**永遠不得**再把同一評估窗上的正式 paired 實驗當成確認 |
+
+依據與原始輸出見
+[`../research-branches/20260906Z-price-chip-mechanism-probe-charter.md`](../research-branches/20260906Z-price-chip-mechanism-probe-charter.md)
+與 [`../research-branches/20260906Z-price-chip-mechanism-probe-results.md`](../research-branches/20260906Z-price-chip-mechanism-probe-results.md)。
+
+該次探針的輸出 schema 是 `invest_ml.mechanism_probe/v1`，**不是** `invest_ml.mvp_screen/v1`：
+它不在本目錄下，`build_batch_manifest`／`evaluate_step2_gates` 與任何裁決路徑都必須拒收。

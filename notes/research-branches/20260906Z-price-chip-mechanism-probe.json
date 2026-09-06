@@ -1,0 +1,321 @@
+{
+  "schema": "invest_ml.mechanism_probe/v1",
+  "purpose": "mechanism_diagnostic",
+  "not_a_verdict": true,
+  "promotion_eligible": false,
+  "decision_use": "kill_only",
+  "charter": "notes/research-branches/20260906Z-price-chip-mechanism-probe-charter.md",
+  "reading": "Raw paired summaries on a burned evaluation window at one seed. Not evidence that any strategy works, and not a confirmation of anything: a favourable number may only motivate a new pre-registration on unseen data.",
+  "created_at": "20260906T020452Z",
+  "code": {
+    "sha": "b5a95fdb1c4d32ffbd8e2c4ef9d573103cbccf72",
+    "dirty": false
+  },
+  "config": {
+    "tier": "mid_small",
+    "tier_members_sha256": "4dfeec094a7834352a765874fbdb4629498c8070b448d5974821282beaf9e359",
+    "seed": 7,
+    "label": {
+      "horizon": 20,
+      "tp": 0.1,
+      "sl": 0.05
+    },
+    "fee": 0.005,
+    "train": {
+      "start": "2015-01-01",
+      "end": "2020-12-31"
+    },
+    "select": {
+      "start": "2021-01-01",
+      "end": "2021-12-31"
+    },
+    "evaluate": {
+      "start": "2022-02-01",
+      "end": "2023-12-31"
+    },
+    "cells": [
+      [
+        0.95,
+        10
+      ],
+      [
+        0.95,
+        40
+      ],
+      [
+        0.99,
+        10
+      ],
+      [
+        0.99,
+        40
+      ]
+    ]
+  },
+  "shared_rows": {
+    "row_mask_sha256": "38219d936e5801ad0b77d7b43a4233fa990288f0121a81a4b712b91039dc433f",
+    "rows": 1590286,
+    "symbols": 931,
+    "defined_by": "price_chip_feature_spec().dropna() joined to the frozen label; the price-only arm is the same rows restricted to the 11 price columns, which is exact because that block is default_feature_spec()"
+  },
+  "arms": {
+    "price_only": {
+      "feature_spec": {
+        "name": "default_feature_spec (price block of price_chip_feature_spec)",
+        "columns": [
+          "ret_1",
+          "ret_5",
+          "ret_20",
+          "bias_20",
+          "bias_60",
+          "rsi_14",
+          "atr_pct_14",
+          "macd_hist_norm",
+          "bull_struct",
+          "bear_struct",
+          "broke_prev_high"
+        ],
+        "n_columns": 11
+      },
+      "data_sha256": "cd01a8a6138df850384e6769b1a389271bfb7feecb35ba45153f9fc791e5733e",
+      "cells": {
+        "q95_s10": {
+          "win_rate": 0.417103,
+          "trades": 573,
+          "threshold_value": 0.422165,
+          "funnel": {
+            "scored_over_threshold": 10612,
+            "shifted_to_a_tradeable_bar": 10612,
+            "with_full_followup": 10612,
+            "in_tier_on_the_open_bar": 3810,
+            "filled": 573
+          },
+          "by_year": {
+            "2022": {
+              "win_rate": 0.387006,
+              "trades": 354,
+              "entries": 3362
+            },
+            "2023": {
+              "win_rate": 0.465753,
+              "trades": 219,
+              "entries": 448
+            }
+          }
+        },
+        "q95_s40": {
+          "win_rate": 0.427632,
+          "trades": 1064,
+          "threshold_value": 0.422165,
+          "funnel": {
+            "scored_over_threshold": 10612,
+            "shifted_to_a_tradeable_bar": 10612,
+            "with_full_followup": 10612,
+            "in_tier_on_the_open_bar": 3810,
+            "filled": 1064
+          },
+          "by_year": {
+            "2022": {
+              "win_rate": 0.423544,
+              "trades": 824,
+              "entries": 3362
+            },
+            "2023": {
+              "win_rate": 0.441667,
+              "trades": 240,
+              "entries": 448
+            }
+          }
+        },
+        "q99_s10": {
+          "win_rate": 0.515306,
+          "trades": 196,
+          "threshold_value": 0.53381,
+          "funnel": {
+            "scored_over_threshold": 1707,
+            "shifted_to_a_tradeable_bar": 1707,
+            "with_full_followup": 1707,
+            "in_tier_on_the_open_bar": 525,
+            "filled": 196
+          },
+          "by_year": {
+            "2022": {
+              "win_rate": 0.518519,
+              "trades": 189,
+              "entries": 501
+            },
+            "2023": {
+              "win_rate": 0.428571,
+              "trades": 7,
+              "entries": 24
+            }
+          }
+        },
+        "q99_s40": {
+          "win_rate": 0.47191,
+          "trades": 267,
+          "threshold_value": 0.53381,
+          "funnel": {
+            "scored_over_threshold": 1707,
+            "shifted_to_a_tradeable_bar": 1707,
+            "with_full_followup": 1707,
+            "in_tier_on_the_open_bar": 525,
+            "filled": 267
+          },
+          "by_year": {
+            "2022": {
+              "win_rate": 0.473077,
+              "trades": 260,
+              "entries": 501
+            },
+            "2023": {
+              "win_rate": 0.428571,
+              "trades": 7,
+              "entries": 24
+            }
+          }
+        }
+      },
+      "main_effect_pp": {
+        "full": 7.1241,
+        "2022": 9.0523,
+        "2023": -2.5139
+      }
+    },
+    "price_chip": {
+      "feature_spec": {
+        "name": "price_chip_feature_spec",
+        "columns": [
+          "ret_1",
+          "ret_5",
+          "ret_20",
+          "bias_20",
+          "bias_60",
+          "rsi_14",
+          "atr_pct_14",
+          "macd_hist_norm",
+          "bull_struct",
+          "bear_struct",
+          "broke_prev_high",
+          "foreign_net_ratio",
+          "total_net_ratio",
+          "foreign_hold_chg_5",
+          "margin_balance_chg_5",
+          "margin_usage",
+          "short_to_margin",
+          "inst_trend_days"
+        ],
+        "n_columns": 18
+      },
+      "data_sha256": "1a6af906552d2c7021b32c25d8ed6dd7b313d1068a89af890ef6bc8812f5c856",
+      "cells": {
+        "q95_s10": {
+          "win_rate": 0.391667,
+          "trades": 480,
+          "threshold_value": 0.439012,
+          "funnel": {
+            "scored_over_threshold": 8359,
+            "shifted_to_a_tradeable_bar": 8359,
+            "with_full_followup": 8359,
+            "in_tier_on_the_open_bar": 3032,
+            "filled": 480
+          },
+          "by_year": {
+            "2022": {
+              "win_rate": 0.389831,
+              "trades": 354,
+              "entries": 2779
+            },
+            "2023": {
+              "win_rate": 0.396825,
+              "trades": 126,
+              "entries": 253
+            }
+          }
+        },
+        "q95_s40": {
+          "win_rate": 0.459057,
+          "trades": 806,
+          "threshold_value": 0.439012,
+          "funnel": {
+            "scored_over_threshold": 8359,
+            "shifted_to_a_tradeable_bar": 8359,
+            "with_full_followup": 8359,
+            "in_tier_on_the_open_bar": 3032,
+            "filled": 806
+          },
+          "by_year": {
+            "2022": {
+              "win_rate": 0.470588,
+              "trades": 680,
+              "entries": 2779
+            },
+            "2023": {
+              "win_rate": 0.396825,
+              "trades": 126,
+              "entries": 253
+            }
+          }
+        },
+        "q99_s10": {
+          "win_rate": 0.460317,
+          "trades": 189,
+          "threshold_value": 0.564666,
+          "funnel": {
+            "scored_over_threshold": 1480,
+            "shifted_to_a_tradeable_bar": 1480,
+            "with_full_followup": 1480,
+            "in_tier_on_the_open_bar": 619,
+            "filled": 189
+          },
+          "by_year": {
+            "2022": {
+              "win_rate": 0.456522,
+              "trades": 184,
+              "entries": 604
+            },
+            "2023": {
+              "win_rate": 0.6,
+              "trades": 5,
+              "entries": 15
+            }
+          }
+        },
+        "q99_s40": {
+          "win_rate": 0.467811,
+          "trades": 233,
+          "threshold_value": 0.564666,
+          "funnel": {
+            "scored_over_threshold": 1480,
+            "shifted_to_a_tradeable_bar": 1480,
+            "with_full_followup": 1480,
+            "in_tier_on_the_open_bar": 619,
+            "filled": 233
+          },
+          "by_year": {
+            "2022": {
+              "win_rate": 0.464912,
+              "trades": 228,
+              "entries": 604
+            },
+            "2023": {
+              "win_rate": 0.6,
+              "trades": 5,
+              "entries": 15
+            }
+          }
+        }
+      },
+      "main_effect_pp": {
+        "full": 3.8702,
+        "2022": 3.0507,
+        "2023": 20.3175
+      }
+    }
+  },
+  "paired_difference_pp": {
+    "full": -3.2539,
+    "2022": -6.0016,
+    "2023": 22.8314
+  }
+}
