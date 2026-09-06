@@ -1,0 +1,1235 @@
+{
+  "schema": "invest_ml.scarcity_mechanism/v1",
+  "purpose": "mechanism_diagnostic",
+  "not_a_verdict": true,
+  "promotion_eligible": false,
+  "decision_use": "kill_or_authorize_policy_preregistration",
+  "preregistration": "notes/mvp-runs/preregistration-trial25-scarcity-mechanism.md",
+  "trial_count": "24 -> 25",
+  "reading": "Annual breadth cannot be known at the start of the year it describes, so nothing here defines a tradeable filter. A pass authorises writing a further point-in-time policy pre-registration and nothing else; the formal hold-out is untouched.",
+  "created_at": "20260906T065727Z",
+  "code": {
+    "sha": "24c958386306f3f0de649dd23800c1b18806d064",
+    "dirty": false
+  },
+  "config": {
+    "tier": "mid_small",
+    "tier_members_sha256": "4dfeec094a7834352a765874fbdb4629498c8070b448d5974821282beaf9e359",
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "primary_q": 0.99,
+    "secondary_q": 0.95,
+    "label": {
+      "horizon": 20,
+      "tp": 0.1,
+      "sl": 0.05
+    },
+    "entry_delay": 1,
+    "purge_bars": 21,
+    "panel": {
+      "start": "2015-01-01",
+      "end": "2021-12-31"
+    },
+    "folds": [
+      {
+        "year": 2017,
+        "train": {
+          "start": "2015-01-01",
+          "end": "2015-12-31"
+        },
+        "select": {
+          "start": "2016-01-01",
+          "end": "2016-12-31"
+        },
+        "evaluate": {
+          "start": "2017-01-01",
+          "end": "2017-12-31"
+        }
+      },
+      {
+        "year": 2018,
+        "train": {
+          "start": "2015-01-01",
+          "end": "2016-12-31"
+        },
+        "select": {
+          "start": "2017-01-01",
+          "end": "2017-12-31"
+        },
+        "evaluate": {
+          "start": "2018-01-01",
+          "end": "2018-12-31"
+        }
+      },
+      {
+        "year": 2019,
+        "train": {
+          "start": "2015-01-01",
+          "end": "2017-12-31"
+        },
+        "select": {
+          "start": "2018-01-01",
+          "end": "2018-12-31"
+        },
+        "evaluate": {
+          "start": "2019-01-01",
+          "end": "2019-12-31"
+        }
+      },
+      {
+        "year": 2020,
+        "train": {
+          "start": "2015-01-01",
+          "end": "2018-12-31"
+        },
+        "select": {
+          "start": "2019-01-01",
+          "end": "2019-12-31"
+        },
+        "evaluate": {
+          "start": "2020-01-01",
+          "end": "2020-12-31"
+        }
+      },
+      {
+        "year": 2021,
+        "train": {
+          "start": "2015-01-01",
+          "end": "2019-12-31"
+        },
+        "select": {
+          "start": "2020-01-01",
+          "end": "2020-12-31"
+        },
+        "evaluate": {
+          "start": "2021-01-01",
+          "end": "2021-12-31"
+        }
+      }
+    ],
+    "eligible_row_definition": "every common eligible row of the evaluation segment over the tier's union members; no per-year membership filter, no portfolio allocation, no slots"
+  },
+  "shared_rows": {
+    "row_mask_sha256": "d32001b6b39b1a8eab0d9a91a38fe8f169dd64e29dbea24ad95ee35497165808",
+    "rows": 1437907
+  },
+  "support_gate": {
+    "threshold": 30,
+    "passed": true,
+    "below": []
+  },
+  "primary": {
+    "2017": {
+      "breadth_year": 0.004960835509138381,
+      "lift_year": 0.07949625268231836,
+      "min_signal_rows": 933,
+      "seeds": 5
+    },
+    "2018": {
+      "breadth_year": 0.05153380929464122,
+      "lift_year": 0.15530995825150437,
+      "min_signal_rows": 10286,
+      "seeds": 5
+    },
+    "2019": {
+      "breadth_year": 0.0004325457607971055,
+      "lift_year": 0.15795460906421618,
+      "min_signal_rows": 77,
+      "seeds": 5
+    },
+    "2020": {
+      "breadth_year": 0.07709726551073723,
+      "lift_year": 0.22950578781077263,
+      "min_signal_rows": 14920,
+      "seeds": 5
+    },
+    "2021": {
+      "breadth_year": 0.0025647133958123197,
+      "lift_year": 0.1679628600696636,
+      "min_signal_rows": 464,
+      "seeds": 5
+    }
+  },
+  "secondary_q95": {
+    "2017": {
+      "breadth_year": 0.036161879895561355,
+      "lift_year": 0.0867625780510286,
+      "min_signal_rows": 7168,
+      "seeds": 5
+    },
+    "2018": {
+      "breadth_year": 0.12550295946059922,
+      "lift_year": 0.13667098027303895,
+      "min_signal_rows": 25162,
+      "seeds": 5
+    },
+    "2019": {
+      "breadth_year": 0.0067528026420912825,
+      "lift_year": 0.178780629890237,
+      "min_signal_rows": 1306,
+      "seeds": 5
+    },
+    "2020": {
+      "breadth_year": 0.1763246285593246,
+      "lift_year": 0.16690506425309248,
+      "min_signal_rows": 34552,
+      "seeds": 5
+    },
+    "2021": {
+      "breadth_year": 0.022550217189662075,
+      "lift_year": 0.14760938998934386,
+      "min_signal_rows": 4325,
+      "seeds": 5
+    }
+  },
+  "decision": {
+    "go": false,
+    "mechanism_status": "mechanism_fail",
+    "alpha": 0.05,
+    "test": {
+      "rho_observed": 0.2,
+      "p_exact": 0.39166666666666666,
+      "permutations": 120,
+      "permuted_rho": {
+        "min": -1.0,
+        "max": 1.0,
+        "mean": 7.401486830834377e-18,
+        "at_or_above_observed": 47
+      }
+    },
+    "breadth_spread": 0.07666471974994012,
+    "no_variation_observed": false
+  },
+  "per_seed": [
+    {
+      "year": 2017,
+      "seed": 1,
+      "eligible_rows": 199160,
+      "base_success": 0.2534996987346857,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2015-12-31"
+        },
+        "select": {
+          "start": "2016-01-01",
+          "end": "2016-12-31"
+        },
+        "evaluate": {
+          "start": "2017-01-01",
+          "end": "2017-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 139448,
+        "select": 194466,
+        "evaluate": 199160
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.48523191103865904,
+          "signal_rows": 988,
+          "annual_breadth": 0.004960835509138381,
+          "high_score_success": 0.33299595141700405,
+          "annual_lift": 0.07949625268231836
+        },
+        "q95": {
+          "threshold_value": 0.38525970830275474,
+          "signal_rows": 7175,
+          "annual_breadth": 0.036026310504117295,
+          "high_score_success": 0.33951219512195124,
+          "annual_lift": 0.08601249638726555
+        }
+      }
+    },
+    {
+      "year": 2017,
+      "seed": 2,
+      "eligible_rows": 199160,
+      "base_success": 0.2534996987346857,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2015-12-31"
+        },
+        "select": {
+          "start": "2016-01-01",
+          "end": "2016-12-31"
+        },
+        "evaluate": {
+          "start": "2017-01-01",
+          "end": "2017-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 139448,
+        "select": 194466,
+        "evaluate": 199160
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.486697724140623,
+          "signal_rows": 933,
+          "annual_breadth": 0.004684675637678249,
+          "high_score_success": 0.3408360128617363,
+          "annual_lift": 0.08733631412705062
+        },
+        "q95": {
+          "threshold_value": 0.3838816919082576,
+          "signal_rows": 7202,
+          "annual_breadth": 0.036161879895561355,
+          "high_score_success": 0.3424048875312413,
+          "annual_lift": 0.08890518879655562
+        }
+      }
+    },
+    {
+      "year": 2017,
+      "seed": 3,
+      "eligible_rows": 199160,
+      "base_success": 0.2534996987346857,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2015-12-31"
+        },
+        "select": {
+          "start": "2016-01-01",
+          "end": "2016-12-31"
+        },
+        "evaluate": {
+          "start": "2017-01-01",
+          "end": "2017-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 139448,
+        "select": 194466,
+        "evaluate": 199160
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.48627500777255206,
+          "signal_rows": 994,
+          "annual_breadth": 0.004990962040570396,
+          "high_score_success": 0.32796780684104626,
+          "annual_lift": 0.07446810810636056
+        },
+        "q95": {
+          "threshold_value": 0.38409807512904454,
+          "signal_rows": 7168,
+          "annual_breadth": 0.035991162884113276,
+          "high_score_success": 0.3402622767857143,
+          "annual_lift": 0.0867625780510286
+        }
+      }
+    },
+    {
+      "year": 2017,
+      "seed": 4,
+      "eligible_rows": 199160,
+      "base_success": 0.2534996987346857,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2015-12-31"
+        },
+        "select": {
+          "start": "2016-01-01",
+          "end": "2016-12-31"
+        },
+        "evaluate": {
+          "start": "2017-01-01",
+          "end": "2017-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 139448,
+        "select": 194466,
+        "evaluate": 199160
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.4858306983992249,
+          "signal_rows": 1012,
+          "annual_breadth": 0.0050813416348664394,
+          "high_score_success": 0.3349802371541502,
+          "annual_lift": 0.08148053841946451
+        },
+        "q95": {
+          "threshold_value": 0.3832457383395809,
+          "signal_rows": 7227,
+          "annual_breadth": 0.03628740710986142,
+          "high_score_success": 0.33776117337761175,
+          "annual_lift": 0.08426147464292605
+        }
+      }
+    },
+    {
+      "year": 2017,
+      "seed": 5,
+      "eligible_rows": 199160,
+      "base_success": 0.2534996987346857,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2015-12-31"
+        },
+        "select": {
+          "start": "2016-01-01",
+          "end": "2016-12-31"
+        },
+        "evaluate": {
+          "start": "2017-01-01",
+          "end": "2017-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 139448,
+        "select": 194466,
+        "evaluate": 199160
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.48680562679004613,
+          "signal_rows": 987,
+          "annual_breadth": 0.004955814420566379,
+          "high_score_success": 0.331306990881459,
+          "annual_lift": 0.07780729214677329
+        },
+        "q95": {
+          "threshold_value": 0.38442892577498355,
+          "signal_rows": 7366,
+          "annual_breadth": 0.03698533842136975,
+          "high_score_success": 0.3430627206081998,
+          "annual_lift": 0.08956302187351411
+        }
+      }
+    },
+    {
+      "year": 2018,
+      "seed": 1,
+      "eligible_rows": 201557,
+      "base_success": 0.21898520021631598,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2016-12-31"
+        },
+        "select": {
+          "start": "2017-01-01",
+          "end": "2017-12-31"
+        },
+        "evaluate": {
+          "start": "2018-01-01",
+          "end": "2018-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 352084,
+        "select": 199160,
+        "evaluate": 201557
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.41566668304119364,
+          "signal_rows": 10286,
+          "annual_breadth": 0.051032710349925826,
+          "high_score_success": 0.37429515846782035,
+          "annual_lift": 0.15530995825150437
+        },
+        "q95": {
+          "threshold_value": 0.3498459999039099,
+          "signal_rows": 25176,
+          "annual_breadth": 0.12490759437776906,
+          "high_score_success": 0.35565618048935493,
+          "annual_lift": 0.13667098027303895
+        }
+      }
+    },
+    {
+      "year": 2018,
+      "seed": 2,
+      "eligible_rows": 201557,
+      "base_success": 0.21898520021631598,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2016-12-31"
+        },
+        "select": {
+          "start": "2017-01-01",
+          "end": "2017-12-31"
+        },
+        "evaluate": {
+          "start": "2018-01-01",
+          "end": "2018-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 352084,
+        "select": 199160,
+        "evaluate": 201557
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.4147120733450459,
+          "signal_rows": 10591,
+          "annual_breadth": 0.052545929935452505,
+          "high_score_success": 0.3756019261637239,
+          "annual_lift": 0.15661672594740791
+        },
+        "q95": {
+          "threshold_value": 0.34948422238728744,
+          "signal_rows": 25463,
+          "annual_breadth": 0.12633150920087122,
+          "high_score_success": 0.35651729961120054,
+          "annual_lift": 0.13753209939488456
+        }
+      }
+    },
+    {
+      "year": 2018,
+      "seed": 3,
+      "eligible_rows": 201557,
+      "base_success": 0.21898520021631598,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2016-12-31"
+        },
+        "select": {
+          "start": "2017-01-01",
+          "end": "2017-12-31"
+        },
+        "evaluate": {
+          "start": "2018-01-01",
+          "end": "2018-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 352084,
+        "select": 199160,
+        "evaluate": 201557
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.41594939977354095,
+          "signal_rows": 10382,
+          "annual_breadth": 0.05150900241618996,
+          "high_score_success": 0.3773839337314583,
+          "annual_lift": 0.1583987335151423
+        },
+        "q95": {
+          "threshold_value": 0.35003378902330645,
+          "signal_rows": 25162,
+          "annual_breadth": 0.12483813511810554,
+          "high_score_success": 0.3558143231857563,
+          "annual_lift": 0.1368291229694403
+        }
+      }
+    },
+    {
+      "year": 2018,
+      "seed": 4,
+      "eligible_rows": 201557,
+      "base_success": 0.21898520021631598,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2016-12-31"
+        },
+        "select": {
+          "start": "2017-01-01",
+          "end": "2017-12-31"
+        },
+        "evaluate": {
+          "start": "2018-01-01",
+          "end": "2018-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 352084,
+        "select": 199160,
+        "evaluate": 201557
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.4139481415950137,
+          "signal_rows": 10640,
+          "annual_breadth": 0.05278903734427482,
+          "high_score_success": 0.3742481203007519,
+          "annual_lift": 0.1552629200844359
+        },
+        "q95": {
+          "threshold_value": 0.3495980540944808,
+          "signal_rows": 25329,
+          "annual_breadth": 0.12566668485837754,
+          "high_score_success": 0.3551265348020056,
+          "annual_lift": 0.13614133458568964
+        }
+      }
+    },
+    {
+      "year": 2018,
+      "seed": 5,
+      "eligible_rows": 201557,
+      "base_success": 0.21898520021631598,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2016-12-31"
+        },
+        "select": {
+          "start": "2017-01-01",
+          "end": "2017-12-31"
+        },
+        "evaluate": {
+          "start": "2018-01-01",
+          "end": "2018-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 352084,
+        "select": 199160,
+        "evaluate": 201557
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.41645361512864265,
+          "signal_rows": 10387,
+          "annual_breadth": 0.05153380929464122,
+          "high_score_success": 0.37286993357080966,
+          "annual_lift": 0.15388473335449368
+        },
+        "q95": {
+          "threshold_value": 0.34938363911239817,
+          "signal_rows": 25296,
+          "annual_breadth": 0.12550295946059922,
+          "high_score_success": 0.3541666666666667,
+          "annual_lift": 0.1351814664503507
+        }
+      }
+    },
+    {
+      "year": 2019,
+      "seed": 1,
+      "eligible_rows": 196511,
+      "base_success": 0.24464279353318644,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2017-12-31"
+        },
+        "select": {
+          "start": "2018-01-01",
+          "end": "2018-12-31"
+        },
+        "evaluate": {
+          "start": "2019-01-01",
+          "end": "2019-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 569748,
+        "select": 201557,
+        "evaluate": 196511
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.5381366884399696,
+          "signal_rows": 77,
+          "annual_breadth": 0.00039183557154561324,
+          "high_score_success": 0.4025974025974026,
+          "annual_lift": 0.15795460906421618
+        },
+        "q95": {
+          "threshold_value": 0.40725711087441335,
+          "signal_rows": 1315,
+          "annual_breadth": 0.006691737358214044,
+          "high_score_success": 0.420532319391635,
+          "annual_lift": 0.17588952585844855
+        }
+      }
+    },
+    {
+      "year": 2019,
+      "seed": 2,
+      "eligible_rows": 196511,
+      "base_success": 0.24464279353318644,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2017-12-31"
+        },
+        "select": {
+          "start": "2018-01-01",
+          "end": "2018-12-31"
+        },
+        "evaluate": {
+          "start": "2019-01-01",
+          "end": "2019-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 569748,
+        "select": 201557,
+        "evaluate": 196511
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.5385424158441708,
+          "signal_rows": 86,
+          "annual_breadth": 0.00043763453445354203,
+          "high_score_success": 0.4069767441860465,
+          "annual_lift": 0.16233395065286008
+        },
+        "q95": {
+          "threshold_value": 0.4078150915020396,
+          "signal_rows": 1327,
+          "annual_breadth": 0.0067528026420912825,
+          "high_score_success": 0.42577241899020346,
+          "annual_lift": 0.18112962545701702
+        }
+      }
+    },
+    {
+      "year": 2019,
+      "seed": 3,
+      "eligible_rows": 196511,
+      "base_success": 0.24464279353318644,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2017-12-31"
+        },
+        "select": {
+          "start": "2018-01-01",
+          "end": "2018-12-31"
+        },
+        "evaluate": {
+          "start": "2019-01-01",
+          "end": "2019-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 569748,
+        "select": 201557,
+        "evaluate": 196511
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.5378234774502121,
+          "signal_rows": 85,
+          "annual_breadth": 0.0004325457607971055,
+          "high_score_success": 0.4,
+          "annual_lift": 0.15535720646681359
+        },
+        "q95": {
+          "threshold_value": 0.4079045005293726,
+          "signal_rows": 1332,
+          "annual_breadth": 0.006778246510373465,
+          "high_score_success": 0.42342342342342343,
+          "annual_lift": 0.178780629890237
+        }
+      }
+    },
+    {
+      "year": 2019,
+      "seed": 4,
+      "eligible_rows": 196511,
+      "base_success": 0.24464279353318644,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2017-12-31"
+        },
+        "select": {
+          "start": "2018-01-01",
+          "end": "2018-12-31"
+        },
+        "evaluate": {
+          "start": "2019-01-01",
+          "end": "2019-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 569748,
+        "select": 201557,
+        "evaluate": 196511
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.5391936416879641,
+          "signal_rows": 86,
+          "annual_breadth": 0.00043763453445354203,
+          "high_score_success": 0.4069767441860465,
+          "annual_lift": 0.16233395065286008
+        },
+        "q95": {
+          "threshold_value": 0.4083927838384042,
+          "signal_rows": 1306,
+          "annual_breadth": 0.006645938395306115,
+          "high_score_success": 0.4211332312404288,
+          "annual_lift": 0.17649043770724235
+        }
+      }
+    },
+    {
+      "year": 2019,
+      "seed": 5,
+      "eligible_rows": 196511,
+      "base_success": 0.24464279353318644,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2017-12-31"
+        },
+        "select": {
+          "start": "2018-01-01",
+          "end": "2018-12-31"
+        },
+        "evaluate": {
+          "start": "2019-01-01",
+          "end": "2019-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 569748,
+        "select": 201557,
+        "evaluate": 196511
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.5357006140111917,
+          "signal_rows": 83,
+          "annual_breadth": 0.0004223682134842324,
+          "high_score_success": 0.3614457831325301,
+          "annual_lift": 0.11680298959934368
+        },
+        "q95": {
+          "threshold_value": 0.40734641411649625,
+          "signal_rows": 1359,
+          "annual_breadth": 0.006915643399097252,
+          "high_score_success": 0.4429727740986019,
+          "annual_lift": 0.19832998056541548
+        }
+      }
+    },
+    {
+      "year": 2020,
+      "seed": 1,
+      "eligible_rows": 198282,
+      "base_success": 0.3164482908181277,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2018-12-31"
+        },
+        "select": {
+          "start": "2019-01-01",
+          "end": "2019-12-31"
+        },
+        "evaluate": {
+          "start": "2020-01-01",
+          "end": "2020-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 789976,
+        "select": 196511,
+        "evaluate": 198282
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.3926318197082543,
+          "signal_rows": 15287,
+          "annual_breadth": 0.07709726551073723,
+          "high_score_success": 0.5459540786289003,
+          "annual_lift": 0.22950578781077263
+        },
+        "q95": {
+          "threshold_value": 0.3454542564897284,
+          "signal_rows": 35148,
+          "annual_breadth": 0.17726268647683602,
+          "high_score_success": 0.4836690565608285,
+          "annual_lift": 0.16722076574270078
+        }
+      }
+    },
+    {
+      "year": 2020,
+      "seed": 2,
+      "eligible_rows": 198282,
+      "base_success": 0.3164482908181277,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2018-12-31"
+        },
+        "select": {
+          "start": "2019-01-01",
+          "end": "2019-12-31"
+        },
+        "evaluate": {
+          "start": "2020-01-01",
+          "end": "2020-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 789976,
+        "select": 196511,
+        "evaluate": 198282
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.3927862183820762,
+          "signal_rows": 14964,
+          "annual_breadth": 0.07546827246043514,
+          "high_score_success": 0.5407645014701952,
+          "annual_lift": 0.22431621065206747
+        },
+        "q95": {
+          "threshold_value": 0.3460852069074424,
+          "signal_rows": 34552,
+          "annual_breadth": 0.17425686648308975,
+          "high_score_success": 0.4814482519101644,
+          "annual_lift": 0.16499996109203668
+        }
+      }
+    },
+    {
+      "year": 2020,
+      "seed": 3,
+      "eligible_rows": 198282,
+      "base_success": 0.3164482908181277,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2018-12-31"
+        },
+        "select": {
+          "start": "2019-01-01",
+          "end": "2019-12-31"
+        },
+        "evaluate": {
+          "start": "2020-01-01",
+          "end": "2020-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 789976,
+        "select": 196511,
+        "evaluate": 198282
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.3922788478514076,
+          "signal_rows": 15380,
+          "annual_breadth": 0.07756629446949294,
+          "high_score_success": 0.550780234070221,
+          "annual_lift": 0.23433194325209333
+        },
+        "q95": {
+          "threshold_value": 0.34488745341199045,
+          "signal_rows": 34962,
+          "annual_breadth": 0.1763246285593246,
+          "high_score_success": 0.4833533550712202,
+          "annual_lift": 0.16690506425309248
+        }
+      }
+    },
+    {
+      "year": 2020,
+      "seed": 4,
+      "eligible_rows": 198282,
+      "base_success": 0.3164482908181277,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2018-12-31"
+        },
+        "select": {
+          "start": "2019-01-01",
+          "end": "2019-12-31"
+        },
+        "evaluate": {
+          "start": "2020-01-01",
+          "end": "2020-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 789976,
+        "select": 196511,
+        "evaluate": 198282
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.39257670809617917,
+          "signal_rows": 15464,
+          "annual_breadth": 0.07798993352901423,
+          "high_score_success": 0.5478530781169167,
+          "annual_lift": 0.23140478729878905
+        },
+        "q95": {
+          "threshold_value": 0.34523216717075794,
+          "signal_rows": 35008,
+          "annual_breadth": 0.17655662137763387,
+          "high_score_success": 0.4828610603290676,
+          "annual_lift": 0.16641276951093992
+        }
+      }
+    },
+    {
+      "year": 2020,
+      "seed": 5,
+      "eligible_rows": 198282,
+      "base_success": 0.3164482908181277,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2018-12-31"
+        },
+        "select": {
+          "start": "2019-01-01",
+          "end": "2019-12-31"
+        },
+        "evaluate": {
+          "start": "2020-01-01",
+          "end": "2020-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 789976,
+        "select": 196511,
+        "evaluate": 198282
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.3930106844147281,
+          "signal_rows": 14920,
+          "annual_breadth": 0.07524636628640018,
+          "high_score_success": 0.545911528150134,
+          "annual_lift": 0.2294632373320063
+        },
+        "q95": {
+          "threshold_value": 0.345037886876119,
+          "signal_rows": 34714,
+          "annual_breadth": 0.17507388466930937,
+          "high_score_success": 0.48337846402028,
+          "annual_lift": 0.1669301732021523
+        }
+      }
+    },
+    {
+      "year": 2021,
+      "seed": 1,
+      "eligible_rows": 197293,
+      "base_success": 0.3147957606199916,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2019-12-31"
+        },
+        "select": {
+          "start": "2020-01-01",
+          "end": "2020-12-31"
+        },
+        "evaluate": {
+          "start": "2021-01-01",
+          "end": "2021-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 1005135,
+        "select": 198282,
+        "evaluate": 197293
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.5192631946257408,
+          "signal_rows": 493,
+          "annual_breadth": 0.002498821549674849,
+          "high_score_success": 0.48884381338742394,
+          "annual_lift": 0.17404805276743235
+        },
+        "q95": {
+          "threshold_value": 0.41836231834612264,
+          "signal_rows": 4325,
+          "annual_breadth": 0.021921710349581586,
+          "high_score_success": 0.4652023121387283,
+          "annual_lift": 0.15040655151873672
+        }
+      }
+    },
+    {
+      "year": 2021,
+      "seed": 2,
+      "eligible_rows": 197293,
+      "base_success": 0.3147957606199916,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2019-12-31"
+        },
+        "select": {
+          "start": "2020-01-01",
+          "end": "2020-12-31"
+        },
+        "evaluate": {
+          "start": "2021-01-01",
+          "end": "2021-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 1005135,
+        "select": 198282,
+        "evaluate": 197293
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.5120514829836054,
+          "signal_rows": 531,
+          "annual_breadth": 0.0026914284845382247,
+          "high_score_success": 0.4783427495291902,
+          "annual_lift": 0.1635469889091986
+        },
+        "q95": {
+          "threshold_value": 0.41643260406251975,
+          "signal_rows": 4511,
+          "annual_breadth": 0.02286447060970232,
+          "high_score_success": 0.45976501884282867,
+          "annual_lift": 0.14496925822283707
+        }
+      }
+    },
+    {
+      "year": 2021,
+      "seed": 3,
+      "eligible_rows": 197293,
+      "base_success": 0.3147957606199916,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2019-12-31"
+        },
+        "select": {
+          "start": "2020-01-01",
+          "end": "2020-12-31"
+        },
+        "evaluate": {
+          "start": "2021-01-01",
+          "end": "2021-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 1005135,
+        "select": 198282,
+        "evaluate": 197293
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.5146630892658479,
+          "signal_rows": 506,
+          "annual_breadth": 0.0025647133958123197,
+          "high_score_success": 0.49407114624505927,
+          "annual_lift": 0.17927538562506767
+        },
+        "q95": {
+          "threshold_value": 0.41771314261011605,
+          "signal_rows": 4449,
+          "annual_breadth": 0.022550217189662075,
+          "high_score_success": 0.4679703304113284,
+          "annual_lift": 0.1531745697913368
+        }
+      }
+    },
+    {
+      "year": 2021,
+      "seed": 4,
+      "eligible_rows": 197293,
+      "base_success": 0.3147957606199916,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2019-12-31"
+        },
+        "select": {
+          "start": "2020-01-01",
+          "end": "2020-12-31"
+        },
+        "evaluate": {
+          "start": "2021-01-01",
+          "end": "2021-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 1005135,
+        "select": 198282,
+        "evaluate": 197293
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.5232137419493599,
+          "signal_rows": 464,
+          "annual_breadth": 0.002351832046752799,
+          "high_score_success": 0.4827586206896552,
+          "annual_lift": 0.1679628600696636
+        },
+        "q95": {
+          "threshold_value": 0.4181015606410698,
+          "signal_rows": 4349,
+          "annual_breadth": 0.022043356834758457,
+          "high_score_success": 0.46240515060933546,
+          "annual_lift": 0.14760938998934386
+        }
+      }
+    },
+    {
+      "year": 2021,
+      "seed": 5,
+      "eligible_rows": 197293,
+      "base_success": 0.3147957606199916,
+      "segments": {
+        "train": {
+          "start": "2015-01-01",
+          "end": "2019-12-31"
+        },
+        "select": {
+          "start": "2020-01-01",
+          "end": "2020-12-31"
+        },
+        "evaluate": {
+          "start": "2021-01-01",
+          "end": "2021-12-31"
+        }
+      },
+      "segment_rows": {
+        "train": 1005135,
+        "select": 198282,
+        "evaluate": 197293
+      },
+      "by_q": {
+        "q99": {
+          "threshold_value": 0.5148624029559116,
+          "signal_rows": 555,
+          "annual_breadth": 0.002813074969715094,
+          "high_score_success": 0.4810810810810811,
+          "annual_lift": 0.16628532046108951
+        },
+        "q95": {
+          "threshold_value": 0.4179341633850232,
+          "signal_rows": 4457,
+          "annual_breadth": 0.022590766018054365,
+          "high_score_success": 0.4621943010993942,
+          "annual_lift": 0.1473985404794026
+        }
+      }
+    }
+  ]
+}
