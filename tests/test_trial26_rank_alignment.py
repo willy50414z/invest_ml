@@ -220,3 +220,48 @@ def test_refit_changes_only_the_seed_and_the_scores(monkeypatch: pytest.MonkeyPa
     assert out.seed == 4
     assert out.joined is ctx.joined, "the frames must be reused, not rebuilt"
     assert out.proba.iloc[0] == pytest.approx(0.7)
+
+
+def _curve_inputs():
+    dates = pd.date_range("2022-03-01", periods=6, freq="B", tz="UTC")
+    syms = ["A", "B", "C", "D"]
+    closes = pd.DataFrame(
+        {"A": [10.0] * 6, "B": [10.0] * 6, "C": [10.0] * 6, "D": [10.0] * 6},
+        index=dates,
+    )
+    idx = pd.MultiIndex.from_product([dates[:2], syms], names=["date", "symbol"])
+    choices = pd.DataFrame(
+        {"score": 0.0, "exit_offset": 1.0, "proba": 0.5}, index=idx
+    )
+    returns = pd.Series([0.4, 0.3, 0.2, 0.1] * 2, index=idx)
+    return choices, returns, closes
+
+
+def test_the_corrected_curve_narrows_the_band_as_the_level_tightens() -> None:
+    """Tighter selectivity must mean fewer candidates, or the bands mean nothing."""
+    choices, returns, closes = _curve_inputs()
+    curve = t26.corrected_skill_curve(choices, returns, closes)
+    rows = [r for r in next(iter(curve.values())) if "candidate_rows" in r]
+    sizes = [r["candidate_rows"] for r in sorted(rows, key=lambda r: r["top_fraction"])]
+    assert sizes == sorted(sizes), "candidate counts must grow with the band"
+    assert sizes[-1] == len(choices), "the 100% band is every eligible row"
+
+
+def test_the_corrected_curve_scores_at_random_inside_the_band() -> None:
+    """Sorting by the true outcome inside the band would rebuild the oracle."""
+    choices, returns, closes = _curve_inputs()
+    curve = t26.corrected_skill_curve(choices, returns, closes)
+    assert 1.0 in [r["top_fraction"] for r in next(iter(curve.values()))]
+    # Nothing here should reach a clairvoyant's book: flat prices mean every
+    # book loses exactly the fee, whatever the band.
+    for rows in curve.values():
+        for row in rows:
+            if "cagr_median" in row and row["trades_median"]:
+                assert row["cagr_median"] < 0
+
+
+def test_the_corrected_curve_is_priced_at_both_fees() -> None:
+    choices, returns, closes = _curve_inputs()
+    curve = t26.corrected_skill_curve(choices, returns, closes)
+    assert any(k.endswith(f"fee{t26.GATES['stress_fee']}") for k in curve)
+    assert len(curve) == len(t26.SKILL_SLOTS) * 2

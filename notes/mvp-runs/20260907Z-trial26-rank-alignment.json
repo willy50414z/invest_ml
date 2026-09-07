@@ -1,0 +1,216 @@
+{
+  "schema": "invest_ml.rank_alignment/v1",
+  "purpose": "rank_alignment_diagnostic",
+  "not_a_verdict": true,
+  "promotion_eligible": false,
+  "decision_use": "kill_or_motivate_objective_change",
+  "counts_as_trial": true,
+  "trial_count": "25 -> 26",
+  "preregistration": "notes/mvp-runs/preregistration-trial26-rank-alignment.md",
+  "reading": "Where the model's q99 signals rank among every row it could have picked that day, on the official clock and membership. Not a verdict; the evaluation window is burned for the third time. It can support or weaken the objective-mismatch explanation and nothing more -- it cannot show the training objective is the root cause.",
+  "created_at": "20260907T105941Z",
+  "code": {
+    "sha": "1bdb7e710cb04f66aa029ca9eaf07011dc1a1e00",
+    "dirty": false
+  },
+  "config": {
+    "tier": "mid_small",
+    "tier_members_sha256": "4dfeec094a7834352a765874fbdb4629498c8070b448d5974821282beaf9e359",
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "primary_q": 0.99,
+    "label": {
+      "horizon": 20,
+      "tp": 0.1,
+      "sl": 0.05
+    },
+    "fee": 0.005,
+    "gates": {
+      "min_cagr": 0.1,
+      "max_drawdown": -0.2,
+      "stress_fee": 0.01
+    },
+    "train": {
+      "start": "2015-01-01",
+      "end": "2020-12-31"
+    },
+    "select": {
+      "start": "2021-01-01",
+      "end": "2021-12-31"
+    },
+    "evaluate": {
+      "start": "2022-02-01",
+      "end": "2023-12-31"
+    },
+    "denominator": "every row surviving the official funnel for that day -- next tradeable bar, full follow-up window, tier membership on the open bar -- with the threshold NOT applied"
+  },
+  "support_gate": {
+    "min_signal_bearing_days": 30,
+    "min_signals": 100,
+    "passed": true,
+    "below": []
+  },
+  "decision": {
+    "rank_alignment": "absent",
+    "U": 0.46124040505920316,
+    "median_lower_half_share": 0.5363276089828269,
+    "note": "U is AUC-like: how often a randomly drawn model signal beats a randomly drawn eligible candidate from the same day. U near 0.75 is still NOT the top-50% band -- that band has a lower-half share of 0, and the same mean admits very different lower tails."
+  },
+  "per_seed": [
+    {
+      "seed": 1,
+      "threshold_value": 0.508296,
+      "choice_rows": 132813,
+      "signal_rows": 749,
+      "signal_bearing_days": 221,
+      "days_without_signal": 225,
+      "seed_mean": 0.464184048934923,
+      "signal_weighted_mean": 0.4790315094325427,
+      "median_percentile": 0.46621621621621623,
+      "lower_half_share": 0.5327102803738317,
+      "quantiles": {
+        "q10": 0.04024152095351395,
+        "q25": 0.1610738255033557,
+        "q50": 0.46621621621621623,
+        "q75": 0.7953020134228188,
+        "q90": 0.9428375167505603
+      },
+      "by_year": {
+        "2022": {
+          "seed_mean": 0.48262934999974844,
+          "signals": 679
+        },
+        "2023": {
+          "seed_mean": 0.41468915774430803,
+          "signals": 70
+        }
+      },
+      "label_lift_same_window": 0.16883600408115246
+    },
+    {
+      "seed": 2,
+      "threshold_value": 0.509138,
+      "choice_rows": 132813,
+      "signal_rows": 747,
+      "signal_bearing_days": 219,
+      "days_without_signal": 227,
+      "seed_mean": 0.45863264707351065,
+      "signal_weighted_mean": 0.47913390025838454,
+      "median_percentile": 0.45454545454545453,
+      "lower_half_share": 0.535475234270415,
+      "quantiles": {
+        "q10": 0.04713804713804714,
+        "q25": 0.16443138182268618,
+        "q50": 0.45454545454545453,
+        "q75": 0.7962996553600581,
+        "q90": 0.9406633906633907
+      },
+      "by_year": {
+        "2022": {
+          "seed_mean": 0.48006272728026056,
+          "signals": 678
+        },
+        "2023": {
+          "seed_mean": 0.40051717532639225,
+          "signals": 69
+        }
+      },
+      "label_lift_same_window": 0.17680227994285008
+    },
+    {
+      "seed": 3,
+      "threshold_value": 0.506886,
+      "choice_rows": 132813,
+      "signal_rows": 740,
+      "signal_bearing_days": 222,
+      "days_without_signal": 224,
+      "seed_mean": 0.46111846901867926,
+      "signal_weighted_mean": 0.46747630990133604,
+      "median_percentile": 0.43265993265993263,
+      "lower_half_share": 0.5472972972972973,
+      "quantiles": {
+        "q10": 0.04052689052689053,
+        "q25": 0.15753822003822004,
+        "q50": 0.43265993265993263,
+        "q75": 0.783965783965784,
+        "q90": 0.9363431613431614
+      },
+      "by_year": {
+        "2022": {
+          "seed_mean": 0.4719020838785191,
+          "signals": 666
+        },
+        "2023": {
+          "seed_mean": 0.43449641983344933,
+          "signals": 74
+        }
+      },
+      "label_lift_same_window": 0.1609319579641707
+    },
+    {
+      "seed": 4,
+      "threshold_value": 0.506034,
+      "choice_rows": 132813,
+      "signal_rows": 757,
+      "signal_bearing_days": 225,
+      "days_without_signal": 221,
+      "seed_mean": 0.46375728179629555,
+      "signal_weighted_mean": 0.47911652406824207,
+      "median_percentile": 0.4463087248322148,
+      "lower_half_share": 0.5363276089828269,
+      "quantiles": {
+        "q10": 0.04569633697150478,
+        "q25": 0.16161616161616163,
+        "q50": 0.4463087248322148,
+        "q75": 0.8006756756756757,
+        "q90": 0.9406633906633907
+      },
+      "by_year": {
+        "2022": {
+          "seed_mean": 0.48561902451751865,
+          "signals": 682
+        },
+        "2023": {
+          "seed_mean": 0.407541371941722,
+          "signals": 75
+        }
+      },
+      "label_lift_same_window": 0.1691910149319793
+    },
+    {
+      "seed": 5,
+      "threshold_value": 0.508027,
+      "choice_rows": 132813,
+      "signal_rows": 746,
+      "signal_bearing_days": 225,
+      "days_without_signal": 221,
+      "seed_mean": 0.46124040505920316,
+      "signal_weighted_mean": 0.4744780674892032,
+      "median_percentile": 0.443506006006006,
+      "lower_half_share": 0.5375335120643432,
+      "quantiles": {
+        "q10": 0.04054054054054054,
+        "q25": 0.15935629421367675,
+        "q50": 0.443506006006006,
+        "q75": 0.7912457912457912,
+        "q90": 0.9426642551642552
+      },
+      "by_year": {
+        "2022": {
+          "seed_mean": 0.4659719720065853,
+          "signals": 671
+        },
+        "2023": {
+          "seed_mean": 0.44933755695719513,
+          "signals": 75
+        }
+      },
+      "label_lift_same_window": 0.16819557580902372
+    }
+  ]
+}

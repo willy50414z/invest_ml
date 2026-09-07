@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-07T10:42:34.467565+00:00",
-  "git_head": "06d853496df7cbdc0362701215c023b3860fa7ee",
+  "generated_at": "2026-09-07T11:01:32.367669+00:00",
+  "git_head": "1bdb7e710cb04f66aa029ca9eaf07011dc1a1e00",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -854,7 +854,7 @@
     {
       "path": "invest_ml/train/trial26_rank_alignment.py",
       "face": "code_windows",
-      "sha256": "95b416bb383d73b6ef839035b17f0e2f21d6e8279b7485e7bb1ce6ea29dd6d81",
+      "sha256": "a0bdfc5c91448a30d5c2bea81248695c563475c8f3b32846b39bd16e20bceb6e",
       "error": null
     },
     {
@@ -1179,6 +1179,12 @@
       "path": "notes/mvp-runs/20260906Z-trial25-scarcity-mechanism.json",
       "face": "notes",
       "sha256": "fed5eb0a9d9fa42ba168c72e8ed431e553b27de91fc438d0c71ec46bce0e69b7",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260907Z-trial26-rank-alignment.json",
+      "face": "notes",
+      "sha256": "85a01e457ce19b82b3b277462dc3c29d7c9091e10954078e1ed285ea0d2b4510",
       "error": null
     },
     {
@@ -2084,7 +2090,7 @@
     {
       "path": "tests/test_trial26_rank_alignment.py",
       "face": "code_windows",
-      "sha256": "0f159975288065b57c97347b59ae1965220cff2850291c8d80e537b13b7163d4",
+      "sha256": "ad437fb0f9e13877f9e6055b45813c1caa7ba1cae47285526d9b5baad8c88e0d",
       "error": null
     },
     {
@@ -24932,6 +24938,7 @@
         "notes/mvp-runs/20260906Z-feasibility-skill-curve.json",
         "notes/mvp-runs/20260906Z-trial25-results.md",
         "notes/mvp-runs/20260906Z-trial25-scarcity-mechanism.json",
+        "notes/mvp-runs/20260907Z-trial26-rank-alignment.json",
         "notes/mvp-runs/README.md",
         "notes/mvp-runs/preregistration-step2-robustness.md",
         "notes/mvp-runs/preregistration-trial25-scarcity-mechanism.md",
@@ -33841,8 +33848,8 @@
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 code_scope 型別；機器覆核 typed path、namespace 與值皆吻合。",
             "value_semantics": "程式身分 gate 的套件範圍",
-            "value_type": "namespaced_identifier_list",
-            "namespace": "code_scope"
+            "namespace": "code_scope",
+            "value_type": "namespaced_identifier_list"
           }
         },
         {
@@ -33867,8 +33874,8 @@
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 registry_table 型別；機器覆核 typed path、namespace 與值皆吻合。",
             "value_semantics": "registry 匯出包含的資料表名稱集合",
-            "value_type": "namespaced_identifier_list",
-            "namespace": "registry_table"
+            "namespace": "registry_table",
+            "value_type": "namespaced_identifier_list"
           }
         },
         {
@@ -33932,11 +33939,11 @@
             "category": "document_authoring_date",
             "verdict": "clean",
             "reason": "文字中的日期是 producer 註解所記的規格凍結日期，不是資料消耗區間。",
-            "value_semantics": "x_runner_protocol 規格凍結註解的撰寫日期",
             "text_date_tokens": [
               "2026-07-18",
               "2026-07-18"
-            ]
+            ],
+            "value_semantics": "x_runner_protocol 規格凍結註解的撰寫日期"
           }
         },
         {
@@ -34156,8 +34163,8 @@
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 data_source 型別；機器覆核 typed path、namespace 與值皆吻合。",
             "value_semantics": "研究宇宙需要的資料來源名稱集合",
-            "value_type": "namespaced_identifier_list",
-            "namespace": "data_source"
+            "namespace": "data_source",
+            "value_type": "namespaced_identifier_list"
           }
         },
         {
@@ -34924,7 +34931,18 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "required_market_data": [
+              "OHLCV"
+            ],
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "evaluated_through": "2024-06-30",
+            "market_pairs_count": 224,
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -34938,18 +34956,7 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "evaluated_through": "2024-06-30",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "required_market_data": [
-              "OHLCV"
-            ],
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "market_pairs_count": 224,
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "market_exchange": "binance",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection"
+            "market_exchange": "binance"
           }
         },
         {
@@ -34990,7 +34997,18 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "required_market_data": [
+              "OHLCV"
+            ],
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "evaluated_through": "2024-06-30",
+            "market_pairs_count": 224,
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -35004,18 +35022,7 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "evaluated_through": "2024-06-30",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "required_market_data": [
-              "OHLCV"
-            ],
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "market_pairs_count": 224,
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "market_exchange": "binance",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection"
+            "market_exchange": "binance"
           }
         },
         {
@@ -35056,7 +35063,18 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "required_market_data": [
+              "OHLCV"
+            ],
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "evaluated_through": "2024-06-30",
+            "market_pairs_count": 224,
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -35070,18 +35088,7 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "evaluated_through": "2024-06-30",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "required_market_data": [
-              "OHLCV"
-            ],
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "market_pairs_count": 224,
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "market_exchange": "binance",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection"
+            "market_exchange": "binance"
           }
         }
       ],
@@ -35262,5 +35269,5 @@
       }
     ]
   },
-  "sha256": "0b91f766f2c2ec177f5410a28ff292351bb8d04718efc3d847a3ee0beae2e4b0"
+  "sha256": "8c83bbb5bd463b82dfcaf36086d8ac7ba19322d00d1a566de903c5dc539f14f7"
 }

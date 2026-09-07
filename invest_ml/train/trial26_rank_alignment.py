@@ -254,6 +254,59 @@ def rank_alignment_for_seed(
     }
 
 
+def corrected_skill_curve(
+    choices: pd.DataFrame, returns: pd.Series, closes: pd.DataFrame
+) -> dict[str, Any]:
+    """The skill bands, finally built under the official conditions.
+
+    The first curve used ``entry_delay=0``, no annual membership and a wider
+    candidate pool -- all three favouring its random anchor, and the clock alone
+    was worth 57% of step 1's effect.  This rebuilds the same ladder on the very
+    choice set the model drew from, so "did the model reach the top-50% band" is
+    at last a question about one execution world rather than two.
+
+    It fits no model: the bands come from realised outcomes and the arm's own
+    eligible rows, which is why the pre-registration folds it into this trial
+    instead of charging another.
+    """
+    from invest_ml.train.portfolio import simulate
+
+    pct = daily_percentile(returns)
+    out: dict[str, Any] = {}
+    for slots in SKILL_SLOTS:
+        for fee in (FEE, GATES["stress_fee"]):
+            rows = []
+            for level in SKILL_LEVELS:
+                band = choices[(pct > (1.0 - level)).to_numpy()]
+                if band.empty:
+                    rows.append({"top_fraction": level, "undefined": "empty band"})
+                    continue
+                books = []
+                for seed in SKILL_SEEDS:
+                    rng = np.random.default_rng(seed)
+                    scored = band.copy()
+                    # Random inside the band: the selector is granted the ability
+                    # to stay above the cut and nothing more.  Sorting by the true
+                    # outcome would smuggle the clairvoyant back in.
+                    scored["score"] = rng.random(len(band))
+                    books.append(simulate(scored, closes, slots=slots, fee=fee))
+                cagrs = sorted(b.cagr for b in books)
+                rows.append(
+                    {
+                        "top_fraction": level,
+                        "cagr_median": round(cagrs[len(cagrs) // 2], 6),
+                        "cagr_min": round(cagrs[0], 6),
+                        "cagr_max": round(cagrs[-1], 6),
+                        "trades_median": sorted(len(b.trades) for b in books)[
+                            len(books) // 2
+                        ],
+                        "candidate_rows": int(len(band)),
+                    }
+                )
+            out[f"s{slots}_fee{fee}"] = rows
+    return out
+
+
 def _median(values: list[float]) -> float:
     ordered = sorted(values)
     mid = len(ordered) // 2
@@ -344,6 +397,21 @@ def run_trial(
         )
         records.append(record)
 
+    # The curve is model-independent -- it needs only the eligible choice set and
+    # what those rows realised -- so one build serves all five seeds.
+    choices = official_eligible(base, descriptor)
+    returns = realised_return(choices, base.closes)
+    keep = returns.notna()
+    print("computing the corrected skill curve on the official choice set")
+    curve = corrected_skill_curve(choices[keep], returns[keep], base.closes)
+    for key, rows in curve.items():
+        best = [r for r in rows if "cagr_median" in r]
+        print(
+            f"  {key}: top0.5%={best[1]['cagr_median']:+.3f} "
+            f"top50%={[r for r in best if r['top_fraction'] == 0.5][0]['cagr_median']:+.3f} "
+            f"random={[r for r in best if r['top_fraction'] == 1.0][0]['cagr_median']:+.3f}"
+        )
+
     support = support_gate(records)
     decision = decide(records, support, portfolio_clears=False)
 
@@ -383,6 +451,7 @@ def run_trial(
             ),
         },
         "support_gate": support,
+        "corrected_skill_curve": curve,
         "decision": decision,
         "per_seed": records,
     }
@@ -420,6 +489,7 @@ __all__ = [
     "PRIMARY_Q",
     "SCHEMA",
     "Trial26Error",
+    "corrected_skill_curve",
     "daily_percentile",
     "decide",
     "main",
