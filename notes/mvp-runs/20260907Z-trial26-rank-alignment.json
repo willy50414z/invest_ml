@@ -8,9 +8,9 @@
   "trial_count": "25 -> 26",
   "preregistration": "notes/mvp-runs/preregistration-trial26-rank-alignment.md",
   "reading": "Where the model's q99 signals rank among every row it could have picked that day, on the official clock and membership. Not a verdict; the evaluation window is burned for the third time. It can support or weaken the objective-mismatch explanation and nothing more -- it cannot show the training objective is the root cause.",
-  "created_at": "20260907T105941Z",
+  "created_at": "20260907T112037Z",
   "code": {
-    "sha": "1bdb7e710cb04f66aa029ca9eaf07011dc1a1e00",
+    "sha": "d6870f9f9b66d5f475b57052d8a2135010c42516",
     "dirty": false
   },
   "config": {
@@ -54,6 +54,336 @@
     "min_signals": 100,
     "passed": true,
     "below": []
+  },
+  "corrected_skill_curve": {
+    "s10_fee0.005": [
+      {
+        "top_fraction": 0.001,
+        "cagr_median": 9.326118,
+        "cagr_min": 9.326118,
+        "cagr_max": 9.326118,
+        "trades_median": 259,
+        "candidate_rows": 446
+      },
+      {
+        "top_fraction": 0.005,
+        "cagr_median": 23.809395,
+        "cagr_min": 23.70242,
+        "cagr_max": 24.238834,
+        "trades_median": 387,
+        "candidate_rows": 892
+      },
+      {
+        "top_fraction": 0.01,
+        "cagr_median": 35.965431,
+        "cagr_min": 35.62048,
+        "cagr_max": 36.606394,
+        "trades_median": 463,
+        "candidate_rows": 1338
+      },
+      {
+        "top_fraction": 0.02,
+        "cagr_median": 33.338021,
+        "cagr_min": 30.809511,
+        "cagr_max": 33.549268,
+        "trades_median": 501,
+        "candidate_rows": 2676
+      },
+      {
+        "top_fraction": 0.05,
+        "cagr_median": 18.05036,
+        "cagr_min": 16.918537,
+        "cagr_max": 20.742815,
+        "trades_median": 481,
+        "candidate_rows": 6690
+      },
+      {
+        "top_fraction": 0.1,
+        "cagr_median": 11.076288,
+        "cagr_min": 10.774958,
+        "cagr_max": 11.975375,
+        "trades_median": 467,
+        "candidate_rows": 13381
+      },
+      {
+        "top_fraction": 0.2,
+        "cagr_median": 5.363431,
+        "cagr_min": 4.856375,
+        "cagr_max": 5.683265,
+        "trades_median": 437,
+        "candidate_rows": 26761
+      },
+      {
+        "top_fraction": 0.35,
+        "cagr_median": 2.255815,
+        "cagr_min": 2.115888,
+        "cagr_max": 2.396227,
+        "trades_median": 404,
+        "candidate_rows": 46631
+      },
+      {
+        "top_fraction": 0.5,
+        "cagr_median": 1.07027,
+        "cagr_min": 0.944624,
+        "cagr_max": 1.192918,
+        "trades_median": 374,
+        "candidate_rows": 66555
+      },
+      {
+        "top_fraction": 1.0,
+        "cagr_median": -0.050892,
+        "cagr_min": -0.075013,
+        "cagr_max": 0.090839,
+        "trades_median": 412,
+        "candidate_rows": 132813
+      }
+    ],
+    "s10_fee0.01": [
+      {
+        "top_fraction": 0.001,
+        "cagr_median": 8.711466,
+        "cagr_min": 8.711466,
+        "cagr_max": 8.711466,
+        "trades_median": 259,
+        "candidate_rows": 446
+      },
+      {
+        "top_fraction": 0.005,
+        "cagr_median": 21.75361,
+        "cagr_min": 21.661047,
+        "cagr_max": 22.138394,
+        "trades_median": 387,
+        "candidate_rows": 892
+      },
+      {
+        "top_fraction": 0.01,
+        "cagr_median": 32.401935,
+        "cagr_min": 32.108182,
+        "cagr_max": 32.977731,
+        "trades_median": 463,
+        "candidate_rows": 1338
+      },
+      {
+        "top_fraction": 0.02,
+        "cagr_median": 29.787893,
+        "cagr_min": 27.593495,
+        "cagr_max": 29.973449,
+        "trades_median": 501,
+        "candidate_rows": 2676
+      },
+      {
+        "top_fraction": 0.05,
+        "cagr_median": 16.109134,
+        "cagr_min": 15.159934,
+        "cagr_max": 18.459032,
+        "trades_median": 481,
+        "candidate_rows": 6690
+      },
+      {
+        "top_fraction": 0.1,
+        "cagr_median": 9.852143,
+        "cagr_min": 9.597278,
+        "cagr_max": 10.651316,
+        "trades_median": 467,
+        "candidate_rows": 13381
+      },
+      {
+        "top_fraction": 0.2,
+        "cagr_median": 4.737872,
+        "cagr_min": 4.277448,
+        "cagr_max": 5.011877,
+        "trades_median": 437,
+        "candidate_rows": 26761
+      },
+      {
+        "top_fraction": 0.35,
+        "cagr_median": 1.946988,
+        "cagr_min": 1.820245,
+        "cagr_max": 2.074563,
+        "trades_median": 404,
+        "candidate_rows": 46631
+      },
+      {
+        "top_fraction": 0.5,
+        "cagr_median": 0.883844,
+        "cagr_min": 0.770964,
+        "cagr_max": 0.994153,
+        "trades_median": 374,
+        "candidate_rows": 66555
+      },
+      {
+        "top_fraction": 1.0,
+        "cagr_median": -0.148513,
+        "cagr_min": -0.172092,
+        "cagr_max": -0.017653,
+        "trades_median": 412,
+        "candidate_rows": 132813
+      }
+    ],
+    "s40_fee0.005": [
+      {
+        "top_fraction": 0.001,
+        "cagr_median": 0.838888,
+        "cagr_min": 0.838888,
+        "cagr_max": 0.838888,
+        "trades_median": 260,
+        "candidate_rows": 446
+      },
+      {
+        "top_fraction": 0.005,
+        "cagr_median": 1.436481,
+        "cagr_min": 1.436481,
+        "cagr_max": 1.436481,
+        "trades_median": 404,
+        "candidate_rows": 892
+      },
+      {
+        "top_fraction": 0.01,
+        "cagr_median": 2.074221,
+        "cagr_min": 2.074221,
+        "cagr_max": 2.074221,
+        "trades_median": 536,
+        "candidate_rows": 1338
+      },
+      {
+        "top_fraction": 0.02,
+        "cagr_median": 4.190314,
+        "cagr_min": 4.190314,
+        "cagr_max": 4.190314,
+        "trades_median": 879,
+        "candidate_rows": 2676
+      },
+      {
+        "top_fraction": 0.05,
+        "cagr_median": 10.175325,
+        "cagr_min": 10.050676,
+        "cagr_max": 10.179066,
+        "trades_median": 1565,
+        "candidate_rows": 6690
+      },
+      {
+        "top_fraction": 0.1,
+        "cagr_median": 8.720669,
+        "cagr_min": 8.399522,
+        "cagr_max": 8.963195,
+        "trades_median": 1795,
+        "candidate_rows": 13381
+      },
+      {
+        "top_fraction": 0.2,
+        "cagr_median": 4.626315,
+        "cagr_min": 4.537351,
+        "cagr_max": 4.772385,
+        "trades_median": 1734,
+        "candidate_rows": 26761
+      },
+      {
+        "top_fraction": 0.35,
+        "cagr_median": 2.175177,
+        "cagr_min": 2.157804,
+        "cagr_max": 2.359062,
+        "trades_median": 1629,
+        "candidate_rows": 46631
+      },
+      {
+        "top_fraction": 0.5,
+        "cagr_median": 1.152141,
+        "cagr_min": 1.118382,
+        "cagr_max": 1.235245,
+        "trades_median": 1572,
+        "candidate_rows": 66555
+      },
+      {
+        "top_fraction": 1.0,
+        "cagr_median": -0.040304,
+        "cagr_min": -0.078033,
+        "cagr_max": 0.018117,
+        "trades_median": 1663,
+        "candidate_rows": 132813
+      }
+    ],
+    "s40_fee0.01": [
+      {
+        "top_fraction": 0.001,
+        "cagr_median": 0.808437,
+        "cagr_min": 0.808437,
+        "cagr_max": 0.808437,
+        "trades_median": 260,
+        "candidate_rows": 446
+      },
+      {
+        "top_fraction": 0.005,
+        "cagr_median": 1.37531,
+        "cagr_min": 1.37531,
+        "cagr_max": 1.37531,
+        "trades_median": 404,
+        "candidate_rows": 892
+      },
+      {
+        "top_fraction": 0.01,
+        "cagr_median": 1.973934,
+        "cagr_min": 1.973934,
+        "cagr_max": 1.973934,
+        "trades_median": 536,
+        "candidate_rows": 1338
+      },
+      {
+        "top_fraction": 0.02,
+        "cagr_median": 3.92581,
+        "cagr_min": 3.92581,
+        "cagr_max": 3.92581,
+        "trades_median": 879,
+        "candidate_rows": 2676
+      },
+      {
+        "top_fraction": 0.05,
+        "cagr_median": 9.227485,
+        "cagr_min": 9.118115,
+        "cagr_max": 9.230539,
+        "trades_median": 1565,
+        "candidate_rows": 6690
+      },
+      {
+        "top_fraction": 0.1,
+        "cagr_median": 7.770797,
+        "cagr_min": 7.477418,
+        "cagr_max": 7.973656,
+        "trades_median": 1795,
+        "candidate_rows": 13381
+      },
+      {
+        "top_fraction": 0.2,
+        "cagr_median": 4.074583,
+        "cagr_min": 4.000816,
+        "cagr_max": 4.206178,
+        "trades_median": 1734,
+        "candidate_rows": 26761
+      },
+      {
+        "top_fraction": 0.35,
+        "cagr_median": 1.871874,
+        "cagr_min": 1.856696,
+        "cagr_max": 2.040121,
+        "trades_median": 1629,
+        "candidate_rows": 46631
+      },
+      {
+        "top_fraction": 0.5,
+        "cagr_median": 0.947423,
+        "cagr_min": 0.918226,
+        "cagr_max": 1.016098,
+        "trades_median": 1572,
+        "candidate_rows": 66555
+      },
+      {
+        "top_fraction": 1.0,
+        "cagr_median": -0.141265,
+        "cagr_min": -0.175788,
+        "cagr_max": -0.086792,
+        "trades_median": 1661,
+        "candidate_rows": 132813
+      }
+    ]
   },
   "decision": {
     "rank_alignment": "absent",
