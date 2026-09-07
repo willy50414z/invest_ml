@@ -93,11 +93,13 @@ execution clock** 上產生的：labels 以 `close[t]` 定 barrier 求出 `exit_
 |---|---|---|---|
 | `20260906Z` | `price_chip` × 評估窗 2022-2023 | **否**（維持 24） | 該組合不再是未見資料；**永遠不得**再把同一評估窗上的正式 paired 實驗當成確認 |
 | `20260906Z` | trial 25 預註冊（稀缺度機制檢定）——F2021 這個 fold | **是**（24 → 25） | 診斷已公布 2021 的高分列佔比 1.00% 與 lift +17.67pp，故五個資料點中有一個的方向事前已知 |
+| `20260907Z` | trial 26（rank alignment）——評估窗 2022-2023 | **是**（25 → 26） | 該窗**已燒第三次**（② ／price_chip 探針／本次）。重擬合五個模型並讀取已燒 outcome 上的新統計，實質是一次 model-design look，不因「診斷」之名而免費 |
 
 探針的依據與原始輸出見
 [`../research-branches/20260906Z-price-chip-mechanism-probe-charter.md`](../research-branches/20260906Z-price-chip-mechanism-probe-charter.md)
 與 [`../research-branches/20260906Z-price-chip-mechanism-probe-results.md`](../research-branches/20260906Z-price-chip-mechanism-probe-results.md)；
-trial 25 見 [`preregistration-trial25-scarcity-mechanism.md`](./preregistration-trial25-scarcity-mechanism.md)。
+trial 25 見 [`preregistration-trial25-scarcity-mechanism.md`](./preregistration-trial25-scarcity-mechanism.md)；
+trial 26 見 [`preregistration-trial26-rank-alignment.md`](./preregistration-trial26-rank-alignment.md)。
 
 該次探針的輸出 schema 是 `invest_ml.mechanism_probe/v1`，**不是** `invest_ml.mvp_screen/v1`：
 它不在本目錄下，`build_batch_manifest`／`evaluate_step2_gates` 與任何裁決路徑都必須拒收。
