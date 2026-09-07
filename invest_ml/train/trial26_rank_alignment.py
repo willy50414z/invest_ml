@@ -39,11 +39,14 @@ from typing import Any, Mapping
 import numpy as np
 import pandas as pd
 
+from dataclasses import replace
+
 from invest_ml.train.mvp_run import (
     EXPECTED_SEEDS,
     GATES,
     MvpRunError,
     _compact_utc,
+    _fit_predict,
     _git_state,
     _shift_entries_one_bar,
     eligible_for_full_followup,
@@ -81,6 +84,28 @@ SKILL_SLOTS = (10, 40)
 
 class Trial26Error(RuntimeError):
     """The trial cannot produce an honest record."""
+
+
+def refit(ctx, seed: int):
+    """The same arm at another seed, without rebuilding the panel.
+
+    ``prepare_arm`` reloads and re-engineers the whole panel on every call, and
+    nothing upstream of the fit depends on the seed -- so five calls burn four
+    identical panel builds and the memory that goes with them.  This refits on
+    the very frames that arm already holds, which is the same computation
+    ``prepare_arm`` performs internally, and is therefore identical by
+    construction rather than by resemblance.
+    """
+    x = ctx.joined[ctx.feature_columns]
+    y = (ctx.joined["label"] > 0).astype(int)
+    model = _fit_predict(x, y, ctx.train.mask(
+        pd.DatetimeIndex(ctx.joined.index.get_level_values("date"))
+    ), seed)
+    return replace(
+        ctx,
+        seed=seed,
+        proba=pd.Series(model.predict_proba(x)[:, 1], index=ctx.joined.index),
+    )
 
 
 def _row_mask_sha256(index: pd.MultiIndex) -> str:
@@ -173,18 +198,9 @@ def _quantiles(values: np.ndarray) -> dict[str, float]:
 
 
 def rank_alignment_for_seed(
-    descriptor: Mapping[str, Any], *, seed: int, data_root: str | Path | None = None
+    ctx, descriptor: Mapping[str, Any], *, seed: int
 ) -> dict[str, Any]:
-    """One official fit, then where its q99 signals land among that day's choices."""
-    ctx = prepare_arm(
-        descriptor,
-        label=LABEL,
-        train=TRAIN,
-        select=SELECT,
-        evaluate=EVALUATE,
-        seed=seed,
-        data_root=data_root,
-    )
+    """Where one seed's q99 signals land among that day's choices."""
     choices = official_eligible(ctx, descriptor)
     returns = realised_return(choices, ctx.closes)
     keep = returns.notna()
@@ -304,9 +320,21 @@ def run_trial(
     tier_name: str = "mid_small", *, data_root: str | Path | None = None
 ) -> dict[str, Any]:
     descriptor = build_descriptor(TIERS[tier_name], data_root=data_root)
+    base = prepare_arm(
+        descriptor,
+        label=LABEL,
+        train=TRAIN,
+        select=SELECT,
+        evaluate=EVALUATE,
+        seed=EXPECTED_SEEDS[0],
+        data_root=data_root,
+    )
+    print(f"panel ready: {len(base.joined)} rows, {len(base.feature_columns)} columns")
+
     records: list[dict[str, Any]] = []
     for seed in EXPECTED_SEEDS:
-        record = rank_alignment_for_seed(descriptor, seed=seed, data_root=data_root)
+        ctx = base if seed == EXPECTED_SEEDS[0] else refit(base, seed)
+        record = rank_alignment_for_seed(ctx, descriptor, seed=seed)
         print(
             f"  seed{seed}  U_seed={record['seed_mean']:.4f}  "
             f"median={record['median_percentile']:.4f}  "
@@ -397,6 +425,7 @@ __all__ = [
     "main",
     "official_eligible",
     "rank_alignment_for_seed",
+    "refit",
     "realised_return",
     "run_trial",
     "support_gate",

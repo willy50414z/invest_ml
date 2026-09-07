@@ -159,3 +159,64 @@ def test_the_note_warns_that_a_high_mean_is_not_the_top_half_band() -> None:
     decision = t26.decide(records, t26.support_gate(records), portfolio_clears=False)
     assert "lower-half share of 0" in decision["note"]
     assert "median_lower_half_share" in decision
+
+
+def test_refit_changes_only_the_seed_and_the_scores(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reusing the panel must be identical to rebuilding it, not merely similar.
+
+    ``prepare_arm`` reloads the whole panel per call and nothing upstream of the
+    fit depends on the seed.  This asserts the shortcut refits on exactly the
+    same design matrix, target and train mask -- if a later edit lets any of
+    those drift, the five seeds stop being the same arm.
+    """
+    from dataclasses import dataclass, replace as dc_replace
+
+    dates = pd.date_range("2015-01-05", periods=8, freq="B", tz="UTC")
+    idx = pd.MultiIndex.from_product([dates, ["A"]], names=["date", "symbol"])
+    # Labels chosen so that (label > 0) and a raw int cast disagree: the target
+    # is the binary hit, and a refit that forwarded the raw label would train on
+    # a different problem entirely.
+    joined = pd.DataFrame(
+        {"f1": range(8), "label": [1.0, -1.0, 2.0, 0.0, 3.0, -2.0, 1.0, 5.0]},
+        index=idx,
+    )
+
+    class _Win:
+        def mask(self, d):
+            return np.ones(len(d), dtype=bool)
+
+    @dataclass
+    class _Ctx:
+        joined: pd.DataFrame
+        feature_columns: list
+        train: object
+        seed: int
+        proba: pd.Series
+
+    ctx = _Ctx(joined, ["f1"], _Win(), 1, pd.Series(np.zeros(8), index=idx))
+
+    seen = {}
+
+    class _Model:
+        def predict_proba(self, x):
+            return np.column_stack([np.zeros(len(x)), np.full(len(x), 0.7)])
+
+    def _fake_fit(x, y, mask, seed):
+        seen["columns"] = list(x.columns)
+        seen["rows"] = len(x)
+        seen["target"] = list(y)
+        seen["seed"] = seed
+        return _Model()
+
+    monkeypatch.setattr(t26, "_fit_predict", _fake_fit)
+    monkeypatch.setattr(t26, "replace", dc_replace)
+
+    out = t26.refit(ctx, 4)
+
+    assert seen["columns"] == ["f1"], "refit must use the arm's own feature columns"
+    assert seen["rows"] == len(joined), "refit must use every row the arm holds"
+    assert seen["target"] == [1, 0, 1, 0, 1, 0, 1, 1], "target must stay label > 0"
+    assert seen["seed"] == 4
+    assert out.seed == 4
+    assert out.joined is ctx.joined, "the frames must be reused, not rebuilt"
+    assert out.proba.iloc[0] == pytest.approx(0.7)
