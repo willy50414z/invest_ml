@@ -2205,7 +2205,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "e3b792508abd4e4b9883917648515537c5483bbe5dab75f1b78a3e76cbe493b1",
+      "file_sha256": "3439db0c84b45eeab09a1339cd37e1606c325c3bab8b3a7f37527b5b3d069870",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核（逐行檢查同時帶窗前與窗後日期的行，本檔為 0 行）確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。 20260906Z 因追加 price_chip 機制探針段落而重新具結：重跑同一逐行檢查，仍為 0 行，且新增段落未引入任何 ISO 日期 token；本次是重驗後具結，不是只刷新雜湊。 同日再次因追加 trial 25 段落而重新具結，重驗仍為 0 行。",
       "verdict": "clean"
@@ -2221,7 +2221,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "2eed6bb144004085c6c470058d65cc565b12fc441af360804e57447cf2097478",
+      "file_sha256": "400351197c064bd711c968bae2be046b0f5036f00b03a5183eef52539497f01a",
       "path": "docs/README.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260906Z after inserting the probe row: the same line-by-line check still finds zero lines carrying both a pre- and post-window date, and the inserted row introduces no ISO token. Re-verified, not merely re-hashed. Re-attested again the same day after inserting the trial-25 row; re-checked, still zero.",
       "verdict": "clean"

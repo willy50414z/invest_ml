@@ -193,3 +193,65 @@ def test_main_runs_over_the_real_records(capsys: pytest.CaptureFixture[str]) -> 
     out = capsys.readouterr().out
     assert "screens=" in out
     assert "tiers screened on the corrected clock" in out
+
+
+def test_fill_ratio_is_filled_over_offered(tmp_path: Path) -> None:
+    """The direct test of whether slots bound: how many offered entries became trades."""
+    _screen(
+        tmp_path,
+        "a.json",
+        funnel={
+            "scored_over_threshold": 2000,
+            "shifted_to_a_tradeable_bar": 2000,
+            "with_full_followup": 2000,
+            "in_tier_on_the_open_bar": 800,
+            "filled": 200,
+        },
+    )
+    row = ri.build_index(tmp_path)["rows"][0]
+    assert row["fill_ratio"] == pytest.approx(0.25)
+    assert row["offered"] == 800
+
+
+def test_fill_ratio_uses_offered_entries_not_raw_signals(tmp_path: Path) -> None:
+    """Dividing by the raw signal count would blame the funnel's earlier stages.
+
+    Signals are lost to the execution shift, the follow-up requirement and tier
+    membership long before the simulator sees them; only the last step says
+    anything about capacity.
+    """
+    _screen(
+        tmp_path,
+        "a.json",
+        funnel={
+            "scored_over_threshold": 10000,
+            "shifted_to_a_tradeable_bar": 10000,
+            "with_full_followup": 10000,
+            "in_tier_on_the_open_bar": 100,
+            "filled": 50,
+        },
+    )
+    assert ri.build_index(tmp_path)["rows"][0]["fill_ratio"] == pytest.approx(0.5)
+
+
+def test_a_record_without_a_funnel_reports_no_ratio_rather_than_zero(tmp_path: Path) -> None:
+    """Legacy records predate the funnel; 0.0 would read as "nothing ever filled"."""
+    _screen(tmp_path, "old.json")
+    row = ri.build_index(tmp_path)["rows"][0]
+    assert row["fill_ratio"] is None
+    assert ri.build_index(tmp_path)["totals"]["max_fill_ratio"] is None
+
+
+def test_zero_offered_does_not_divide(tmp_path: Path) -> None:
+    _screen(
+        tmp_path,
+        "a.json",
+        funnel={
+            "scored_over_threshold": 0,
+            "shifted_to_a_tradeable_bar": 0,
+            "with_full_followup": 0,
+            "in_tier_on_the_open_bar": 0,
+            "filled": 0,
+        },
+    )
+    assert ri.build_index(tmp_path)["rows"][0]["fill_ratio"] is None

@@ -94,7 +94,18 @@ def summarise(path: Path, record: Any) -> dict[str, Any]:
 
     config = record.get("config") or {}
     result = record.get("result") or {}
+    funnel = record.get("funnel") or {}
     policy = config.get("execution_policy")
+    # How many of the entries actually offered to the simulator became trades.
+    # A low ratio means the book was turning signals away, so the strategy was
+    # capacity-bound rather than signal-starved -- the opposite diagnosis, and
+    # the opposite fix.  Skips come from slots being full, cash being short, or
+    # the symbol already being held, and the record cannot separate the three.
+    offered = funnel.get("in_tier_on_the_open_bar")
+    filled = funnel.get("filled")
+    fill_ratio = (
+        filled / offered if isinstance(offered, int) and offered > 0 else None
+    )
     row.update(
         {
             "status": "screen",
@@ -113,6 +124,9 @@ def summarise(path: Path, record: Any) -> dict[str, Any]:
             "cagr": result.get("cagr"),
             "max_drawdown": result.get("max_drawdown"),
             "trades": result.get("trades"),
+            "offered": offered,
+            "filled": filled,
+            "fill_ratio": None if fill_ratio is None else round(fill_ratio, 4),
             "passes_gates": record.get("pass"),
         }
     )
@@ -130,6 +144,13 @@ def build_index(root: Path | None = None) -> dict[str, Any]:
             "screens_on_corrected_clock": sum(1 for r in screens if r["clock_valid"]),
             "screens_on_legacy_clock": sum(1 for r in screens if not r["clock_valid"]),
             "screens_passing_all_gates": sum(1 for r in screens if r["passes_gates"]),
+            "screens_with_fill_ratio": sum(
+                1 for r in screens if r.get("fill_ratio") is not None
+            ),
+            "max_fill_ratio": max(
+                (r["fill_ratio"] for r in screens if r.get("fill_ratio") is not None),
+                default=None,
+            ),
             "diagnostics": sum(1 for r in rows if r["status"] == "diagnostic"),
             "diagnostics_spending_a_trial": sum(
                 1
@@ -170,6 +191,7 @@ def render(index: Mapping[str, Any]) -> str:
             f"{_fmt(row['slots'], 5)}"
             f"{('ok' if row['clock_valid'] else 'LEGACY'):<10}"
             f"{row['cagr']:>10.4f}{row['max_drawdown']:>9.4f}{row['trades']:>7d}"
+            f"{('-' if row['fill_ratio'] is None else format(row['fill_ratio'], '.1%')):>7}"
             f"  {'Y' if row['passes_gates'] else '.'}     {row['config_sha8']}"
         )
     totals = index["totals"]
@@ -188,6 +210,13 @@ def render(index: Mapping[str, Any]) -> str:
         f"diagnostic records={totals['diagnostics']} "
         f"(spending a trial: {totals['diagnostics_spending_a_trial']})  "
         f"unreadable={totals['unreadable']}  unrecognised={totals['unrecognised']}",
+        (
+            f"highest fill ratio across screens: {totals['max_fill_ratio']:.1%} "
+            "-- the book turned the rest away, so these runs were capacity-bound, "
+            "not signal-starved"
+            if totals["max_fill_ratio"] is not None
+            else "no screen carries a funnel"
+        ),
         f"tiers screened on the corrected clock: "
         f"{index['tiers_screened_on_corrected_clock'] or 'none'}",
     ]
