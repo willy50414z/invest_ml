@@ -8,10 +8,10 @@
   "trial_count": "26 -> 27",
   "preregistration": "notes/mvp-runs/preregistration-trial27-rank-target.md",
   "reading": "One dimension changed: the training target. The control is a COMMONLY CORRECTED baseline -- the 35 records on disk are pre-purge (H-10) and are not this trial's control. The evaluation window is burned for the fourth time, so at most this says whether the new target is worth continuing, never that it works.",
-  "created_at": "20260908T035400Z",
+  "created_at": "20260908T063338Z",
   "code": {
-    "sha": "25a984b8d83f20adf98f2fd72eb14f69ef1a198b",
-    "dirty": true
+    "sha": "53930b3bda64396dd1f293ae1ccb7c6803f365d0",
+    "dirty": false
   },
   "config": {
     "tier": "mid_small",
@@ -1925,10 +1925,894 @@
   },
   "disclosures": {
     "baseline": {
-      "cells_clearing_all_gates": []
+      "cells_clearing_all_gates": [],
+      "allocation": {
+        "q95_s10_seed1": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.47178509859985335,
+          "U_filled": 0.44883891423746497,
+          "D_fill": -0.021435275222818566,
+          "days_offered": 372,
+          "days_with_a_fill": 267,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.010533370816677547,
+            "days": 310
+          },
+          "by_year": {
+            "2022": {
+              "offered": 3341,
+              "signal_bearing_days": 208
+            },
+            "2023": {
+              "offered": 382,
+              "signal_bearing_days": 164
+            }
+          }
+        },
+        "q95_s40_seed1": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.47178509859985335,
+          "U_filled": 0.482614681309476,
+          "D_fill": 0.009254215657681994,
+          "days_offered": 372,
+          "days_with_a_fill": 298,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.010533370816677547,
+            "days": 310
+          },
+          "by_year": {
+            "2022": {
+              "offered": 3341,
+              "signal_bearing_days": 208
+            },
+            "2023": {
+              "offered": 382,
+              "signal_bearing_days": 164
+            }
+          }
+        },
+        "q99_s10_seed1": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.43069250172596596,
+          "U_filled": 0.43697906933519937,
+          "D_fill": -0.0020410491611253085,
+          "days_offered": 174,
+          "days_with_a_fill": 117,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.15044210916421868,
+            "days": 87
+          },
+          "by_year": {
+            "2022": {
+              "offered": 402,
+              "signal_bearing_days": 128
+            },
+            "2023": {
+              "offered": 52,
+              "signal_bearing_days": 46
+            }
+          }
+        },
+        "q99_s40_seed1": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.43069250172596596,
+          "U_filled": 0.4305880088814308,
+          "D_fill": -0.009073421105344714,
+          "days_offered": 174,
+          "days_with_a_fill": 119,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.15044210916421868,
+            "days": 87
+          },
+          "by_year": {
+            "2022": {
+              "offered": 402,
+              "signal_bearing_days": 128
+            },
+            "2023": {
+              "offered": 52,
+              "signal_bearing_days": 46
+            }
+          }
+        },
+        "q95_s10_seed2": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.470491551977451,
+          "U_filled": 0.4540368702777562,
+          "D_fill": -0.01407586216341817,
+          "days_offered": 381,
+          "days_with_a_fill": 272,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.09956472069045051,
+            "days": 309
+          },
+          "by_year": {
+            "2022": {
+              "offered": 3382,
+              "signal_bearing_days": 208
+            },
+            "2023": {
+              "offered": 383,
+              "signal_bearing_days": 173
+            }
+          }
+        },
+        "q95_s40_seed2": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.470491551977451,
+          "U_filled": 0.46772943542347023,
+          "D_fill": -0.001569243261257496,
+          "days_offered": 381,
+          "days_with_a_fill": 302,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.09956472069045051,
+            "days": 309
+          },
+          "by_year": {
+            "2022": {
+              "offered": 3382,
+              "signal_bearing_days": 208
+            },
+            "2023": {
+              "offered": 383,
+              "signal_bearing_days": 173
+            }
+          }
+        },
+        "q99_s10_seed2": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.4402695391178088,
+          "U_filled": 0.45176562667981873,
+          "D_fill": 0.010177705939266956,
+          "days_offered": 184,
+          "days_with_a_fill": 122,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.04940074877275833,
+            "days": 88
+          },
+          "by_year": {
+            "2022": {
+              "offered": 426,
+              "signal_bearing_days": 136
+            },
+            "2023": {
+              "offered": 54,
+              "signal_bearing_days": 48
+            }
+          }
+        },
+        "q99_s40_seed2": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.4402695391178088,
+          "U_filled": 0.4574376414023784,
+          "D_fill": 0.015144435976140843,
+          "days_offered": 184,
+          "days_with_a_fill": 124,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.04940074877275833,
+            "days": 88
+          },
+          "by_year": {
+            "2022": {
+              "offered": 426,
+              "signal_bearing_days": 136
+            },
+            "2023": {
+              "offered": 54,
+              "signal_bearing_days": 48
+            }
+          }
+        },
+        "q95_s10_seed3": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.479259482427625,
+          "U_filled": 0.46144634666842205,
+          "D_fill": -0.022346690362388153,
+          "days_offered": 380,
+          "days_with_a_fill": 274,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.05441306771292438,
+            "days": 306
+          },
+          "by_year": {
+            "2022": {
+              "offered": 3388,
+              "signal_bearing_days": 212
+            },
+            "2023": {
+              "offered": 357,
+              "signal_bearing_days": 168
+            }
+          }
+        },
+        "q95_s40_seed3": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.479259482427625,
+          "U_filled": 0.47717729963988315,
+          "D_fill": -0.004146062294955589,
+          "days_offered": 380,
+          "days_with_a_fill": 299,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.05441306771292438,
+            "days": 306
+          },
+          "by_year": {
+            "2022": {
+              "offered": 3388,
+              "signal_bearing_days": 212
+            },
+            "2023": {
+              "offered": 357,
+              "signal_bearing_days": 168
+            }
+          }
+        },
+        "q99_s10_seed3": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.44502404553746105,
+          "U_filled": 0.4358402349866327,
+          "D_fill": -0.014183455269564502,
+          "days_offered": 171,
+          "days_with_a_fill": 113,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.009837759084530955,
+            "days": 82
+          },
+          "by_year": {
+            "2022": {
+              "offered": 381,
+              "signal_bearing_days": 122
+            },
+            "2023": {
+              "offered": 56,
+              "signal_bearing_days": 49
+            }
+          }
+        },
+        "q99_s40_seed3": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.44502404553746105,
+          "U_filled": 0.4499033679706196,
+          "D_fill": -0.004363885094352397,
+          "days_offered": 171,
+          "days_with_a_fill": 114,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.009837759084530955,
+            "days": 82
+          },
+          "by_year": {
+            "2022": {
+              "offered": 381,
+              "signal_bearing_days": 122
+            },
+            "2023": {
+              "offered": 56,
+              "signal_bearing_days": 49
+            }
+          }
+        },
+        "q95_s10_seed4": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.47256625881826436,
+          "U_filled": 0.4618857560825732,
+          "D_fill": -0.01019520585048676,
+          "days_offered": 380,
+          "days_with_a_fill": 265,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.05725919059009945,
+            "days": 309
+          },
+          "by_year": {
+            "2022": {
+              "offered": 3230,
+              "signal_bearing_days": 209
+            },
+            "2023": {
+              "offered": 375,
+              "signal_bearing_days": 171
+            }
+          }
+        },
+        "q95_s40_seed4": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.47256625881826436,
+          "U_filled": 0.4681295399269461,
+          "D_fill": -0.009505263354000466,
+          "days_offered": 380,
+          "days_with_a_fill": 294,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.05725919059009945,
+            "days": 309
+          },
+          "by_year": {
+            "2022": {
+              "offered": 3230,
+              "signal_bearing_days": 209
+            },
+            "2023": {
+              "offered": 375,
+              "signal_bearing_days": 171
+            }
+          }
+        },
+        "q99_s10_seed4": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.4522994472847485,
+          "U_filled": 0.4536378989226174,
+          "D_fill": 0.006714132561769517,
+          "days_offered": 175,
+          "days_with_a_fill": 109,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.04858923986481942,
+            "days": 82
+          },
+          "by_year": {
+            "2022": {
+              "offered": 401,
+              "signal_bearing_days": 128
+            },
+            "2023": {
+              "offered": 53,
+              "signal_bearing_days": 47
+            }
+          }
+        },
+        "q99_s40_seed4": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.4522994472847485,
+          "U_filled": 0.46284361483995184,
+          "D_fill": 0.010427663171638355,
+          "days_offered": 175,
+          "days_with_a_fill": 113,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.04858923986481942,
+            "days": 82
+          },
+          "by_year": {
+            "2022": {
+              "offered": 401,
+              "signal_bearing_days": 128
+            },
+            "2023": {
+              "offered": 53,
+              "signal_bearing_days": 47
+            }
+          }
+        },
+        "q95_s10_seed5": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.4615000644124315,
+          "U_filled": 0.4701413881938641,
+          "D_fill": 0.005803762559680344,
+          "days_offered": 373,
+          "days_with_a_fill": 268,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.06001828330584221,
+            "days": 306
+          },
+          "by_year": {
+            "2022": {
+              "offered": 3239,
+              "signal_bearing_days": 208
+            },
+            "2023": {
+              "offered": 352,
+              "signal_bearing_days": 165
+            }
+          }
+        },
+        "q95_s40_seed5": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.4615000644124315,
+          "U_filled": 0.46838606933082466,
+          "D_fill": 0.0018143635174914829,
+          "days_offered": 373,
+          "days_with_a_fill": 299,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.06001828330584221,
+            "days": 306
+          },
+          "by_year": {
+            "2022": {
+              "offered": 3239,
+              "signal_bearing_days": 208
+            },
+            "2023": {
+              "offered": 352,
+              "signal_bearing_days": 165
+            }
+          }
+        },
+        "q99_s10_seed5": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.46281090780213263,
+          "U_filled": 0.4724993017880959,
+          "D_fill": 0.004167894139520523,
+          "days_offered": 181,
+          "days_with_a_fill": 122,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.02313688084964679,
+            "days": 94
+          },
+          "by_year": {
+            "2022": {
+              "offered": 424,
+              "signal_bearing_days": 135
+            },
+            "2023": {
+              "offered": 52,
+              "signal_bearing_days": 46
+            }
+          }
+        },
+        "q99_s40_seed5": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.46281090780213263,
+          "U_filled": 0.4675621504503733,
+          "D_fill": -0.0014694336142379687,
+          "days_offered": 181,
+          "days_with_a_fill": 127,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.02313688084964679,
+            "days": 94
+          },
+          "by_year": {
+            "2022": {
+              "offered": 424,
+              "signal_bearing_days": 135
+            },
+            "2023": {
+              "offered": 52,
+              "signal_bearing_days": 46
+            }
+          }
+        }
+      }
     },
     "challenger": {
-      "cells_clearing_all_gates": []
+      "cells_clearing_all_gates": [],
+      "allocation": {
+        "q95_s10_seed1": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.5460257646635172,
+          "U_filled": 0.5384444242367613,
+          "D_fill": 0.010091274283999986,
+          "days_offered": 408,
+          "days_with_a_fill": 188,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.02511786287210654,
+            "days": 377
+          },
+          "by_year": {
+            "2022": {
+              "offered": 1266,
+              "signal_bearing_days": 189
+            },
+            "2023": {
+              "offered": 4443,
+              "signal_bearing_days": 219
+            }
+          }
+        },
+        "q95_s40_seed1": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.5460257646635172,
+          "U_filled": 0.5417099902134442,
+          "D_fill": -0.005338026910025156,
+          "days_offered": 408,
+          "days_with_a_fill": 315,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.02511786287210654,
+            "days": 377
+          },
+          "by_year": {
+            "2022": {
+              "offered": 1266,
+              "signal_bearing_days": 189
+            },
+            "2023": {
+              "offered": 4443,
+              "signal_bearing_days": 219
+            }
+          }
+        },
+        "q99_s10_seed1": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.6017876705851687,
+          "U_filled": 0.5860064499180344,
+          "D_fill": 0.007642416184873143,
+          "days_offered": 249,
+          "days_with_a_fill": 77,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.005807313254121762,
+            "days": 141
+          },
+          "by_year": {
+            "2022": {
+              "offered": 78,
+              "signal_bearing_days": 64
+            },
+            "2023": {
+              "offered": 629,
+              "signal_bearing_days": 185
+            }
+          }
+        },
+        "q99_s40_seed1": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.6017876705851687,
+          "U_filled": 0.5812248432524914,
+          "D_fill": -0.004444198024067963,
+          "days_offered": 249,
+          "days_with_a_fill": 84,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.005807313254121762,
+            "days": 141
+          },
+          "by_year": {
+            "2022": {
+              "offered": 78,
+              "signal_bearing_days": 64
+            },
+            "2023": {
+              "offered": 629,
+              "signal_bearing_days": 185
+            }
+          }
+        },
+        "q95_s10_seed2": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.5482827218003764,
+          "U_filled": 0.5588055042779361,
+          "D_fill": 0.018546688071669294,
+          "days_offered": 402,
+          "days_with_a_fill": 178,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.05025963829549856,
+            "days": 375
+          },
+          "by_year": {
+            "2022": {
+              "offered": 1223,
+              "signal_bearing_days": 183
+            },
+            "2023": {
+              "offered": 4463,
+              "signal_bearing_days": 219
+            }
+          }
+        },
+        "q95_s40_seed2": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.5482827218003764,
+          "U_filled": 0.5467568199539533,
+          "D_fill": -0.009034871519454696,
+          "days_offered": 402,
+          "days_with_a_fill": 317,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.05025963829549856,
+            "days": 375
+          },
+          "by_year": {
+            "2022": {
+              "offered": 1223,
+              "signal_bearing_days": 183
+            },
+            "2023": {
+              "offered": 4463,
+              "signal_bearing_days": 219
+            }
+          }
+        },
+        "q99_s10_seed2": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.597827539684645,
+          "U_filled": 0.5731078675647274,
+          "D_fill": -0.008997959621015766,
+          "days_offered": 250,
+          "days_with_a_fill": 82,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.0013783126365907849,
+            "days": 151
+          },
+          "by_year": {
+            "2022": {
+              "offered": 87,
+              "signal_bearing_days": 68
+            },
+            "2023": {
+              "offered": 657,
+              "signal_bearing_days": 182
+            }
+          }
+        },
+        "q99_s40_seed2": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.597827539684645,
+          "U_filled": 0.5768981528000464,
+          "D_fill": -0.011335462044882592,
+          "days_offered": 250,
+          "days_with_a_fill": 95,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.0013783126365907849,
+            "days": 151
+          },
+          "by_year": {
+            "2022": {
+              "offered": 87,
+              "signal_bearing_days": 68
+            },
+            "2023": {
+              "offered": 657,
+              "signal_bearing_days": 182
+            }
+          }
+        },
+        "q95_s10_seed3": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.5549217420210777,
+          "U_filled": 0.5403031748184342,
+          "D_fill": -0.00594091150969608,
+          "days_offered": 408,
+          "days_with_a_fill": 181,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.036086692311914824,
+            "days": 381
+          },
+          "by_year": {
+            "2022": {
+              "offered": 1269,
+              "signal_bearing_days": 189
+            },
+            "2023": {
+              "offered": 4511,
+              "signal_bearing_days": 219
+            }
+          }
+        },
+        "q95_s40_seed3": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.5549217420210777,
+          "U_filled": 0.5599509446171986,
+          "D_fill": 0.0020492874783745014,
+          "days_offered": 408,
+          "days_with_a_fill": 339,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.036086692311914824,
+            "days": 381
+          },
+          "by_year": {
+            "2022": {
+              "offered": 1269,
+              "signal_bearing_days": 189
+            },
+            "2023": {
+              "offered": 4511,
+              "signal_bearing_days": 219
+            }
+          }
+        },
+        "q99_s10_seed3": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.5893590700446785,
+          "U_filled": 0.5382769763837437,
+          "D_fill": -0.0265966344193006,
+          "days_offered": 244,
+          "days_with_a_fill": 74,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.09105000959305594,
+            "days": 151
+          },
+          "by_year": {
+            "2022": {
+              "offered": 81,
+              "signal_bearing_days": 64
+            },
+            "2023": {
+              "offered": 662,
+              "signal_bearing_days": 180
+            }
+          }
+        },
+        "q99_s40_seed3": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.5893590700446785,
+          "U_filled": 0.5794592981345242,
+          "D_fill": -0.0029419991324232163,
+          "days_offered": 244,
+          "days_with_a_fill": 90,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.09105000959305594,
+            "days": 151
+          },
+          "by_year": {
+            "2022": {
+              "offered": 81,
+              "signal_bearing_days": 64
+            },
+            "2023": {
+              "offered": 662,
+              "signal_bearing_days": 180
+            }
+          }
+        },
+        "q95_s10_seed4": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.548913809490628,
+          "U_filled": 0.549969033633826,
+          "D_fill": 0.005661668362259197,
+          "days_offered": 408,
+          "days_with_a_fill": 184,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.029731453770095572,
+            "days": 379
+          },
+          "by_year": {
+            "2022": {
+              "offered": 1315,
+              "signal_bearing_days": 189
+            },
+            "2023": {
+              "offered": 4490,
+              "signal_bearing_days": 219
+            }
+          }
+        },
+        "q95_s40_seed4": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.548913809490628,
+          "U_filled": 0.5463187114534441,
+          "D_fill": -0.008851450235631662,
+          "days_offered": 408,
+          "days_with_a_fill": 326,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.029731453770095572,
+            "days": 379
+          },
+          "by_year": {
+            "2022": {
+              "offered": 1315,
+              "signal_bearing_days": 189
+            },
+            "2023": {
+              "offered": 4490,
+              "signal_bearing_days": 219
+            }
+          }
+        },
+        "q99_s10_seed4": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.6055638914124178,
+          "U_filled": 0.5765019618354398,
+          "D_fill": 0.0075860833989491155,
+          "days_offered": 250,
+          "days_with_a_fill": 76,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.03542809172179801,
+            "days": 143
+          },
+          "by_year": {
+            "2022": {
+              "offered": 85,
+              "signal_bearing_days": 67
+            },
+            "2023": {
+              "offered": 648,
+              "signal_bearing_days": 183
+            }
+          }
+        },
+        "q99_s40_seed4": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.6055638914124178,
+          "U_filled": 0.5908032230604708,
+          "D_fill": 0.010518551258136565,
+          "days_offered": 250,
+          "days_with_a_fill": 85,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.03542809172179801,
+            "days": 143
+          },
+          "by_year": {
+            "2022": {
+              "offered": 85,
+              "signal_bearing_days": 67
+            },
+            "2023": {
+              "offered": 648,
+              "signal_bearing_days": 183
+            }
+          }
+        },
+        "q95_s10_seed5": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.5560040789217793,
+          "U_filled": 0.5502725012549058,
+          "D_fill": 0.00951319507114537,
+          "days_offered": 405,
+          "days_with_a_fill": 187,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.02403111071179006,
+            "days": 373
+          },
+          "by_year": {
+            "2022": {
+              "offered": 1266,
+              "signal_bearing_days": 186
+            },
+            "2023": {
+              "offered": 4546,
+              "signal_bearing_days": 219
+            }
+          }
+        },
+        "q95_s40_seed5": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.5560040789217793,
+          "U_filled": 0.5561810875977472,
+          "D_fill": -0.004748213961552979,
+          "days_offered": 405,
+          "days_with_a_fill": 327,
+          "score_vs_outcome_rank_spearman": {
+            "mean": 0.02403111071179006,
+            "days": 373
+          },
+          "by_year": {
+            "2022": {
+              "offered": 1266,
+              "signal_bearing_days": 186
+            },
+            "2023": {
+              "offered": 4546,
+              "signal_bearing_days": 219
+            }
+          }
+        },
+        "q99_s10_seed5": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.5967560217682042,
+          "U_filled": 0.5747335865242568,
+          "D_fill": -0.002051793257922116,
+          "days_offered": 253,
+          "days_with_a_fill": 83,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.08577124629756207,
+            "days": 152
+          },
+          "by_year": {
+            "2022": {
+              "offered": 86,
+              "signal_bearing_days": 67
+            },
+            "2023": {
+              "offered": 612,
+              "signal_bearing_days": 186
+            }
+          }
+        },
+        "q99_s40_seed5": {
+          "note": "allocation_disclosure_only; cannot identify target-vs-threshold on its own because fills also depend on held positions, free slots, the one-position-per-symbol rule and signal arrival order",
+          "U_offered": 0.5967560217682042,
+          "U_filled": 0.583070338632784,
+          "D_fill": -0.0007724358329595416,
+          "days_offered": 253,
+          "days_with_a_fill": 88,
+          "score_vs_outcome_rank_spearman": {
+            "mean": -0.08577124629756207,
+            "days": 152
+          },
+          "by_year": {
+            "2022": {
+              "offered": 86,
+              "signal_bearing_days": 67
+            },
+            "2023": {
+              "offered": 612,
+              "signal_bearing_days": 186
+            }
+          }
+        }
+      }
     }
   },
   "decision": {
