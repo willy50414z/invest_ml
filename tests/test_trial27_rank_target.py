@@ -210,3 +210,30 @@ def test_fit_arm_changes_only_the_target(monkeypatch: pytest.MonkeyPatch) -> Non
     assert seen[0]["rows"] == seen[1]["rows"]
     assert seen[0]["seed"] == seen[1]["seed"] == 3
     assert seen[0]["y"] != seen[1]["y"], "only the target may differ"
+
+
+def test_the_allocation_disclosure_cannot_move_the_decision() -> None:
+    """It is disclosure-only by construction: ``decide`` never reads it."""
+    import inspect
+
+    source = inspect.getsource(t27.decide)
+    for forbidden in ("allocation", "D_fill", "U_filled", "spearman"):
+        assert forbidden not in source
+
+
+def test_the_disclosure_ranks_against_the_days_whole_choice_set() -> None:
+    """Ranking inside the offered set would only say which of the model's own
+    picks was best, which is a different and much easier question."""
+    import inspect
+
+    source = inspect.getsource(t27.allocation_disclosure)
+    assert "official_eligible" in source
+    assert "daily_percentile" in source
+
+
+def test_the_disclosure_reports_the_score_rank_correlation() -> None:
+    """Without it a positive D_fill is only allocation-associated and cannot be
+    credited to the score."""
+    import inspect
+
+    assert "score_vs_outcome_rank_spearman" in inspect.getsource(t27.allocation_disclosure)

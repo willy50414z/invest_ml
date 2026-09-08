@@ -62,7 +62,11 @@ from invest_ml.train.mvp_step2 import (
     TRAIN,
     build_descriptor,
 )
-from invest_ml.train.trial26_rank_alignment import daily_percentile, realised_return
+from invest_ml.train.trial26_rank_alignment import (
+    daily_percentile,
+    official_eligible,
+    realised_return,
+)
 
 SCHEMA = "invest_ml.rank_target/v1"
 PREREGISTRATION = "notes/mvp-runs/preregistration-trial27-rank-target.md"
@@ -199,21 +203,98 @@ def _cell_key(q: float, slots: int) -> str:
     return f"q{int(q * 100)}_s{slots}"
 
 
-def offered_vs_filled(ctx, record: Mapping[str, Any], returns_by_row: pd.Series) -> dict[str, Any]:
-    """Disclosure only: does allocation raise the outcome rank of what gets traded?
+def allocation_disclosure(
+    ctx, descriptor: Mapping[str, Any], *, threshold_q: float, slots: int, fee: float
+) -> dict[str, Any]:
+    """The pre-registered disclosures: does allocation raise what actually trades?
 
-    It cannot separate "the target was right" from "the threshold sat in the right
-    place" -- a fill also depends on open positions, remaining slots, the
-    one-per-symbol rule and the order signals arrive in.  Reported because it is
-    necessary, flagged because it is not sufficient.
+    ``allocation_disclosure_only``.  It **cannot** separate "the target was right"
+    from "the threshold sat in the right place": a fill also depends on open
+    positions, free slots, the one-position-per-symbol rule and the order signals
+    arrive in.  Reported because the pre-registration requires it, flagged
+    because it does not identify what it might look like it identifies.
+
+    The percentile denominator is the day's whole official choice set, not the
+    offered signals -- ranking inside the offered set would only say which of the
+    model's own picks was best.
     """
+    from invest_ml.train.portfolio import simulate
+
+    choices = official_eligible(ctx, descriptor)
+    returns = realised_return(choices, ctx.closes)
+    keep = returns.notna()
+    choices, returns = choices[keep], returns[keep]
+    pct = daily_percentile(returns)
+
+    threshold = float(ctx.proba[ctx.select_mask].quantile(threshold_q))
+    offered = choices["proba"].to_numpy() >= threshold
+    if not offered.any():
+        return {"undefined": "no row cleared the threshold"}
+
+    entries = pd.DataFrame(
+        {
+            "score": choices["proba"].to_numpy()[offered],
+            "exit_offset": choices["exit_offset"].to_numpy()[offered],
+        },
+        index=choices.index[offered],
+    )
+    book = simulate(entries, ctx.closes, slots=slots, fee=fee)
+    filled = {(pd.Timestamp(t.entry_date), t.symbol) for t in book.trades}
+
+    u_offered = pct[offered]
+    is_filled = np.array([k in filled for k in u_offered.index])
+    dates = u_offered.index.get_level_values("date")
+
+    per_day_offered = u_offered.groupby(level="date").mean()
+    per_day_filled = u_offered[is_filled].groupby(level="date").mean()
+    both = per_day_offered.index.intersection(per_day_filled.index)
+
+    # score vs outcome rank inside the offered set, per day.  Without it a
+    # positive D_fill is only allocation-associated and cannot be credited to the
+    # score at all.
+    spearman_days = []
+    frame = pd.DataFrame({"score": choices["proba"].to_numpy()[offered],
+                          "pct": u_offered.to_numpy()}, index=u_offered.index)
+    for _date, chunk in frame.groupby(level="date"):
+        if len(chunk) < 2:
+            continue
+        rs = chunk["score"].rank()
+        rp = chunk["pct"].rank()
+        if rs.std() == 0 or rp.std() == 0:
+            continue
+        spearman_days.append(float(rs.corr(rp)))
+
+    years = pd.Index(dates).year
+    by_year = {
+        str(int(y)): {
+            "offered": int((years == y).sum()),
+            "signal_bearing_days": int(
+                len(pd.Index(dates[years == y]).unique())
+            ),
+        }
+        for y in sorted(set(years))
+    }
+
     return {
         "note": (
             "allocation_disclosure_only; cannot identify target-vs-threshold on "
-            "its own because fills also depend on held positions, free slots, the "
-            "one-position-per-symbol rule and signal arrival order"
+            "its own because fills also depend on held positions, free slots, "
+            "the one-position-per-symbol rule and signal arrival order"
         ),
-        "funnel": dict(record["funnel"]),
+        "U_offered": float(per_day_offered.mean()),
+        "U_filled": float(per_day_filled.mean()) if len(per_day_filled) else None,
+        "D_fill": (
+            float((per_day_filled[both] - per_day_offered[both]).mean())
+            if len(both)
+            else None
+        ),
+        "days_offered": int(len(per_day_offered)),
+        "days_with_a_fill": int(len(per_day_filled)),
+        "score_vs_outcome_rank_spearman": {
+            "mean": float(np.mean(spearman_days)) if spearman_days else None,
+            "days": len(spearman_days),
+        },
+        "by_year": by_year,
     }
 
 
@@ -243,8 +324,13 @@ def run_trial(
     cells: dict[str, dict[str, dict[str, Any]]] = {a: {} for a in ARMS}
     disclosures: dict[str, Any] = {a: {} for a in ARMS}
     for arm in ARMS:
+        allocation: dict[str, Any] = {}
         for seed in EXPECTED_SEEDS:
             ctx = fit_arm(base, shared, arm, seed)
+            for q, slots in EXPECTED_CELLS:
+                allocation[f"{_cell_key(q, slots)}_seed{seed}"] = allocation_disclosure(
+                    ctx, descriptor, threshold_q=q, slots=slots, fee=FEE
+                )
             for q, slots in EXPECTED_CELLS:
                 key = f"{_cell_key(q, slots)}_seed{seed}"
                 record = screen_config(
@@ -275,7 +361,8 @@ def run_trial(
         disclosures[arm] = {
             "cells_clearing_all_gates": sorted(
                 k for k, v in cells[arm].items() if v["clears_all_gates"]
-            )
+            ),
+            "allocation": allocation,
         }
 
     return _assemble(descriptor, base, shared, cells, disclosures)
@@ -426,6 +513,7 @@ __all__ = [
     "decide",
     "fit_arm",
     "main",
+    "allocation_disclosure",
     "paired_deltas",
     "run_trial",
     "shared_targets",
