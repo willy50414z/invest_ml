@@ -1,0 +1,238 @@
+{
+  "schema": "invest_ml.feasibility_ceiling/v1",
+  "purpose": "magnitude_structure",
+  "not_a_verdict": true,
+  "promotion_eligible": false,
+  "decision_use": "kill_only",
+  "counts_as_trial": false,
+  "reading": "How much a row at each rank is worth, under the official clock and membership. It says what a rank-based target can deliver at best; it does not evaluate any model and selects nothing.",
+  "created_at": "20260908T070451Z",
+  "code": {
+    "sha": "ab79c463a2a71edb82f1f21b10c161e56e044e7f",
+    "dirty": false
+  },
+  "config": {
+    "tier": "mid_small",
+    "tier_members_sha256": "4dfeec094a7834352a765874fbdb4629498c8070b448d5974821282beaf9e359",
+    "label": {
+      "horizon": 20,
+      "tp": 0.1,
+      "sl": 0.05
+    },
+    "evaluate": {
+      "start": "2022-02-01",
+      "end": "2023-12-31"
+    },
+    "entry_delay": 1,
+    "bands": [
+      [
+        0.0,
+        0.1
+      ],
+      [
+        0.1,
+        0.2
+      ],
+      [
+        0.2,
+        0.3
+      ],
+      [
+        0.3,
+        0.4
+      ],
+      [
+        0.4,
+        0.5
+      ],
+      [
+        0.5,
+        0.6
+      ],
+      [
+        0.6,
+        0.7
+      ],
+      [
+        0.7,
+        0.8
+      ],
+      [
+        0.8,
+        0.9
+      ],
+      [
+        0.9,
+        0.95
+      ],
+      [
+        0.95,
+        0.99
+      ],
+      [
+        0.99,
+        1.0
+      ]
+    ]
+  },
+  "rows": 132813,
+  "bands": [
+    {
+      "band": [
+        0.0,
+        0.1
+      ],
+      "rows": 12934,
+      "mean_return": -0.075046,
+      "median_return": -0.072587,
+      "share_of_total_gain": 9.9e-05
+    },
+    {
+      "band": [
+        0.1,
+        0.2
+      ],
+      "rows": 13382,
+      "mean_return": -0.05288,
+      "median_return": -0.057093,
+      "share_of_total_gain": 0.003185
+    },
+    {
+      "band": [
+        0.2,
+        0.3
+      ],
+      "rows": 13264,
+      "mean_return": -0.039594,
+      "median_return": -0.050934,
+      "share_of_total_gain": 0.009479
+    },
+    {
+      "band": [
+        0.3,
+        0.4
+      ],
+      "rows": 13299,
+      "mean_return": -0.027338,
+      "median_return": -0.044163,
+      "share_of_total_gain": 0.020566
+    },
+    {
+      "band": [
+        0.4,
+        0.5
+      ],
+      "rows": 13379,
+      "mean_return": -0.014369,
+      "median_return": -0.030328,
+      "share_of_total_gain": 0.038065
+    },
+    {
+      "band": [
+        0.5,
+        0.6
+      ],
+      "rows": 13225,
+      "mean_return": 0.001158,
+      "median_return": -0.005804,
+      "share_of_total_gain": 0.062812
+    },
+    {
+      "band": [
+        0.6,
+        0.7
+      ],
+      "rows": 13303,
+      "mean_return": 0.019845,
+      "median_return": 0.021478,
+      "share_of_total_gain": 0.102388
+    },
+    {
+      "band": [
+        0.7,
+        0.8
+      ],
+      "rows": 13266,
+      "mean_return": 0.042133,
+      "median_return": 0.057009,
+      "share_of_total_gain": 0.154931
+    },
+    {
+      "band": [
+        0.8,
+        0.9
+      ],
+      "rows": 13380,
+      "mean_return": 0.07052,
+      "median_return": 0.090313,
+      "share_of_total_gain": 0.232191
+    },
+    {
+      "band": [
+        0.9,
+        0.95
+      ],
+      "rows": 6691,
+      "mean_return": 0.099473,
+      "median_return": 0.109187,
+      "share_of_total_gain": 0.158005
+    },
+    {
+      "band": [
+        0.95,
+        0.99
+      ],
+      "rows": 5352,
+      "mean_return": 0.129774,
+      "median_return": 0.133437,
+      "share_of_total_gain": 0.163731
+    },
+    {
+      "band": [
+        0.99,
+        1.0
+      ],
+      "rows": 1338,
+      "mean_return": 0.17303,
+      "median_return": 0.176111,
+      "share_of_total_gain": 0.054549
+    }
+  ],
+  "above_percentile": [
+    {
+      "above_percentile": 0.5,
+      "rows": 66555,
+      "mean_return": 0.050687
+    },
+    {
+      "above_percentile": 0.6,
+      "rows": 53330,
+      "mean_return": 0.062969
+    },
+    {
+      "above_percentile": 0.7,
+      "rows": 40027,
+      "mean_return": 0.077301
+    },
+    {
+      "above_percentile": 0.8,
+      "rows": 26761,
+      "mean_return": 0.094735
+    },
+    {
+      "above_percentile": 0.9,
+      "rows": 13381,
+      "mean_return": 0.118948
+    },
+    {
+      "above_percentile": 0.95,
+      "rows": 6690,
+      "mean_return": 0.138426
+    },
+    {
+      "above_percentile": 0.99,
+      "rows": 1338,
+      "mean_return": 0.17303
+    }
+  ]
+}
