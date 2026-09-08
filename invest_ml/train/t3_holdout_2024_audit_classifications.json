@@ -2213,7 +2213,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "a803077ed19cdb4da3df65dedfd4c6260055819071116b7c9bf76e6348bbae7e",
+      "file_sha256": "1e32c3063d4ce45702d8e6e136b3f51dca50d194ff5bce2043f1abb44cbc6e49",
       "path": "docs/07-缺料與阻塞問題.md",
       "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點。人工複核 3 行同時帶窗前與窗後日期的列（L-2／S-3／D-1），每一行都是「歷史區間 + 記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。",
       "verdict": "clean"
@@ -2221,7 +2221,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "33b412df519e1191d51cbe6db7f27fb0c0fed9e319486a5a2f6d7bb79cbd9ef0",
+      "file_sha256": "ef2bf27a06dc866ac241691e46e5a3c83ab43fce6ccf8d2a1f2814f86d6e8bdc",
       "path": "docs/README.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260906Z after inserting the probe row: the same line-by-line check still finds zero lines carrying both a pre- and post-window date, and the inserted row introduces no ISO token. Re-verified, not merely re-hashed. Re-attested again the same day after inserting the trial-25 row; re-checked, still zero.",
       "verdict": "clean"
