@@ -443,7 +443,13 @@ def run_magnitude(
     pct = daily_percentile(returns)
     print(f"eligible rows={len(returns)} days={len(pct.groupby(level='date'))}")
 
+    # Two different questions, and conflating them is easy: "share of gross
+    # gains" counts only winning rows, while "net contribution" is mean x rows and
+    # can be negative.  The net total across ALL bands is near zero, so a share of
+    # it is badly conditioned -- the well-posed version is the share within the
+    # upper half, which is what a selector would actually be choosing from.
     total_gain = float(returns[returns > 0].sum())
+    upper_net = float(returns[pct > 0.5].sum())
     bands = []
     for lo, hi in MAGNITUDE_BANDS:
         inside = (pct > lo) & (pct <= hi) if lo > 0 else (pct <= hi)
@@ -458,7 +464,13 @@ def run_magnitude(
                 "rows": int(len(chunk)),
                 "mean_return": round(float(chunk.mean()), 6),
                 "median_return": round(float(chunk.median()), 6),
-                "share_of_total_gain": round(gains / total_gain, 6) if total_gain else None,
+                "share_of_gross_gains": round(gains / total_gain, 6) if total_gain else None,
+                "net_contribution": round(float(chunk.sum()), 4),
+                "share_of_upper_half_net": (
+                    round(float(chunk.sum()) / upper_net, 6)
+                    if upper_net and lo >= 0.5
+                    else None
+                ),
             }
         )
 
@@ -498,6 +510,13 @@ def run_magnitude(
             "bands": [list(b) for b in MAGNITUDE_BANDS],
         },
         "rows": int(len(returns)),
+        "upper_half_net": round(upper_net, 4),
+        "row_weighting_caveat": (
+            "Band means are row-equal-weighted. Rows on the same day are heavily "
+            "correlated and h20 outcomes overlap across days, so these are not "
+            "independent observations; any interval or monotonicity claim needs a "
+            "date/block sampling unit."
+        ),
         "bands": bands,
         "above_percentile": cumulative,
     }

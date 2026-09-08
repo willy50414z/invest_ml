@@ -130,3 +130,56 @@ trial 27 見 [`preregistration-trial27-rank-target.md`](./preregistration-trial2
 
 該次探針的輸出 schema 是 `invest_ml.mechanism_probe/v1`，**不是** `invest_ml.mvp_screen/v1`：
 它不在本目錄下，`build_batch_manifest`／`evaluate_step2_gates` 與任何裁決路徑都必須拒收。
+
+## 🛑 KILL_CURRENT_MVP_LINE（20260908Z）
+
+顧問 M2 裁決，director 採納。**試模計數停在 27。**
+
+> 截至 trial 27，在**凍結的中小型母體、既有 price／chip／sector 資訊集、既有模型家族**與
+> `h20/tp10/sl5`、`entry_delay=1`、固定成本／倉位契約下，**所有已預註冊候選皆未通過
+> MVP `GATES`**；可用的機制假說亦未產生可轉化成 portfolio performance 的排序能力。
+> 因此**停止同一資訊集內的所有特徵增刪、目標微調與門檻變體**。
+>
+> **這是研究資源的停止裁決，不是「不存在任何可預測訊號」的數學證明。**
+
+### 為什麼是資源裁決而不是不可能定理
+
+可行性上界已經**排除**「執行框架本身不可能」：正式條件下的 top-half oracle 有 **+107% CAGR**，
+遠過三道 gate。所以框架不是問題。
+
+真正的依據是 trial 27 給出的乾淨鏈條——**操作成功、經濟失敗**：
+
+```
+target 改對  →  U_offered 0.4450 → 0.5978  →  q99 內部排序仍 ≈ 0
+             →  coverage 惡化（scored ×2.4、fill 42.5%→12.7%）  →  GATES 全敗
+```
+
+繼續在同一資訊集內改模型，已接近**用更多自由度追逐已燒掉的 outcome**。
+
+**不是**依據「現實 IC 不可能」——那個推算已於同日撤回（見
+[`20260906Z-feasibility-ceiling-results.md`](./20260906Z-feasibility-ceiling-results.md) 的更正節）。
+把 kill 寫成資源裁決比寫成不可能定理更誠實，也更難被未來的反例推翻。
+
+### 重開的門檻（顧問 M3）
+
+**只有新增一個真正不同、point-in-time 且直接攜帶報酬幅度或 catalyst 資訊的資料來源**
+才足以重開，且必須同時滿足：
+
+1. **新增資訊，不是重編碼**——不得是 price/chip 的更多 lag、ratio、sector、regime、breadth 或 interaction。
+2. **機制直接指向報酬幅度或 catalyst**——例如嚴格 PIT 的財報／月營收 surprise、公告事件強度、
+   可驗證的訂單流或流動性失衡；不是只解釋「會不會先碰 TP」。
+3. **來源與 2022-2023 診斷獨立**——先驗來自經濟機制或外部研究，**不是從已燒窗再看一張圖挑出來**。
+4. **只允許一個封閉變體**——欄位、lag、normalization、missing policy 與方向全部先鎖。
+5. **成功鏈必須雙層**——除原 `GATES` 外，事前要求它提高 **q99 內部**的 score↔outcome 排序，
+   而不只是提高 `U_offered` 或訊號數。
+
+先驗最高的是 **PIT catalyst surprise** 類資料，因為它帶來的是新資訊；
+D3（市場 context）、更多技術指標、sector interaction 都只是同一段價格歷史的重新表達。
+
+### `large` tier 不是救援母體（顧問 M4）
+
+舊時鐘（灌水）下最高僅 5.48%；沒有證據顯示「q99 內排序約零」是中小型特有；
+而且**在看到 mid_small 全敗之後改母體，本身就是一次 outcome-driven 的選擇自由度**。
+可以免費做的只有**不讀 outcome** 的 feasibility audit（PIT membership、eligible rows、
+缺失率、signal-bearing days、可交易性、資料指紋）——**不得**比較各 tier 的 CAGR 再挑一個，
+那是 universe search。

@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-08T07:06:30.674157+00:00",
-  "git_head": "ab79c463a2a71edb82f1f21b10c161e56e044e7f",
+  "generated_at": "2026-09-08T07:39:47.347449+00:00",
+  "git_head": "c5e677ad9b01ebc5df06bbeaf5095f4654a1f968",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -308,7 +308,7 @@
     {
       "path": "docs/06-測試與裁決摘要.md",
       "face": "code_windows",
-      "sha256": "c209221689d4a4a2f7159b83fee916f4308cc3b6e4eae75e66be7ac6b4e17768",
+      "sha256": "a0475122c35fbb59ceb3c3d6bcc4e3c4fc05f04a6686673eb68fa34b1894513d",
       "error": null
     },
     {
@@ -320,7 +320,7 @@
     {
       "path": "docs/README.md",
       "face": "code_windows",
-      "sha256": "87bbeb1647a66f40aebcd4669ea6d3d55c48da22d05001332cf37784a25ae135",
+      "sha256": "4b5e156508263af1ea923b636a6d96c95a0ee8abefba1b64e48163e62aa85d56",
       "error": null
     },
     {
@@ -662,7 +662,7 @@
     {
       "path": "invest_ml/train/feasibility_ceiling.py",
       "face": "code_windows",
-      "sha256": "8583a61ac26304abde51c3caeb7947c62410b1b41a57228d5a7405e2432d56e2",
+      "sha256": "f339c42d69dd3e78e97a7077f3cb244598784174579e56cdce0c661b33b217bf",
       "error": null
     },
     {
@@ -1160,7 +1160,7 @@
     {
       "path": "notes/mvp-runs/20260906Z-feasibility-ceiling-results.md",
       "face": "notes",
-      "sha256": "006ea1fa48255074ded6198e9a39afbfb8d802e32a57c61fa8e5003321be4364",
+      "sha256": "b6db02ad92743291b5e3b5b602b7744c4acac995a1bce458161df81242ed21c4",
       "error": null
     },
     {
@@ -1202,7 +1202,7 @@
     {
       "path": "notes/mvp-runs/20260908Z-feasibility-magnitude.json",
       "face": "notes",
-      "sha256": "4bcdaa659644faac20c4a2ce5c02100306a8e91907b54254c8ac8b381e657ba0",
+      "sha256": "b2a4cb349dfedaf7b11f7d405250e7b5d9eed019695208fc3322185234d18da1",
       "error": null
     },
     {
@@ -1220,7 +1220,7 @@
     {
       "path": "notes/mvp-runs/README.md",
       "face": "notes",
-      "sha256": "5701ca0cb96898c548cc799e4aa36fb1447f7375a01f95bccc950615bac07995",
+      "sha256": "42289ab4ba2457a2d52d05ac65559effb5b9b2ee805b2e2c09337ed1c6e92aaa",
       "error": null
     },
     {
@@ -1862,7 +1862,7 @@
     {
       "path": "task.md",
       "face": "code_windows",
-      "sha256": "2a9672aa8fe58b0df33f4e1efd78e234998506ce5a730a14377488c2e06b990a",
+      "sha256": "f5909a6a060e04dee3ee62f0d481444df65c3b5f748ad361ce5072855e2f0dcf",
       "error": null
     },
     {
@@ -1916,7 +1916,7 @@
     {
       "path": "tests/test_feasibility_ceiling.py",
       "face": "code_windows",
-      "sha256": "5ebee7616cae9890e9989cd65ebde492ddf710d1682b6bb11451c70e6ac71bea",
+      "sha256": "00b5328432a64478ed50a2288c1a58e812bb769940841b6a2e014959849a9724",
       "error": null
     },
     {
@@ -2172,7 +2172,7 @@
       "error": null
     }
   ],
-  "classifications_sha256": "cc6ef721f665b265095c34d0110c19b03628299df1d0b251cd760901deb8885e",
+  "classifications_sha256": "8b5b80d154e274025d768603e032b26dce46b1b9be6165d1c98e0183c71fdfc6",
   "classifications_valid": true,
   "spanning_candidate_count": 53,
   "unclassified_count": 0,
@@ -30224,7 +30224,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/06-測試與裁決摘要.md",
-            "file_sha256": "c209221689d4a4a2f7159b83fee916f4308cc3b6e4eae75e66be7ac6b4e17768",
+            "file_sha256": "a0475122c35fbb59ceb3c3d6bcc4e3c4fc05f04a6686673eb68fa34b1894513d",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
@@ -30305,7 +30305,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/README.md",
-            "file_sha256": "87bbeb1647a66f40aebcd4669ea6d3d55c48da22d05001332cf37784a25ae135",
+            "file_sha256": "4b5e156508263af1ea923b636a6d96c95a0ee8abefba1b64e48163e62aa85d56",
             "before_dates": [
               "2021-06-30"
             ],
@@ -30485,7 +30485,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "task.md",
-            "file_sha256": "2a9672aa8fe58b0df33f4e1efd78e234998506ce5a730a14377488c2e06b990a",
+            "file_sha256": "f5909a6a060e04dee3ee62f0d481444df65c3b5f748ad361ce5072855e2f0dcf",
             "before_dates": [
               "2007-10-20",
               "2012-06-07",
@@ -33896,8 +33896,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 code_scope 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "value_type": "namespaced_identifier_list",
             "namespace": "code_scope",
+            "value_type": "namespaced_identifier_list",
             "value_semantics": "程式身分 gate 的套件範圍"
           }
         },
@@ -33922,8 +33922,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 registry_table 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "value_type": "namespaced_identifier_list",
             "namespace": "registry_table",
+            "value_type": "namespaced_identifier_list",
             "value_semantics": "registry 匯出包含的資料表名稱集合"
           }
         },
@@ -34211,8 +34211,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 data_source 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "value_type": "namespaced_identifier_list",
             "namespace": "data_source",
+            "value_type": "namespaced_identifier_list",
             "value_semantics": "研究宇宙需要的資料來源名稱集合"
           }
         },
@@ -34983,15 +34983,9 @@
             "required_market_data": [
               "OHLCV"
             ],
-            "market_exchange": "binance",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "market_pairs_count": 224,
             "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
             "evaluated_through": "2024-06-30",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -35005,7 +34999,13 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62"
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "market_exchange": "binance",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_count": 224,
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "batch_id": "xs_momentum_binance_1d::train::run1"
           }
         },
         {
@@ -35049,15 +35049,9 @@
             "required_market_data": [
               "OHLCV"
             ],
-            "market_exchange": "binance",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "market_pairs_count": 224,
             "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
             "evaluated_through": "2024-06-30",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -35071,7 +35065,13 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62"
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "market_exchange": "binance",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_count": 224,
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "batch_id": "xs_momentum_binance_1d::train::run1"
           }
         },
         {
@@ -35115,15 +35115,9 @@
             "required_market_data": [
               "OHLCV"
             ],
-            "market_exchange": "binance",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "market_pairs_count": 224,
             "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
             "evaluated_through": "2024-06-30",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -35137,7 +35131,13 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62"
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "market_exchange": "binance",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_count": 224,
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "batch_id": "xs_momentum_binance_1d::train::run1"
           }
         }
       ],
@@ -35318,5 +35318,5 @@
       }
     ]
   },
-  "sha256": "7f90446560157948f0f3a529c63560ef58928539bbaef389190ea9fb12a1fef5"
+  "sha256": "31bdc99616a5f56864039c446f075a6f1660ca1d30542a992c8ec5e036aab7c2"
 }

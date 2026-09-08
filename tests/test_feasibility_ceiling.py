@@ -292,3 +292,37 @@ def test_magnitude_is_declared_free_and_kill_only() -> None:
     body = ast.dump(ast.Module(body=fn.body, type_ignores=[]))
     for forbidden in ("proba", "quantile", "threshold_q"):
         assert forbidden not in body, forbidden
+
+
+def test_gross_share_and_net_contribution_are_named_apart() -> None:
+    """Conflating them is easy and the docs already did it once.
+
+    "Share of gross gains" counts only winning rows; "net contribution" is
+    mean x rows and can be negative.  A band can hold a negative mean and still
+    supply a positive share of gross gains -- which reads as a contradiction if
+    the column is labelled "share of profit".
+    """
+    import inspect
+
+    source = inspect.getsource(fc.run_magnitude)
+    assert '"share_of_gross_gains"' in source
+    assert '"net_contribution"' in source
+    assert "share_of_total_gain" not in source, "the ambiguous name must be gone"
+
+
+def test_the_upper_half_share_is_only_defined_for_upper_bands() -> None:
+    """The net total across all bands is near zero, so a share of it is badly
+    conditioned; the well-posed denominator is the upper half."""
+    import inspect
+
+    source = inspect.getsource(fc.run_magnitude)
+    assert "upper_net" in source
+    assert "lo >= 0.5" in source
+
+
+def test_the_row_dependence_caveat_travels_with_the_numbers() -> None:
+    """Same-day rows are correlated and h20 outcomes overlap; 132k rows are not
+    132k observations."""
+    import inspect
+
+    assert "row_weighting_caveat" in inspect.getsource(fc.run_magnitude)

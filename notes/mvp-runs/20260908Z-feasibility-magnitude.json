@@ -6,10 +6,10 @@
   "decision_use": "kill_only",
   "counts_as_trial": false,
   "reading": "How much a row at each rank is worth, under the official clock and membership. It says what a rank-based target can deliver at best; it does not evaluate any model and selects nothing.",
-  "created_at": "20260908T070451Z",
+  "created_at": "20260908T073823Z",
   "code": {
-    "sha": "ab79c463a2a71edb82f1f21b10c161e56e044e7f",
-    "dirty": false
+    "sha": "c5e677ad9b01ebc5df06bbeaf5095f4654a1f968",
+    "dirty": true
   },
   "config": {
     "tier": "mid_small",
@@ -76,6 +76,8 @@
     ]
   },
   "rows": 132813,
+  "upper_half_net": 3373.4408,
+  "row_weighting_caveat": "Band means are row-equal-weighted. Rows on the same day are heavily correlated and h20 outcomes overlap across days, so these are not independent observations; any interval or monotonicity claim needs a date/block sampling unit.",
   "bands": [
     {
       "band": [
@@ -85,7 +87,9 @@
       "rows": 12934,
       "mean_return": -0.075046,
       "median_return": -0.072587,
-      "share_of_total_gain": 9.9e-05
+      "share_of_gross_gains": 9.9e-05,
+      "net_contribution": -970.6424,
+      "share_of_upper_half_net": null
     },
     {
       "band": [
@@ -95,7 +99,9 @@
       "rows": 13382,
       "mean_return": -0.05288,
       "median_return": -0.057093,
-      "share_of_total_gain": 0.003185
+      "share_of_gross_gains": 0.003185,
+      "net_contribution": -707.6385,
+      "share_of_upper_half_net": null
     },
     {
       "band": [
@@ -105,7 +111,9 @@
       "rows": 13264,
       "mean_return": -0.039594,
       "median_return": -0.050934,
-      "share_of_total_gain": 0.009479
+      "share_of_gross_gains": 0.009479,
+      "net_contribution": -525.1739,
+      "share_of_upper_half_net": null
     },
     {
       "band": [
@@ -115,7 +123,9 @@
       "rows": 13299,
       "mean_return": -0.027338,
       "median_return": -0.044163,
-      "share_of_total_gain": 0.020566
+      "share_of_gross_gains": 0.020566,
+      "net_contribution": -363.5628,
+      "share_of_upper_half_net": null
     },
     {
       "band": [
@@ -125,7 +135,9 @@
       "rows": 13379,
       "mean_return": -0.014369,
       "median_return": -0.030328,
-      "share_of_total_gain": 0.038065
+      "share_of_gross_gains": 0.038065,
+      "net_contribution": -192.2439,
+      "share_of_upper_half_net": null
     },
     {
       "band": [
@@ -135,7 +147,9 @@
       "rows": 13225,
       "mean_return": 0.001158,
       "median_return": -0.005804,
-      "share_of_total_gain": 0.062812
+      "share_of_gross_gains": 0.062812,
+      "net_contribution": 15.3119,
+      "share_of_upper_half_net": 0.004539
     },
     {
       "band": [
@@ -145,7 +159,9 @@
       "rows": 13303,
       "mean_return": 0.019845,
       "median_return": 0.021478,
-      "share_of_total_gain": 0.102388
+      "share_of_gross_gains": 0.102388,
+      "net_contribution": 263.9951,
+      "share_of_upper_half_net": 0.078257
     },
     {
       "band": [
@@ -155,7 +171,9 @@
       "rows": 13266,
       "mean_return": 0.042133,
       "median_return": 0.057009,
-      "share_of_total_gain": 0.154931
+      "share_of_gross_gains": 0.154931,
+      "net_contribution": 558.9424,
+      "share_of_upper_half_net": 0.165689
     },
     {
       "band": [
@@ -165,7 +183,9 @@
       "rows": 13380,
       "mean_return": 0.07052,
       "median_return": 0.090313,
-      "share_of_total_gain": 0.232191
+      "share_of_gross_gains": 0.232191,
+      "net_contribution": 943.5516,
+      "share_of_upper_half_net": 0.2797
     },
     {
       "band": [
@@ -175,7 +195,9 @@
       "rows": 6691,
       "mean_return": 0.099473,
       "median_return": 0.109187,
-      "share_of_total_gain": 0.158005
+      "share_of_gross_gains": 0.158005,
+      "net_contribution": 665.5724,
+      "share_of_upper_half_net": 0.197298
     },
     {
       "band": [
@@ -185,7 +207,9 @@
       "rows": 5352,
       "mean_return": 0.129774,
       "median_return": 0.133437,
-      "share_of_total_gain": 0.163731
+      "share_of_gross_gains": 0.163731,
+      "net_contribution": 694.5527,
+      "share_of_upper_half_net": 0.205889
     },
     {
       "band": [
@@ -195,7 +219,9 @@
       "rows": 1338,
       "mean_return": 0.17303,
       "median_return": 0.176111,
-      "share_of_total_gain": 0.054549
+      "share_of_gross_gains": 0.054549,
+      "net_contribution": 231.5147,
+      "share_of_upper_half_net": 0.068629
     }
   ],
   "above_percentile": [
