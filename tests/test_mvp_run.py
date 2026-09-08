@@ -518,6 +518,7 @@ def _cell(seed: int, q: float, slots: int, **over) -> dict:
             "threshold_q": q,
             "slots": slots,
             "execution_policy": mvp_run.EXECUTION_POLICY,
+            "split_policy": mvp_run.SPLIT_POLICY,
             "tier": "t",
             "tier_members_sha256": "0" * 64,
         },
@@ -701,3 +702,97 @@ def test_passing_the_gates_is_not_a_claim_that_mvp_passed() -> None:
 
     assert verdict["means"] == "threshold effect is robust"
     assert verdict["not_a_verdict"] is True
+
+
+def test_prepare_arm_purges_training_rows_whose_label_reaches_the_select_year(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """H-10: masking on the decision date alone let the fit see the next segment.
+
+    A late-December training row carries a label traced through the following
+    January -- the select year -- so the model is fitted on outcomes from a
+    segment it is meant to be separated from.  Same class as the execution-clock
+    look-ahead: the target reaching forward.
+    """
+    fitted = {}
+
+    def fake_make_labels(panel, **kwargs):
+        return pd.DataFrame(
+            {"label": 1.0, "label_return": 0.01, "exit_offset": 2.0}, index=panel.index
+        )
+
+    dates = _bars("2022-01-03", 60, tz="UTC")
+    symbols = ["A"]
+    index = pd.MultiIndex.from_product([dates, symbols], names=["date", "symbol"])
+    panel = pd.DataFrame(
+        {"open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1.0}, index=index
+    )
+
+    monkeypatch.setattr(mvp_run, "union_members", lambda d: symbols)
+    monkeypatch.setattr(mvp_run, "build_panel", lambda *a, **k: panel)
+    monkeypatch.setattr(
+        mvp_run, "build_features", lambda p, spec: pd.DataFrame({"f0": 0.5}, index=p.index)
+    )
+    monkeypatch.setattr(mvp_run, "default_feature_spec", lambda: None)
+    monkeypatch.setattr(mvp_run, "make_labels", fake_make_labels)
+
+    def fake_fit(x, y, mask, seed):
+        fitted["last_train_date"] = max(x.index[mask].get_level_values("date"))
+        return _ConstantModel()
+
+    monkeypatch.setattr(mvp_run, "_fit_predict", fake_fit)
+
+    train_end = dates[19]
+    mvp_run.prepare_arm(
+        _descriptor(symbols, [2022]),
+        label={"horizon": 2, "tp": 0.1, "sl": 0.05},
+        train=Window("2022-01-03", str(train_end.date())),
+        select=Window(str(dates[20].date()), str(dates[34].date())),
+        evaluate=Window(str(dates[35].date()), str(dates[59].date())),
+    )
+
+    # horizon 2 + entry_delay 1 == 3 bars of purge, so the last usable training
+    # decision is three bars before the segment ends.
+    assert fitted["last_train_date"] == dates[16]
+    assert fitted["last_train_date"] < train_end
+
+
+def test_the_purge_is_the_pre_fixed_horizon_not_the_observed_exit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Shortening it for trades that exited early would make the boundary depend
+    on the outcome, which is the freedom the purge exists to remove."""
+    dates = _bars("2022-01-03", 12, tz="UTC")
+    index = pd.MultiIndex.from_product([dates, ["A"]], names=["date", "symbol"])
+    panel = pd.DataFrame({"close": 1.0}, index=index)
+
+    resolves = mvp_run.resolution_dates(panel, 3)
+    mask = mvp_run.segment_mask(
+        pd.DatetimeIndex(index.get_level_values("date")),
+        resolves,
+        Window("2022-01-03", str(dates[5].date())),
+    )
+    # Rows 0..2 resolve on rows 3..5; rows 3..5 would resolve past the window.
+    assert list(pd.DatetimeIndex(index.get_level_values("date"))[mask]) == list(dates[:3])
+
+
+def test_split_policy_is_part_of_the_config_identity() -> None:
+    """A purged run and an unpurged one must never share a config hash."""
+    ctx = _arm_context([(_bars("2022-01-03", 400, tz="UTC")[40], "A")])
+
+    record = mvp_run.screen_config(ctx, threshold_q=0.5, slots=4, fee=0.0)
+
+    assert record["config"]["split_policy"] == mvp_run.SPLIT_POLICY
+    unpurged = {k: v for k, v in record["config"].items() if k != "split_policy"}
+    assert mvp_run._digest(unpurged)[:8] != record["config_sha256_8"]
+
+
+def test_a_batch_mixing_purged_and_unpurged_records_is_incomplete() -> None:
+    """Pre- and post-H-10 records describe different experiments."""
+    records = _full_batch()
+    records[0]["config"].pop("split_policy", None)
+
+    manifest = mvp_run.build_batch_manifest(records)
+
+    assert manifest["complete"] is False
+    assert any("split_policy" in r for r in manifest["reasons"])

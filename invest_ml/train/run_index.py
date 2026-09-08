@@ -27,7 +27,7 @@ import json
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
-from invest_ml.train.mvp_run import EXECUTION_POLICY, RECORDS_ROOT
+from invest_ml.train.mvp_run import EXECUTION_POLICY, RECORDS_ROOT, SPLIT_POLICY
 
 #: Schemas that are screens, i.e. that carry a gate verdict and count as trials.
 SCREEN_SCHEMA = "invest_ml.mvp_screen/v1"
@@ -42,7 +42,10 @@ NON_TRIAL_SCHEMAS = (
 #: Diagnostics that DO spend one.  Not being a screen and not costing a trial are
 #: different properties, and conflating them understates the FDR denominator --
 #: trial 25 fits five models per fold and is pre-registered as ``24 -> 25``.
-TRIAL_SPENDING_SCHEMAS = ("invest_ml.scarcity_mechanism/v1",)
+TRIAL_SPENDING_SCHEMAS = (
+    "invest_ml.scarcity_mechanism/v1",
+    "invest_ml.rank_alignment/v1",
+)
 
 
 class IndexError_(RuntimeError):
@@ -121,6 +124,11 @@ def summarise(path: Path, record: Any) -> dict[str, Any]:
             # exits were scheduled from a future path.  It still spent a trial.
             "clock": policy or "legacy_clock_invalid",
             "clock_valid": policy == EXECUTION_POLICY,
+            # H-10: no split_policy means the fit saw training rows whose label
+            # path ran into the select year.  A second, independent reason a
+            # record is legacy -- tracked separately so the two never merge.
+            "split": config.get("split_policy") or "legacy_unpurged",
+            "split_valid": config.get("split_policy") == SPLIT_POLICY,
             "cagr": result.get("cagr"),
             "max_drawdown": result.get("max_drawdown"),
             "trades": result.get("trades"),
@@ -143,6 +151,8 @@ def build_index(root: Path | None = None) -> dict[str, Any]:
             "screens": len(screens),
             "screens_on_corrected_clock": sum(1 for r in screens if r["clock_valid"]),
             "screens_on_legacy_clock": sum(1 for r in screens if not r["clock_valid"]),
+            "screens_purged": sum(1 for r in screens if r["split_valid"]),
+            "screens_unpurged": sum(1 for r in screens if not r["split_valid"]),
             "screens_passing_all_gates": sum(1 for r in screens if r["passes_gates"]),
             "screens_with_fill_ratio": sum(
                 1 for r in screens if r.get("fill_ratio") is not None
@@ -162,6 +172,13 @@ def build_index(root: Path | None = None) -> dict[str, Any]:
         },
         "tiers_screened_on_corrected_clock": sorted(
             {r["tier"] for r in screens if r["clock_valid"] and r["tier"]}
+        ),
+        "tiers_fully_current": sorted(
+            {
+                r["tier"]
+                for r in screens
+                if r["clock_valid"] and r["split_valid"] and r["tier"]
+            }
         ),
     }
 
@@ -189,7 +206,7 @@ def render(index: Mapping[str, Any]) -> str:
             f"{_fmt(row['created_at'], 17)}{_fmt(row['tier'], 11)}"
             f"{_fmt(row['seed'], 5)}{_fmt(row['threshold_q'], 6)}"
             f"{_fmt(row['slots'], 5)}"
-            f"{('ok' if row['clock_valid'] else 'LEGACY'):<10}"
+            f"{('ok' if row['clock_valid'] and row['split_valid'] else 'LEGACY'):<10}"
             f"{row['cagr']:>10.4f}{row['max_drawdown']:>9.4f}{row['trades']:>7d}"
             f"{('-' if row['fill_ratio'] is None else format(row['fill_ratio'], '.1%')):>7}"
             f"  {'Y' if row['passes_gates'] else '.'}     {row['config_sha8']}"
@@ -217,8 +234,12 @@ def render(index: Mapping[str, Any]) -> str:
             if totals["max_fill_ratio"] is not None
             else "no screen carries a funnel"
         ),
+        f"purged (H-10) screens={totals['screens_purged']}  "
+        f"unpurged={totals['screens_unpurged']}",
         f"tiers screened on the corrected clock: "
         f"{index['tiers_screened_on_corrected_clock'] or 'none'}",
+        f"tiers current on BOTH clock and purge: "
+        f"{index['tiers_fully_current'] or 'none'}",
     ]
     return "\n".join(lines)
 

@@ -56,6 +56,10 @@ EXECUTION_ENTRY_DELAY = 1
 #: results must never be pooled or compared with these.
 EXECUTION_POLICY = "entry_next_bar_first_passage/v2"
 
+#: Segment splitting. Records without this field predate the purge and were
+#: fitted on training rows whose label path ran into the select year -- see H-10.
+SPLIT_POLICY = "purged_segments/v1"
+
 #: Pre-registered 2026-09-03, before any tier result was seen.  Do not tune.
 GATES = {
     "min_cagr": 0.10,
@@ -176,6 +180,45 @@ class ArmContext:
     data_sha256: str
 
 
+def resolution_dates(panel: pd.DataFrame, lookahead: int) -> pd.Series:
+    """For each row, the bar its label path finishes on -- ``NaT`` if it runs out.
+
+    ``lookahead`` is ``horizon + entry_delay``: the decision is read off bar
+    ``t``, the position opens on ``t+1``, and the barrier scan ends at
+    ``t+1+horizon``.  Counted on the symbol's own trading calendar, because a
+    symbol that did not trade on a day never had that bar.
+    """
+    out: list[pd.Series] = []
+    for _symbol, chunk in panel.groupby(level="symbol", sort=False):
+        dates = pd.DatetimeIndex(chunk.index.get_level_values("date"))
+        shifted = list(dates[lookahead:]) + [pd.NaT] * min(lookahead, len(dates))
+        out.append(pd.Series(shifted[: len(dates)], index=chunk.index))
+    if not out:
+        return pd.Series(dtype="datetime64[ns, UTC]")
+    return pd.concat(out).reindex(panel.index)
+
+
+def segment_mask(
+    dates: pd.Index, resolves: pd.Series, window: Window
+) -> np.ndarray:
+    """Rows a segment may use: decided inside it AND resolved inside it.
+
+    Without the second condition a training row dated late December carries a
+    label drawn from the following January -- the select year -- so the fit sees
+    outcomes from a segment it is supposed to be separated from.  That is H-10,
+    and it is the same class of error as the execution-clock look-ahead: the
+    target reaching into a later segment.
+
+    The purge is the pre-fixed ``horizon + entry_delay``, applied whether or not
+    a particular trade happened to hit a barrier early; shortening it for early
+    exits would make the boundary depend on the outcome.
+    """
+    decided = window.mask(dates)
+    end = pd.Timestamp(window.end, tz="UTC")
+    resolved = (resolves.notna() & (resolves <= end)).to_numpy()
+    return decided & resolved
+
+
 def prepare_arm(
     descriptor: Mapping[str, Any],
     *,
@@ -223,9 +266,15 @@ def prepare_arm(
     x = joined[list(usable.columns)]
     y = (joined["label"] > 0).astype(int)
 
-    train_mask = train.mask(dates)
-    select_mask = select.mask(dates)
-    eval_mask = evaluate.mask(dates)
+    # H-10: a segment may only use rows whose whole label path lies inside it.
+    # Masking on the decision date alone let late-December training rows carry
+    # labels traced through the following January, i.e. the select year.
+    resolves = resolution_dates(
+        panel, int(label["horizon"]) + EXECUTION_ENTRY_DELAY
+    ).reindex(joined.index)
+    train_mask = segment_mask(dates, resolves, train)
+    select_mask = segment_mask(dates, resolves, select)
+    eval_mask = segment_mask(dates, resolves, evaluate)
     if not train_mask.any() or not select_mask.any() or not eval_mask.any():
         raise MvpRunError("one of train/select/evaluate is empty")
 
@@ -496,6 +545,7 @@ def screen_config(
     config = {
         "arm": arm,
         "execution_policy": EXECUTION_POLICY,
+        "split_policy": SPLIT_POLICY,
         "tier": descriptor["tier"],
         "tier_members_sha256": descriptor["members_sha256"],
         "tier_identity": descriptor_identity(descriptor),
@@ -606,7 +656,12 @@ EXPECTED_CELLS = ((0.95, 10), (0.95, 40), (0.99, 10), (0.99, 40))
 
 #: Fields every record in one batch must agree on, or the cells describe
 #: different experiments and must not be aggregated.
-BATCH_SHARED_FIELDS = ("execution_policy", "tier", "tier_members_sha256")
+BATCH_SHARED_FIELDS = (
+    "execution_policy",
+    "split_policy",
+    "tier",
+    "tier_members_sha256",
+)
 
 
 def build_batch_manifest(records: list[Mapping[str, Any]]) -> dict[str, Any]:
@@ -809,6 +864,7 @@ def write_record(record: Mapping[str, Any], *, root: Path | None = None) -> Path
 __all__ = [
     "EXECUTION_ENTRY_DELAY",
     "EXECUTION_POLICY",
+    "SPLIT_POLICY",
     "EXPECTED_CELLS",
     "EXPECTED_SEEDS",
     "GATES",
@@ -821,6 +877,8 @@ __all__ = [
     "descriptor_identity",
     "eligible_for_full_followup",
     "prepare_arm",
+    "resolution_dates",
+    "segment_mask",
     "require_single_fit_for_year_split",
     "run_screen",
     "screen_config",

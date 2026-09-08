@@ -81,6 +81,31 @@ execution clock** 上產生的：labels 以 `close[t]` 定 barrier 求出 `exit_
 新紀錄的 `config` 帶 `execution_policy` 欄位，因此 `config_sha256_8` 與舊紀錄天然不同；
 沒有該欄位就是 legacy。
 
+## ⚠️ 20260908Z：既有 35 份 screen 全部為 pre-purge（H-10）
+
+`prepare_arm` 原本只用 **decision date** 切 train/select/evaluate，而 `make_labels`
+是在整個 panel 上建的，全檔沒有 purge。因此 2020 年 12 月底的訓練列，其 first-passage
+路徑會走進 2021 年初——**select 段**。這與 A2 execution clock 是同一族的錯誤：
+訓練目標伸進了後一段。
+
+已修：三段 mask 現在要求「decision date 在段內**且** label path 也收在段內」，
+purge 寬度是固定的 `horizon + entry_delay = 21` bars（不因提早觸障礙而縮短，
+否則邊界會取決於結果）。新紀錄的 `config` 帶 `split_policy = "purged_segments/v1"`；
+**沒有該欄位就是 pre-purge**。`build_batch_manifest` 已把它列入 `BATCH_SHARED_FIELDS`，
+所以混合新舊的批次會判 incomplete。
+
+**這是第二個讓既有紀錄成為 legacy 的理由**（第一個是 A2 clock），兩者**分開追蹤**：
+`run_index` 有 `clock_valid` 與 `split_valid` 兩欄，以及 `tiers_fully_current`
+（兩軸都當代的 tier）。目前 `tiers_fully_current` 是 **none**。
+
+**這 35 份一字不改、不刪除**，它們花掉的試模仍然算數。但：
+
+- 其 `result`／`gates`／`pass` **不得**再被引用為可執行策略的證據；
+- **不得**與帶 `split_policy` 的新紀錄混算、合併或對比。
+
+**不使既有結論失效**：② 判 FAIL、trial 26 判 absent，而洩漏的方向是讓結果**偏好**
+而非偏差，結果本來就是負的。詳見 [`../../docs/07-缺料與阻塞問題.md`](../../docs/07-缺料與阻塞問題.md) 的 H-10。
+
 ## 曝光紀錄（exposure log）——與試模計數是兩本不同的帳
 
 試模計數控制的是 multiple testing，分母只算「每個實跑並寫下紀錄的 config」。

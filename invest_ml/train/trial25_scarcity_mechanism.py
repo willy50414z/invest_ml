@@ -53,6 +53,10 @@ from invest_ml.train.mvp_run import (
     _compact_utc,
     _fit_predict,
     _git_state,
+    # The purge rule now lives in mvp_run, where the official pipeline applies it
+    # too (H-10).  A second copy here would be a second place for it to drift.
+    resolution_dates,
+    segment_mask,
 )
 from invest_ml.train.mvp_step2 import LABEL, TIERS, build_descriptor
 
@@ -102,45 +106,6 @@ def _row_mask_sha256(index: pd.MultiIndex) -> str:
     for date, symbol in index:
         hasher.update(f"{pd.Timestamp(date).date()}|{symbol}\n".encode("utf-8"))
     return hasher.hexdigest()
-
-
-def resolution_dates(panel: pd.DataFrame, lookahead: int) -> pd.Series:
-    """For each row, the bar its label path finishes on -- ``NaT`` if it runs out.
-
-    ``lookahead`` is ``horizon + entry_delay``: the decision is read off bar
-    ``t``, the position opens on ``t+1``, and the barrier scan ends at
-    ``t+1+horizon``.  A row therefore consumes bars out to ``t + lookahead``,
-    counted on that symbol's own trading calendar rather than the panel's,
-    because a symbol that did not trade on a day never had that bar.
-    """
-    out: list[pd.Series] = []
-    for symbol, chunk in panel.groupby(level="symbol", sort=False):
-        dates = pd.DatetimeIndex(chunk.index.get_level_values("date"))
-        shifted = list(dates[lookahead:]) + [pd.NaT] * min(lookahead, len(dates))
-        out.append(pd.Series(shifted[: len(dates)], index=chunk.index))
-    if not out:
-        return pd.Series(dtype="datetime64[ns]")
-    return pd.concat(out).reindex(panel.index)
-
-
-def segment_mask(
-    dates: pd.DatetimeIndex, resolves: pd.Series, window: Window
-) -> np.ndarray:
-    """Rows a segment may use: decided inside it AND resolved inside it.
-
-    A row whose label path runs past the segment end is excluded even though its
-    decision date falls inside.  Keeping it would let a fold's training labels be
-    drawn from bars belonging to the next fold's selection or evaluation year --
-    the boundary leak that a walk-forward is supposed to close, and the same
-    class of error as the execution-clock look-ahead fixed in Amendment A2.
-    """
-    # Reuse Window.mask rather than re-deriving the bounds: it already fixes the
-    # UTC convention the panel index carries, and a second implementation is a
-    # second place for that convention to drift.
-    decided = window.mask(dates)
-    end = pd.Timestamp(window.end, tz="UTC")
-    resolved = (resolves.notna() & (resolves <= end)).to_numpy()
-    return decided & resolved
 
 
 def spearman_rho(x: Sequence[float], y: Sequence[float]) -> float:

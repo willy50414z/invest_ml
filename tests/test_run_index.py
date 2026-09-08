@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from invest_ml.train import run_index as ri
-from invest_ml.train.mvp_run import EXECUTION_POLICY
+from invest_ml.train.mvp_run import EXECUTION_POLICY, SPLIT_POLICY
 
 
 def _screen(tmp: Path, name: str, **overrides) -> None:
@@ -26,6 +26,7 @@ def _screen(tmp: Path, name: str, **overrides) -> None:
         "fee": 0.005,
         "label": {"horizon": 20, "tp": 0.1, "sl": 0.05},
         "execution_policy": EXECUTION_POLICY,
+        "split_policy": SPLIT_POLICY,
     }
     config.update(overrides.pop("config", {}))
     record = {
@@ -255,3 +256,48 @@ def test_zero_offered_does_not_divide(tmp_path: Path) -> None:
         },
     )
     assert ri.build_index(tmp_path)["rows"][0]["fill_ratio"] is None
+
+
+def test_a_record_without_a_split_policy_is_marked_unpurged(tmp_path: Path) -> None:
+    """H-10: those fits saw training rows whose label path ran into the select year.
+
+    A second, independent reason a record is legacy. Merging it with the clock
+    column would let a record that is current on one axis pass as current on both.
+    """
+    _screen(tmp_path, "new.json")
+    _screen(tmp_path, "old.json", config={"split_policy": None})
+
+    index = ri.build_index(tmp_path)
+    splits = {r["file"]: r["split_valid"] for r in index["rows"]}
+    assert splits["new.json"] is True
+    assert splits["old.json"] is False
+    assert index["totals"]["screens_purged"] == 1
+    assert index["totals"]["screens_unpurged"] == 1
+
+
+def test_a_tier_is_only_fully_current_when_both_axes_are(tmp_path: Path) -> None:
+    """Clock-corrected but unpurged is not "screened properly"."""
+    _screen(tmp_path, "clock_only.json", config={"tier": "large", "split_policy": None})
+    _screen(tmp_path, "both.json", config={"tier": "mid_small"})
+
+    index = ri.build_index(tmp_path)
+    assert index["tiers_screened_on_corrected_clock"] == ["large", "mid_small"]
+    assert index["tiers_fully_current"] == ["mid_small"]
+
+
+def test_trial_26_counts_as_a_trial(tmp_path: Path) -> None:
+    """It refits five models and decided a direction; filing it as free would
+    understate the FDR denominator."""
+    (tmp_path / "t26.json").write_text(
+        json.dumps(
+            {
+                "schema": "invest_ml.rank_alignment/v1",
+                "created_at": "20260907T000000Z",
+                "trial_count": "25 -> 26",
+            }
+        ),
+        encoding="utf-8",
+    )
+    index = ri.build_index(tmp_path)
+    assert index["totals"]["unrecognised"] == 0
+    assert index["totals"]["diagnostics_spending_a_trial"] == 1
