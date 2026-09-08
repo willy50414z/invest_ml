@@ -2205,7 +2205,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "76777d237e11c6718ed0062b042950e33adfd9eb4f58d7ef27c142304671f300",
+      "file_sha256": "bcf0a2961c2412be80547b9e5cfbb431e3ccce0c2061fa757b743f409efae596",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核（逐行檢查同時帶窗前與窗後日期的行，本檔為 0 行）確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。 20260906Z 因追加 price_chip 機制探針段落而重新具結：重跑同一逐行檢查，仍為 0 行，且新增段落未引入任何 ISO 日期 token；本次是重驗後具結，不是只刷新雜湊。 同日再次因追加 trial 25 段落而重新具結，重驗仍為 0 行。",
       "verdict": "clean"
@@ -2221,7 +2221,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "ef2bf27a06dc866ac241691e46e5a3c83ab43fce6ccf8d2a1f2814f86d6e8bdc",
+      "file_sha256": "3ca436fc33f177bab7cc0ee24bc487bf1b7fe993c301741ffc33ae70ac627488",
       "path": "docs/README.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260906Z after inserting the probe row: the same line-by-line check still finds zero lines carrying both a pre- and post-window date, and the inserted row introduces no ISO token. Re-verified, not merely re-hashed. Re-attested again the same day after inserting the trial-25 row; re-checked, still zero.",
       "verdict": "clean"
@@ -2475,7 +2475,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "d6ead36146f3d12bd909861fa0637d6fd5bda67f217371c68cd8305f96d04670",
+      "file_sha256": "2a9672aa8fe58b0df33f4e1efd78e234998506ce5a730a14377488c2e06b990a",
       "path": "task.md",
       "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 這兩個資料涵蓋端點。人工複核 8 行同時帶窗前與窗後日期的待辦列，每一行都是「歷史設定 + 本輪記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。 20260906Z 因在 MVP 列追加 price_chip 機制探針記載而重新具結：重跑同一逐行檢查，仍為同樣 8 行（52/54/66/69/72/77/79/93），追加文字未引入任何 ISO 日期 token；本次是重驗後具結，不是只刷新雜湊。 同日再次因在 MVP 列追加 trial 25 記載而重新具結，重驗仍為同樣 8 行。",
       "verdict": "clean"

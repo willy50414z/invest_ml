@@ -1,0 +1,1945 @@
+{
+  "schema": "invest_ml.rank_target/v1",
+  "purpose": "objective_change_screen",
+  "not_a_verdict": true,
+  "promotion_eligible": false,
+  "decision_use": "kill_or_motivate_new_preregistration",
+  "counts_as_trial": true,
+  "trial_count": "26 -> 27",
+  "preregistration": "notes/mvp-runs/preregistration-trial27-rank-target.md",
+  "reading": "One dimension changed: the training target. The control is a COMMONLY CORRECTED baseline -- the 35 records on disk are pre-purge (H-10) and are not this trial's control. The evaluation window is burned for the fourth time, so at most this says whether the new target is worth continuing, never that it works.",
+  "created_at": "20260908T035400Z",
+  "code": {
+    "sha": "25a984b8d83f20adf98f2fd72eb14f69ef1a198b",
+    "dirty": true
+  },
+  "config": {
+    "tier": "mid_small",
+    "tier_members_sha256": "4dfeec094a7834352a765874fbdb4629498c8070b448d5974821282beaf9e359",
+    "split_policy": "purged_segments/v1",
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "cells": [
+      [
+        0.95,
+        10
+      ],
+      [
+        0.95,
+        40
+      ],
+      [
+        0.99,
+        10
+      ],
+      [
+        0.99,
+        40
+      ]
+    ],
+    "label": {
+      "horizon": 20,
+      "tp": 0.1,
+      "sl": 0.05
+    },
+    "fee": 0.005,
+    "gates": {
+      "min_cagr": 0.1,
+      "max_drawdown": -0.2,
+      "stress_fee": 0.01
+    },
+    "train": {
+      "start": "2015-01-01",
+      "end": "2020-12-31"
+    },
+    "select": {
+      "start": "2021-01-01",
+      "end": "2021-12-31"
+    },
+    "evaluate": {
+      "start": "2022-02-01",
+      "end": "2023-12-31"
+    },
+    "targets": {
+      "baseline": "1{label > 0}",
+      "challenger": "1{outcome_rank_pct > 0.5}"
+    },
+    "rank_denominator": "pre-threshold choice set per OPEN bar within the train segment: next tradeable bar, tier membership on that bar's year, resolvable outcome, full follow-up inside train; no score, no quantile, no allocation"
+  },
+  "shared_training_rows": {
+    "row_mask_sha256": "ea242e1a11af53ac451e110e2748c49c76662920b28e816893661b1132e066cb",
+    "rows": 410758,
+    "dropped_from_train": 811292,
+    "positive_rate": {
+      "baseline": 0.24783205683151638,
+      "challenger": 0.5007912201344831
+    }
+  },
+  "data": {
+    "sha256": "0cbf65498ab3a327245875aa2f69225adb5617966fe5bfa5c89b65c6c32656be",
+    "columns": 11
+  },
+  "cells": {
+    "baseline": {
+      "q95_s10_seed1": {
+        "seed": 1,
+        "cell": "q95_s10",
+        "config_sha256_8": "f184ebca",
+        "result": {
+          "final_equity": 0.672032,
+          "cagr": -0.189731,
+          "max_drawdown": -0.494193,
+          "trades": 541,
+          "win_rate": 0.365989
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.512602,
+          "cagr": -0.297942,
+          "max_drawdown": -0.571309,
+          "trades": 541,
+          "win_rate": 0.360444
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": -0.189731,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.494193,
+            "pass": false
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.297942,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 10779,
+          "shifted_to_a_tradeable_bar": 10779,
+          "with_full_followup": 10779,
+          "in_tier_on_the_open_bar": 3723,
+          "filled": 541
+        },
+        "threshold_value": 0.438164
+      },
+      "q95_s40_seed1": {
+        "seed": 1,
+        "cell": "q95_s40",
+        "config_sha256_8": "abb3b182",
+        "result": {
+          "final_equity": 1.056042,
+          "cagr": 0.029285,
+          "max_drawdown": -0.185144,
+          "trades": 1068,
+          "win_rate": 0.424157
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.924104,
+          "cagr": -0.040921,
+          "max_drawdown": -0.232362,
+          "trades": 1068,
+          "win_rate": 0.418539
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.029285,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.185144,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.040921,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 10779,
+          "shifted_to_a_tradeable_bar": 10779,
+          "with_full_followup": 10779,
+          "in_tier_on_the_open_bar": 3723,
+          "filled": 1068
+        },
+        "threshold_value": 0.438164
+      },
+      "q99_s10_seed1": {
+        "seed": 1,
+        "cell": "q99_s10",
+        "config_sha256_8": "4f934fde",
+        "result": {
+          "final_equity": 1.116116,
+          "cagr": 0.059875,
+          "max_drawdown": -0.126036,
+          "trades": 186,
+          "win_rate": 0.451613
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.017939,
+          "cagr": 0.009456,
+          "max_drawdown": -0.155546,
+          "trades": 186,
+          "win_rate": 0.451613
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.059875,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.126036,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.009456,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 1601,
+          "shifted_to_a_tradeable_bar": 1601,
+          "with_full_followup": 1601,
+          "in_tier_on_the_open_bar": 454,
+          "filled": 186
+        },
+        "threshold_value": 0.570429
+      },
+      "q99_s40_seed1": {
+        "seed": 1,
+        "cell": "q99_s40",
+        "config_sha256_8": "3d5dcd6c",
+        "result": {
+          "final_equity": 1.018838,
+          "cagr": 0.009928,
+          "max_drawdown": -0.048143,
+          "trades": 239,
+          "win_rate": 0.426778
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.988881,
+          "cagr": -0.005901,
+          "max_drawdown": -0.059433,
+          "trades": 239,
+          "win_rate": 0.426778
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.009928,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.048143,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.005901,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 1601,
+          "shifted_to_a_tradeable_bar": 1601,
+          "with_full_followup": 1601,
+          "in_tier_on_the_open_bar": 454,
+          "filled": 239
+        },
+        "threshold_value": 0.570429
+      },
+      "q95_s10_seed2": {
+        "seed": 2,
+        "cell": "q95_s10",
+        "config_sha256_8": "168edd95",
+        "result": {
+          "final_equity": 0.780229,
+          "cagr": -0.123104,
+          "max_drawdown": -0.452213,
+          "trades": 544,
+          "win_rate": 0.386029
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.593866,
+          "cagr": -0.241069,
+          "max_drawdown": -0.535321,
+          "trades": 544,
+          "win_rate": 0.382353
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": -0.123104,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.452213,
+            "pass": false
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.241069,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 10922,
+          "shifted_to_a_tradeable_bar": 10922,
+          "with_full_followup": 10922,
+          "in_tier_on_the_open_bar": 3765,
+          "filled": 544
+        },
+        "threshold_value": 0.436074
+      },
+      "q95_s40_seed2": {
+        "seed": 2,
+        "cell": "q95_s40",
+        "config_sha256_8": "c5a6d70c",
+        "result": {
+          "final_equity": 1.03928,
+          "cagr": 0.020604,
+          "max_drawdown": -0.192985,
+          "trades": 1062,
+          "win_rate": 0.419962
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.910775,
+          "cagr": -0.048269,
+          "max_drawdown": -0.255351,
+          "trades": 1062,
+          "win_rate": 0.415254
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.020604,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.192985,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.048269,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 10922,
+          "shifted_to_a_tradeable_bar": 10922,
+          "with_full_followup": 10922,
+          "in_tier_on_the_open_bar": 3765,
+          "filled": 1062
+        },
+        "threshold_value": 0.436074
+      },
+      "q99_s10_seed2": {
+        "seed": 2,
+        "cell": "q99_s10",
+        "config_sha256_8": "7d04db26",
+        "result": {
+          "final_equity": 1.076123,
+          "cagr": 0.039599,
+          "max_drawdown": -0.155445,
+          "trades": 203,
+          "win_rate": 0.428571
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.973222,
+          "cagr": -0.014265,
+          "max_drawdown": -0.200643,
+          "trades": 203,
+          "win_rate": 0.428571
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.039599,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.155445,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.014265,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 1665,
+          "shifted_to_a_tradeable_bar": 1665,
+          "with_full_followup": 1665,
+          "in_tier_on_the_open_bar": 480,
+          "filled": 203
+        },
+        "threshold_value": 0.565821
+      },
+      "q99_s40_seed2": {
+        "seed": 2,
+        "cell": "q99_s40",
+        "config_sha256_8": "956468be",
+        "result": {
+          "final_equity": 1.023785,
+          "cagr": 0.012521,
+          "max_drawdown": -0.063569,
+          "trades": 270,
+          "win_rate": 0.433333
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.989889,
+          "cagr": -0.005365,
+          "max_drawdown": -0.073684,
+          "trades": 270,
+          "win_rate": 0.433333
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.012521,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.063569,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.005365,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 1665,
+          "shifted_to_a_tradeable_bar": 1665,
+          "with_full_followup": 1665,
+          "in_tier_on_the_open_bar": 480,
+          "filled": 270
+        },
+        "threshold_value": 0.565821
+      },
+      "q95_s10_seed3": {
+        "seed": 3,
+        "cell": "q95_s10",
+        "config_sha256_8": "1e427c12",
+        "result": {
+          "final_equity": 0.650888,
+          "cagr": -0.203327,
+          "max_drawdown": -0.514062,
+          "trades": 536,
+          "win_rate": 0.365672
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.497523,
+          "cagr": -0.308951,
+          "max_drawdown": -0.589784,
+          "trades": 536,
+          "win_rate": 0.36194
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": -0.203327,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.514062,
+            "pass": false
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.308951,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 10833,
+          "shifted_to_a_tradeable_bar": 10833,
+          "with_full_followup": 10833,
+          "in_tier_on_the_open_bar": 3745,
+          "filled": 536
+        },
+        "threshold_value": 0.435456
+      },
+      "q95_s40_seed3": {
+        "seed": 3,
+        "cell": "q95_s40",
+        "config_sha256_8": "9617cf9b",
+        "result": {
+          "final_equity": 1.032253,
+          "cagr": 0.016945,
+          "max_drawdown": -0.192549,
+          "trades": 1051,
+          "win_rate": 0.415794
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.905957,
+          "cagr": -0.050937,
+          "max_drawdown": -0.258306,
+          "trades": 1051,
+          "win_rate": 0.411989
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.016945,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.192549,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.050937,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 10833,
+          "shifted_to_a_tradeable_bar": 10833,
+          "with_full_followup": 10833,
+          "in_tier_on_the_open_bar": 3745,
+          "filled": 1051
+        },
+        "threshold_value": 0.435456
+      },
+      "q99_s10_seed3": {
+        "seed": 3,
+        "cell": "q99_s10",
+        "config_sha256_8": "131bab52",
+        "result": {
+          "final_equity": 1.055211,
+          "cagr": 0.028856,
+          "max_drawdown": -0.167394,
+          "trades": 193,
+          "win_rate": 0.42487
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.958933,
+          "cagr": -0.021953,
+          "max_drawdown": -0.200863,
+          "trades": 193,
+          "win_rate": 0.419689
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.028856,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.167394,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.021953,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 1518,
+          "shifted_to_a_tradeable_bar": 1518,
+          "with_full_followup": 1518,
+          "in_tier_on_the_open_bar": 437,
+          "filled": 193
+        },
+        "threshold_value": 0.570623
+      },
+      "q99_s40_seed3": {
+        "seed": 3,
+        "cell": "q99_s40",
+        "config_sha256_8": "08ff0a60",
+        "result": {
+          "final_equity": 1.015239,
+          "cagr": 0.008038,
+          "max_drawdown": -0.054866,
+          "trades": 241,
+          "win_rate": 0.427386
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.985136,
+          "cagr": -0.007896,
+          "max_drawdown": -0.071431,
+          "trades": 241,
+          "win_rate": 0.423237
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.008038,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.054866,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.007896,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 1518,
+          "shifted_to_a_tradeable_bar": 1518,
+          "with_full_followup": 1518,
+          "in_tier_on_the_open_bar": 437,
+          "filled": 241
+        },
+        "threshold_value": 0.570623
+      },
+      "q95_s10_seed4": {
+        "seed": 4,
+        "cell": "q95_s10",
+        "config_sha256_8": "f1e41aaf",
+        "result": {
+          "final_equity": 0.691684,
+          "cagr": -0.177274,
+          "max_drawdown": -0.470549,
+          "trades": 534,
+          "win_rate": 0.370787
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.529865,
+          "cagr": -0.285524,
+          "max_drawdown": -0.549659,
+          "trades": 534,
+          "win_rate": 0.368914
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": -0.177274,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.470549,
+            "pass": false
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.285524,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 10567,
+          "shifted_to_a_tradeable_bar": 10567,
+          "with_full_followup": 10567,
+          "in_tier_on_the_open_bar": 3605,
+          "filled": 534
+        },
+        "threshold_value": 0.439136
+      },
+      "q95_s40_seed4": {
+        "seed": 4,
+        "cell": "q95_s40",
+        "config_sha256_8": "09706dd2",
+        "result": {
+          "final_equity": 1.044713,
+          "cagr": 0.023425,
+          "max_drawdown": -0.186705,
+          "trades": 1044,
+          "win_rate": 0.420498
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.917324,
+          "cagr": -0.044652,
+          "max_drawdown": -0.253987,
+          "trades": 1044,
+          "win_rate": 0.417625
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.023425,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.186705,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.044652,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 10567,
+          "shifted_to_a_tradeable_bar": 10567,
+          "with_full_followup": 10567,
+          "in_tier_on_the_open_bar": 3605,
+          "filled": 1044
+        },
+        "threshold_value": 0.439136
+      },
+      "q99_s10_seed4": {
+        "seed": 4,
+        "cell": "q99_s10",
+        "config_sha256_8": "5adc4dcf",
+        "result": {
+          "final_equity": 1.167607,
+          "cagr": 0.085484,
+          "max_drawdown": -0.123259,
+          "trades": 191,
+          "win_rate": 0.460733
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.06268,
+          "cagr": 0.032704,
+          "max_drawdown": -0.13275,
+          "trades": 191,
+          "win_rate": 0.460733
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.085484,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.123259,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.032704,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 1573,
+          "shifted_to_a_tradeable_bar": 1573,
+          "with_full_followup": 1573,
+          "in_tier_on_the_open_bar": 454,
+          "filled": 191
+        },
+        "threshold_value": 0.567529
+      },
+      "q99_s40_seed4": {
+        "seed": 4,
+        "cell": "q99_s40",
+        "config_sha256_8": "9c31a3c1",
+        "result": {
+          "final_equity": 1.043455,
+          "cagr": 0.022773,
+          "max_drawdown": -0.037719,
+          "trades": 238,
+          "win_rate": 0.44958
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.012983,
+          "cagr": 0.006852,
+          "max_drawdown": -0.046545,
+          "trades": 238,
+          "win_rate": 0.44958
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.022773,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.037719,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.006852,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 1573,
+          "shifted_to_a_tradeable_bar": 1573,
+          "with_full_followup": 1573,
+          "in_tier_on_the_open_bar": 454,
+          "filled": 238
+        },
+        "threshold_value": 0.567529
+      },
+      "q95_s10_seed5": {
+        "seed": 5,
+        "cell": "q95_s10",
+        "config_sha256_8": "2a0959c8",
+        "result": {
+          "final_equity": 0.778575,
+          "cagr": -0.124089,
+          "max_drawdown": -0.434912,
+          "trades": 530,
+          "win_rate": 0.375472
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.597372,
+          "cagr": -0.2387,
+          "max_drawdown": -0.520367,
+          "trades": 530,
+          "win_rate": 0.375472
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": -0.124089,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.434912,
+            "pass": false
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.2387,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 10491,
+          "shifted_to_a_tradeable_bar": 10491,
+          "with_full_followup": 10491,
+          "in_tier_on_the_open_bar": 3591,
+          "filled": 530
+        },
+        "threshold_value": 0.439604
+      },
+      "q95_s40_seed5": {
+        "seed": 5,
+        "cell": "q95_s40",
+        "config_sha256_8": "71219245",
+        "result": {
+          "final_equity": 1.016361,
+          "cagr": 0.008627,
+          "max_drawdown": -0.20726,
+          "trades": 1045,
+          "win_rate": 0.418182
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.892734,
+          "cagr": -0.058295,
+          "max_drawdown": -0.271728,
+          "trades": 1045,
+          "win_rate": 0.415311
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.008627,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.20726,
+            "pass": false
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.058295,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 10491,
+          "shifted_to_a_tradeable_bar": 10491,
+          "with_full_followup": 10491,
+          "in_tier_on_the_open_bar": 3591,
+          "filled": 1045
+        },
+        "threshold_value": 0.439604
+      },
+      "q99_s10_seed5": {
+        "seed": 5,
+        "cell": "q99_s10",
+        "config_sha256_8": "54b1b4a4",
+        "result": {
+          "final_equity": 1.108358,
+          "cagr": 0.055969,
+          "max_drawdown": -0.160174,
+          "trades": 197,
+          "win_rate": 0.441624
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.005231,
+          "cagr": 0.002766,
+          "max_drawdown": -0.188419,
+          "trades": 197,
+          "win_rate": 0.441624
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.055969,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.160174,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.002766,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 1683,
+          "shifted_to_a_tradeable_bar": 1683,
+          "with_full_followup": 1683,
+          "in_tier_on_the_open_bar": 476,
+          "filled": 197
+        },
+        "threshold_value": 0.565016
+      },
+      "q99_s40_seed5": {
+        "seed": 5,
+        "cell": "q99_s40",
+        "config_sha256_8": "582abe0a",
+        "result": {
+          "final_equity": 1.015405,
+          "cagr": 0.008125,
+          "max_drawdown": -0.064682,
+          "trades": 254,
+          "win_rate": 0.42126
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.983687,
+          "cagr": -0.008669,
+          "max_drawdown": -0.074104,
+          "trades": 254,
+          "win_rate": 0.42126
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.008125,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.064682,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.008669,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 1683,
+          "shifted_to_a_tradeable_bar": 1683,
+          "with_full_followup": 1683,
+          "in_tier_on_the_open_bar": 476,
+          "filled": 254
+        },
+        "threshold_value": 0.565016
+      }
+    },
+    "challenger": {
+      "q95_s10_seed1": {
+        "seed": 1,
+        "cell": "q95_s10",
+        "config_sha256_8": "c246050d",
+        "result": {
+          "final_equity": 0.971154,
+          "cagr": -0.015375,
+          "max_drawdown": -0.254587,
+          "trades": 265,
+          "win_rate": 0.456604
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.85076,
+          "cagr": -0.081998,
+          "max_drawdown": -0.291202,
+          "trades": 265,
+          "win_rate": 0.407547
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": -0.015375,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.254587,
+            "pass": false
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.081998,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 24102,
+          "shifted_to_a_tradeable_bar": 24102,
+          "with_full_followup": 24102,
+          "in_tier_on_the_open_bar": 5709,
+          "filled": 265
+        },
+        "threshold_value": 0.593351
+      },
+      "q95_s40_seed1": {
+        "seed": 1,
+        "cell": "q95_s40",
+        "config_sha256_8": "47a6b672",
+        "result": {
+          "final_equity": 1.026842,
+          "cagr": 0.01412,
+          "max_drawdown": -0.142766,
+          "trades": 751,
+          "win_rate": 0.482024
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.935014,
+          "cagr": -0.034944,
+          "max_drawdown": -0.163952,
+          "trades": 751,
+          "win_rate": 0.436751
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.01412,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.142766,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.034944,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 24102,
+          "shifted_to_a_tradeable_bar": 24102,
+          "with_full_followup": 24102,
+          "in_tier_on_the_open_bar": 5709,
+          "filled": 751
+        },
+        "threshold_value": 0.593351
+      },
+      "q99_s10_seed1": {
+        "seed": 1,
+        "cell": "q99_s10",
+        "config_sha256_8": "0abc1e92",
+        "result": {
+          "final_equity": 1.131295,
+          "cagr": 0.067481,
+          "max_drawdown": -0.033727,
+          "trades": 91,
+          "win_rate": 0.615385
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.081367,
+          "cagr": 0.042278,
+          "max_drawdown": -0.034781,
+          "trades": 91,
+          "win_rate": 0.571429
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.067481,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.033727,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.042278,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 3870,
+          "shifted_to_a_tradeable_bar": 3870,
+          "with_full_followup": 3870,
+          "in_tier_on_the_open_bar": 707,
+          "filled": 91
+        },
+        "threshold_value": 0.682775
+      },
+      "q99_s40_seed1": {
+        "seed": 1,
+        "cell": "q99_s40",
+        "config_sha256_8": "8f6e62b2",
+        "result": {
+          "final_equity": 1.030213,
+          "cagr": 0.015881,
+          "max_drawdown": -0.011964,
+          "trades": 109,
+          "win_rate": 0.568807
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.016296,
+          "cagr": 0.008593,
+          "max_drawdown": -0.01247,
+          "trades": 109,
+          "win_rate": 0.53211
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.015881,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.011964,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.008593,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 3870,
+          "shifted_to_a_tradeable_bar": 3870,
+          "with_full_followup": 3870,
+          "in_tier_on_the_open_bar": 707,
+          "filled": 109
+        },
+        "threshold_value": 0.682775
+      },
+      "q95_s10_seed2": {
+        "seed": 2,
+        "cell": "q95_s10",
+        "config_sha256_8": "34275855",
+        "result": {
+          "final_equity": 1.070075,
+          "cagr": 0.036502,
+          "max_drawdown": -0.18752,
+          "trades": 252,
+          "win_rate": 0.492063
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.943848,
+          "cagr": -0.030128,
+          "max_drawdown": -0.223886,
+          "trades": 252,
+          "win_rate": 0.452381
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.036502,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.18752,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.030128,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 24299,
+          "shifted_to_a_tradeable_bar": 24299,
+          "with_full_followup": 24299,
+          "in_tier_on_the_open_bar": 5686,
+          "filled": 252
+        },
+        "threshold_value": 0.592675
+      },
+      "q95_s40_seed2": {
+        "seed": 2,
+        "cell": "q95_s40",
+        "config_sha256_8": "fd970f8c",
+        "result": {
+          "final_equity": 1.011342,
+          "cagr": 0.005988,
+          "max_drawdown": -0.131798,
+          "trades": 727,
+          "win_rate": 0.492435
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.923043,
+          "cagr": -0.041504,
+          "max_drawdown": -0.155532,
+          "trades": 727,
+          "win_rate": 0.442916
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.005988,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.131798,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.041504,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 24299,
+          "shifted_to_a_tradeable_bar": 24299,
+          "with_full_followup": 24299,
+          "in_tier_on_the_open_bar": 5686,
+          "filled": 727
+        },
+        "threshold_value": 0.592675
+      },
+      "q99_s10_seed2": {
+        "seed": 2,
+        "cell": "q99_s10",
+        "config_sha256_8": "5debcbe5",
+        "result": {
+          "final_equity": 1.074688,
+          "cagr": 0.038865,
+          "max_drawdown": -0.0386,
+          "trades": 97,
+          "win_rate": 0.56701
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.024089,
+          "cagr": 0.01268,
+          "max_drawdown": -0.047559,
+          "trades": 97,
+          "win_rate": 0.494845
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.038865,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.0386,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.01268,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 3892,
+          "shifted_to_a_tradeable_bar": 3892,
+          "with_full_followup": 3892,
+          "in_tier_on_the_open_bar": 744,
+          "filled": 97
+        },
+        "threshold_value": 0.682241
+      },
+      "q99_s40_seed2": {
+        "seed": 2,
+        "cell": "q99_s40",
+        "config_sha256_8": "99f6d01c",
+        "result": {
+          "final_equity": 1.027681,
+          "cagr": 0.014559,
+          "max_drawdown": -0.011347,
+          "trades": 121,
+          "win_rate": 0.561983
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.012281,
+          "cagr": 0.006482,
+          "max_drawdown": -0.014169,
+          "trades": 121,
+          "win_rate": 0.520661
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.014559,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.011347,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.006482,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 3892,
+          "shifted_to_a_tradeable_bar": 3892,
+          "with_full_followup": 3892,
+          "in_tier_on_the_open_bar": 744,
+          "filled": 121
+        },
+        "threshold_value": 0.682241
+      },
+      "q95_s10_seed3": {
+        "seed": 3,
+        "cell": "q95_s10",
+        "config_sha256_8": "34334843",
+        "result": {
+          "final_equity": 1.006944,
+          "cagr": 0.00367,
+          "max_drawdown": -0.228622,
+          "trades": 269,
+          "win_rate": 0.460967
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.880363,
+          "cagr": -0.065226,
+          "max_drawdown": -0.267516,
+          "trades": 269,
+          "win_rate": 0.431227
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.00367,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.228622,
+            "pass": false
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.065226,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 24290,
+          "shifted_to_a_tradeable_bar": 24290,
+          "with_full_followup": 24290,
+          "in_tier_on_the_open_bar": 5780,
+          "filled": 269
+        },
+        "threshold_value": 0.592571
+      },
+      "q95_s40_seed3": {
+        "seed": 3,
+        "cell": "q95_s40",
+        "config_sha256_8": "dca7f08c",
+        "result": {
+          "final_equity": 1.075628,
+          "cagr": 0.039346,
+          "max_drawdown": -0.125473,
+          "trades": 753,
+          "win_rate": 0.491368
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.979253,
+          "cagr": -0.011037,
+          "max_drawdown": -0.147585,
+          "trades": 753,
+          "win_rate": 0.456839
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.039346,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.125473,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.011037,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 24290,
+          "shifted_to_a_tradeable_bar": 24290,
+          "with_full_followup": 24290,
+          "in_tier_on_the_open_bar": 5780,
+          "filled": 753
+        },
+        "threshold_value": 0.592571
+      },
+      "q99_s10_seed3": {
+        "seed": 3,
+        "cell": "q99_s10",
+        "config_sha256_8": "eb419b01",
+        "result": {
+          "final_equity": 1.079705,
+          "cagr": 0.04143,
+          "max_drawdown": -0.03977,
+          "trades": 93,
+          "win_rate": 0.55914
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.03094,
+          "cagr": 0.016261,
+          "max_drawdown": -0.047532,
+          "trades": 93,
+          "win_rate": 0.516129
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.04143,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.03977,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.016261,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 3881,
+          "shifted_to_a_tradeable_bar": 3881,
+          "with_full_followup": 3881,
+          "in_tier_on_the_open_bar": 743,
+          "filled": 93
+        },
+        "threshold_value": 0.683987
+      },
+      "q99_s40_seed3": {
+        "seed": 3,
+        "cell": "q99_s40",
+        "config_sha256_8": "9f6ea9b3",
+        "result": {
+          "final_equity": 1.038117,
+          "cagr": 0.019999,
+          "max_drawdown": -0.013102,
+          "trades": 117,
+          "win_rate": 0.589744
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.023087,
+          "cagr": 0.012155,
+          "max_drawdown": -0.013607,
+          "trades": 117,
+          "win_rate": 0.547009
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.019999,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.013102,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.012155,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 3881,
+          "shifted_to_a_tradeable_bar": 3881,
+          "with_full_followup": 3881,
+          "in_tier_on_the_open_bar": 743,
+          "filled": 117
+        },
+        "threshold_value": 0.683987
+      },
+      "q95_s10_seed4": {
+        "seed": 4,
+        "cell": "q95_s10",
+        "config_sha256_8": "8cdb764d",
+        "result": {
+          "final_equity": 0.97717,
+          "cagr": -0.012151,
+          "max_drawdown": -0.229657,
+          "trades": 268,
+          "win_rate": 0.470149
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.855136,
+          "cagr": -0.079502,
+          "max_drawdown": -0.271863,
+          "trades": 268,
+          "win_rate": 0.414179
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": -0.012151,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.229657,
+            "pass": false
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.079502,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 24473,
+          "shifted_to_a_tradeable_bar": 24473,
+          "with_full_followup": 24473,
+          "in_tier_on_the_open_bar": 5805,
+          "filled": 268
+        },
+        "threshold_value": 0.592439
+      },
+      "q95_s40_seed4": {
+        "seed": 4,
+        "cell": "q95_s40",
+        "config_sha256_8": "d321c44d",
+        "result": {
+          "final_equity": 1.042513,
+          "cagr": 0.022284,
+          "max_drawdown": -0.117102,
+          "trades": 768,
+          "win_rate": 0.488281
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.946939,
+          "cagr": -0.028448,
+          "max_drawdown": -0.144008,
+          "trades": 768,
+          "win_rate": 0.440104
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.022284,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.117102,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.028448,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 24473,
+          "shifted_to_a_tradeable_bar": 24473,
+          "with_full_followup": 24473,
+          "in_tier_on_the_open_bar": 5805,
+          "filled": 768
+        },
+        "threshold_value": 0.592439
+      },
+      "q99_s10_seed4": {
+        "seed": 4,
+        "cell": "q99_s10",
+        "config_sha256_8": "c0aa02d3",
+        "result": {
+          "final_equity": 1.131379,
+          "cagr": 0.067523,
+          "max_drawdown": -0.03574,
+          "trades": 90,
+          "win_rate": 0.622222
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.08201,
+          "cagr": 0.042606,
+          "max_drawdown": -0.036727,
+          "trades": 90,
+          "win_rate": 0.577778
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.067523,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.03574,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.042606,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 3922,
+          "shifted_to_a_tradeable_bar": 3922,
+          "with_full_followup": 3922,
+          "in_tier_on_the_open_bar": 733,
+          "filled": 90
+        },
+        "threshold_value": 0.682982
+      },
+      "q99_s40_seed4": {
+        "seed": 4,
+        "cell": "q99_s40",
+        "config_sha256_8": "cc75c31e",
+        "result": {
+          "final_equity": 1.042976,
+          "cagr": 0.022524,
+          "max_drawdown": -0.009152,
+          "trades": 108,
+          "win_rate": 0.601852
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.029046,
+          "cagr": 0.015272,
+          "max_drawdown": -0.010279,
+          "trades": 108,
+          "win_rate": 0.564815
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.022524,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.009152,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.015272,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 3922,
+          "shifted_to_a_tradeable_bar": 3922,
+          "with_full_followup": 3922,
+          "in_tier_on_the_open_bar": 733,
+          "filled": 108
+        },
+        "threshold_value": 0.682982
+      },
+      "q95_s10_seed5": {
+        "seed": 5,
+        "cell": "q95_s10",
+        "config_sha256_8": "67c5684f",
+        "result": {
+          "final_equity": 1.042512,
+          "cagr": 0.022283,
+          "max_drawdown": -0.189334,
+          "trades": 263,
+          "win_rate": 0.494297
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.913922,
+          "cagr": -0.046529,
+          "max_drawdown": -0.227611,
+          "trades": 263,
+          "win_rate": 0.444867
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.022283,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.189334,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.046529,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 24555,
+          "shifted_to_a_tradeable_bar": 24555,
+          "with_full_followup": 24555,
+          "in_tier_on_the_open_bar": 5812,
+          "filled": 263
+        },
+        "threshold_value": 0.592929
+      },
+      "q95_s40_seed5": {
+        "seed": 5,
+        "cell": "q95_s40",
+        "config_sha256_8": "0523b251",
+        "result": {
+          "final_equity": 1.040482,
+          "cagr": 0.021229,
+          "max_drawdown": -0.127737,
+          "trades": 758,
+          "win_rate": 0.490765
+        },
+        "result_at_stress_fee": {
+          "final_equity": 0.94662,
+          "cagr": -0.028621,
+          "max_drawdown": -0.148936,
+          "trades": 758,
+          "win_rate": 0.444591
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.021229,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.127737,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": -0.028621,
+            "pass": false
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 24555,
+          "shifted_to_a_tradeable_bar": 24555,
+          "with_full_followup": 24555,
+          "in_tier_on_the_open_bar": 5812,
+          "filled": 758
+        },
+        "threshold_value": 0.592929
+      },
+      "q99_s10_seed5": {
+        "seed": 5,
+        "cell": "q99_s10",
+        "config_sha256_8": "6f335490",
+        "result": {
+          "final_equity": 1.073357,
+          "cagr": 0.038184,
+          "max_drawdown": -0.052494,
+          "trades": 96,
+          "win_rate": 0.53125
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.023426,
+          "cagr": 0.012333,
+          "max_drawdown": -0.064875,
+          "trades": 96,
+          "win_rate": 0.46875
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.038184,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.052494,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.012333,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 3754,
+          "shifted_to_a_tradeable_bar": 3754,
+          "with_full_followup": 3754,
+          "in_tier_on_the_open_bar": 698,
+          "filled": 96
+        },
+        "threshold_value": 0.685506
+      },
+      "q99_s40_seed5": {
+        "seed": 5,
+        "cell": "q99_s40",
+        "config_sha256_8": "ac27d902",
+        "result": {
+          "final_equity": 1.03052,
+          "cagr": 0.016041,
+          "max_drawdown": -0.013312,
+          "trades": 112,
+          "win_rate": 0.544643
+        },
+        "result_at_stress_fee": {
+          "final_equity": 1.016227,
+          "cagr": 0.008557,
+          "max_drawdown": -0.016894,
+          "trades": 112,
+          "win_rate": 0.5
+        },
+        "gates": {
+          "cagr_at_least": {
+            "threshold": 0.1,
+            "observed": 0.016041,
+            "pass": false
+          },
+          "drawdown_no_worse_than": {
+            "threshold": -0.2,
+            "observed": -0.013312,
+            "pass": true
+          },
+          "positive_at_stress_fee": {
+            "threshold": 0.01,
+            "observed": 0.008557,
+            "pass": true
+          }
+        },
+        "clears_all_gates": false,
+        "funnel": {
+          "scored_over_threshold": 3754,
+          "shifted_to_a_tradeable_bar": 3754,
+          "with_full_followup": 3754,
+          "in_tier_on_the_open_bar": 698,
+          "filled": 112
+        },
+        "threshold_value": 0.685506
+      }
+    }
+  },
+  "paired": {
+    "DELTA_CAGR": {
+      "per_seed": [
+        0.043187500000000004,
+        0.036573499999999995,
+        0.06348325,
+        0.036442999999999996,
+        0.037276250000000004
+      ],
+      "median": 0.037276250000000004
+    },
+    "DELTA_STRESS_CAGR": {
+      "per_seed": [
+        0.06730924999999999,
+        0.0641245,
+        0.08547249999999999,
+        0.060136999999999996,
+        0.06215949999999999
+      ],
+      "median": 0.0641245
+    },
+    "DELTA_MAX_DRAWDOWN": {
+      "per_seed": [
+        0.102618,
+        0.12373674999999999,
+        0.130476,
+        0.10664525,
+        0.12103775000000001
+      ],
+      "median": 0.12103775000000001
+    },
+    "note": "DELTA_CAGR is disclosure-grade only: however large, it cannot turn NO-GO into GO. It separates 'no improvement' from 'improved but still short'."
+  },
+  "disclosures": {
+    "baseline": {
+      "cells_clearing_all_gates": []
+    },
+    "challenger": {
+      "cells_clearing_all_gates": []
+    }
+  },
+  "decision": {
+    "go": false,
+    "cells_clearing_all_gates": [],
+    "baseline_cells_clearing_all_gates": [],
+    "gates": {
+      "min_cagr": 0.1,
+      "max_drawdown": -0.2,
+      "stress_fee": 0.01
+    },
+    "note": "The promotable cells were fixed before the run: the four pre-registered (q, slots) combinations. A cell may not be nominated after seeing which one passed."
+  }
+}

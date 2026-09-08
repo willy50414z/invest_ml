@@ -173,6 +173,10 @@ class ArmContext:
     joined: pd.DataFrame
     feature_columns: list[str]
     proba: pd.Series
+    #: Stored because H-10 made it non-trivial: it is the purged mask, not
+    #: "rows whose decision date falls in the train window", and anything that
+    #: needs the training population must read it rather than re-derive it.
+    train_mask: np.ndarray
     select_mask: np.ndarray
     eval_mask: np.ndarray
     panel: pd.DataFrame
@@ -295,6 +299,7 @@ def prepare_arm(
         joined=joined,
         feature_columns=list(usable.columns),
         proba=proba,
+        train_mask=train_mask,
         select_mask=select_mask,
         eval_mask=eval_mask,
         panel=panel,

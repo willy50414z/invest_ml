@@ -330,6 +330,7 @@ def _arm_context(entry_dates, symbols=("A", "B")) -> mvp_run.ArmContext:
         joined=joined,
         feature_columns=["f0"],
         proba=proba,
+        train_mask=Window("2022-01-03", "2022-01-31").mask(row_dates),
         select_mask=select.mask(row_dates),
         eval_mask=evaluate.mask(row_dates),
         panel=panel,

@@ -207,6 +207,11 @@ def arm_context(
     x = joined[columns]
     y = (joined["label"] > 0).astype(int)
 
+    # Deliberately NOT purged: this probe ran and was recorded before H-10 was
+    # found, and its published numbers came from this masking.  Purging now would
+    # make the committed result unreproducible from the code that claims to
+    # produce it.  The direction was killed, so there is nothing to re-run; a
+    # future probe should use mvp_run.segment_mask instead.
     train_mask = TRAIN.mask(dates)
     select_mask = SELECT.mask(dates)
     eval_mask = EVALUATE.mask(dates)
@@ -230,6 +235,7 @@ def arm_context(
         joined=joined,
         feature_columns=columns,
         proba=proba,
+        train_mask=train_mask,
         select_mask=select_mask,
         eval_mask=eval_mask,
         panel=panel,
