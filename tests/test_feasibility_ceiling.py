@@ -249,3 +249,46 @@ def test_zero_skill_anchor_is_on_the_curve() -> None:
     """Without a random-selection anchor there is nothing to measure skill against."""
     assert 1.0 in fc.SKILL_LEVELS
     assert min(fc.SKILL_LEVELS) <= 0.001
+
+
+# --- magnitude: what is a row at each rank actually worth? ---------------------
+
+
+def test_magnitude_bands_cover_the_unit_interval_without_gaps() -> None:
+    """A gap would silently drop rows and distort every share."""
+    edges = [b[0] for b in fc.MAGNITUDE_BANDS] + [fc.MAGNITUDE_BANDS[-1][1]]
+    assert edges[0] == 0.0
+    assert edges[-1] == 1.0
+    for lo, hi in zip(edges, edges[1:]):
+        assert hi > lo
+    for (a_lo, a_hi), (b_lo, b_hi) in zip(fc.MAGNITUDE_BANDS, fc.MAGNITUDE_BANDS[1:]):
+        assert a_hi == b_lo, "bands must abut exactly"
+
+
+def test_the_top_decile_is_split_finer_than_the_rest() -> None:
+    """The ceiling run showed the oracle's returns are dominated by rare gaps, so
+    any concentration hides in the last 10%; a flat decile grid would miss it."""
+    widths = [round(hi - lo, 6) for lo, hi in fc.MAGNITUDE_BANDS]
+    assert widths[-1] < widths[0], "the last band must be narrower than the first"
+    assert min(widths) <= 0.01
+
+
+def test_magnitude_is_declared_free_and_kill_only() -> None:
+    """It fits nothing, selects nothing and gates nothing, so it spends no trial."""
+    import ast
+    import inspect
+
+    source = inspect.getsource(fc.run_magnitude)
+    assert '"counts_as_trial": False' in source
+    assert '"decision_use": "kill_only"' in source
+    assert '"promotion_eligible": False' in source
+
+    # Check the CODE, not the prose: the docstring says "no threshold", and a
+    # substring search over the source would happily pass on that sentence alone.
+    tree = ast.parse(inspect.cleandoc(source))
+    fn = tree.body[0]
+    if isinstance(fn.body[0], ast.Expr) and isinstance(fn.body[0].value, ast.Constant):
+        fn.body = fn.body[1:]  # drop the docstring
+    body = ast.dump(ast.Module(body=fn.body, type_ignores=[]))
+    for forbidden in ("proba", "quantile", "threshold_q"):
+        assert forbidden not in body, forbidden

@@ -394,6 +394,115 @@ SKILL_WINDOW = "evaluate_2022_2023"
 SKILL_SLOTS = (10, 40)
 
 
+#: Deciles of the day's eligible set, plus a finer split of the top decile --
+#: the ceiling run showed the oracle's returns are dominated by rare gaps, so the
+#: last 10% is where any concentration would hide.
+MAGNITUDE_BANDS = (
+    (0.0, 0.1), (0.1, 0.2), (0.2, 0.3), (0.3, 0.4), (0.4, 0.5),
+    (0.5, 0.6), (0.6, 0.7), (0.7, 0.8), (0.8, 0.9),
+    (0.9, 0.95), (0.95, 0.99), (0.99, 1.0),
+)
+
+
+def run_magnitude(
+    tier_name: str = "mid_small", *, data_root: str | Path | None = None
+) -> dict[str, Any]:
+    """What is a row at each percentile of the day actually worth?
+
+    Rank says which rows are better; it cannot say by how much.  Trial 27 moved
+    the model's average signal from the 44.5th to the 59.8th percentile and bought
+    almost nothing, which is only explicable if the value is not spread evenly
+    across the ranks.  This measures that directly, under the official conditions
+    so the numbers sit next to trial 27's rather than in another world.
+
+    No model is used: the fit that ``prepare_arm`` performs is incidental and its
+    scores are never read.  No threshold, no selection, no gate -- so no trial.
+    """
+    from invest_ml.train.mvp_step2 import EVALUATE, LABEL, SELECT, TRAIN
+    from invest_ml.train.mvp_run import prepare_arm
+    from invest_ml.train.trial26_rank_alignment import (
+        daily_percentile,
+        official_eligible,
+        realised_return,
+    )
+
+    descriptor = build_descriptor(TIERS[tier_name], data_root=data_root)
+    ctx = prepare_arm(
+        descriptor,
+        label=LABEL,
+        train=TRAIN,
+        select=SELECT,
+        evaluate=EVALUATE,
+        seed=7,
+        data_root=data_root,
+    )
+    choices = official_eligible(ctx, descriptor)
+    returns = realised_return(choices, ctx.closes)
+    keep = returns.notna()
+    returns = returns[keep]
+    pct = daily_percentile(returns)
+    print(f"eligible rows={len(returns)} days={len(pct.groupby(level='date'))}")
+
+    total_gain = float(returns[returns > 0].sum())
+    bands = []
+    for lo, hi in MAGNITUDE_BANDS:
+        inside = (pct > lo) & (pct <= hi) if lo > 0 else (pct <= hi)
+        chunk = returns[inside]
+        if chunk.empty:
+            bands.append({"band": [lo, hi], "undefined": "empty"})
+            continue
+        gains = float(chunk[chunk > 0].sum())
+        bands.append(
+            {
+                "band": [lo, hi],
+                "rows": int(len(chunk)),
+                "mean_return": round(float(chunk.mean()), 6),
+                "median_return": round(float(chunk.median()), 6),
+                "share_of_total_gain": round(gains / total_gain, 6) if total_gain else None,
+            }
+        )
+
+    # What an "everything above this percentile" selector would average, which is
+    # the shape a rank target can actually deliver.
+    cumulative = []
+    for floor in (0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99):
+        chunk = returns[pct > floor]
+        cumulative.append(
+            {
+                "above_percentile": floor,
+                "rows": int(len(chunk)),
+                "mean_return": round(float(chunk.mean()), 6) if len(chunk) else None,
+            }
+        )
+
+    return {
+        "schema": SCHEMA,
+        "purpose": "magnitude_structure",
+        "not_a_verdict": True,
+        "promotion_eligible": False,
+        "decision_use": "kill_only",
+        "counts_as_trial": False,
+        "reading": (
+            "How much a row at each rank is worth, under the official clock and "
+            "membership. It says what a rank-based target can deliver at best; it "
+            "does not evaluate any model and selects nothing."
+        ),
+        "created_at": _compact_utc(),
+        "code": _git_state(),
+        "config": {
+            "tier": descriptor["tier"],
+            "tier_members_sha256": descriptor["members_sha256"],
+            "label": dict(LABEL),
+            "evaluate": EVALUATE.as_dict(),
+            "entry_delay": 1,
+            "bands": [list(b) for b in MAGNITUDE_BANDS],
+        },
+        "rows": int(len(returns)),
+        "bands": bands,
+        "above_percentile": cumulative,
+    }
+
+
 def run_skill_curve(
     tier_name: str = "mid_small", *, data_root: str | Path | None = None
 ) -> dict[str, Any]:
@@ -472,12 +581,15 @@ def run_skill_curve(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="feasibility ceiling (not a trial)")
     parser.add_argument("--tier", default="mid_small", choices=sorted(TIERS))
-    parser.add_argument("--mode", default="ceiling", choices=("ceiling", "skill-curve"))
+    parser.add_argument("--mode", default="ceiling", choices=("ceiling", "skill-curve", "magnitude"))
     parser.add_argument("--data-root", default=None)
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
 
-    if args.mode == "skill-curve":
+    if args.mode == "magnitude":
+        payload = run_magnitude(args.tier, data_root=args.data_root)
+        default_name = "-feasibility-magnitude.json"
+    elif args.mode == "skill-curve":
         payload = run_skill_curve(args.tier, data_root=args.data_root)
         default_name = "-feasibility-skill-curve.json"
     else:
@@ -507,6 +619,7 @@ __all__ = [
     "SKILL_SEEDS",
     "locate",
     "outcome_percentile",
+    "run_magnitude",
     "run_skill_curve",
     "skill_curve",
     "skill_entries",
