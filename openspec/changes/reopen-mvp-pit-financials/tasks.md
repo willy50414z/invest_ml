@@ -43,9 +43,9 @@
 
 ## 7. 已授權的 operational lane
 
-- [ ] 7.1 在 canonical、repo 內明確命名的備份路徑保存 `runs/trials.jsonl` plain JSONL 副本，記錄 sha256；不得覆蓋既有備份。
-- [ ] 7.2 從乾淨 checkpoint 執行一次正式 T1 300 檔 run；驗證 frozen universe/300 accounting、`holdout_look=false`、atomic report、report sha256、ledger trial id 與只允許既有 holding exact residual 的 `qualified_pass` 語義。
-- [ ] 7.3 若 T1 只有已知 holding exact residual，繼續本輪；若出現 financial/PIT、fingerprint、leakage、未知 holding identity 或其它未知 residual，立即寫 blocking artifact 並停止。canonical run 後禁止自行修正、重新詮釋或自動重跑；只有首次 canonical run 前由 tests 揭露的 implementation bug 可修。
+- [x] 7.1 在 canonical、repo 內明確命名的備份路徑保存 `runs/trials.jsonl` plain JSONL 副本，記錄 sha256；不得覆蓋既有備份。
+- [x] 7.2 從乾淨 checkpoint 執行一次正式 T1 300 檔 run；驗證 frozen universe/300 accounting、`holdout_look=false`、atomic report、report sha256、ledger trial id 與只允許既有 holding exact residual 的 `qualified_pass` 語義。
+- [x] 7.3 若 T1 只有已知 holding exact residual，繼續本輪；若出現 financial/PIT、fingerprint、leakage、未知 holding identity 或其它未知 residual，立即寫 blocking artifact 並停止。canonical run 後禁止自行修正、重新詮釋或自動重跑；只有首次 canonical run 前由 tests 揭露的 implementation bug 可修。**20260909Z 實際走阻塞分支**：holding 21 檔／42 筆 exact residual 雖完全吻合，但 coverage 另有 financial/PIT 等非 holding-only violations，且 boundary warm-up 30/30 未通過；`readiness_outcome=null`、ledger 未追加，證據見 `notes/t1-runs/20260909Z-t1-full-blocking.json`。依契約停止，7.4 與第 8 節均未執行。
 - [ ] 7.4 重驗 `127.0.0.1:9090/minio/health/live` 與 `127.0.0.1:9091/` 回 HTTP 200，另驗 venv `minio` import；將 listener 已恢復與 uploader client 尚缺分開記錄。A-2 不得被誤標全解，也不阻塞 T1／inner screen。
 
 ## 8. Audit、條件式預註冊、單次執行與文件同步

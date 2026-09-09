@@ -1,0 +1,108 @@
+{
+  "schema": "invest_ml.t1_full_blocking/v1",
+  "status": "blocking",
+  "created_at": "2026-09-09T18:01:05+08:00",
+  "change": "reopen-mvp-pit-financials",
+  "trigger_task": "7.3",
+  "canonical_run": {
+    "run_id": "20260909T094803Z",
+    "executed_once": true,
+    "rerun_permitted": false,
+    "invocation_note": "以 python -m invest_ml.train.t1_full --help 啟動；driver 不解析 CLI 參數，因此 --help 未顯示說明而是執行了唯一一次 canonical run。不得以此為由重跑。",
+    "code_commit": "c2fd7f59bb8d8441d77788fbfb7370a749cef189",
+    "invest_lab_commit": "a2adca0efb0f57d783b96b8c0fb1878c0a95f55a",
+    "report_path": "runs/t1_full/20260909T094803Z/report.json",
+    "report_sha256": "9fad1c00c716e913431185f61c40d871568f8ec63751f9e52d45902dcab8b15b"
+  },
+  "safety_evidence": {
+    "holdout_look": false,
+    "booked": false,
+    "readiness_outcome": null,
+    "ledger_intent": {
+      "trial_id": "ceb1194dfe0b",
+      "will_record": false,
+      "reason": "readiness_outcome=None is not ledger-eligible"
+    },
+    "ledger_path": "runs/trials.jsonl",
+    "ledger_line_count_after_run": 15,
+    "ledger_sha256_after_run": "a0174a9c963e0ea443aff84d0b7fa94ad3bae00c9a95e718b8105c6d4fb16a67",
+    "backup_path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+    "backup_sha256": "a0174a9c963e0ea443aff84d0b7fa94ad3bae00c9a95e718b8105c6d4fb16a67",
+    "backup_matches_ledger_after_run": true,
+    "universe": {
+      "name": "tw_long_tb_v1",
+      "member_count": 300,
+      "members_sha256": "4827d34defdf8f60235afeb49645e1f6c28825c87977a8aa5d38f9319d95647f",
+      "verified": true
+    },
+    "load_accounting": {
+      "expected": 300,
+      "accounted": 300,
+      "loaded": 286,
+      "out_of_window": 14,
+      "missing": 0
+    },
+    "windowed_data_manifest_sha256": "d6bf5457bc9bf6e4f9e7e804d3d57a5370d61ab8960d2c07d6c8459bb3b8f277"
+  },
+  "known_holding_residual": {
+    "identity_exact_match": true,
+    "expected_affected_symbols": 21,
+    "actual_affected_symbols": 21,
+    "expected_violation_count": 42,
+    "actual_violation_count": 42,
+    "manifest_sha256_match": true,
+    "baseline_report_sha256_match": true,
+    "refrozen_report_sha256_match": true,
+    "refrozen_invariant_match": true
+  },
+  "unknown_failures": {
+    "gate_results": {
+      "coverage": false,
+      "nan": true,
+      "leakage": true,
+      "boundary_warmup": false,
+      "training": true
+    },
+    "coverage_violation_count": 186,
+    "coverage_violation_groups": {
+      "broker/unknown_in_span_coverage": 4,
+      "chip/in_span_missing_bars": 2,
+      "chip/unknown_in_span_coverage": 14,
+      "financial_ratios/pit_listing_age_unknown": 14,
+      "financial_ratios/pit_zero_events_after_listing_age_floor": 24,
+      "financial_statements/pit_listing_age_unknown": 14,
+      "financial_statements/pit_zero_events_after_listing_age_floor": 24,
+      "holding/in_span_missing_bars": 16,
+      "holding/unknown_in_span_coverage": 28,
+      "lending/unknown_in_span_coverage": 32,
+      "price/unknown_in_span_coverage": 14
+    },
+    "boundary_warmup_failed_features": 30,
+    "boundary_warmup_feature_count": 30,
+    "residual_gate_reason": "non_coverage_gate_failed"
+  },
+  "decision": {
+    "reason": "financial/PIT 與其它非 holding-only 的未知 residual 已出現，qualified_pass 的必要條件不成立。",
+    "stop_downstream": true,
+    "financial_audit_executed": false,
+    "candidate_preregistration_created": false,
+    "financial_model_fit_executed": false,
+    "mvp_trial_count_before": 27,
+    "mvp_trial_count_after": 27,
+    "prohibited_actions": [
+      "重跑 canonical T1",
+      "擴充 whitelist 或把既有 gate 改綠",
+      "重新詮釋本次失敗為 qualified_pass",
+      "執行財報 outcome-blind audit、trial 28 預註冊或 model fit"
+    ]
+  },
+  "documentation_consistency": {
+    "t3_holdout_audit_fresh": false,
+    "new_unclassified_candidate_count": 28,
+    "cause": "canonical T1 report、byte-identical ledger backup 與結果文件改變了 run-evidence／scan inventory",
+    "consultant_attempted": true,
+    "consultant_result": "Claude Code organization auth policy denied access before inference",
+    "classification_applied": false,
+    "decision": "保留 fail closed；不自行將 28 筆候選分類為 clean"
+  }
+}

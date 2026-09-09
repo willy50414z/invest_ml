@@ -1,12 +1,13 @@
 # invest_ml 後續執行計畫（task.md）
 
-> 最後整理：**2026-09-03**（MVP 暫代 T3 的裁示落地後重排）。
+> 最後整理：**2026-09-09**（PIT 財報重開計畫實作後，canonical T1 走 fail-closed 阻塞分支）。
 > **現在的主線是 MVP 初篩**（見待辦總表 `MVP` 一列），不是 T3。原本「先讓 T3 能開、再找題目」的順序
 > 已於 2026-09-03 反轉為「**先找到值得裁決的題目，再回頭補可靠性**」——因為 codex 裁決＋director 驗證
 > 已證明現行 T3 的「六面皆 clean」gate **不可能被滿足**（`T3-A`），而 MVP 顯示現有訊號**9 試 0 過**。
 > `T3-B`／`T3-C`（P16 future-only、invest_lab 證據契約）因此降級為 ⏸️，等 MVP 通過再做。
 > 權威文件：未解問題見 [`docs/07`](./docs/07-缺料與阻塞問題.md)、跨檔 TODO 排序見 [`docs/README`](./docs/README.md)。
 > **本檔只列「還沒做完的事」**；已完成的壓成一行指路，細節在 git log 與各 docs。
+> **20260909Z 執行結果**：`reopen-mvp-pit-financials` 的 pre-result 實作已完成，但唯一一次 canonical T1 300 檔 run 除了已知 holding exact residual，還出現 financial/PIT 等非 holding-only coverage 與 boundary-warmup 失敗。契約要求立即停止，因此未執行 financial audit、trial 28 預註冊或 fit；試模數維持 27。證據見 [`notes/t1-runs/20260909Z-t1-full-blocking.json`](./notes/t1-runs/20260909Z-t1-full-blocking.json)。
 > 狀態：🔴 阻塞下游｜🟠 需人裁示｜🟡 可做、不阻塞｜⏳ 等外部資料收斂
 > **結果只留最近 5 筆**：第 6 筆起刪掉該項的結果段落，總表那一行保留 commit sha 與
 > `notes/workflow-runs/<run-id>.md` 連結；完整理由本來就在 commit message 裡，不必在此重述。
