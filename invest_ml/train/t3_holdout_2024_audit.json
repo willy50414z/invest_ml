@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-08T07:39:47.347449+00:00",
-  "git_head": "c5e677ad9b01ebc5df06bbeaf5095f4654a1f968",
+  "generated_at": "2026-09-09T01:43:47.934338+00:00",
+  "git_head": "edec59caef0d944c325ff69aad6f74a471e57aac",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -314,13 +314,13 @@
     {
       "path": "docs/07-缺料與阻塞問題.md",
       "face": "code_windows",
-      "sha256": "1e32c3063d4ce45702d8e6e136b3f51dca50d194ff5bce2043f1abb44cbc6e49",
+      "sha256": "9ce3cbf2e15f2cbcbf25d91512ab72e504b00856f55301e8fed091394b0b6737",
       "error": null
     },
     {
       "path": "docs/README.md",
       "face": "code_windows",
-      "sha256": "4b5e156508263af1ea923b636a6d96c95a0ee8abefba1b64e48163e62aa85d56",
+      "sha256": "0b9916ff66009f2e18afec301090b3cd0fd5be3b88983a27c129f747ea07bfb3",
       "error": null
     },
     {
@@ -2172,7 +2172,7 @@
       "error": null
     }
   ],
-  "classifications_sha256": "8b5b80d154e274025d768603e032b26dce46b1b9be6165d1c98e0183c71fdfc6",
+  "classifications_sha256": "55aeed778828ada4976bc6d0902d7b2fa0905d4fdca639c8d8a8e30396c46d8a",
   "classifications_valid": true,
   "spanning_candidate_count": 53,
   "unclassified_count": 0,
@@ -30262,7 +30262,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/07-缺料與阻塞問題.md",
-            "file_sha256": "1e32c3063d4ce45702d8e6e136b3f51dca50d194ff5bce2043f1abb44cbc6e49",
+            "file_sha256": "9ce3cbf2e15f2cbcbf25d91512ab72e504b00856f55301e8fed091394b0b6737",
             "before_dates": [
               "2010-01-29",
               "2014-06-01",
@@ -30305,7 +30305,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/README.md",
-            "file_sha256": "4b5e156508263af1ea923b636a6d96c95a0ee8abefba1b64e48163e62aa85d56",
+            "file_sha256": "0b9916ff66009f2e18afec301090b3cd0fd5be3b88983a27c129f747ea07bfb3",
             "before_dates": [
               "2021-06-30"
             ],
@@ -33896,9 +33896,9 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 code_scope 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "namespace": "code_scope",
+            "value_semantics": "程式身分 gate 的套件範圍",
             "value_type": "namespaced_identifier_list",
-            "value_semantics": "程式身分 gate 的套件範圍"
+            "namespace": "code_scope"
           }
         },
         {
@@ -33922,9 +33922,9 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 registry_table 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "namespace": "registry_table",
+            "value_semantics": "registry 匯出包含的資料表名稱集合",
             "value_type": "namespaced_identifier_list",
-            "value_semantics": "registry 匯出包含的資料表名稱集合"
+            "namespace": "registry_table"
           }
         },
         {
@@ -33957,8 +33957,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_type": "duration_token_list",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
+            "value_type": "duration_token_list"
           }
         },
         {
@@ -34025,8 +34025,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_type": "duration_token_list",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
+            "value_type": "duration_token_list"
           }
         },
         {
@@ -34059,8 +34059,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_type": "duration_token_list",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
+            "value_type": "duration_token_list"
           }
         },
         {
@@ -34093,8 +34093,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_type": "duration_token_list",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
+            "value_type": "duration_token_list"
           }
         },
         {
@@ -34127,8 +34127,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_type": "duration_token_list",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
+            "value_type": "duration_token_list"
           }
         },
         {
@@ -34161,8 +34161,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 bounded integer grid 型別；機器覆核 typed path 與值皆吻合。",
-            "value_type": "bounded_integer_grid_list",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
+            "value_type": "bounded_integer_grid_list"
           }
         },
         {
@@ -34186,8 +34186,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 relative asset path 型別；機器覆核 typed path 與值皆吻合。",
-            "value_type": "relative_asset_path_list",
-            "value_semantics": "研究宇宙引用的全域檔案名稱集合"
+            "value_semantics": "研究宇宙引用的全域檔案名稱集合",
+            "value_type": "relative_asset_path_list"
           }
         },
         {
@@ -34211,9 +34211,9 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 data_source 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "namespace": "data_source",
+            "value_semantics": "研究宇宙需要的資料來源名稱集合",
             "value_type": "namespaced_identifier_list",
-            "value_semantics": "研究宇宙需要的資料來源名稱集合"
+            "namespace": "data_source"
           }
         },
         {
@@ -34980,12 +34980,10 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "required_market_data": [
-              "OHLCV"
-            ],
-            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "market_exchange": "binance",
             "evaluated_through": "2024-06-30",
+            "market_pairs_count": 224,
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -35000,12 +34998,14 @@
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
             "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "market_exchange": "binance",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "market_pairs_count": 224,
+            "required_market_data": [
+              "OHLCV"
+            ],
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
             "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "batch_id": "xs_momentum_binance_1d::train::run1"
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763"
           }
         },
         {
@@ -35046,12 +35046,10 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "required_market_data": [
-              "OHLCV"
-            ],
-            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "market_exchange": "binance",
             "evaluated_through": "2024-06-30",
+            "market_pairs_count": 224,
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -35066,12 +35064,14 @@
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
             "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "market_exchange": "binance",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "market_pairs_count": 224,
+            "required_market_data": [
+              "OHLCV"
+            ],
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
             "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "batch_id": "xs_momentum_binance_1d::train::run1"
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763"
           }
         },
         {
@@ -35112,12 +35112,10 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "required_market_data": [
-              "OHLCV"
-            ],
-            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "market_exchange": "binance",
             "evaluated_through": "2024-06-30",
+            "market_pairs_count": 224,
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -35132,12 +35130,14 @@
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
             "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "market_exchange": "binance",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "market_pairs_count": 224,
+            "required_market_data": [
+              "OHLCV"
+            ],
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
             "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "batch_id": "xs_momentum_binance_1d::train::run1"
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763"
           }
         }
       ],
@@ -35318,5 +35318,5 @@
       }
     ]
   },
-  "sha256": "31bdc99616a5f56864039c446f075a6f1660ca1d30542a992c8ec5e036aab7c2"
+  "sha256": "4cba2c9484f392e72c4121ee568fb0d1eed0063871d45fdeab8bb208cdf2498b"
 }
