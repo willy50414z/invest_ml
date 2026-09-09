@@ -1,7 +1,9 @@
 # T2 trial matrix 預註冊
 
-> 狀態：**已預註冊，尚未執行**。本文件在看到任何 T2 select 或 hold-out 結果之前寫下；本輪沒有訓練、
-> 沒有 T2 select、沒有 hold-out look，也沒有修改 `runs/trials.jsonl`。
+> 狀態：**已被取代且從未執行（`superseded_not_executed`）**。`20260909Z` 以程式掃描
+> `runs/trials.jsonl` 與 `notes/**/*.json`，六個 T2 cell 的執行紀錄皆為 0；完整證據與取代理由見
+> [`t2-preregistration.amendments/20260909Z-superseded-not-executed.md`](./t2-preregistration.amendments/20260909Z-superseded-not-executed.md)。
+> 下列原始候選、門檻、順序與 trial 契約全部保留為歷史，不得再作為執行入口，也不增加 trial count。
 
 ## 目的與邊界
 

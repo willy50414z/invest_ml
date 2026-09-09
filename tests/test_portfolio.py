@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from invest_ml.train.portfolio import PortfolioError, simulate
+from invest_ml.train.portfolio import PortfolioError, PortfolioResult, Trade, simulate
 
 
 def _closes(prices: dict[str, list[float]], n: int) -> pd.DataFrame:
@@ -152,3 +152,120 @@ def test_a_book_that_never_traded_has_no_win_rate() -> None:
     assert result.win_rate is None
     assert result.summary()["win_rate"] is None
     assert result.summary()["trades"] == 0
+
+
+def _result_for_gates(
+    *,
+    returns: list[float],
+    equity: list[float],
+    initial_equity: float = 1.0,
+) -> PortfolioResult:
+    dates = pd.date_range("2022-01-03", periods=len(equity), freq="D", tz="UTC")
+    trades = [
+        Trade(
+            symbol=f"S{i}",
+            entry_date=dates[0],
+            exit_date=dates[-1],
+            gross_return=value + 0.005,
+            net_return=value,
+            notional=1.0,
+        )
+        for i, value in enumerate(returns)
+    ]
+    return PortfolioResult(
+        equity=pd.Series(equity, index=dates, dtype=float),
+        trades=trades,
+        initial_equity=initial_equity,
+    )
+
+
+def test_basic_strategy_metrics_are_raw_trade_and_equity_values() -> None:
+    result = _result_for_gates(
+        returns=[0.10, -0.02, 0.05],
+        equity=[1.0, 0.85, 1.25],
+    )
+
+    assert result.win_rate == pytest.approx(2 / 3)
+    assert result.expectancy == pytest.approx((0.10 - 0.02 + 0.05) / 3)
+    assert result.net_total_return == pytest.approx(0.25)
+    assert result.max_drawdown_magnitude == pytest.approx(0.15)
+    evaluation = result.basic_strategy_evaluation()
+    assert evaluation["basic_strategy_success"] is True
+    assert evaluation["decision"] == "screen_pass_not_verdict"
+    assert evaluation["not_a_formal_verdict"] is True
+
+
+@pytest.mark.parametrize(
+    ("returns", "equity", "failed_condition"),
+    [
+        (
+            [0.10, 0.10, -0.01, -0.01, -0.01],
+            [1.0, 0.90, 1.21],
+            "win_rate_gt_0_40",
+        ),
+        (
+            [0.10, -0.10],
+            [1.0, 0.90, 1.21],
+            "expectancy_gt_0",
+        ),
+        (
+            [0.10, -0.01],
+            [1.0, 0.90, 1.20],
+            "net_total_return_gt_0_20",
+        ),
+        (
+            [0.10, -0.01],
+            [1.0, 0.70, 1.21],
+            "max_drawdown_magnitude_lt_0_30",
+        ),
+    ],
+)
+def test_basic_strategy_strict_boundaries_fail(
+    returns: list[float],
+    equity: list[float],
+    failed_condition: str,
+) -> None:
+    evaluation = _result_for_gates(
+        returns=returns,
+        equity=equity,
+    ).basic_strategy_evaluation()
+
+    assert evaluation["conditions"][failed_condition] is False
+    assert evaluation["basic_strategy_success"] is False
+    assert evaluation["decision"] == "screen_fail"
+
+
+@pytest.mark.parametrize(
+    ("returns", "equity"),
+    [([], [1.0, 1.25]), ([float("nan")], [1.0, 1.25]), ([0.1], [1.0, np.nan])],
+)
+def test_zero_trade_or_nonfinite_basic_metric_is_completed_failure(
+    returns: list[float],
+    equity: list[float],
+) -> None:
+    evaluation = _result_for_gates(
+        returns=returns,
+        equity=equity,
+    ).basic_strategy_evaluation()
+
+    assert evaluation["run_status"] == "completed"
+    assert evaluation["decision"] == "screen_fail"
+    assert evaluation["basic_strategy_success"] is False
+
+
+def test_diagnostics_cannot_veto_the_four_gate_decision() -> None:
+    result = _result_for_gates(
+        returns=[0.10, -0.01],
+        equity=[1.0, 0.90, 1.21],
+    )
+    evaluation = result.basic_strategy_evaluation()
+
+    diagnostics = {
+        "cagr": -999.0,
+        "stress_fee_0_010": -999.0,
+        "trades": 2,
+        "annual": {"2022": -999.0},
+        "daily_spearman": -1.0,
+    }
+    assert diagnostics
+    assert evaluation["basic_strategy_success"] is True

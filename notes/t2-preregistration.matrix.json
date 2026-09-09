@@ -1,6 +1,8 @@
 {
   "schema_version": "invest_ml.t2_preregistration/v1",
-  "status": "preregistered_not_executed",
+  "status": "superseded_not_executed",
+  "superseded_by": "openspec/changes/reopen-mvp-pit-financials",
+  "supersession_amendment": "notes/t2-preregistration.amendments/20260909Z-superseded-not-executed.md",
   "created_date": "2026-08-27",
   "document": "notes/t2-preregistration.md",
   "universe": {

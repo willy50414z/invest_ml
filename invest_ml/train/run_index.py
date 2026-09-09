@@ -28,6 +28,12 @@ from pathlib import Path
 from typing import Any, Iterator, Mapping
 
 from invest_ml.train.mvp_run import EXECUTION_POLICY, RECORDS_ROOT, SPLIT_POLICY
+from invest_ml.train.financial_events import (
+    EVENT_LEDGER,
+    FinancialEventError,
+    project_events,
+    read_events,
+)
 
 #: Schemas that are screens, i.e. that carry a gate verdict and count as trials.
 SCREEN_SCHEMA = "invest_ml.mvp_screen/v1"
@@ -37,6 +43,7 @@ SCREEN_SCHEMA = "invest_ml.mvp_screen/v1"
 NON_TRIAL_SCHEMAS = (
     "invest_ml.mechanism_probe/v1",
     "invest_ml.feasibility_ceiling/v1",
+    "invest_ml.financial_feasibility/v1",
 )
 
 #: Diagnostics that DO spend one.  Not being a screen and not costing a trial are
@@ -45,6 +52,7 @@ NON_TRIAL_SCHEMAS = (
 TRIAL_SPENDING_SCHEMAS = (
     "invest_ml.scarcity_mechanism/v1",
     "invest_ml.rank_alignment/v1",
+    "invest_ml.rank_target/v1",
 )
 
 
@@ -143,6 +151,24 @@ def summarise(path: Path, record: Any) -> dict[str, Any]:
 
 def build_index(root: Path | None = None) -> dict[str, Any]:
     rows = [summarise(p, r) for p, r in iter_records(root)]
+    base = Path(root) if root is not None else RECORDS_ROOT
+    event_path = base / EVENT_LEDGER.name
+    if event_path.exists():
+        try:
+            projected = project_events(read_events(event_path))
+        except FinancialEventError as exc:
+            rows.append(
+                {
+                    "file": event_path.name,
+                    "schema": "invest_ml.financial_screen_event/v1",
+                    "status": "unreadable",
+                    "detail": str(exc),
+                }
+            )
+        else:
+            for row in projected:
+                row.setdefault("file", event_path.name)
+                rows.append(row)
     screens = [r for r in rows if r["status"] == "screen"]
     return {
         "rows": rows,
@@ -169,6 +195,10 @@ def build_index(root: Path | None = None) -> dict[str, Any]:
             ),
             "unreadable": sum(1 for r in rows if r["status"] == "unreadable"),
             "unrecognised": sum(1 for r in rows if r["status"] == "unrecognised"),
+            "financial_screen_trials": sum(
+                1 for r in rows if r["status"] == "financial_screen"
+            ),
+            "invalid": sum(1 for r in rows if r["status"] == "invalid"),
         },
         "tiers_screened_on_corrected_clock": sorted(
             {r["tier"] for r in screens if r["clock_valid"] and r["tier"]}

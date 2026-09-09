@@ -56,7 +56,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "e39b5a0f4ff227837d6e0c27368d94626ee71f847e2ddaf975c76dd524c69ea4",
+      "file_sha256": "a924325de78e560a7e48fc05beb2a7911e061f68fc9d2fbbf7c5a9e334530f74",
       "path": "docs/02-資料源與資料現況.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
       "verdict": "clean"
@@ -73,7 +73,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "ee97406748ea81969fd56b684599a150506479e3df5c21db024db5f5f654d6d6",
+      "file_sha256": "c0510f53fe1dbe4901360f2f51056bd78f31f0c786a333a2144622b3a7a4ba27",
       "path": "docs/04-特徵.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
       "verdict": "clean"
@@ -81,7 +81,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "d11ec784e5e43ac9bdba601f74e8931da5ecc9eb2ae2b3d5e417d628aae2a231",
+      "file_sha256": "6c38c5aa819252f5b4cd67c5ea6bbc4fc3ecd78f2f82bf56a56f30d88e0340fb",
       "path": "docs/05-模型.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
       "verdict": "clean"
@@ -116,7 +116,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "9b1dfeecab195ff3ac03248883329e3ac254600a3aeb887974dbce112661421c",
+      "file_sha256": "5c3298b125612f57dd39b59921850003260e95ecfa4a48d74f399557912545ad",
       "path": "invest_ml/feature/enrich.py",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
       "verdict": "clean"
@@ -397,7 +397,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "5bab6f61fa0608fd584c668693db5e357a504dcaf3551b751528e02a2a5b4e9e",
+      "file_sha256": "3651c5450acd5bb6d59f654a6fcaa5b9e6d0d4fb824b46d4fade6c40f65fbb0e",
       "path": "notes/t2-preregistration.matrix.json",
       "reason": "人工逐欄檢視：矩陣的 train/select/holdout_reserved_for_t3 全止於 2023-12-31，2026-08-27 是建立日；沒有 spanning selection interval。",
       "verdict": "clean"
@@ -2205,7 +2205,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "a0475122c35fbb59ceb3c3d6bcc4e3c4fc05f04a6686673eb68fa34b1894513d",
+      "file_sha256": "ab8e65ab97ed6bca4057a7e707fcaee68a802db19e2ecdc0d80340b5faf63d16",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核（逐行檢查同時帶窗前與窗後日期的行，本檔為 0 行）確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。 20260906Z 因追加 price_chip 機制探針段落而重新具結：重跑同一逐行檢查，仍為 0 行，且新增段落未引入任何 ISO 日期 token；本次是重驗後具結，不是只刷新雜湊。 同日再次因追加 trial 25 段落而重新具結，重驗仍為 0 行。",
       "verdict": "clean"

@@ -36,6 +36,7 @@ function has one unambiguous reading of its own index.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import math
 from typing import Any
 
 import numpy as np
@@ -60,6 +61,7 @@ class Trade:
 class PortfolioResult:
     equity: pd.Series
     trades: list[Trade] = field(default_factory=list)
+    initial_equity: float = 1.0
 
     @property
     def final_equity(self) -> float:
@@ -100,14 +102,80 @@ class PortfolioResult:
         wins = sum(1 for t in self.trades if t.net_return > 0)
         return wins / len(self.trades)
 
+    @property
+    def expectancy(self) -> float | None:
+        """Arithmetic mean of closed-trade net returns, trade weighted."""
+        if not self.trades:
+            return None
+        return float(np.mean([trade.net_return for trade in self.trades]))
+
+    @property
+    def net_total_return(self) -> float:
+        """Cumulative portfolio return for the whole evaluation window."""
+        return float(self.final_equity / self.initial_equity - 1.0)
+
+    @property
+    def max_drawdown_magnitude(self) -> float:
+        """Non-negative calendar drawdown magnitude (0.3 means 30%)."""
+        return float(-min(self.max_drawdown, 0.0))
+
+    def basic_strategy_evaluation(self) -> dict[str, Any]:
+        """Evaluate the four and only four financial-screen success gates.
+
+        Comparisons deliberately use the raw properties above.  Rounded values
+        in :meth:`summary` are for display and serialization only.
+        """
+        values: dict[str, float | None] = {
+            "win_rate": self.win_rate,
+            "expectancy": self.expectancy,
+            "net_total_return": self.net_total_return,
+            "max_drawdown_magnitude": self.max_drawdown_magnitude,
+        }
+
+        def finite(name: str) -> float | None:
+            value = values[name]
+            if value is None or not math.isfinite(value):
+                return None
+            return value
+
+        conditions = {
+            "win_rate_gt_0_40": (
+                finite("win_rate") is not None and finite("win_rate") > 0.40
+            ),
+            "expectancy_gt_0": (
+                finite("expectancy") is not None and finite("expectancy") > 0.0
+            ),
+            "net_total_return_gt_0_20": (
+                finite("net_total_return") is not None
+                and finite("net_total_return") > 0.20
+            ),
+            "max_drawdown_magnitude_lt_0_30": (
+                finite("max_drawdown_magnitude") is not None
+                and finite("max_drawdown_magnitude") < 0.30
+            ),
+        }
+        success = bool(self.trades) and all(conditions.values())
+        return {
+            "run_status": "completed",
+            "decision": "screen_pass_not_verdict" if success else "screen_fail",
+            "basic_strategy_success": success,
+            "not_a_formal_verdict": True,
+            "metrics": values,
+            "conditions": conditions,
+        }
+
     def summary(self) -> dict[str, Any]:
         win_rate = self.win_rate
+        expectancy = self.expectancy
         return {
             "final_equity": round(self.final_equity, 6),
             "cagr": round(self.cagr, 6),
             "max_drawdown": round(self.max_drawdown, 6),
+            "max_drawdown_magnitude": round(self.max_drawdown_magnitude, 6),
+            "net_total_return": round(self.net_total_return, 6),
             "trades": len(self.trades),
             "win_rate": None if win_rate is None else round(win_rate, 6),
+            "expectancy": None if expectancy is None else round(expectancy, 6),
         }
 
 
@@ -223,7 +291,11 @@ def simulate(
             }
 
     equity_series = pd.Series(equity_points, index=dates, name="equity")
-    return PortfolioResult(equity=equity_series, trades=trades)
+    return PortfolioResult(
+        equity=equity_series,
+        trades=trades,
+        initial_equity=float(initial_equity),
+    )
 
 
 __all__ = ["PortfolioError", "PortfolioResult", "Trade", "simulate"]

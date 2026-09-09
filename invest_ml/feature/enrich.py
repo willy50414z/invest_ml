@@ -61,7 +61,7 @@ from invest_lab.market_data.tw_stock import (
     load_lending,
 )
 
-from .build import Feature, FeatureSpec
+from .build import Feature, FeatureSpec, default_feature_spec
 from .enriched import enriched_feature_spec
 
 # Raw source columns joined onto the panel (feature transforms read these).
@@ -660,6 +660,9 @@ CHIP_EXT_SOURCES = dict(
 ALL_ENRICH_SOURCES = dict(
     financials=True, dividends=True, lending=True, holding=True, broker=True
 )
+FINANCIAL_LEVEL_SOURCES = dict(
+    financials=True, dividends=True, lending=False, holding=False, broker=False
+)
 
 
 def full_feature_spec() -> FeatureSpec:
@@ -673,6 +676,15 @@ def full_feature_spec() -> FeatureSpec:
     base = enriched_feature_spec().features
     extra = _fundamental_features() + _dividend_features() + _chip_ext_features()
     return FeatureSpec(features=base + extra, shift=1)
+
+
+def financial_level_feature_spec() -> FeatureSpec:
+    """Frozen MVP candidate: eleven price features plus five PIT levels."""
+    base = default_feature_spec()
+    return FeatureSpec(
+        features=base.features + _fundamental_features() + _dividend_features(),
+        shift=1,
+    )
 
 
 __all__ = [
@@ -692,6 +704,7 @@ __all__ = [
     "PIT_WARMUP_FLOOR_DAYS",
     "CHIP_EXT_SOURCES",
     "FUNDAMENTAL_SOURCES",
+    "FINANCIAL_LEVEL_SOURCES",
     "SINGLE_SYMBOL_CAPABILITIES",
     "SINGLE_SYMBOL_ENRICH",
     "SINGLE_SYMBOL_NATIVE",
@@ -702,6 +715,7 @@ __all__ = [
     "enrich_panel",
     "enrich_sources_for",
     "full_feature_spec",
+    "financial_level_feature_spec",
     "fund_debt_to_equity",
     "fund_net_margin",
     "fund_revenue_growth",

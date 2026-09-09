@@ -28,6 +28,9 @@ def test_matrix_cells_are_select_only_and_do_not_touch_holdout() -> None:
     matrix = _matrix()
     cells = matrix["cells"]
 
+    assert matrix["status"] == "superseded_not_executed"
+    assert matrix["superseded_by"] == "openspec/changes/reopen-mvp-pit-financials"
+    assert Path(REPO_ROOT / matrix["supersession_amendment"]).is_file()
     assert [cell["cell_id"] for cell in cells] == [
         "B1_label_21d_equiv",
         "A0_sector",

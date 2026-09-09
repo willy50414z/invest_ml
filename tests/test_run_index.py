@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from invest_ml.train import run_index as ri
+from invest_ml.train import financial_events
 from invest_ml.train.mvp_run import EXECUTION_POLICY, SPLIT_POLICY
 
 
@@ -301,3 +302,88 @@ def test_trial_26_counts_as_a_trial(tmp_path: Path) -> None:
     index = ri.build_index(tmp_path)
     assert index["totals"]["unrecognised"] == 0
     assert index["totals"]["diagnostics_spending_a_trial"] == 1
+
+
+def test_trial_27_rank_target_is_recognised_as_spending(tmp_path: Path) -> None:
+    (tmp_path / "t27.json").write_text(
+        json.dumps(
+            {
+                "schema": "invest_ml.rank_target/v1",
+                "created_at": "20260908T000000Z",
+                "trial_count": "26 -> 27",
+                "counts_as_trial": True,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    row = ri.build_index(tmp_path)["rows"][0]
+    assert row["status"] == "diagnostic"
+    assert row["counts_as_trial"] is True
+
+
+def test_financial_audit_is_recognised_as_non_trial(tmp_path: Path) -> None:
+    (tmp_path / "audit.json").write_text(
+        json.dumps(
+            {
+                "schema": "invest_ml.financial_feasibility/v1",
+                "counts_as_trial": False,
+            }
+        ),
+        encoding="utf-8",
+    )
+    row = ri.build_index(tmp_path)["rows"][0]
+    assert row["status"] == "diagnostic"
+    assert row["counts_as_trial"] is False
+
+
+def test_financial_event_pair_is_projected_and_counted_once(tmp_path: Path) -> None:
+    ledger = tmp_path / financial_events.EVENT_LEDGER.name
+    started = {
+        "schema": financial_events.EVENT_SCHEMA,
+        "created_at": "20260909T000000Z",
+        "trial_id": "trial28",
+        "trial_count": "27 -> 28",
+        "run_status": "started",
+        "decision": "not_evaluated",
+        "basic_strategy_success": None,
+        "identity": {"config_sha256": "a" * 64},
+    }
+    completed = {
+        **started,
+        "created_at": "20260909T000001Z",
+        "run_status": "completed",
+        "decision": "screen_fail",
+        "basic_strategy_success": False,
+    }
+    ledger.write_text(
+        "\n".join(json.dumps(row) for row in (started, completed)) + "\n",
+        encoding="utf-8",
+    )
+
+    index = ri.build_index(tmp_path)
+    rows = [row for row in index["rows"] if row["status"] == "financial_screen"]
+    assert len(rows) == 1
+    assert rows[0]["event_count"] == 2
+    assert index["totals"]["financial_screen_trials"] == 1
+
+
+def test_invalid_financial_event_group_remains_visible(tmp_path: Path) -> None:
+    ledger = tmp_path / financial_events.EVENT_LEDGER.name
+    ledger.write_text(
+        json.dumps(
+            {
+                "schema": financial_events.EVENT_SCHEMA,
+                "trial_id": "trial28",
+                "run_status": "completed",
+                "decision": "screen_fail",
+                "basic_strategy_success": False,
+                "identity": {},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    index = ri.build_index(tmp_path)
+    assert index["totals"]["invalid"] == 1
+    assert any(row["status"] == "invalid" for row in index["rows"])

@@ -268,6 +268,98 @@ def test_driver_passes_all_300_members_and_keeps_windows_separate(
     assert report["manifest"]["load_accounting"]["accounted"] == 300
 
 
+def test_driver_calls_validate_enrich_window_before_loading(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    _patch_pipeline(monkeypatch)
+    original = t1.validate_enrich_window
+    calls: list[tuple[tuple[str, str], dict[str, Any]]] = []
+
+    def validating(window: tuple[str, str], **kwargs: Any) -> None:
+        calls.append((window, kwargs))
+        original(window, **kwargs)
+
+    monkeypatch.setattr(t1, "validate_enrich_window", validating)
+
+    t1.run_t1_full(
+        runs_root=tmp_path / "runs",
+        ledger_path=tmp_path / "trials.jsonl",
+        run_id=RUN_ID,
+    )
+
+    assert calls == [
+        (
+            t1.ENRICH_WINDOW,
+            {
+                "segment_start": t1.TRAIN_RANGE[0],
+                "segment_end_exclusive": t1.SEGMENT_END_EXCLUSIVE,
+                "sources": t1.enrich_sources_for(t1.full_feature_spec()),
+            },
+        )
+    ]
+
+
+def test_manifest_symbol_count_guard_rejects_299_before_publication(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    members, calls = _patch_pipeline(monkeypatch)
+
+    def incomplete_manifest(
+        symbols: list[str], window: tuple[str, str], **kwargs: Any
+    ) -> dict[str, Any]:
+        assert symbols == members
+        return {
+            "window": list(window),
+            "symbol_count": 299,
+            "combined_sha256": "c" * 64,
+            "symbols": {symbol: {} for symbol in symbols[:-1]},
+        }
+
+    monkeypatch.setattr(t1, "build_windowed_data_manifest", incomplete_manifest)
+
+    with pytest.raises(t1.T1FullError, match="all 300"):
+        t1.run_t1_full(
+            runs_root=tmp_path / "runs",
+            ledger_path=tmp_path / "trials.jsonl",
+            run_id=RUN_ID,
+        )
+
+    assert "report_before_readiness" not in calls
+    assert not (tmp_path / "runs" / RUN_ID).exists()
+    assert not (tmp_path / "trials.jsonl").exists()
+
+
+def test_panel_end_boundary_guard_rejects_end_exclusive_row(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    members = _members()
+    boundary_panel = pd.DataFrame(
+        {"close": [10.0]},
+        index=pd.MultiIndex.from_tuples(
+            [(pd.Timestamp(t1.READINESS_WINDOW[1], tz="UTC"), members[0])],
+            names=["date", "symbol"],
+        ),
+    )
+    _, calls = _patch_pipeline(
+        monkeypatch,
+        frame_load=_FakeLoad(members, boundary_panel),
+    )
+
+    with pytest.raises(t1.T1FullError, match="at or after READINESS_WINDOW end"):
+        t1.run_t1_full(
+            runs_root=tmp_path / "runs",
+            ledger_path=tmp_path / "trials.jsonl",
+            run_id=RUN_ID,
+        )
+
+    assert "enrich_window" not in calls
+    assert not (tmp_path / "runs" / RUN_ID).exists()
+    assert not (tmp_path / "trials.jsonl").exists()
+
+
 def test_broker_273_of_274_fails_report_and_names_missing_symbol(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
