@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
+from dataclasses import dataclass
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -40,10 +43,38 @@ REQUIRED_DEPENDENCIES = (
 )
 NOT_APPLICABLE_DEPENDENCIES = ("holding", "broker", "lending")
 _SHA256_LENGTH = 64
+FINANCIAL_TABLES = ("financial_statements", "financial_ratios")
+FINANCIAL_RATIO_FIELDS = (
+    "roe",
+    "net_margin",
+    "revenue_growth",
+    "debt_to_equity",
+)
+DB_RECONCILIATION_SCHEMA = "invest_ml.trial28_financial_db_reconciliation/v1"
 
 
 class Trial28FinancialEligibilityError(RuntimeError):
     """A Trial 28 identity or eligibility invariant was not established."""
+
+
+@dataclass(frozen=True)
+class FinancialDbSnapshot:
+    """Financial rows captured by one read-only repeatable-read transaction."""
+
+    locator: dict[str, Any]
+    table_stats: dict[str, dict[str, Any]]
+    statements: pd.DataFrame
+    ratios: pd.DataFrame
+    statement_count: int
+
+
+@dataclass(frozen=True)
+class FinancialProjectionReconciliation:
+    """Canonical reconciliation plus the periods allowed to count as coverage."""
+
+    report: dict[str, Any]
+    financial_statements: pd.DataFrame
+    financial_ratios: pd.DataFrame
 
 
 def canonical_json_bytes(value: Any) -> bytes:
@@ -76,6 +107,648 @@ def _is_sha256(value: Any) -> bool:
     if not isinstance(value, str) or len(value) != _SHA256_LENGTH:
         return False
     return all(character in "0123456789abcdefABCDEF" for character in value)
+
+
+def _date_iso(value: Any) -> str | None:
+    if value is None or pd.isna(value):
+        return None
+    if isinstance(value, (date, datetime, pd.Timestamp)):
+        return pd.Timestamp(value).date().isoformat()
+    parsed = pd.to_datetime(value, errors="coerce")
+    return None if pd.isna(parsed) else pd.Timestamp(parsed).date().isoformat()
+
+
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        while block := handle.read(1 << 20):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _rows_frame(rows: Sequence[Sequence[Any]], columns: Sequence[str]) -> pd.DataFrame:
+    return pd.DataFrame.from_records(rows, columns=list(columns))
+
+
+def read_financial_db_snapshot(
+    conn: Any,
+    symbols: Sequence[str],
+    *,
+    repeatable_read: Any,
+) -> FinancialDbSnapshot:
+    """Read both financial tables in one verified read-only snapshot.
+
+    The connection is injected so the operator entry point can use psycopg
+    without making the outcome-blind eligibility module depend on a driver.
+    No SQL statement in this function mutates database state.
+    """
+    members = sorted({str(symbol) for symbol in symbols})
+    if (
+        isinstance(symbols, (str, bytes))
+        or not members
+        or len(members) != len(symbols)
+    ):
+        raise Trial28FinancialEligibilityError(
+            "DB snapshot symbols must be a non-empty unique sequence"
+        )
+
+    statement_count = 0
+    conn.read_only = True
+    conn.isolation_level = repeatable_read
+    table_stats: dict[str, dict[str, Any]] = {}
+    frames: dict[str, pd.DataFrame] = {}
+
+    with conn.transaction():
+        with conn.cursor() as cur:
+
+            def execute(sql: str, params: Any = None) -> None:
+                nonlocal statement_count
+                if params is None:
+                    cur.execute(sql)
+                else:
+                    cur.execute(sql, params)
+                statement_count += 1
+
+            execute(
+                "SELECT current_setting('transaction_isolation'), "
+                "current_setting('transaction_read_only'), "
+                "txid_current_snapshot()::text"
+            )
+            isolation, read_only_setting, snapshot_id = cur.fetchone()
+            isolation_text = str(isolation).lower()
+            read_only = str(read_only_setting).lower() == "on"
+            if isolation_text != "repeatable read" or not read_only:
+                raise Trial28FinancialEligibilityError(
+                    "database did not establish read-only repeatable-read transaction"
+                )
+
+            for table in FINANCIAL_TABLES:
+                execute(
+                    f"""
+                    SELECT count(*)::bigint,
+                           count(DISTINCT (company_id, period_end_date))::bigint,
+                           count(*) FILTER (WHERE announce_date IS NULL)::bigint,
+                           min(period_end_date),
+                           max(period_end_date),
+                           min(announce_date),
+                           max(announce_date)
+                    FROM public.{table}
+                    """
+                )
+                (
+                    row_count,
+                    natural_key_count,
+                    null_announce_count,
+                    period_first,
+                    period_last,
+                    announce_first,
+                    announce_last,
+                ) = cur.fetchone()
+                table_stats[table] = {
+                    "rows": int(row_count),
+                    "natural_keys": int(natural_key_count),
+                    "duplicate_natural_keys": int(row_count) - int(natural_key_count),
+                    "null_announce_dates": int(null_announce_count),
+                    "period_first": _date_iso(period_first),
+                    "period_last": _date_iso(period_last),
+                    "announce_first": _date_iso(announce_first),
+                    "announce_last": _date_iso(announce_last),
+                }
+
+            execute(
+                """
+                SELECT company_id, period_end_date, announce_date
+                FROM public.financial_statements
+                WHERE company_id = ANY(%s)
+                ORDER BY company_id, period_end_date
+                """,
+                (members,),
+            )
+            frames["financial_statements"] = _rows_frame(
+                cur.fetchall(),
+                ("company_id", "period_end_date", "announce_date"),
+            )
+
+            execute(
+                """
+                SELECT company_id, period_end_date, announce_date,
+                       roe, net_margin, revenue_growth, debt_to_equity
+                FROM public.financial_ratios
+                WHERE company_id = ANY(%s)
+                ORDER BY company_id, period_end_date
+                """,
+                (members,),
+            )
+            frames["financial_ratios"] = _rows_frame(
+                cur.fetchall(),
+                (
+                    "company_id",
+                    "period_end_date",
+                    "announce_date",
+                    *FINANCIAL_RATIO_FIELDS,
+                ),
+            )
+
+    locator = {
+        "tables": [f"public.{table}" for table in FINANCIAL_TABLES],
+        "snapshot_id": str(snapshot_id),
+        "isolation_level": isolation_text,
+        "read_only": read_only,
+        "symbols": members,
+    }
+    return FinancialDbSnapshot(
+        locator=locator,
+        table_stats=table_stats,
+        statements=frames["financial_statements"],
+        ratios=frames["financial_ratios"],
+        statement_count=statement_count,
+    )
+
+
+def read_financial_feather_projection(
+    data_root: str | Path,
+    symbols: Sequence[str],
+) -> tuple[dict[str, pd.DataFrame], dict[str, Any]]:
+    """Read the existing per-symbol feathers and bind every file by SHA-256."""
+    root = Path(data_root)
+    frames: dict[str, pd.DataFrame] = {}
+    files: dict[str, list[dict[str, Any]]] = {}
+    for source in FINANCIAL_TABLES:
+        parts: list[pd.DataFrame] = []
+        source_files: list[dict[str, Any]] = []
+        for symbol in sorted({str(value) for value in symbols}):
+            path = root / source / f"{symbol}.feather"
+            if not path.is_file():
+                source_files.append(
+                    {
+                        "path": str(path),
+                        "sha256": None,
+                        "present": False,
+                        "symbol": symbol,
+                    }
+                )
+                continue
+            frame = pd.read_feather(path)
+            parts.append(frame)
+            source_files.append(
+                {
+                    "path": str(path),
+                    "sha256": _file_sha256(path),
+                    "present": True,
+                    "rows": int(len(frame)),
+                    "symbol": symbol,
+                }
+            )
+        frames[source] = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+        files[source] = source_files
+    manifest: dict[str, Any] = {"files": files}
+    manifest["manifest_sha256"] = canonical_sha256(manifest)
+    return frames, manifest
+
+
+@dataclass(frozen=True)
+class _Projection:
+    rows: list[dict[str, Any]]
+    rows_by_key: dict[tuple[str, str], dict[str, Any]]
+    valid_keys: frozenset[tuple[str, str]]
+    duplicate_keys: frozenset[tuple[str, str]]
+    violations: list[dict[str, Any]]
+    ratio_stats: dict[str, dict[str, int]]
+    outside_window_rows: int
+
+
+def _canonical_ratio(value: Any) -> tuple[Any, str]:
+    if value is None or pd.isna(value):
+        return None, "null"
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return f"__non_finite__:{value}", "non_finite"
+    if not math.isfinite(number):
+        return f"__non_finite__:{number}", "non_finite"
+    return (0.0 if number == 0 else number), "finite"
+
+
+def _canonical_projection(
+    source: str,
+    frame: pd.DataFrame,
+    *,
+    window: tuple[str, str],
+) -> _Projection:
+    if not isinstance(frame, pd.DataFrame):
+        raise Trial28FinancialEligibilityError(f"{source} projection must be a DataFrame")
+    symbol_column = "company_id" if "company_id" in frame.columns else "symbol"
+    period_column = (
+        "period_end_date" if "period_end_date" in frame.columns else "date"
+    )
+    required = {symbol_column, period_column, "announce_date"}
+    if source == "financial_ratios":
+        required.update(FINANCIAL_RATIO_FIELDS)
+    missing = sorted(required - set(frame.columns))
+    if missing:
+        if frame.empty:
+            frame = pd.DataFrame(columns=sorted(required))
+        else:
+            raise Trial28FinancialEligibilityError(
+                f"{source} projection is missing required columns: {missing}"
+            )
+
+    lo = pd.Timestamp(window[0], tz="UTC")
+    hi = pd.Timestamp(window[1], tz="UTC")
+    rows: list[dict[str, Any]] = []
+    key_counts: dict[tuple[str, str], int] = {}
+    raw_validity: list[bool] = []
+    violations: list[dict[str, Any]] = []
+    outside_window_rows = 0
+    ratio_stats = {
+        field: {"finite": 0, "null": 0, "non_finite": 0}
+        for field in FINANCIAL_RATIO_FIELDS
+    }
+
+    for raw in frame.to_dict("records"):
+        symbol_value = raw.get(symbol_column)
+        symbol = None if symbol_value is None or pd.isna(symbol_value) else str(symbol_value)
+        period = pd.to_datetime(raw.get(period_column), utc=True, errors="coerce")
+        announce = pd.to_datetime(raw.get("announce_date"), utc=True, errors="coerce")
+        period_iso = None if pd.isna(period) else pd.Timestamp(period).date().isoformat()
+        announce_iso = (
+            None if pd.isna(announce) else pd.Timestamp(announce).date().isoformat()
+        )
+
+        # Valid announcements outside the frozen enrich window are not part of
+        # this projection. Invalid clocks with an in-window period remain in
+        # scope so they cannot silently disappear from the audit.
+        period_in_window = not pd.isna(period) and lo <= period < hi
+        announce_in_window = not pd.isna(announce) and lo <= announce < hi
+        invalid_clock_in_window = period_in_window and (
+            pd.isna(announce) or announce < period
+        )
+        if not announce_in_window and not invalid_clock_in_window:
+            outside_window_rows += 1
+            continue
+
+        row: dict[str, Any] = {
+            "company_id": symbol,
+            "period_end_date": period_iso,
+            "announce_date": announce_iso,
+        }
+        if source == "financial_ratios":
+            for field in FINANCIAL_RATIO_FIELDS:
+                value, classification = _canonical_ratio(raw.get(field))
+                row[field] = value
+                ratio_stats[field][classification] += 1
+        rows.append(row)
+
+        valid = True
+        if not symbol or period_iso is None:
+            valid = False
+            violations.append(
+                {
+                    "source": source,
+                    "reason": "invalid_natural_key",
+                    "company_id": symbol,
+                    "period_end_date": period_iso,
+                }
+            )
+        if announce_iso is None:
+            valid = False
+            violations.append(
+                {
+                    "source": source,
+                    "reason": "null_announce_date",
+                    "company_id": symbol,
+                    "period_end_date": period_iso,
+                }
+            )
+        elif period_iso is not None and announce < period:
+            valid = False
+            violations.append(
+                {
+                    "source": source,
+                    "reason": "announce_date_precedes_period_end",
+                    "company_id": symbol,
+                    "period_end_date": period_iso,
+                }
+            )
+        raw_validity.append(valid)
+        if symbol and period_iso is not None:
+            key = (symbol, period_iso)
+            key_counts[key] = key_counts.get(key, 0) + 1
+
+    order = sorted(
+        range(len(rows)),
+        key=lambda index: canonical_json_bytes(rows[index]),
+    )
+    rows = [rows[index] for index in order]
+    raw_validity = [raw_validity[index] for index in order]
+    duplicate_keys = frozenset(key for key, count in key_counts.items() if count > 1)
+    for symbol, period_end_date in sorted(duplicate_keys):
+        violations.append(
+            {
+                "source": source,
+                "reason": "duplicate_natural_key",
+                "company_id": symbol,
+                "period_end_date": period_end_date,
+            }
+        )
+    rows_by_key: dict[tuple[str, str], dict[str, Any]] = {}
+    valid_keys: set[tuple[str, str]] = set()
+    for row, valid in zip(rows, raw_validity, strict=True):
+        key_values = (row["company_id"], row["period_end_date"])
+        if None in key_values or key_values in duplicate_keys:
+            continue
+        key = (str(key_values[0]), str(key_values[1]))
+        rows_by_key[key] = row
+        if valid:
+            valid_keys.add(key)
+    return _Projection(
+        rows=rows,
+        rows_by_key=rows_by_key,
+        valid_keys=frozenset(valid_keys),
+        duplicate_keys=duplicate_keys,
+        violations=sorted(violations, key=canonical_json_bytes),
+        ratio_stats=ratio_stats,
+        outside_window_rows=outside_window_rows,
+    )
+
+
+def _cross_source_legal_keys(
+    projections: Mapping[str, _Projection],
+    *,
+    layer: str,
+) -> tuple[set[tuple[str, str]], list[dict[str, Any]]]:
+    statements = projections["financial_statements"]
+    ratios = projections["financial_ratios"]
+    keys = set(statements.rows_by_key) | set(ratios.rows_by_key)
+    legal: set[tuple[str, str]] = set()
+    conflicts: list[dict[str, Any]] = []
+    for key in sorted(keys):
+        statement = statements.rows_by_key.get(key)
+        ratio = ratios.rows_by_key.get(key)
+        reason: str | None = None
+        if statement is None:
+            reason = "missing_financial_statements_key"
+        elif ratio is None:
+            reason = "missing_financial_ratios_key"
+        elif key not in statements.valid_keys or key not in ratios.valid_keys:
+            reason = "invalid_source_clock"
+        elif statement["announce_date"] != ratio["announce_date"]:
+            reason = "cross_source_announce_date_mismatch"
+        if reason is None:
+            legal.add(key)
+        else:
+            conflicts.append(
+                {
+                    "layer": layer,
+                    "reason": reason,
+                    "company_id": key[0],
+                    "period_end_date": key[1],
+                }
+            )
+    return legal, conflicts
+
+
+def _coverage_frame(
+    projection: _Projection,
+    keys: set[tuple[str, str]],
+) -> pd.DataFrame:
+    rows: list[dict[str, Any]] = []
+    for key in sorted(keys):
+        row = dict(projection.rows_by_key[key])
+        row["symbol"] = row.pop("company_id")
+        row["date"] = row.pop("period_end_date")
+        for field in FINANCIAL_RATIO_FIELDS:
+            value = row.get(field)
+            if isinstance(value, str) and value.startswith("__non_finite__:"):
+                row[field] = float("nan")
+        rows.append(row)
+    columns = ["symbol", "date", "announce_date"]
+    if projection.rows and any(field in projection.rows[0] for field in FINANCIAL_RATIO_FIELDS):
+        columns.extend(FINANCIAL_RATIO_FIELDS)
+    return pd.DataFrame(rows, columns=columns)
+
+
+def reconcile_db_feather_projection(
+    snapshot: FinancialDbSnapshot,
+    feather_frames: Mapping[str, pd.DataFrame],
+    *,
+    symbols: Sequence[str],
+    feather_manifest: Mapping[str, Any] | None = None,
+    window: tuple[str, str] = ENRICH_WINDOW,
+) -> FinancialProjectionReconciliation:
+    """Reconcile canonical DB and feather projections period by period.
+
+    Only periods legal in both layers and byte-equivalent after canonical
+    projection are returned as coverage inputs. A conflict is therefore never
+    silently counted. Readiness is NO-GO when ambiguity would turn a symbol
+    with in-window source rows into structural zero coverage, or when a natural
+    key is duplicated.
+    """
+    members = sorted({str(symbol) for symbol in symbols})
+    if (
+        isinstance(symbols, (str, bytes))
+        or not members
+        or len(members) != len(symbols)
+    ):
+        raise Trial28FinancialEligibilityError(
+            "reconciliation symbols must be a non-empty unique sequence"
+        )
+    if snapshot.locator.get("symbols") != members:
+        raise Trial28FinancialEligibilityError(
+            "DB snapshot symbol identity differs from reconciliation symbols"
+        )
+    if snapshot.locator.get("read_only") is not True or (
+        snapshot.locator.get("isolation_level") != "repeatable read"
+    ):
+        raise Trial28FinancialEligibilityError(
+            "DB snapshot is not read-only repeatable-read"
+        )
+
+    db = {
+        "financial_statements": _canonical_projection(
+            "financial_statements", snapshot.statements, window=window
+        ),
+        "financial_ratios": _canonical_projection(
+            "financial_ratios", snapshot.ratios, window=window
+        ),
+    }
+    feather = {
+        source: _canonical_projection(
+            source,
+            feather_frames.get(source, pd.DataFrame()),
+            window=window,
+        )
+        for source in FINANCIAL_TABLES
+    }
+    db_legal, db_conflicts = _cross_source_legal_keys(db, layer="db")
+    feather_legal, feather_conflicts = _cross_source_legal_keys(
+        feather, layer="feather"
+    )
+
+    member_set = set(members)
+    unexpected_symbols = sorted(
+        {
+            key[0]
+            for projection in (*db.values(), *feather.values())
+            for key in projection.rows_by_key
+            if key[0] not in member_set
+        }
+    )
+
+    projection_conflicts: list[dict[str, Any]] = []
+    equal_keys: dict[str, set[tuple[str, str]]] = {}
+    for source in FINANCIAL_TABLES:
+        db_rows = db[source].rows_by_key
+        feather_rows = feather[source].rows_by_key
+        source_equal: set[tuple[str, str]] = set()
+        for key in sorted(set(db_rows) | set(feather_rows)):
+            if key not in db_rows:
+                reason = "feather_key_absent_from_db"
+            elif key not in feather_rows:
+                reason = "db_key_absent_from_feather"
+            elif db_rows[key] != feather_rows[key]:
+                reason = "canonical_row_mismatch"
+            else:
+                source_equal.add(key)
+                continue
+            projection_conflicts.append(
+                {
+                    "layer": "db_feather",
+                    "source": source,
+                    "reason": reason,
+                    "company_id": key[0],
+                    "period_end_date": key[1],
+                }
+            )
+        equal_keys[source] = source_equal
+
+    coverage_keys = (
+        db_legal
+        & feather_legal
+        & equal_keys["financial_statements"]
+        & equal_keys["financial_ratios"]
+    )
+    coverage_keys = {key for key in coverage_keys if key[0] in member_set}
+    observed_keys = set().union(
+        *(set(projection.rows_by_key) for projection in (*db.values(), *feather.values()))
+    )
+    candidate_counts = {
+        symbol: sum(key[0] == symbol for key in observed_keys) for symbol in members
+    }
+    coverage_counts = {
+        symbol: sum(key[0] == symbol for key in coverage_keys) for symbol in members
+    }
+    retained_identity_affected = sorted(
+        symbol
+        for symbol in members
+        if candidate_counts[symbol] > 0 and coverage_counts[symbol] == 0
+    )
+    duplicate_keys = sorted(
+        set().union(
+            *(projection.duplicate_keys for projection in (*db.values(), *feather.values()))
+        )
+    )
+    violations = sorted(
+        [
+            *(item for projection in db.values() for item in projection.violations),
+            *(item for projection in feather.values() for item in projection.violations),
+            *db_conflicts,
+            *feather_conflicts,
+            *projection_conflicts,
+            *(
+                {
+                    "layer": "db_feather",
+                    "reason": "symbol_outside_reconciliation_set",
+                    "company_id": symbol,
+                }
+                for symbol in unexpected_symbols
+            ),
+        ],
+        key=canonical_json_bytes,
+    )
+    decision = (
+        "no_go"
+        if retained_identity_affected or duplicate_keys or unexpected_symbols
+        else "go"
+    )
+
+    projections: dict[str, Any] = {}
+    for source in FINANCIAL_TABLES:
+        projections[source] = {
+            "db": {
+                "rows": len(db[source].rows),
+                "outside_window_rows": db[source].outside_window_rows,
+                "projection_sha256": canonical_sha256(db[source].rows),
+            },
+            "feather": {
+                "rows": len(feather[source].rows),
+                "outside_window_rows": feather[source].outside_window_rows,
+                "projection_sha256": canonical_sha256(feather[source].rows),
+            },
+            "projection_equal": db[source].rows == feather[source].rows,
+        }
+        if source == "financial_ratios":
+            projections[source]["db"]["ratio_stats"] = db[source].ratio_stats
+            projections[source]["feather"]["ratio_stats"] = feather[source].ratio_stats
+
+    report: dict[str, Any] = {
+        "schema": DB_RECONCILIATION_SCHEMA,
+        "producer": dict(PRODUCER),
+        "holdout_look": False,
+        "window": list(window),
+        "symbols": members,
+        "snapshot": dict(snapshot.locator),
+        "table_stats": snapshot.table_stats,
+        "statement_count": snapshot.statement_count,
+        "feather_manifest": dict(feather_manifest or {}),
+        "projections": projections,
+        "canonical_projection_sha256": canonical_sha256(
+            {
+                source: db[source].rows
+                for source in FINANCIAL_TABLES
+            }
+        ),
+        "coverage": {
+            "legal_periods": len(coverage_keys),
+            "periods_by_symbol": coverage_counts,
+            "keys_sha256": canonical_sha256(
+                [list(key) for key in sorted(coverage_keys)]
+            ),
+        },
+        "conflicts": violations,
+        "retained_identity_affected_symbols": retained_identity_affected,
+        "decision": decision,
+    }
+    report["report_sha256"] = _artifact_sha256(report, "report_sha256")
+    return FinancialProjectionReconciliation(
+        report=report,
+        financial_statements=_coverage_frame(db["financial_statements"], coverage_keys),
+        financial_ratios=_coverage_frame(db["financial_ratios"], coverage_keys),
+    )
+
+
+def audit_db_feather_reconciliation(
+    conn: Any,
+    symbols: Sequence[str],
+    *,
+    data_root: str | Path,
+    repeatable_read: Any,
+    window: tuple[str, str] = ENRICH_WINDOW,
+) -> FinancialProjectionReconciliation:
+    """Run the complete read-only DB/feather reconciliation."""
+    snapshot = read_financial_db_snapshot(
+        conn,
+        symbols,
+        repeatable_read=repeatable_read,
+    )
+    frames, manifest = read_financial_feather_projection(data_root, symbols)
+    return reconcile_db_feather_projection(
+        snapshot,
+        frames,
+        symbols=symbols,
+        feather_manifest=manifest,
+        window=window,
+    )
 
 
 def _normalise_identity(value: Any) -> dict[str, Any]:
@@ -827,10 +1500,15 @@ def write_eligibility_artifact(
 
 
 __all__ = [
+    "DB_RECONCILIATION_SCHEMA",
     "DEPENDENCY_SCHEMA",
     "ELIGIBILITY_SCHEMA",
     "ENRICH_WINDOW",
+    "FINANCIAL_RATIO_FIELDS",
+    "FINANCIAL_TABLES",
     "FULL_T1_STATUS",
+    "FinancialDbSnapshot",
+    "FinancialProjectionReconciliation",
     "NOT_APPLICABLE_DEPENDENCIES",
     "PRODUCER",
     "REQUIRED_DEPENDENCIES",
@@ -839,6 +1517,7 @@ __all__ = [
     "TIER_YEARS",
     "Trial28FinancialEligibilityError",
     "annual_membership_intersection",
+    "audit_db_feather_reconciliation",
     "build_annual_candidates",
     "build_dependency_report",
     "build_eligibility_artifact",
@@ -847,6 +1526,9 @@ __all__ = [
     "guard_consumer_sets",
     "produce_dependency_report",
     "produce_financial_source_eligible_symbols",
+    "read_financial_db_snapshot",
+    "read_financial_feather_projection",
+    "reconcile_db_feather_projection",
     "validate_consumer_sets",
     "validate_dependency_report",
     "validate_deterministic_replay",

@@ -429,3 +429,241 @@ def test_writer_is_canonical_utf8_and_append_only(tmp_path: Path) -> None:
         match="already exists",
     ):
         eligibility.write_eligibility_artifact(artifact, path)
+
+
+class _DbContext:
+    def __init__(self, owner: "_DbConnection", kind: str) -> None:
+        self.owner = owner
+        self.kind = kind
+
+    def __enter__(self):
+        self.owner.log.append(f"{self.kind}:enter")
+        return self.owner.cursor_obj if self.kind == "cursor" else self.owner
+
+    def __exit__(self, exc_type, exc, traceback) -> bool:
+        self.owner.log.append(f"{self.kind}:{'rollback' if exc else 'exit'}")
+        return False
+
+
+class _DbCursor:
+    def __init__(self, owner: "_DbConnection") -> None:
+        self.owner = owner
+        self.result: list[tuple] = []
+
+    def __enter__(self):
+        self.owner.log.append("cursor:enter")
+        return self
+
+    def __exit__(self, exc_type, exc, traceback) -> bool:
+        self.owner.log.append(f"cursor:{'rollback' if exc else 'exit'}")
+        return False
+
+    def execute(self, sql: str, params=None) -> None:
+        self.owner.calls.append((sql, params))
+        self.owner.log.append(f"execute:{len(self.owner.calls)}")
+        if "current_setting" in sql:
+            self.result = [("repeatable read", "on", "100:100:")]
+        elif "count(DISTINCT" in sql:
+            self.result = [(3, 3, 0, "2020-03-31", "2021-03-31", "2020-05-15", "2021-05-15")]
+        elif "FROM public.financial_statements" in sql:
+            self.result = [
+                ("A", "2020-03-31", "2020-05-15"),
+                ("A", "2020-06-30", "2020-08-14"),
+                ("B", "2021-03-31", "2021-05-15"),
+            ]
+        elif "FROM public.financial_ratios" in sql:
+            self.result = [
+                ("A", "2020-03-31", "2020-05-15", 10, 20, None, 30),
+                ("A", "2020-06-30", "2020-08-14", None, 21, 5, 31),
+                ("B", "2021-03-31", "2021-05-15", 12, 22, 6, 32),
+            ]
+        else:  # pragma: no cover - fail loudly on accidental SQL-shape drift
+            raise AssertionError(sql)
+
+    def fetchone(self):
+        return self.result[0]
+
+    def fetchall(self):
+        return self.result
+
+
+class _DbConnection:
+    def __init__(self) -> None:
+        object.__setattr__(self, "log", [])
+        object.__setattr__(self, "calls", [])
+        object.__setattr__(self, "cursor_obj", _DbCursor(self))
+
+    def __setattr__(self, name, value) -> None:
+        if name in {"read_only", "isolation_level"}:
+            self.log.append(f"set:{name}")
+        object.__setattr__(self, name, value)
+
+    def transaction(self):
+        return _DbContext(self, "transaction")
+
+    def cursor(self):
+        return self.cursor_obj
+
+
+def _db_snapshot() -> eligibility.FinancialDbSnapshot:
+    conn = _DbConnection()
+    return eligibility.read_financial_db_snapshot(
+        conn,
+        ["A", "B"],
+        repeatable_read="RR",
+    )
+
+
+def _feather_projection() -> dict[str, pd.DataFrame]:
+    snapshot = _db_snapshot()
+    statements = snapshot.statements.rename(
+        columns={"company_id": "symbol", "period_end_date": "date"}
+    )
+    ratios = snapshot.ratios.rename(
+        columns={"company_id": "symbol", "period_end_date": "date"}
+    )
+    return {
+        "financial_statements": statements,
+        "financial_ratios": ratios,
+    }
+
+
+def test_db_snapshot_uses_one_read_only_repeatable_read_transaction() -> None:
+    conn = _DbConnection()
+    snapshot = eligibility.read_financial_db_snapshot(
+        conn,
+        ["A", "B"],
+        repeatable_read="RR",
+    )
+
+    first_execute = conn.log.index("execute:1")
+    assert conn.log.index("set:read_only") < first_execute
+    assert conn.log.index("set:isolation_level") < first_execute
+    assert conn.log.count("transaction:enter") == 1
+    assert snapshot.statement_count == len(conn.calls) == 5
+    assert snapshot.locator["snapshot_id"] == "100:100:"
+    assert snapshot.locator["read_only"] is True
+    assert snapshot.table_stats["financial_ratios"]["duplicate_natural_keys"] == 0
+    assert all(sql.lstrip().upper().startswith("SELECT") for sql, _ in conn.calls)
+
+
+def test_reconcile_projection_matches_db_and_preserves_partial_ratio_null() -> None:
+    result = eligibility.reconcile_db_feather_projection(
+        _db_snapshot(),
+        _feather_projection(),
+        symbols=["A", "B"],
+    )
+
+    assert result.report["decision"] == "go"
+    assert result.report["coverage"]["legal_periods"] == 3
+    assert result.report["projections"]["financial_statements"]["projection_equal"]
+    ratio_stats = result.report["projections"]["financial_ratios"]["db"][
+        "ratio_stats"
+    ]
+    assert ratio_stats["roe"] == {"finite": 2, "null": 1, "non_finite": 0}
+    assert result.financial_ratios["roe"].isna().sum() == 1
+    assert result.report["report_sha256"] == eligibility.canonical_sha256(
+        {
+            key: value
+            for key, value in result.report.items()
+            if key != "report_sha256"
+        }
+    )
+
+
+def test_reconcile_projection_conflict_cannot_count_as_coverage() -> None:
+    feathers = _feather_projection()
+    feathers["financial_ratios"] = feathers["financial_ratios"].copy()
+    feathers["financial_ratios"].loc[
+        feathers["financial_ratios"]["symbol"] == "B", "announce_date"
+    ] = "2021-05-16"
+
+    result = eligibility.reconcile_db_feather_projection(
+        _db_snapshot(),
+        feathers,
+        symbols=["A", "B"],
+    )
+
+    assert result.report["decision"] == "no_go"
+    assert result.report["retained_identity_affected_symbols"] == ["B"]
+    assert result.report["coverage"]["periods_by_symbol"] == {"A": 2, "B": 0}
+    assert set(result.financial_statements["symbol"]) == {"A"}
+    assert any(
+        conflict["reason"] == "canonical_row_mismatch"
+        for conflict in result.report["conflicts"]
+    )
+
+
+def test_reconcile_projection_partial_conflict_keeps_fixed_symbol_identity() -> None:
+    feathers = _feather_projection()
+    extra = feathers["financial_statements"].iloc[[0]].assign(
+        date="2020-09-30", announce_date="2020-11-15"
+    )
+    feathers["financial_statements"] = pd.concat(
+        [feathers["financial_statements"], extra], ignore_index=True
+    )
+
+    result = eligibility.reconcile_db_feather_projection(
+        _db_snapshot(),
+        feathers,
+        symbols=["A", "B"],
+    )
+
+    assert result.report["decision"] == "go"
+    assert result.report["retained_identity_affected_symbols"] == []
+    assert result.report["coverage"]["periods_by_symbol"] == {"A": 2, "B": 1}
+    assert result.report["projections"]["financial_statements"][
+        "projection_equal"
+    ] is False
+
+
+def test_reconcile_projection_duplicate_natural_key_is_always_no_go() -> None:
+    feathers = _feather_projection()
+    feathers["financial_ratios"] = pd.concat(
+        [feathers["financial_ratios"], feathers["financial_ratios"].iloc[[0]]],
+        ignore_index=True,
+    )
+
+    result = eligibility.reconcile_db_feather_projection(
+        _db_snapshot(),
+        feathers,
+        symbols=["A", "B"],
+    )
+
+    assert result.report["decision"] == "no_go"
+    assert any(
+        conflict["reason"] == "duplicate_natural_key"
+        for conflict in result.report["conflicts"]
+    )
+
+
+def test_projection_sha_is_stable_across_db_and_feather_row_order() -> None:
+    baseline = eligibility.reconcile_db_feather_projection(
+        _db_snapshot(),
+        _feather_projection(),
+        symbols=["A", "B"],
+    )
+    snapshot = _db_snapshot()
+    reversed_snapshot = eligibility.FinancialDbSnapshot(
+        locator=snapshot.locator,
+        table_stats=snapshot.table_stats,
+        statements=snapshot.statements.iloc[::-1].reset_index(drop=True),
+        ratios=snapshot.ratios.iloc[::-1].reset_index(drop=True),
+        statement_count=snapshot.statement_count,
+    )
+    feathers = {
+        source: frame.iloc[::-1].reset_index(drop=True)
+        for source, frame in _feather_projection().items()
+    }
+    replay = eligibility.reconcile_db_feather_projection(
+        reversed_snapshot,
+        feathers,
+        symbols=["A", "B"],
+    )
+
+    assert replay.report["canonical_projection_sha256"] == baseline.report[
+        "canonical_projection_sha256"
+    ]
+    assert replay.report["coverage"]["keys_sha256"] == baseline.report["coverage"][
+        "keys_sha256"
+    ]
