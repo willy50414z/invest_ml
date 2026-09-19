@@ -63,5 +63,5 @@
 
 - [x] 9.1 新增 Trial 29 successor ledger guard、獨立 bundle 路徑與 regression tests；只允許 terminal `execution_failed` Trial 28 接續 `28 -> 29`，並保留 prior-result exposure disclosure。
 - [x] 9.2 以原 Trial 28 handoff／audit／eligibility／machine config 建立 Trial 29 繁中預註冊，驗證除 trial metadata 外 candidate identity 完全相同，並建立乾淨 pre-fit checkpoint。
-- [ ] 9.3 只執行一次 Trial 29；失敗即 append `execution_failed`，四條件未全過即 append `screen_fail`，全過則先 hash/replay/commit Trial 29 bundle 再 append `screen_pass_not_verdict`。
-- [ ] 9.4 更新 results、run index 與專案文件，重跑全套 pytest、OpenSpec strict validation、UTF-8/BOM 與 git diff 檢查。
+- [x] 9.3 只執行一次 Trial 29；失敗即 append `execution_failed`，四條件未全過即 append `screen_fail`，全過則先 hash/replay/commit Trial 29 bundle 再 append `screen_pass_not_verdict`。
+- [x] 9.4 更新 results、run index 與專案文件，重跑全套 pytest、OpenSpec strict validation、UTF-8/BOM 與 git diff 檢查。
