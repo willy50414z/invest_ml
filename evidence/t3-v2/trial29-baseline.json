@@ -1,0 +1,81 @@
+{
+  "bundle": {
+    "commit": "406fb029c0b4b357df5105004c858a4aada85825",
+    "declared_file_count": 11,
+    "file_sha256": {
+      "bundle-manifest.json": "c0c8ca1008794878494414c7c04d5734098518b03104fe4e8b49872741e9792b",
+      "config.json": "939e3ce3ad39a7ac57a6acbb09916ef040641357a53938e7d2cae1d63b5f3a38",
+      "data-manifest.json": "d6125bfe4fec9c0987a7d3056f3fe5fd37eb28e7f1960c7a27c84b8425ee3383",
+      "feature-spec.json": "2ea99db154ea5ca195434a95b2af32cfeecda0898ce0a72fe173d4eabf1ad921",
+      "model-seed1.txt": "fe0e37baff2223e51aa256b64360e55503975adb099c692aa56bb87a686c7ba9",
+      "model-seed2.txt": "6c98c2b6a6eb559e6aa4c7ecf5b9cb9a43c00b11aba8a710674df55118e8f18a",
+      "model-seed3.txt": "4306e1c7f9bbc98cd1e29bae4e9ec62412de240c3647ff1f98cc5bc92f0845bb",
+      "model-seed4.txt": "ef72a76aa9ae750213057363ce89c1f010e57277bacf642f99f7da6935de8091",
+      "model-seed5.txt": "b2f7e95f6cfd2850066f562294ab06d5ae385779c9843bedf1bcfe015fdb7340",
+      "source-manifest.json": "76d8f69b1b08a98df390382c57a8c9028d8dff7ea5a4a01e39ada5d886ff0b07",
+      "threshold.json": "f1237a2b265bf700b1a403aefa6238b1db84e768a81fdc64aca6045d09c9b5e9",
+      "universe-manifest.json": "70c10942f72e5342426ecd911951aeabde963679ed8a21dd072463f3047d5a38"
+    },
+    "manifest_sha256": "c0c8ca1008794878494414c7c04d5734098518b03104fe4e8b49872741e9792b",
+    "model_files": [
+      "model-seed1.txt",
+      "model-seed2.txt",
+      "model-seed3.txt",
+      "model-seed4.txt",
+      "model-seed5.txt"
+    ],
+    "path": "notes/mvp-artifacts/financial-levels-trial29-reproduction",
+    "physical_file_count": 12
+  },
+  "documentation": {
+    "matches_frozen_metadata": true,
+    "path": "notes/mvp-runs/20260919Z-trial29-financial-reproduction-results.md",
+    "sha256": "45844f86e5ba89c53e9c4096d92f3cafd6e4194a4f94764ff6fedc29832bb890"
+  },
+  "policy": {
+    "direction": "long",
+    "entry_delay": 1,
+    "feature_count": 16,
+    "feature_order": [
+      "ret_1",
+      "ret_5",
+      "ret_20",
+      "bias_20",
+      "bias_60",
+      "rsi_14",
+      "atr_pct_14",
+      "macd_hist_norm",
+      "bull_struct",
+      "bear_struct",
+      "broke_prev_high",
+      "fund_roe",
+      "fund_net_margin",
+      "fund_revenue_growth",
+      "fund_debt_to_equity",
+      "div_cash_yield"
+    ],
+    "fee": 0.005,
+    "financial_eligibility_set_sha256": "21fb0429b48325d112ad3a06c71739265a981202a41c5a6ce880043b5928cf6a",
+    "horizon": 20,
+    "missing_policy": "price_complete_financial_native_nan/v1",
+    "slots": 10,
+    "stop_loss": 0.05,
+    "take_profit": 0.1,
+    "threshold": 0.4984018225671295,
+    "universe_members_sha256": "1fee77d73dedfc7209e01ab5c95716d172b9c44361061e86a1b898a0e0d77f58"
+  },
+  "prospective_outcome_accessed": false,
+  "read_only": true,
+  "refit_performed": false,
+  "schema": "invest_ml.t3_v2_trial29_baseline/v1",
+  "sha256": "858b63ec72456d59707b3ada644f6597b3ac4f184730a61efe8ba86f5269a489",
+  "status": "ready",
+  "trial": {
+    "basic_strategy_success": true,
+    "decision": "screen_pass_not_verdict",
+    "not_a_formal_verdict": true,
+    "run_status": "completed",
+    "trial_count": "28 -> 29",
+    "trial_id": "financial-levels-trial29-reproduction"
+  }
+}

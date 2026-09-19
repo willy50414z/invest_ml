@@ -1,0 +1,20 @@
+{
+  "blocker_code": "invest_lab_portfolio_judge_unavailable",
+  "dependency": "invest_lab",
+  "dependency_report_sha256": "ba38463c4bc2a67a64ad86f68deec04f614126be62e166dd8ebb93bf1adf4b5b",
+  "invest_lab_commit": "a2adca0efb0f57d783b96b8c0fb1878c0a95f55a",
+  "missing_capabilities": [
+    "family_reservation",
+    "independent_openspec_change",
+    "portfolio_booking",
+    "portfolio_judge",
+    "portfolio_null",
+    "request_schema"
+  ],
+  "next_action": "land an independent invest_lab portfolio judge OpenSpec change",
+  "prohibited_fallback": "adjudicate_external_signal_pooled",
+  "prospective_outcome_accessed": false,
+  "schema": "invest_ml.t3_v2_blocker/v1",
+  "sha256": "1d6d773dbd0196759c87056e890f45bcdbe5dd1ff3d2eca0683c69199a38604e",
+  "status": "blocked"
+}

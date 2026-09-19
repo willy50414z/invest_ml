@@ -14,6 +14,7 @@
 > **20260919Z owner ruling readiness GO**：依使用者裁示，`9103/9105` 保留且 `div_cash_yield` 固定維持 native NaN，`2305` 在固定研究窗列為 user-attested zero。Hash-bound outcome-blind 重跑結果為 846 positive／13 zero／2 retained-NaN／0 missing，readiness GO；preregistration、machine config、amendment 與 handoff 已在 fit 前建立並重驗。未 fit、未寫 ledger，試模數仍為 27；`execute_once` 因 dirty-worktree gate 尚未執行。
 > **20260919Z Trial 28 事故／Trial 29 完成**：Trial 28 保留 `started -> execution_failed` 與 `pass_only_branch_reached`；Trial 29 以新身份精確重現同一候選，四條件全過並凍結 bundle，試模數 28→29。結果是 `screen_pass_not_verdict`，明載非獨立確認；勝率 48.58%、期望值 +1.39%、累積淨報酬 +29.17%、最大回撤 11.87%。證據見 [`notes/mvp-runs/20260919Z-trial29-financial-reproduction-results.md`](./notes/mvp-runs/20260919Z-trial29-financial-reproduction-results.md)。
 > **20260919Z prospective T3-v2 提案完成**：OpenSpec `prepare-prospective-t3-v2` 已達 apply-ready，固定只準備candidate seal、outcome-free offered scores、remote durability、family reservation與machine-derived future window；不在本change執行outcome。顧問裁決現行pooled matched-N無法裁決10-slot portfolio，須先由`invest_lab`另案提供portfolio-aware judge並通過212-trade parity，否則fail closed。
+> **20260919Z prospective T3-v2 apply 暫停**：Trial29唯讀baseline與portfolio judge closed contract已完成；對`invest_lab@a2adca0e`的真實preflight確認六項必要能力全缺，已寫`invest_lab_portfolio_judge_unavailable` blocker。未refit、未讀prospective outcome、未執行parity/storage/reservation/cutover，且禁止fallback到pooled API。
 > 狀態：🔴 阻塞下游｜🟠 需人裁示｜🟡 可做、不阻塞｜⏳ 等外部資料收斂
 > **結果只留最近 5 筆**：第 6 筆起刪掉該項的結果段落，總表那一行保留 commit sha 與
 > `notes/workflow-runs/<run-id>.md` 連結；完整理由本來就在 commit message 裡，不必在此重述。

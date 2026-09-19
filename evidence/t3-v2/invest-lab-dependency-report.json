@@ -1,0 +1,25 @@
+{
+  "checks": {
+    "family_reservation": false,
+    "independent_openspec_change": false,
+    "portfolio_booking": false,
+    "portfolio_judge": false,
+    "portfolio_null": false,
+    "request_schema": false
+  },
+  "dependency": "invest_lab",
+  "invest_lab_commit": "a2adca0efb0f57d783b96b8c0fb1878c0a95f55a",
+  "missing_capabilities": [
+    "family_reservation",
+    "independent_openspec_change",
+    "portfolio_booking",
+    "portfolio_judge",
+    "portfolio_null",
+    "request_schema"
+  ],
+  "pooled_fallback_permitted": false,
+  "prospective_outcome_accessed": false,
+  "schema": "invest_ml.t3_v2_judge_dependency/v1",
+  "sha256": "ba38463c4bc2a67a64ad86f68deec04f614126be62e166dd8ebb93bf1adf4b5b",
+  "status": "blocked"
+}

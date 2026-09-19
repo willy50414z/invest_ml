@@ -1,8 +1,8 @@
 ## 1. Baseline 與跨 repo 裁判契約
 
-- [ ] 1.1 以程式驗證 Trial 29 ledger 終態、bundle commit `406fb02`、manifest SHA、11-file exact-set、五個 model bytes 與現行文件一致；輸出唯讀 baseline，不 refit、不讀新 outcome。
-- [ ] 1.2 在 invest_ml 定義 portfolio judge 的 closed request/response schema 與 consumer contract tests，鎖定 offered-score payload、portfolio policy、null、raw metrics、statistic、judge version/commit與 `diagnostic_only`／`fdr_eligible` 語義。
-- [ ] 1.3 驗證姊妹 repo 已由獨立 OpenSpec change 提供合格 portfolio-aware pure judge、portfolio null、family reservation 與 booking schema；若不存在或 contract test不符，自動寫 `invest_lab_portfolio_judge_unavailable` blocker並停止，禁止fallback到現有 pooled API。
+- [x] 1.1 以程式驗證 Trial 29 ledger 終態、bundle commit `406fb02`、manifest SHA、11-file exact-set、五個 model bytes 與現行文件一致；輸出唯讀 baseline，不 refit、不讀新 outcome。
+- [x] 1.2 在 invest_ml 定義 portfolio judge 的 closed request/response schema 與 consumer contract tests，鎖定 offered-score payload、portfolio policy、null、raw metrics、statistic、judge version/commit與 `diagnostic_only`／`fdr_eligible` 語義。
+- [x] 1.3 驗證姊妹 repo 已由獨立 OpenSpec change 提供合格 portfolio-aware pure judge、portfolio null、family reservation 與 booking schema；若不存在或 contract test不符，自動寫 `invest_lab_portfolio_judge_unavailable` blocker並停止，禁止fallback到現有 pooled API。
 - [ ] 1.4 建立單一 coordinator/advisory-lock契約；允許composite policy、producer、schema tests與storage preflight在不同worktree並行，但seal、reservation與state ledger只准一個writer。
 
 ## 2. Trial 29 composite candidate artifact
