@@ -743,7 +743,7 @@ def test_dividend_zero_attestation_conflicting_with_events_fails_closed() -> Non
 
 
 def _tej_rows() -> pd.DataFrame:
-    return pd.DataFrame(
+    frame = pd.DataFrame(
         {
             " 公司 ": ["1592 英特磊", "2330 台積電"],
             "年月": ["12/31/2019", "2019/12/31"],
@@ -759,6 +759,10 @@ def _tej_rows() -> pd.DataFrame:
             "總負債/總淨值": [7.0, 8.0],
         }
     )
+    for column in (*eligibility.TEJ_STATEMENT_COLUMNS, *eligibility.TEJ_RATIO_COLUMNS):
+        if column not in frame:
+            frame[column] = None
+    return frame
 
 
 def _write_tej_csv(tmp_path: Path, frame: pd.DataFrame | None = None) -> Path:
@@ -784,6 +788,8 @@ def _tej_manifest(tmp_path: Path, frame: pd.DataFrame | None = None) -> dict:
 
 
 def test_tej_bom_header_whitespace_and_dates_are_normalised(tmp_path: Path) -> None:
+    assert len(eligibility.TEJ_STATEMENT_COLUMNS) + 3 == 36
+    assert len(eligibility.TEJ_RATIO_COLUMNS) + 3 == 29
     path = _write_tej_csv(tmp_path)
     assert path.read_bytes().startswith(b"\xef\xbb\xbf")
 
