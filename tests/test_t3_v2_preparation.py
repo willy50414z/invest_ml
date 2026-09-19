@@ -93,7 +93,7 @@ def test_dependency_preflight_accepts_only_the_complete_sibling_contract(
     tmp_path: Path,
 ) -> None:
     report = preparation.inspect_invest_lab_dependency(
-        _fake_invest_lab(tmp_path, ready=True)
+        _fake_invest_lab(tmp_path, ready=True), expected_commit=None
     )
     assert report["status"] == "ready"
     assert report["missing_capabilities"] == []
@@ -109,6 +109,7 @@ def test_missing_portfolio_judge_writes_a_named_no_fallback_blocker(
         _fake_invest_lab(tmp_path, ready=False),
         dependency_output=dependency_output,
         blocker_output=blocker_output,
+        expected_commit=None,
     )
 
     assert report["status"] == "blocked"
@@ -129,9 +130,23 @@ def test_tracked_dependency_blocker_is_self_consistent() -> None:
     assert report["status"] == "blocked"
 
 
+def test_tracked_dependency_ready_pins_the_landed_commit() -> None:
+    report = json.loads(
+        preparation.DEPENDENCY_READY_ARTIFACT.read_text(encoding="utf-8")
+    )
+    preparation.validate_dependency_report(report)
+    assert report == preparation.inspect_invest_lab_dependency(
+        preparation.REPO_ROOT.parent / "invest_lab"
+    )
+    assert report["status"] == "ready"
+    assert report["checks"]["pinned_commit"] is True
+
+
 def test_dependency_evidence_is_no_clobber(tmp_path: Path) -> None:
     blocker = preparation.dependency_blocker(
-        preparation.inspect_invest_lab_dependency(_fake_invest_lab(tmp_path, ready=False))
+        preparation.inspect_invest_lab_dependency(
+            _fake_invest_lab(tmp_path, ready=False), expected_commit=None
+        )
     )
     destination = tmp_path / "blocker.json"
     preparation.publish_no_clobber(blocker, destination)

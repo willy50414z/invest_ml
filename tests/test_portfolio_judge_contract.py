@@ -10,7 +10,7 @@ from invest_ml.adjudicate import portfolio_contract as contract
 
 
 SHA = "a" * 64
-COMMIT = "b" * 40
+COMMIT = contract.PINNED_JUDGE_COMMIT
 
 
 def _request() -> dict:
@@ -149,3 +149,10 @@ def test_response_must_bind_request_judge_and_null() -> None:
     response["null"]["B"] = 100
     with pytest.raises(contract.PortfolioContractError, match="response null differs"):
         contract.validate_response(response, request)
+
+
+def test_request_rejects_a_different_well_formed_judge_commit() -> None:
+    request = _request()
+    request["judge"]["commit"] = "b" * 40
+    with pytest.raises(contract.PortfolioContractError, match="pinned T3-v2 judge"):
+        contract.validate_request(request)

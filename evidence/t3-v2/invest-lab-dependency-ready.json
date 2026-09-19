@@ -1,0 +1,20 @@
+{
+  "checks": {
+    "family_reservation": true,
+    "independent_openspec_change": true,
+    "pinned_commit": true,
+    "portfolio_booking": true,
+    "portfolio_judge": true,
+    "portfolio_null": true,
+    "request_schema": true
+  },
+  "dependency": "invest_lab",
+  "expected_invest_lab_commit": "28b0905bfc165cf9f0637123d982192e047d6d61",
+  "invest_lab_commit": "28b0905bfc165cf9f0637123d982192e047d6d61",
+  "missing_capabilities": [],
+  "pooled_fallback_permitted": false,
+  "prospective_outcome_accessed": false,
+  "schema": "invest_ml.t3_v2_judge_dependency/v1",
+  "sha256": "000293b0333da2223a9a32b941b52ea28fecd25508a126dd31830492a8306d23",
+  "status": "ready"
+}

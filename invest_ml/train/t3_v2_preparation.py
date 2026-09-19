@@ -14,6 +14,7 @@ from typing import Any, Iterable, Mapping
 
 from invest_ml.train.financial_bundle import sha256_file, verify_bundle
 from invest_ml.train.financial_events import project_events, read_events
+from invest_ml.adjudicate.portfolio_contract import PINNED_JUDGE_COMMIT
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -46,6 +47,7 @@ BLOCKER_SCHEMA = "invest_ml.t3_v2_blocker/v1"
 BLOCKER_CODE = "invest_lab_portfolio_judge_unavailable"
 BASELINE_ARTIFACT = REPO_ROOT / "evidence" / "t3-v2" / "trial29-baseline.json"
 DEPENDENCY_ARTIFACT = REPO_ROOT / "evidence" / "t3-v2" / "invest-lab-dependency-report.json"
+DEPENDENCY_READY_ARTIFACT = REPO_ROOT / "evidence" / "t3-v2" / "invest-lab-dependency-ready.json"
 BLOCKER_ARTIFACT = REPO_ROOT / "evidence" / "t3-v2" / "blocker.json"
 
 REQUIRED_INVEST_LAB_SYMBOLS = {
@@ -251,25 +253,32 @@ def validate_baseline(value: Mapping[str, Any]) -> None:
         raise T3V2PreparationError("baseline must remain read-only and outcome-free")
 
 
-def _python_files(root: Path) -> Iterable[Path]:
-    for path in sorted(root.rglob("*.py")):
-        if not ({".git", ".venv", "__pycache__"} & set(path.parts)):
-            yield path
+def _committed_files(root: Path, suffix: str) -> Iterable[tuple[str, str]]:
+    names = _git(root, "ls-tree", "-r", "--name-only", "HEAD").decode("utf-8").splitlines()
+    for name in sorted(value for value in names if value.endswith(suffix)):
+        try:
+            payload = _git(root, "show", f"HEAD:{name}").decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        yield name, payload
 
 
-def inspect_invest_lab_dependency(invest_lab_root: str | Path) -> dict[str, Any]:
-    """Inspect source and OpenSpec metadata without importing the sibling repo."""
+def inspect_invest_lab_dependency(
+    invest_lab_root: str | Path,
+    *,
+    expected_commit: str | None = PINNED_JUDGE_COMMIT,
+) -> dict[str, Any]:
+    """Inspect committed source/OpenSpec metadata without importing the sibling repo."""
     root = Path(invest_lab_root).resolve()
     if not (root / ".git").exists():
         raise T3V2PreparationError("invest_lab root is not a git checkout")
     head = _git(root, "rev-parse", "HEAD").decode("ascii").strip()
     found_symbols: set[str] = set()
     source_text: list[str] = []
-    for path in _python_files(root):
+    for name, text in _committed_files(root, ".py"):
         try:
-            text = path.read_text(encoding="utf-8")
-            tree = ast.parse(text, filename=str(path))
-        except (OSError, UnicodeError, SyntaxError):
+            tree = ast.parse(text, filename=name)
+        except SyntaxError:
             continue
         source_text.append(text)
         for node in ast.walk(tree):
@@ -277,11 +286,9 @@ def inspect_invest_lab_dependency(invest_lab_root: str | Path) -> dict[str, Any]
                 found_symbols.add(node.name)
     combined_source = "\n".join(source_text)
 
-    openspec_files = sorted((root / "openspec").rglob("*.md")) if (root / "openspec").exists() else []
     openspec_text = "\n".join(
-        path.read_text(encoding="utf-8")
-        for path in openspec_files
-        if path.is_file()
+        text for name, text in _committed_files(root, ".md")
+        if name.startswith("openspec/")
     )
     has_independent_change = (
         "adjudicate_external_portfolio" in openspec_text
@@ -298,12 +305,14 @@ def inspect_invest_lab_dependency(invest_lab_root: str | Path) -> dict[str, Any]
         }
     )
     checks["independent_openspec_change"] = has_independent_change
+    checks["pinned_commit"] = expected_commit is None or head == expected_commit
     missing = sorted(name for name, ok in checks.items() if not ok)
     report: dict[str, Any] = {
         "schema": DEPENDENCY_REPORT_SCHEMA,
         "status": "ready" if not missing else "blocked",
         "dependency": "invest_lab",
         "invest_lab_commit": head,
+        "expected_invest_lab_commit": expected_commit,
         "checks": dict(sorted(checks.items())),
         "missing_capabilities": missing,
         "pooled_fallback_permitted": False,
@@ -394,9 +403,12 @@ def run_dependency_gate(
     *,
     dependency_output: str | Path,
     blocker_output: str | Path,
+    expected_commit: str | None = PINNED_JUDGE_COMMIT,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     """Publish the dependency result and automatically emit a blocker on failure."""
-    report = inspect_invest_lab_dependency(invest_lab_root)
+    report = inspect_invest_lab_dependency(
+        invest_lab_root, expected_commit=expected_commit
+    )
     validate_dependency_report(report)
     publish_no_clobber(report, dependency_output)
     if report["status"] == "ready":
@@ -451,6 +463,7 @@ __all__ = [
     "BLOCKER_SCHEMA",
     "BLOCKER_ARTIFACT",
     "DEPENDENCY_ARTIFACT",
+    "DEPENDENCY_READY_ARTIFACT",
     "DEPENDENCY_REPORT_SCHEMA",
     "T3V2PreparationError",
     "build_trial29_baseline",

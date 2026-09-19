@@ -19,6 +19,7 @@ OFFERED_PAYLOAD_SCHEMA = "invest_ml.t3_v2_offered_scores/v1"
 MARKET_DATA_SCHEMA = "invest_lab.external_portfolio_market_data/v1"
 JUDGE_SCHEMA = "invest_lab.external_portfolio_judge/v1"
 JUDGE_API = "adjudicate_external_portfolio"
+PINNED_JUDGE_COMMIT = "28b0905bfc165cf9f0637123d982192e047d6d61"
 NULL_METHOD = "within_day_rank_preserving_portfolio_replay/v1"
 STATISTIC = "net_total_return"
 
@@ -158,6 +159,8 @@ def validate_request(request: Mapping[str, Any]) -> None:
     if judge["api"] != JUDGE_API or judge["schema_version"] != JUDGE_SCHEMA:
         raise PortfolioContractError("judge identity mismatch")
     _commit(judge["commit"], "judge.commit")
+    if judge["commit"] != PINNED_JUDGE_COMMIT:
+        raise PortfolioContractError("judge commit differs from the pinned T3-v2 judge")
 
 
 def validate_response(
@@ -268,6 +271,7 @@ __all__ = [
     "NULL_METHOD",
     "OFFERED_PAYLOAD_SCHEMA",
     "PORTFOLIO_POLICY",
+    "PINNED_JUDGE_COMMIT",
     "PortfolioContractError",
     "REQUEST_SCHEMA",
     "RESPONSE_SCHEMA",

@@ -3,24 +3,24 @@
 - [x] 1.1 以程式驗證 Trial 29 ledger 終態、bundle commit `406fb02`、manifest SHA、11-file exact-set、五個 model bytes 與現行文件一致；輸出唯讀 baseline，不 refit、不讀新 outcome。
 - [x] 1.2 在 invest_ml 定義 portfolio judge 的 closed request/response schema 與 consumer contract tests，鎖定 offered-score payload、portfolio policy、null、raw metrics、statistic、judge version/commit與 `diagnostic_only`／`fdr_eligible` 語義。
 - [x] 1.3 驗證姊妹 repo 已由獨立 OpenSpec change 提供合格 portfolio-aware pure judge、portfolio null、family reservation 與 booking schema；若不存在或 contract test不符，自動寫 `invest_lab_portfolio_judge_unavailable` blocker並停止，禁止fallback到現有 pooled API。
-- [ ] 1.4 建立單一 coordinator/advisory-lock契約；允許composite policy、producer、schema tests與storage preflight在不同worktree並行，但seal、reservation與state ledger只准一個writer。
+- [x] 1.4 建立單一 coordinator/advisory-lock契約；允許composite policy、producer、schema tests與storage preflight在不同worktree並行，但seal、reservation與state ledger只准一個writer。
 
 ## 2. Trial 29 composite candidate artifact
 
-- [ ] 2.1 先寫mutation-sensitive tests，逐一鎖定五模型exact bytes/order、16-feature order、ensemble arithmetic mean、numeric threshold、native-NaN missing policy、frozen eligibility set、universe rule與portfolio policy；任一漂移須在scoring前失敗。
-- [ ] 2.2 實作read-only bundle loader與deterministic composite policy，建立單一transitive hash root並反向綁Trial29 commit/manifest；不得修改原bundle、使用pickle、refit或重算q99。
-- [ ] 2.3 建立pre-holdout candidate artifact schema，納入feature/source/universe/producer/judge/window/family contracts與逐檔hash；測試undeclared、missing、duplicate、symlink、path escape與hash mismatch全部fail closed。
+- [x] 2.1 先寫mutation-sensitive tests，逐一鎖定五模型exact bytes/order、16-feature order、ensemble arithmetic mean、numeric threshold、native-NaN missing policy、frozen eligibility set、universe rule與portfolio policy；任一漂移須在scoring前失敗。
+- [x] 2.2 實作read-only bundle loader與deterministic composite policy，建立單一transitive hash root並反向綁Trial29 commit/manifest；不得修改原bundle、使用pickle、refit或重算q99。
+- [x] 2.3 建立pre-holdout candidate artifact schema，納入feature/source/universe/producer/judge/window/family contracts與逐檔hash；測試undeclared、missing、duplicate、symlink、path escape與hash mismatch全部fail closed。
 
 ## 3. Outcome-free offered-score producer
 
-- [ ] 3.1 先寫import/AST與behavioral guards，禁止production producer import/call `make_labels`、使用`exit_offset`、realised return、portfolio result或任何outcome/績效欄位；注入future data不得改變較早decision payload。
-- [ ] 3.2 實作PIT panel scoring：固定11 price＋5 financial欄序、五模型mean、frozen threshold、decision→next tradeable bar時鐘與canonical offered-score rows；不得先篩filled trades。
-- [ ] 3.3 實作future membership consumer：依year-1 `mid_small` liquidity rule導出membership後與frozen 861-symbol set相交；新標的、large/next-rank補位、按coverage換成員一律拒絕或具名排除。
-- [ ] 3.4 實作canonical payload與exact-set validator，綁candidate/source/universe/calendar/producer hashes；相同input重放須byte-identical，NaN/nonfinite score、duplicate key、missing decision/execution bar須fail closed。
+- [x] 3.1 先寫import/AST與behavioral guards，禁止production producer import/call `make_labels`、使用`exit_offset`、realised return、portfolio result或任何outcome/績效欄位；注入future data不得改變較早decision payload。
+- [x] 3.2 實作PIT panel scoring：固定11 price＋5 financial欄序、五模型mean、frozen threshold、decision→next tradeable bar時鐘與canonical offered-score rows；不得先篩filled trades。
+- [x] 3.3 實作future membership consumer：依year-1 `mid_small` liquidity rule導出membership後與frozen 861-symbol set相交；新標的、large/next-rank補位、按coverage換成員一律拒絕或具名排除。
+- [x] 3.4 實作canonical payload與exact-set validator，綁candidate/source/universe/calendar/producer hashes；相同input重放須byte-identical，NaN/nonfinite score、duplicate key、missing decision/execution bar須fail closed。
 
 ## 4. Burned parity gate
 
-- [ ] 4.1 事前建立繁中 parity charter，明載2022–2023僅作工程oracle、不計新trial、不提供confirmation、只允許現行政策一條路徑；在任何parity replay前建立clean checkpoint。
+- [x] 4.1 事前建立繁中 parity charter，明載2022–2023僅作工程oracle、不計新trial、不提供confirmation、只允許現行政策一條路徑；在任何parity replay前建立clean checkpoint。
 - [ ] 4.2 從Trial29 frozen models與既有burned inputs重放一次legacy path，保存canonical offered-score、212-trade ledger、daily equity、raw metrics與逐檔hash；不得fit、比較variant或更新threshold。
 - [ ] 4.3 以invest_lab portfolio judge重放同一payload，要求trade count、每筆symbol/entry/exit/notional、equity bytes與四個raw metrics完全相同；相同才append `parity_passed`。
 - [ ] 4.4 任一parity差異自動append terminal `candidate_identity_mismatch`、更新唯一阻塞文件並停止；禁止調fee、tie-break、terminal policy、threshold、window或producer追平。
