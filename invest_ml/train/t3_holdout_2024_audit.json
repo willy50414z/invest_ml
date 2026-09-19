@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-19T14:14:52.034218+00:00",
-  "git_head": "406fb029c0b4b357df5105004c858a4aada85825",
+  "generated_at": "2026-09-19T14:58:10.002044+00:00",
+  "git_head": "68013c8928fe1779b9290fad9fd36300f8bf9502",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -278,7 +278,7 @@
     {
       "path": "docs/01-提案與邊界.md",
       "face": "code_windows",
-      "sha256": "2969b61896d39a9c6cea21eb3bc454b6831cad91af74a09681242cb2dd5d752a",
+      "sha256": "21c3ea4f06f26814716e5b003aabb7a8a5a753b5d48c9ddaae6a34a5c4727046",
       "error": null
     },
     {
@@ -314,13 +314,13 @@
     {
       "path": "docs/07-缺料與阻塞問題.md",
       "face": "code_windows",
-      "sha256": "216bb802d919e161b984bd1fc91bd44e1285e68a307916fbf3200706ae9f2435",
+      "sha256": "f38f916a3aaa500827c7835c62116257f4ad3a28bc7cc9a07f6730ff03e4751c",
       "error": null
     },
     {
       "path": "docs/README.md",
       "face": "code_windows",
-      "sha256": "23c0d8d864d15d556827049312cc17c5226240e40016d2212e45e36899bb8f11",
+      "sha256": "6bf549d60c64e34acf0520a271af4d15b079a08075a97e8e247ca34b2e2cf49a",
       "error": null
     },
     {
@@ -2180,7 +2180,7 @@
     {
       "path": "task.md",
       "face": "code_windows",
-      "sha256": "c39a70e74b1a6d05efc265a8ea8e093dfd46915469524a5a3b18ff903117ff6e",
+      "sha256": "696d1833fc5bfae08a6894dbdc20fd0e2bd9080fca319fef86599fe82d5f9b0c",
       "error": null
     },
     {
@@ -2586,7 +2586,7 @@
       "error": null
     }
   ],
-  "classifications_sha256": "963a2d285b374b2a27970d401fb6c12e3c3e8c7dd97259c0bbf8ea20bfa981d1",
+  "classifications_sha256": "90621379ea8e5ab89383247974698c32aef9b1813f0667b160b359692fc04f62",
   "classifications_valid": true,
   "spanning_candidate_count": 59,
   "unclassified_count": 0,
@@ -31557,7 +31557,28 @@
           }
         },
         {
-          "locator": "task.md:681",
+          "locator": "task.md:100",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "task.md",
+            "line_no": 100,
+            "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
+            "dates": [
+              "2024-04-01",
+              "2026-07-27"
+            ],
+            "line": "| **R1a-2** | **採 `2024-04-01` 起點並重凍審計** | ✅ | — | **2026-09-01 run `r1a2-20260831` 完成**（729 passed，基線 724）。新 hold-out `2024-04-01~2026-07-27` 的凍結審計：六面為 `code_windows/notes/artifacts=clean`、`trials/reports/registry=unverifiable`，`status=unverifiable`、`ok=false`、`unclassified_count=0`、199 檔 inventory。三支 driver 的 `[2021-06-01, 2024-03-01)` 已在新窗外，findings 清空——**這是「窗移開」不是「driver 被改好」，三支常數一行未動**（`docs/07` H-1 保留該歷史與 `597250d`）。測試改寫而非刪除：新增「真正跨進新窗仍 violation」「右界晚一天即 violation」「常數漂移保護」等；分類表 185 → 134 列純收斂。**H-1 仍開啟、T3 仍不得裁決**——P16（ledger 缺 `holdout_range`）、reports、registry（layer-0）三面未解。原裁示理由見下： | **2026-08-31 使用者裁示：採 `2024-04-01`。** 新 hold-out = **`2024-04-01 ~ 2026-07-27`**；`2022-02-01~2023-12-31` 與 `2024-01-01~2024-03-31` 都成為延長 embargo（後者是 R1a 查到的三支 driver horizon-tail 實際讀到的範圍，見 `597250d`）。**director 已用新窗跑過 dry-run**（read-only，未寫入）：三支 driver 的 `[2021-06-01, 2024-03-01)` 不再交集，`code_windows` 不再是 violation；但出現 **40 筆 stale 分類**（舊窗候選在較窄的新窗下不再存在，具結懸空）→ `code_windows`／`notes` 皆為 `unverifiable`。**關鍵：`unclassified_count=0`，代表新窗下沒有任何新候選需要人工判斷**，工作是「丟掉失效具結 ＋ 重凍」而非重做分類。要改的地方：`freeze_t3_holdout_2024_audit.py:27` 的 `EXPECTED_HOLDOUT`、`tests/test_holdout_audit.py:24` 的 `EXPECTED`、斷言 `code_windows=violation` 與三支 driver 的那幾條測試（**改這幾條時最容易把剛建立的迴歸保護刪掉，必須改成釘住新語義而不是刪掉**）、分類表、以及 `docs/06`／`docs/07`／`docs/README`／`notes/t1-readiness-spec.md`。**R1a 那份 violation 審計是移動起點的理由，不可被靜默抹掉**——新 artifact 會說 clean，所以理由必須留在 `docs/07` H-1 與 git history（`597250d`）。**已知代價**：樣本從每檔 619 根降到約 560 根（推估，非實測），仍多於舊 hold-out 的約 470 根 |",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection."
+          }
+        },
+        {
+          "locator": "task.md:682",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -31565,7 +31586,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 681,
+            "line_no": 682,
             "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
             "dates": [
               "2026-07-27"
@@ -31589,7 +31610,7 @@
           }
         },
         {
-          "locator": "task.md:704",
+          "locator": "task.md:705",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -31597,7 +31618,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 704,
+            "line_no": 705,
             "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
             "dates": [
               "2026-07-27"
@@ -31621,7 +31642,7 @@
           }
         },
         {
-          "locator": "task.md:707",
+          "locator": "task.md:708",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -31629,7 +31650,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 707,
+            "line_no": 708,
             "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
             "dates": [
               "2026-07-27"
@@ -31653,7 +31674,7 @@
           }
         },
         {
-          "locator": "task.md:72",
+          "locator": "task.md:73",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -31661,7 +31682,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 72,
+            "line_no": 73,
             "line_sha256": "ac2cb6727e44ca5789b9f739090705bf456da08b82dca0be3f0c02d4ad99fff8",
             "dates": [
               "2024-04-01"
@@ -31673,7 +31694,7 @@
           }
         },
         {
-          "locator": "task.md:75",
+          "locator": "task.md:76",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -31681,7 +31702,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 75,
+            "line_no": 76,
             "line_sha256": "9f29e42dd65fecab866d7806532cbc07d910bdc5dcbb7b35459bbff483e661c6",
             "dates": [
               "2024-04-01",
@@ -31694,7 +31715,7 @@
           }
         },
         {
-          "locator": "task.md:78",
+          "locator": "task.md:79",
           "status": "clean",
           "classification": "data_availability",
           "violation_details": [],
@@ -31702,7 +31723,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 78,
+            "line_no": 79,
             "line_sha256": "59f9f9bd46deb6f1dca2e939caed3f86a47e29f462af5aba10d24780997f71a7",
             "dates": [
               "2024-04-01",
@@ -31716,7 +31737,7 @@
           }
         },
         {
-          "locator": "task.md:90",
+          "locator": "task.md:91",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -31724,34 +31745,13 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "task.md",
-            "line_no": 90,
+            "line_no": 91,
             "line_sha256": "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f",
             "dates": [
               "2024-04-01",
               "2026-07-27"
             ],
             "line": "| 11 | **T3 單次 hold-out verdict** | 🔴 | T2＋P1＋P2＋**R1a-3** | 凍結在先、裁決在後，只跑一次。hold-out 已定為 **`2024-04-01 ~ 2026-07-27`**（`87073e4`）。**pre-flight 必須先跑 `python -m invest_ml.train.freeze_t3_holdout_2024_audit --check --expected-holdout 2024-04-01 2026-07-27`，並同時要求 `artifact_valid` 與 `ok`**——目前 `artifact_valid=true` 但 `ok=false`（三面 unverifiable，見 R1a-3），所以 T3 不得啟動 |",
-            "category": "doc_mirror_of_code_constant",
-            "verdict": "clean",
-            "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection."
-          }
-        },
-        {
-          "locator": "task.md:99",
-          "status": "clean",
-          "classification": "doc_mirror_of_code_constant",
-          "violation_details": [],
-          "unverifiable_details": [],
-          "evidence": {
-            "candidate_type": "in_range_token",
-            "path": "task.md",
-            "line_no": 99,
-            "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
-            "dates": [
-              "2024-04-01",
-              "2026-07-27"
-            ],
-            "line": "| **R1a-2** | **採 `2024-04-01` 起點並重凍審計** | ✅ | — | **2026-09-01 run `r1a2-20260831` 完成**（729 passed，基線 724）。新 hold-out `2024-04-01~2026-07-27` 的凍結審計：六面為 `code_windows/notes/artifacts=clean`、`trials/reports/registry=unverifiable`，`status=unverifiable`、`ok=false`、`unclassified_count=0`、199 檔 inventory。三支 driver 的 `[2021-06-01, 2024-03-01)` 已在新窗外，findings 清空——**這是「窗移開」不是「driver 被改好」，三支常數一行未動**（`docs/07` H-1 保留該歷史與 `597250d`）。測試改寫而非刪除：新增「真正跨進新窗仍 violation」「右界晚一天即 violation」「常數漂移保護」等；分類表 185 → 134 列純收斂。**H-1 仍開啟、T3 仍不得裁決**——P16（ledger 缺 `holdout_range`）、reports、registry（layer-0）三面未解。原裁示理由見下： | **2026-08-31 使用者裁示：採 `2024-04-01`。** 新 hold-out = **`2024-04-01 ~ 2026-07-27`**；`2022-02-01~2023-12-31` 與 `2024-01-01~2024-03-31` 都成為延長 embargo（後者是 R1a 查到的三支 driver horizon-tail 實際讀到的範圍，見 `597250d`）。**director 已用新窗跑過 dry-run**（read-only，未寫入）：三支 driver 的 `[2021-06-01, 2024-03-01)` 不再交集，`code_windows` 不再是 violation；但出現 **40 筆 stale 分類**（舊窗候選在較窄的新窗下不再存在，具結懸空）→ `code_windows`／`notes` 皆為 `unverifiable`。**關鍵：`unclassified_count=0`，代表新窗下沒有任何新候選需要人工判斷**，工作是「丟掉失效具結 ＋ 重凍」而非重做分類。要改的地方：`freeze_t3_holdout_2024_audit.py:27` 的 `EXPECTED_HOLDOUT`、`tests/test_holdout_audit.py:24` 的 `EXPECTED`、斷言 `code_windows=violation` 與三支 driver 的那幾條測試（**改這幾條時最容易把剛建立的迴歸保護刪掉，必須改成釘住新語義而不是刪掉**）、分類表、以及 `docs/06`／`docs/07`／`docs/README`／`notes/t1-readiness-spec.md`。**R1a 那份 violation 審計是移動起點的理由，不可被靜默抹掉**——新 artifact 會說 clean，所以理由必須留在 `docs/07` H-1 與 git history（`597250d`）。**已知代價**：樣本從每檔 619 根降到約 560 根（推估，非實測），仍多於舊 hold-out 的約 470 根 |",
             "category": "doc_mirror_of_code_constant",
             "verdict": "clean",
             "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection."
@@ -34198,7 +34198,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/07-缺料與阻塞問題.md",
-            "file_sha256": "216bb802d919e161b984bd1fc91bd44e1285e68a307916fbf3200706ae9f2435",
+            "file_sha256": "f38f916a3aaa500827c7835c62116257f4ad3a28bc7cc9a07f6730ff03e4751c",
             "before_dates": [
               "2010-01-29",
               "2014-06-01",
@@ -34235,7 +34235,7 @@
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
-            "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點。人工複核 3 行同時帶窗前與窗後日期的列（L-2／S-3／D-1），每一行都是「歷史區間 + 記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z 因 T1-v2 文件同步再驗：同列候選仍只有第 18、19、34 行，共 3 行，語義仍是歷史區間／資料端點加記帳日，沒有跨窗 selection/load interval。20260911Z 因新增 T1-V2-2 source bundle blocker 再驗：新增列只記錄 2019-2020 readiness 範圍與 2026-09-11 記帳日，不是 T3 selection/load interval；原資料涵蓋列也維持同一語義。 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。"
+            "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點。人工複核 3 行同時帶窗前與窗後日期的列（L-2／S-3／D-1），每一行都是「歷史區間 + 記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z 因 T1-v2 文件同步再驗：同列候選仍只有第 18、19、34 行，共 3 行，語義仍是歷史區間／資料端點加記帳日，沒有跨窗 selection/load interval。20260911Z 因新增 T1-V2-2 source bundle blocker再驗：新增列只記錄2019-2020 readiness範圍與2026-09-11記帳日，不是T3 selection/load interval；原資料涵蓋列也維持同一語義。20260919Z Trial29/T3-v2更新只記錄已燒2022–2023 screen、未來契約與外部judge blocker，沒有宣告或載入2024+ outcome。"
           }
         },
         {
@@ -34247,7 +34247,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/README.md",
-            "file_sha256": "23c0d8d864d15d556827049312cc17c5226240e40016d2212e45e36899bb8f11",
+            "file_sha256": "6bf549d60c64e34acf0520a271af4d15b079a08075a97e8e247ca34b2e2cf49a",
             "before_dates": [
               "2021-06-30"
             ],
@@ -34268,7 +34268,7 @@
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
-            "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260906Z after inserting the probe row: the same line-by-line check still finds zero lines carrying both a pre- and post-window date, and the inserted row introduces no ISO token. Re-verified, not merely re-hashed. Re-attested again the same day after inserting the trial-25 row; re-checked, still zero. Re-attested 20260910Z after the T1-v2 status update: the line-by-line check still finds zero lines carrying both a pre- and post-window ISO date, so no spanning selection/load interval exists. Re-attested 20260911Z after the source-closure status update: it adds a T1 blocker summary only and no T3 selection/load interval. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。"
+            "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260906Z after inserting the probe row: the same line-by-line check still finds zero lines carrying both a pre- and post-window date, and the inserted row introduces no ISO token. Re-verified, not merely re-hashed. Re-attested again the same day after inserting the trial-25 row; re-checked, still zero. Re-attested 20260910Z after the T1-v2 status update: the line-by-line check still finds zero lines carrying both a pre- and post-window ISO date, so no spanning selection/load interval exists. Re-attested 20260911Z after the source-closure status update: it adds a T1 blocker summary only and no T3 selection/load interval. 20260919Z Trial29/T3-v2更新只記錄已燒2022–2023 screen、未來契約與外部judge blocker，沒有宣告或載入2024+ outcome。"
           }
         },
         {
@@ -34465,7 +34465,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "task.md",
-            "file_sha256": "c39a70e74b1a6d05efc265a8ea8e093dfd46915469524a5a3b18ff903117ff6e",
+            "file_sha256": "696d1833fc5bfae08a6894dbdc20fd0e2bd9080fca319fef86599fe82d5f9b0c",
             "before_dates": [
               "2007-10-20",
               "2012-06-07",
@@ -34510,7 +34510,7 @@
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
-            "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 這兩個資料涵蓋端點。人工複核 8 行同時帶窗前與窗後日期的待辦列，每一行都是「歷史設定 + 本輪記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。 20260906Z 因在 MVP 列追加 price_chip 機制探針記載而重新具結：重跑同一逐行檢查，仍為同樣 8 行（52/54/66/69/72/77/79/93），追加文字未引入任何 ISO 日期 token；本次是重驗後具結，不是只刷新雜湊。 同日再次因在 MVP 列追加 trial 25 記載而重新具結，重驗仍為同樣 8 行。20260910Z 因 T1-v2 任務與狀態同步再驗：現行同列候選為第 54、66、69、72、77、79、93、675、698、701 行，共 10 行；逐列均為歷史研究設定／來源覆蓋端點與 2026 記帳資訊並列，沒有跨越候選 hold-out 的 selection/load interval。20260911Z 因 source-closure 結果新增一列後再驗：既有同列候選整體位移一行，新列只並列 T1 歷史 readiness 區間與記帳日；沒有新增跨越 T3 hold-out 的 selection/load interval。 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。"
+            "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 這兩個資料涵蓋端點。人工複核的同列日期均是歷史設定／資料端點與本輪記帳日並列，不是跨窗 selection/load interval。20260919Z prospective T3-v2新增內容只宣告未來cutover與外部judge契約，並明文禁止讀現有2024+ outcome；所有既有in-range具結僅因前文新增一行而位移。"
           }
         },
         {
@@ -37996,9 +37996,9 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 code_scope 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "value_semantics": "程式身分 gate 的套件範圍",
+            "value_type": "namespaced_identifier_list",
             "namespace": "code_scope",
-            "value_type": "namespaced_identifier_list"
+            "value_semantics": "程式身分 gate 的套件範圍"
           }
         },
         {
@@ -38022,9 +38022,9 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 registry_table 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "value_semantics": "registry 匯出包含的資料表名稱集合",
+            "value_type": "namespaced_identifier_list",
             "namespace": "registry_table",
-            "value_type": "namespaced_identifier_list"
+            "value_semantics": "registry 匯出包含的資料表名稱集合"
           }
         },
         {
@@ -38057,8 +38057,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
-            "value_type": "duration_token_list"
+            "value_type": "duration_token_list",
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
           }
         },
         {
@@ -38125,8 +38125,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
-            "value_type": "duration_token_list"
+            "value_type": "duration_token_list",
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
           }
         },
         {
@@ -38159,8 +38159,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
-            "value_type": "duration_token_list"
+            "value_type": "duration_token_list",
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
           }
         },
         {
@@ -38193,8 +38193,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
-            "value_type": "duration_token_list"
+            "value_type": "duration_token_list",
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
           }
         },
         {
@@ -38227,8 +38227,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
-            "value_type": "duration_token_list"
+            "value_type": "duration_token_list",
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
           }
         },
         {
@@ -38261,8 +38261,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 bounded integer grid 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
-            "value_type": "bounded_integer_grid_list"
+            "value_type": "bounded_integer_grid_list",
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
           }
         },
         {
@@ -38286,8 +38286,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 relative asset path 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "研究宇宙引用的全域檔案名稱集合",
-            "value_type": "relative_asset_path_list"
+            "value_type": "relative_asset_path_list",
+            "value_semantics": "研究宇宙引用的全域檔案名稱集合"
           }
         },
         {
@@ -38311,9 +38311,9 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 data_source 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "value_semantics": "研究宇宙需要的資料來源名稱集合",
+            "value_type": "namespaced_identifier_list",
             "namespace": "data_source",
-            "value_type": "namespaced_identifier_list"
+            "value_semantics": "研究宇宙需要的資料來源名稱集合"
           }
         },
         {
@@ -39080,14 +39080,15 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
             "batch_id": "xs_momentum_binance_1d::train::run1",
+            "market_exchange": "binance",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "market_pairs_count": 224,
+            "evaluated_through": "2024-06-30",
             "required_market_data": [
               "OHLCV"
             ],
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "market_pairs_count": 224,
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -39101,10 +39102,9 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "evaluated_through": "2024-06-30",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "market_exchange": "binance",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
             "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet"
           }
         },
@@ -39146,14 +39146,15 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
             "batch_id": "xs_momentum_binance_1d::train::run1",
+            "market_exchange": "binance",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "market_pairs_count": 224,
+            "evaluated_through": "2024-06-30",
             "required_market_data": [
               "OHLCV"
             ],
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "market_pairs_count": 224,
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -39167,10 +39168,9 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "evaluated_through": "2024-06-30",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "market_exchange": "binance",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
             "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet"
           }
         },
@@ -39212,14 +39212,15 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
             "batch_id": "xs_momentum_binance_1d::train::run1",
+            "market_exchange": "binance",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "market_pairs_count": 224,
+            "evaluated_through": "2024-06-30",
             "required_market_data": [
               "OHLCV"
             ],
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "market_pairs_count": 224,
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -39233,10 +39234,9 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "evaluated_through": "2024-06-30",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "market_exchange": "binance",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
             "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet"
           }
         }
@@ -39418,5 +39418,5 @@
       }
     ]
   },
-  "sha256": "c87b60c425c804c8e6b427b8502b0102868cddeae45172b4fea70eced27dd0bc"
+  "sha256": "269a8353e12ff33ce1505f447bff94b17dbe48ba79af95f6d4519e76eb135492"
 }

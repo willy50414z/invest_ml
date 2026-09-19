@@ -865,7 +865,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 72,
+      "line_no": 73,
       "line_sha256": "ac2cb6727e44ca5789b9f739090705bf456da08b82dca0be3f0c02d4ad99fff8",
       "path": "task.md",
       "reason": "Director bookkeeping row recording the accepted T3 gate conclusion and the audit-derived earliest clean start. It documents the machine-derived boundary and does not use the hold-out for model, feature, threshold or direction selection.",
@@ -874,7 +874,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 90,
+      "line_no": 91,
       "line_sha256": "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -883,7 +883,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 99,
+      "line_no": 100,
       "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -892,7 +892,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 681,
+      "line_no": 682,
       "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -901,7 +901,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 704,
+      "line_no": 705,
       "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -910,7 +910,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 707,
+      "line_no": 708,
       "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
       "path": "task.md",
       "reason": "This task inventory records a broker loader coverage audit rather than hold-out use.",
@@ -919,7 +919,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 75,
+      "line_no": 76,
       "line_sha256": "9f29e42dd65fecab866d7806532cbc07d910bdc5dcbb7b35459bbff483e661c6",
       "path": "task.md",
       "reason": "Director bookkeeping row recording the R1a audit outcome: it restates the audited window, the three driver load windows found in violation, and the derived max_touched_date/earliest_clean_start. It documents the audit result and therefore mirrors the contract; it is not itself a record of using the hold-out for selection.",
@@ -1108,7 +1108,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 78,
+      "line_no": 79,
       "line_sha256": "59f9f9bd46deb6f1dca2e939caed3f86a47e29f462af5aba10d24780997f71a7",
       "path": "task.md",
       "reason": "Director bookkeeping row for R1a-3a-2, rewritten on 2026-09-02 when the item was closed (commit e84c5d3). Its in-window dates are (a) the ruled hold-out window itself, restated as the contract T3 must satisfy, and (b) an external consumption endpoint read out of the invest_lab report for the xs_momentum registry row, which the 2026-09-01 cross-market ruling already covers. It documents the audit outcome; it is not a selection, load, or training window for this repo.",
@@ -2213,17 +2213,17 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "216bb802d919e161b984bd1fc91bd44e1285e68a307916fbf3200706ae9f2435",
+      "file_sha256": "f38f916a3aaa500827c7835c62116257f4ad3a28bc7cc9a07f6730ff03e4751c",
       "path": "docs/07-缺料與阻塞問題.md",
-      "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點。人工複核 3 行同時帶窗前與窗後日期的列（L-2／S-3／D-1），每一行都是「歷史區間 + 記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z 因 T1-v2 文件同步再驗：同列候選仍只有第 18、19、34 行，共 3 行，語義仍是歷史區間／資料端點加記帳日，沒有跨窗 selection/load interval。20260911Z 因新增 T1-V2-2 source bundle blocker 再驗：新增列只記錄 2019-2020 readiness 範圍與 2026-09-11 記帳日，不是 T3 selection/load interval；原資料涵蓋列也維持同一語義。 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。",
+      "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點。人工複核 3 行同時帶窗前與窗後日期的列（L-2／S-3／D-1），每一行都是「歷史區間 + 記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z 因 T1-v2 文件同步再驗：同列候選仍只有第 18、19、34 行，共 3 行，語義仍是歷史區間／資料端點加記帳日，沒有跨窗 selection/load interval。20260911Z 因新增 T1-V2-2 source bundle blocker再驗：新增列只記錄2019-2020 readiness範圍與2026-09-11記帳日，不是T3 selection/load interval；原資料涵蓋列也維持同一語義。20260919Z Trial29/T3-v2更新只記錄已燒2022–2023 screen、未來契約與外部judge blocker，沒有宣告或載入2024+ outcome。",
       "verdict": "clean"
     },
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "23c0d8d864d15d556827049312cc17c5226240e40016d2212e45e36899bb8f11",
+      "file_sha256": "6bf549d60c64e34acf0520a271af4d15b079a08075a97e8e247ca34b2e2cf49a",
       "path": "docs/README.md",
-      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260906Z after inserting the probe row: the same line-by-line check still finds zero lines carrying both a pre- and post-window date, and the inserted row introduces no ISO token. Re-verified, not merely re-hashed. Re-attested again the same day after inserting the trial-25 row; re-checked, still zero. Re-attested 20260910Z after the T1-v2 status update: the line-by-line check still finds zero lines carrying both a pre- and post-window ISO date, so no spanning selection/load interval exists. Re-attested 20260911Z after the source-closure status update: it adds a T1 blocker summary only and no T3 selection/load interval. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260906Z after inserting the probe row: the same line-by-line check still finds zero lines carrying both a pre- and post-window date, and the inserted row introduces no ISO token. Re-verified, not merely re-hashed. Re-attested again the same day after inserting the trial-25 row; re-checked, still zero. Re-attested 20260910Z after the T1-v2 status update: the line-by-line check still finds zero lines carrying both a pre- and post-window ISO date, so no spanning selection/load interval exists. Re-attested 20260911Z after the source-closure status update: it adds a T1 blocker summary only and no T3 selection/load interval. 20260919Z Trial29/T3-v2更新只記錄已燒2022–2023 screen、未來契約與外部judge blocker，沒有宣告或載入2024+ outcome。",
       "verdict": "clean"
     },
     {
@@ -2483,9 +2483,9 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "c39a70e74b1a6d05efc265a8ea8e093dfd46915469524a5a3b18ff903117ff6e",
+      "file_sha256": "696d1833fc5bfae08a6894dbdc20fd0e2bd9080fca319fef86599fe82d5f9b0c",
       "path": "task.md",
-      "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 這兩個資料涵蓋端點。人工複核 8 行同時帶窗前與窗後日期的待辦列，每一行都是「歷史設定 + 本輪記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。 20260906Z 因在 MVP 列追加 price_chip 機制探針記載而重新具結：重跑同一逐行檢查，仍為同樣 8 行（52/54/66/69/72/77/79/93），追加文字未引入任何 ISO 日期 token；本次是重驗後具結，不是只刷新雜湊。 同日再次因在 MVP 列追加 trial 25 記載而重新具結，重驗仍為同樣 8 行。20260910Z 因 T1-v2 任務與狀態同步再驗：現行同列候選為第 54、66、69、72、77、79、93、675、698、701 行，共 10 行；逐列均為歷史研究設定／來源覆蓋端點與 2026 記帳資訊並列，沒有跨越候選 hold-out 的 selection/load interval。20260911Z 因 source-closure 結果新增一列後再驗：既有同列候選整體位移一行，新列只並列 T1 歷史 readiness 區間與記帳日；沒有新增跨越 T3 hold-out 的 selection/load interval。 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。",
+      "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 這兩個資料涵蓋端點。人工複核的同列日期均是歷史設定／資料端點與本輪記帳日並列，不是跨窗 selection/load interval。20260919Z prospective T3-v2新增內容只宣告未來cutover與外部judge契約，並明文禁止讀現有2024+ outcome；所有既有in-range具結僅因前文新增一行而位移。",
       "verdict": "clean"
     },
     {
