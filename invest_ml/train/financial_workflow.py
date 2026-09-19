@@ -21,7 +21,9 @@ from invest_ml.train.financial_bundle import (
 from invest_ml.train.financial_events import (
     EVENT_LEDGER,
     EVENT_SCHEMA,
+    FinancialEventError,
     TRIAL_COUNT,
+    _locked,
     append_started,
     append_terminal,
     read_events,
@@ -35,10 +37,26 @@ from invest_ml.train.financial_screen import (
 )
 from invest_ml.train.mvp_run import RECORDS_ROOT, _compact_utc
 from invest_ml.train.mvp_step2 import TIERS, build_descriptor
+from invest_ml.train.trial28_financial_eligibility import (
+    FULL_T1_STATUS,
+    READINESS_SCHEMA,
+    TARGET_POPULATION,
+    Trial28FinancialEligibilityError,
+    canonical_json_bytes,
+    canonical_sha256,
+    validate_readiness_audit,
+    validate_readiness_replay,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PREREGISTRATION = RECORDS_ROOT / "preregistration-trial28-financial-levels.md"
 MACHINE_CONFIG = RECORDS_ROOT / "preregistration-trial28-financial-levels.json"
+PREREGISTRATION_AMENDMENT = (
+    RECORDS_ROOT / "preregistration-trial28-financial-levels-amendment.json"
+)
+TRIAL28_HANDOFF = RECORDS_ROOT / "trial28-financial-eligibility-handoff.json"
+AMENDMENT_SCHEMA = "invest_ml.trial28_financial_preregistration_amendment/v1"
+HANDOFF_SCHEMA = "invest_ml.trial28_financial_handoff/v1"
 
 
 class FinancialWorkflowError(RuntimeError):
@@ -47,9 +65,297 @@ class FinancialWorkflowError(RuntimeError):
 
 def _read_audit(path: Path) -> dict[str, Any]:
     record = json.loads(path.read_text(encoding="utf-8"))
-    if record.get("schema") != "invest_ml.financial_feasibility/v1":
+    if record.get("schema") == READINESS_SCHEMA:
+        try:
+            validate_readiness_audit(record)
+        except Trial28FinancialEligibilityError as exc:
+            raise FinancialWorkflowError(str(exc)) from exc
+    elif record.get("schema") != "invest_ml.financial_feasibility/v1":
         raise FinancialWorkflowError("unexpected audit schema")
     return record
+
+
+def _read_json_object(path: Path, *, label: str) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise FinancialWorkflowError(f"cannot read {label}: {path}") from exc
+    if not isinstance(value, dict):
+        raise FinancialWorkflowError(f"{label} is not a JSON object")
+    return value
+
+
+def _artifact_digest(value: Mapping[str, Any], field: str) -> str:
+    return canonical_sha256({key: item for key, item in value.items() if key != field})
+
+
+def _write_canonical_exclusive(path: Path, value: Mapping[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with path.open("xb") as handle:
+            handle.write(canonical_json_bytes(value) + b"\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+    except FileExistsError as exc:
+        raise FinancialWorkflowError(f"artifact already exists: {path}") from exc
+
+
+def _validate_machine_config(config: Mapping[str, Any]) -> None:
+    if config.get("trial_id") != TRIAL_ID or config.get("trial_count") != TRIAL_COUNT:
+        raise FinancialWorkflowError("machine config does not identify trial 27 -> 28")
+    if config.get("target_population") != TARGET_POPULATION:
+        raise FinancialWorkflowError("machine config estimand mismatch")
+    if config.get("full_t1_status") != FULL_T1_STATUS:
+        raise FinancialWorkflowError("machine config changed full T1 status")
+
+
+def _validate_pre_start_state(
+    *,
+    records_root: Path,
+    event_ledger: Path,
+    fit_marker_paths: tuple[Path, ...],
+) -> None:
+    events = read_events(event_ledger)
+    try:
+        verify_predecessor(records_root, events)
+    except FinancialEventError as exc:
+        raise FinancialWorkflowError(str(exc)) from exc
+    if any(event.get("trial_id") == TRIAL_ID for event in events):
+        raise FinancialWorkflowError("Trial 28 already has a started event")
+    existing_markers = [str(path) for path in fit_marker_paths if path.exists()]
+    if existing_markers:
+        raise FinancialWorkflowError(
+            f"financial screen fit marker already exists: {existing_markers}"
+        )
+
+
+def _validate_handoff_inputs(
+    *,
+    readiness_audit_path: Path,
+    dependency_report_path: Path,
+    eligibility_artifact_path: Path,
+    financial_reconciliation_path: Path,
+    dividend_source_report_path: Path,
+    machine_config_path: Path,
+    full_t1_evidence_path: Path,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    audit = _read_json_object(readiness_audit_path, label="readiness audit")
+    dependency = _read_json_object(dependency_report_path, label="dependency report")
+    eligibility = _read_json_object(
+        eligibility_artifact_path, label="eligibility artifact"
+    )
+    reconciliation = _read_json_object(
+        financial_reconciliation_path, label="financial reconciliation"
+    )
+    dividends = _read_json_object(
+        dividend_source_report_path, label="dividend source report"
+    )
+    config = _read_json_object(machine_config_path, label="machine config")
+    try:
+        validate_readiness_replay(
+            audit,
+            dependency,
+            eligibility,
+            reconciliation,
+            dividends,
+            require_go=True,
+        )
+    except Trial28FinancialEligibilityError as exc:
+        raise FinancialWorkflowError(str(exc)) from exc
+    _validate_machine_config(config)
+    if config.get("audit_sha256") != sha256_file(readiness_audit_path):
+        raise FinancialWorkflowError("machine config readiness audit SHA mismatch")
+    expected_full_t1 = dependency.get("full_t1_evidence", {}).get("sha256")
+    if sha256_file(full_t1_evidence_path) != expected_full_t1:
+        raise FinancialWorkflowError("full T1 evidence bytes changed")
+    return audit, config
+
+
+def write_trial28_amendment_handoff(
+    readiness_audit_path: Path,
+    dependency_report_path: Path,
+    eligibility_artifact_path: Path,
+    financial_reconciliation_path: Path,
+    dividend_source_report_path: Path,
+    full_t1_evidence_path: Path,
+    *,
+    machine_config_path: Path = MACHINE_CONFIG,
+    amendment_path: Path = PREREGISTRATION_AMENDMENT,
+    handoff_path: Path = TRIAL28_HANDOFF,
+    records_root: Path = RECORDS_ROOT,
+    event_ledger: Path = EVENT_LEDGER,
+    fit_marker_paths: tuple[Path, ...] = (),
+) -> tuple[Path, Path]:
+    """Publish the amendment and handoff only while Trial 28 is still pristine."""
+    audit = _read_json_object(readiness_audit_path, label="readiness audit")
+    try:
+        validate_readiness_audit(audit, require_go=True)
+    except Trial28FinancialEligibilityError as exc:
+        raise FinancialWorkflowError(
+            "readiness is NO-GO; amendment/handoff is forbidden"
+        ) from exc
+
+    with _locked(event_ledger):
+        _validate_pre_start_state(
+            records_root=records_root,
+            event_ledger=event_ledger,
+            fit_marker_paths=fit_marker_paths,
+        )
+        audit, _config = _validate_handoff_inputs(
+            readiness_audit_path=readiness_audit_path,
+            dependency_report_path=dependency_report_path,
+            eligibility_artifact_path=eligibility_artifact_path,
+            financial_reconciliation_path=financial_reconciliation_path,
+            dividend_source_report_path=dividend_source_report_path,
+            machine_config_path=machine_config_path,
+            full_t1_evidence_path=full_t1_evidence_path,
+        )
+        if amendment_path.exists() or handoff_path.exists():
+            raise FinancialWorkflowError("amendment/handoff already exists")
+        locators = {
+            "preregistration_amendment": str(amendment_path),
+            "readiness_audit": str(readiness_audit_path),
+            "dependency_report": str(dependency_report_path),
+            "eligibility_artifact": str(eligibility_artifact_path),
+            "financial_reconciliation": str(financial_reconciliation_path),
+            "dividend_source_report": str(dividend_source_report_path),
+            "machine_config": str(machine_config_path),
+            "full_t1_evidence": str(full_t1_evidence_path),
+        }
+        amendment: dict[str, Any] = {
+            "schema": AMENDMENT_SCHEMA,
+            "trial_id": TRIAL_ID,
+            "trial_count": TRIAL_COUNT,
+            "counts_as_trial": False,
+            "holdout_look": False,
+            "result_exposure": "none",
+            "target_population": TARGET_POPULATION,
+            "full_t1_status": FULL_T1_STATUS,
+            "readiness_audit_sha256": audit["audit_sha256"],
+            "eligibility_set_sha256": audit["eligibility_set_sha256"],
+            "machine_config_sha256": sha256_file(machine_config_path),
+            "full_t1_evidence_sha256": sha256_file(full_t1_evidence_path),
+        }
+        amendment["amendment_sha256"] = _artifact_digest(
+            amendment, "amendment_sha256"
+        )
+        handoff: dict[str, Any] = {
+            "schema": HANDOFF_SCHEMA,
+            "trial_id": TRIAL_ID,
+            "trial_count": TRIAL_COUNT,
+            "counts_as_trial": False,
+            "decision": "go",
+            "holdout_look": False,
+            "target_population": TARGET_POPULATION,
+            "full_t1_status": FULL_T1_STATUS,
+            "readiness_audit_sha256": audit["audit_sha256"],
+            "eligibility_set_sha256": audit["eligibility_set_sha256"],
+            "machine_config_sha256": amendment["machine_config_sha256"],
+            "full_t1_evidence_sha256": amendment["full_t1_evidence_sha256"],
+            "amendment_sha256": amendment["amendment_sha256"],
+            "locators": locators,
+        }
+        handoff["handoff_sha256"] = _artifact_digest(handoff, "handoff_sha256")
+        _write_canonical_exclusive(amendment_path, amendment)
+        _write_canonical_exclusive(handoff_path, handoff)
+    return amendment_path, handoff_path
+
+
+prepare_trial28_handoff = write_trial28_amendment_handoff
+
+
+def validate_trial28_handoff_for_start(
+    handoff_path: Path = TRIAL28_HANDOFF,
+    *,
+    records_root: Path = RECORDS_ROOT,
+    event_ledger: Path = EVENT_LEDGER,
+    fit_marker_paths: tuple[Path, ...] = (),
+) -> dict[str, Any]:
+    """Recheck the immutable handoff under the ledger lock before started/fit."""
+    handoff = _read_json_object(handoff_path, label="Trial 28 handoff")
+    if (
+        handoff.get("schema") != HANDOFF_SCHEMA
+        or handoff.get("trial_id") != TRIAL_ID
+        or handoff.get("trial_count") != TRIAL_COUNT
+        or handoff.get("counts_as_trial") is not False
+        or handoff.get("decision") != "go"
+        or handoff.get("holdout_look") is not False
+        or handoff.get("target_population") != TARGET_POPULATION
+        or handoff.get("full_t1_status") != FULL_T1_STATUS
+        or handoff.get("handoff_sha256")
+        != _artifact_digest(handoff, "handoff_sha256")
+    ):
+        raise FinancialWorkflowError("Trial 28 handoff identity is invalid")
+    locators = handoff.get("locators")
+    if not isinstance(locators, Mapping):
+        raise FinancialWorkflowError("Trial 28 handoff locators are missing")
+    required = {
+        "readiness_audit",
+        "dependency_report",
+        "eligibility_artifact",
+        "financial_reconciliation",
+        "dividend_source_report",
+        "machine_config",
+        "full_t1_evidence",
+        "preregistration_amendment",
+    }
+    if set(locators) != required or any(
+        not isinstance(locators[name], str) or not locators[name]
+        for name in required
+    ):
+        raise FinancialWorkflowError("Trial 28 handoff locator set is invalid")
+    with _locked(event_ledger):
+        _validate_pre_start_state(
+            records_root=records_root,
+            event_ledger=event_ledger,
+            fit_marker_paths=fit_marker_paths,
+        )
+        audit, _config = _validate_handoff_inputs(
+            readiness_audit_path=Path(locators["readiness_audit"]),
+            dependency_report_path=Path(locators["dependency_report"]),
+            eligibility_artifact_path=Path(locators["eligibility_artifact"]),
+            financial_reconciliation_path=Path(locators["financial_reconciliation"]),
+            dividend_source_report_path=Path(locators["dividend_source_report"]),
+            machine_config_path=Path(locators["machine_config"]),
+            full_t1_evidence_path=Path(locators["full_t1_evidence"]),
+        )
+        amendment = _read_json_object(
+            Path(locators["preregistration_amendment"]),
+            label="preregistration amendment",
+        )
+        if (
+            amendment.get("schema") != AMENDMENT_SCHEMA
+            or amendment.get("trial_id") != TRIAL_ID
+            or amendment.get("trial_count") != TRIAL_COUNT
+            or amendment.get("counts_as_trial") is not False
+            or amendment.get("target_population") != TARGET_POPULATION
+            or amendment.get("full_t1_status") != FULL_T1_STATUS
+            or amendment.get("amendment_sha256")
+            != _artifact_digest(amendment, "amendment_sha256")
+            or amendment.get("amendment_sha256") != handoff.get("amendment_sha256")
+        ):
+            raise FinancialWorkflowError("preregistration amendment identity changed")
+        if handoff.get("readiness_audit_sha256") != audit.get("audit_sha256"):
+            raise FinancialWorkflowError("readiness audit identity changed")
+        for field in (
+            "readiness_audit_sha256",
+            "eligibility_set_sha256",
+            "machine_config_sha256",
+            "full_t1_evidence_sha256",
+        ):
+            if amendment.get(field) != handoff.get(field):
+                raise FinancialWorkflowError(
+                    f"amendment/handoff identity differs: {field}"
+                )
+        if handoff.get("machine_config_sha256") != sha256_file(
+            Path(locators["machine_config"])
+        ):
+            raise FinancialWorkflowError("machine config bytes changed")
+        if handoff.get("full_t1_evidence_sha256") != sha256_file(
+            Path(locators["full_t1_evidence"])
+        ):
+            raise FinancialWorkflowError("full T1 evidence bytes changed")
+    return handoff
 
 
 def preregister(
@@ -65,6 +371,7 @@ def preregister(
         "schema": "invest_ml.financial_preregistration/v1",
         "trial_id": TRIAL_ID,
         "trial_count": TRIAL_COUNT,
+        "counts_as_trial": False,
         "audit_path": str(audit_path.relative_to(REPO_ROOT)),
         "audit_sha256": sha256_file(audit_path),
         "identity": identity,
@@ -76,12 +383,16 @@ def preregister(
         },
         "burned_screen_window": True,
         "not_a_formal_verdict": True,
+        "target_population": TARGET_POPULATION,
+        "full_t1_status": FULL_T1_STATUS,
     }
     markdown = f"""# Trial 28：PIT 財務水準單一候選預註冊
 
 狀態：已凍結、尚未 fit。試模計數固定為 `{TRIAL_COUNT}`。
 
 本候選只在已燒過的 2022-02-01 至 2023-12-31 進行內圈篩選；無論結果如何，均不是正式裁決、clean hold-out 或 T3-v2 啟動授權。
+
+目標母體固定為 `{TARGET_POPULATION}`；full T1 狀態固定為 `{FULL_T1_STATUS}`，不得把本支線 GO 解讀成 full T1 已通過。
 
 唯一 identity 由同路徑 machine config 完整保存：`mid_small` long、11 個價格特徵加五個 PIT 財務水準、五個 seed 的機率算術平均、select q99、10 slots、來回成本 0.5%。財務缺值維持 native NaN，不補值、不刪列、不建立替代變體。
 
@@ -167,6 +478,12 @@ def execute_once(
 
     descriptor = build_descriptor(TIERS["mid_small"], data_root=data_root)
     identity = frozen_identity(descriptor)
+    handoff = validate_trial28_handoff_for_start()
+    identity = {
+        **identity,
+        "trial28_financial_handoff_sha256": handoff["handoff_sha256"],
+        "eligibility_set_sha256": handoff["eligibility_set_sha256"],
+    }
     started = {
         "schema": EVENT_SCHEMA,
         "trial_id": TRIAL_ID,

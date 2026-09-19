@@ -117,6 +117,40 @@ def _rehash_artifact(artifact: dict) -> dict:
     return artifact
 
 
+def _decision_report(schema: str, decision: str = "go") -> dict:
+    report = {
+        "schema": schema,
+        "producer": dict(eligibility.PRODUCER),
+        "holdout_look": False,
+        "symbols": ["A", "B"],
+        "decision": decision,
+    }
+    report["report_sha256"] = eligibility.canonical_sha256(report)
+    return report
+
+
+def _dividend_report(decision: str = "go") -> dict:
+    if decision == "go":
+        return eligibility.build_dividend_source_report(
+            ["A"],
+            {
+                "A": pd.DataFrame(
+                    {
+                        "symbol": ["A"],
+                        "date": ["2020-01-01"],
+                        "announce_date": ["2020-01-02"],
+                    }
+                )
+            },
+            source_identities={"A": _identity("dividend-A", "7")},
+        )
+    return eligibility.build_dividend_source_report(
+        ["A"],
+        {"A": pd.DataFrame()},
+        source_identities={},
+    )
+
+
 def test_module_has_no_outcome_or_fit_dependency() -> None:
     tree = ast.parse(Path(eligibility.__file__).read_text(encoding="utf-8"))
     imported = {
@@ -429,6 +463,80 @@ def test_writer_is_canonical_utf8_and_append_only(tmp_path: Path) -> None:
         match="already exists",
     ):
         eligibility.write_eligibility_artifact(artifact, path)
+
+
+def test_readiness_audit_is_single_go_gate_and_replays_exact_inputs() -> None:
+    dependency = _dependency_report()
+    artifact = _artifact()
+    reconciliation = _decision_report(eligibility.DB_RECONCILIATION_SCHEMA)
+    dividends = _dividend_report()
+
+    audit = eligibility.build_readiness_audit(
+        dependency, artifact, reconciliation, dividends
+    )
+
+    assert audit["decision"] == "go"
+    assert audit["blocker"] is None
+    assert audit["target_population"] == "TEJ source-covered mid_small"
+    assert audit["full_t1_status"] == "no_go_unchanged"
+    eligibility.validate_readiness_replay(
+        audit,
+        dependency,
+        artifact,
+        reconciliation,
+        dividends,
+        require_go=True,
+    )
+
+    changed = copy.deepcopy(reconciliation)
+    changed["symbols"] = ["A", "B", "C"]
+    changed["report_sha256"] = eligibility.canonical_sha256(
+        {key: value for key, value in changed.items() if key != "report_sha256"}
+    )
+    with pytest.raises(
+        eligibility.Trial28FinancialEligibilityError,
+        match="differs from current artifact identities",
+    ):
+        eligibility.validate_readiness_replay(
+            audit, dependency, artifact, changed, dividends
+        )
+
+
+def test_readiness_no_go_has_one_blocker_and_cannot_be_required_as_go() -> None:
+    audit = eligibility.build_readiness_audit(
+        _dependency_report(),
+        _artifact(),
+        _decision_report(eligibility.DB_RECONCILIATION_SCHEMA, "no_go"),
+        _dividend_report("no_go"),
+    )
+
+    assert audit["decision"] == "no_go"
+    assert audit["blocker"]["code"] == (
+        "trial28_financial_readiness_not_established"
+    )
+    assert set(audit["blocker"]["checks"]) == {
+        "financial_reconciliation_no_go",
+        "dividend_source_report_no_go",
+    }
+    with pytest.raises(
+        eligibility.Trial28FinancialEligibilityError, match="not GO"
+    ):
+        eligibility.validate_readiness_audit(audit, require_go=True)
+
+
+def test_readiness_writer_is_canonical_and_append_only(tmp_path: Path) -> None:
+    audit = eligibility.build_readiness_audit(
+        _dependency_report(),
+        _artifact(),
+        _decision_report(eligibility.DB_RECONCILIATION_SCHEMA),
+        _dividend_report(),
+    )
+    path = eligibility.write_readiness_audit(audit, tmp_path / "readiness.json")
+    assert path.read_bytes() == eligibility.canonical_json_bytes(audit) + b"\n"
+    with pytest.raises(
+        eligibility.Trial28FinancialEligibilityError, match="already exists"
+    ):
+        eligibility.write_readiness_audit(audit, path)
 
 
 class _DbContext:

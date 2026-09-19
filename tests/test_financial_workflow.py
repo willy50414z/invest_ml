@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from invest_ml.train import financial_workflow as workflow
+from invest_ml.train import trial28_financial_eligibility as eligibility
 
 
 def _audit(path: Path, decision: str) -> Path:
@@ -22,6 +23,59 @@ def _audit(path: Path, decision: str) -> Path:
         encoding="utf-8",
     )
     return path
+
+
+def _readiness(path: Path, decision: str) -> Path:
+    schemas = {
+        "dependency_report": eligibility.DEPENDENCY_SCHEMA,
+        "eligibility_artifact": eligibility.ELIGIBILITY_SCHEMA,
+        "financial_reconciliation": eligibility.DB_RECONCILIATION_SCHEMA,
+        "dividend_source_report": eligibility.DIVIDEND_SOURCE_SCHEMA,
+    }
+    blocker = None
+    if decision == "no_go":
+        blocker = {
+            "code": "trial28_financial_readiness_not_established",
+            "checks": ["fixture_no_go"],
+        }
+    audit = {
+        "schema": eligibility.READINESS_SCHEMA,
+        "producer": dict(eligibility.PRODUCER),
+        "holdout_look": False,
+        "outcome_blind": True,
+        "target_population": eligibility.TARGET_POPULATION,
+        "full_t1_status": eligibility.FULL_T1_STATUS,
+        "trial_id": "financial-levels-trial28",
+        "trial_count": "27 -> 28",
+        "counts_as_trial": False,
+        "full_t1_evidence": {"locator": "fixture://full-t1", "sha256": "9" * 64},
+        "artifacts": {
+            name: {"schema": schema, "sha256": character * 64}
+            for (name, schema), character in zip(
+                schemas.items(), "abcd", strict=True
+            )
+        },
+        "eligibility_set_sha256": "e" * 64,
+        "decision": decision,
+        "blocker": blocker,
+    }
+    audit["audit_sha256"] = eligibility.canonical_sha256(audit)
+    path.write_bytes(eligibility.canonical_json_bytes(audit) + b"\n")
+    return path
+
+
+def _predecessor(records: Path) -> None:
+    records.mkdir(parents=True, exist_ok=True)
+    (records / "trial27.json").write_text(
+        json.dumps(
+            {
+                "schema": "invest_ml.rank_target/v1",
+                "trial_count": "26 -> 27",
+                "counts_as_trial": True,
+            }
+        ),
+        encoding="utf-8",
+    )
 
 
 def test_no_go_forbids_preregistration_before_descriptor_work(
@@ -61,6 +115,8 @@ def test_go_writes_traditional_chinese_prereg_and_machine_config(
     payload = json.loads(config.read_text(encoding="utf-8"))
     assert payload["trial_count"] == "27 -> 28"
     assert payload["not_a_formal_verdict"] is True
+    assert payload["target_population"] == "TEJ source-covered mid_small"
+    assert payload["full_t1_status"] == "no_go_unchanged"
 
 
 def test_execute_rejects_no_go_before_worktree_or_fit(tmp_path: Path, monkeypatch) -> None:
@@ -72,3 +128,120 @@ def test_execute_rejects_no_go_before_worktree_or_fit(tmp_path: Path, monkeypatc
 
     with pytest.raises(workflow.FinancialWorkflowError, match="fitting is forbidden"):
         workflow.execute_once(_audit(tmp_path / "audit.json", "data_feasibility_fail"))
+
+
+def test_no_go_readiness_writes_neither_amendment_nor_handoff(tmp_path: Path) -> None:
+    amendment = tmp_path / "amendment.json"
+    handoff = tmp_path / "handoff.json"
+
+    with pytest.raises(
+        workflow.FinancialWorkflowError, match="amendment/handoff is forbidden"
+    ):
+        workflow.write_trial28_amendment_handoff(
+            _readiness(tmp_path / "readiness.json", "no_go"),
+            tmp_path / "dependency.json",
+            tmp_path / "eligibility.json",
+            tmp_path / "reconciliation.json",
+            tmp_path / "dividends.json",
+            tmp_path / "full-t1.json",
+            amendment_path=amendment,
+            handoff_path=handoff,
+        )
+
+    assert not amendment.exists()
+    assert not handoff.exists()
+
+
+def test_fit_marker_blocks_amendment_and_handoff_under_ledger_lock(
+    tmp_path: Path,
+) -> None:
+    records = tmp_path / "records"
+    ledger = tmp_path / "events.jsonl"
+    fit_marker = tmp_path / "fit.started"
+    fit_marker.touch()
+    _predecessor(records)
+    amendment = tmp_path / "amendment.json"
+    handoff = tmp_path / "handoff.json"
+
+    with pytest.raises(workflow.FinancialWorkflowError, match="fit marker"):
+        workflow.write_trial28_amendment_handoff(
+            _readiness(tmp_path / "readiness.json", "go"),
+            tmp_path / "dependency.json",
+            tmp_path / "eligibility.json",
+            tmp_path / "reconciliation.json",
+            tmp_path / "dividends.json",
+            tmp_path / "full-t1.json",
+            amendment_path=amendment,
+            handoff_path=handoff,
+            records_root=records,
+            event_ledger=ledger,
+            fit_marker_paths=(fit_marker,),
+        )
+
+    assert not amendment.exists()
+    assert not handoff.exists()
+
+
+def test_go_writes_hash_bound_amendment_and_handoff(
+    tmp_path: Path, monkeypatch
+) -> None:
+    readiness_path = _readiness(tmp_path / "readiness.json", "go")
+    audit = json.loads(readiness_path.read_text(encoding="utf-8"))
+    config_path = tmp_path / "config.json"
+    config_path.write_text("{}", encoding="utf-8")
+    full_t1_path = tmp_path / "full-t1.json"
+    full_t1_path.write_text("old evidence", encoding="utf-8")
+    amendment = tmp_path / "amendment.json"
+    handoff = tmp_path / "handoff.json"
+    _predecessor(tmp_path)
+    monkeypatch.setattr(
+        workflow,
+        "_validate_handoff_inputs",
+        lambda **_kwargs: (audit, {}),
+    )
+
+    paths = workflow.write_trial28_amendment_handoff(
+        readiness_path,
+        tmp_path / "dependency.json",
+        tmp_path / "eligibility.json",
+        tmp_path / "reconciliation.json",
+        tmp_path / "dividends.json",
+        full_t1_path,
+        machine_config_path=config_path,
+        amendment_path=amendment,
+        handoff_path=handoff,
+        records_root=tmp_path,
+        event_ledger=tmp_path / "events.jsonl",
+    )
+
+    assert paths == (amendment, handoff)
+    amendment_payload = json.loads(amendment.read_text(encoding="utf-8"))
+    handoff_payload = json.loads(handoff.read_text(encoding="utf-8"))
+    assert amendment_payload["target_population"] == (
+        "TEJ source-covered mid_small"
+    )
+    assert handoff_payload["full_t1_status"] == "no_go_unchanged"
+    assert handoff_payload["amendment_sha256"] == amendment_payload[
+        "amendment_sha256"
+    ]
+    assert amendment.read_bytes() == eligibility.canonical_json_bytes(
+        amendment_payload
+    ) + b"\n"
+
+    (tmp_path / "events.jsonl").write_text(
+        json.dumps(
+            {
+                "trial_id": workflow.TRIAL_ID,
+                "run_status": "started",
+                "identity": {"handoff_sha256": handoff_payload["handoff_sha256"]},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(workflow.FinancialWorkflowError, match="already has an event"):
+        workflow.validate_trial28_handoff_for_start(
+            handoff,
+            records_root=tmp_path,
+            event_ledger=tmp_path / "events.jsonl",
+        )

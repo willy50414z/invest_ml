@@ -24,6 +24,9 @@ import pandas as pd
 
 DEPENDENCY_SCHEMA = "invest_ml.trial28_dependency_report/v1"
 ELIGIBILITY_SCHEMA = "financial_source_eligible_symbols/v1"
+READINESS_SCHEMA = "invest_ml.trial28_financial_readiness/v1"
+READINESS_TRIAL_ID = "financial-levels-trial28"
+READINESS_TRIAL_COUNT = "27 -> 28"
 PRODUCER = {
     "name": "invest_ml.train.trial28_financial_eligibility",
     "version": 1,
@@ -2540,6 +2543,286 @@ def validate_deterministic_replay(
         )
 
 
+def _validate_decision_report(
+    report: Mapping[str, Any],
+    *,
+    schema: str,
+    label: str,
+) -> None:
+    """Validate the common identity carried by outcome-blind audit reports."""
+    if report.get("schema") != schema:
+        raise Trial28FinancialEligibilityError(f"{label} schema mismatch")
+    if report.get("producer") != PRODUCER or report.get("holdout_look") is not False:
+        raise Trial28FinancialEligibilityError(f"{label} is not outcome-blind")
+    digest = report.get("report_sha256")
+    if not _is_sha256(digest) or digest != _artifact_sha256(
+        report, "report_sha256"
+    ):
+        raise Trial28FinancialEligibilityError(f"{label} digest mismatch")
+    if report.get("decision") not in {"go", "no_go"}:
+        raise Trial28FinancialEligibilityError(f"{label} decision is invalid")
+
+
+def _readiness_identity(
+    value: Mapping[str, Any], *, digest_field: str
+) -> dict[str, Any]:
+    digest = value.get(digest_field)
+    return {
+        "schema": value.get("schema"),
+        "sha256": digest if _is_sha256(digest) else canonical_sha256(value),
+    }
+
+
+def build_readiness_audit(
+    dependency_report: Mapping[str, Any],
+    eligibility_artifact: Mapping[str, Any],
+    financial_reconciliation: Mapping[str, Any],
+    dividend_source_report: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Collapse all Trial-28-only source checks into one GO/NO-GO decision.
+
+    Invalid or incomplete inputs are represented by one aggregate blocker.  The
+    function never turns a failed check into an exception merely to avoid
+    publishing a useful NO-GO audit; malformed non-mapping inputs remain caller
+    errors because they cannot carry a replayable identity.
+    """
+    inputs = {
+        "dependency_report": dependency_report,
+        "eligibility_artifact": eligibility_artifact,
+        "financial_reconciliation": financial_reconciliation,
+        "dividend_source_report": dividend_source_report,
+    }
+    if any(not isinstance(value, Mapping) for value in inputs.values()):
+        raise Trial28FinancialEligibilityError(
+            "readiness inputs must be canonical artifact mappings"
+        )
+
+    failures: list[str] = []
+
+    def check(code: str, operation: Any) -> None:
+        try:
+            operation()
+        except (KeyError, TypeError, ValueError, Trial28FinancialEligibilityError):
+            failures.append(code)
+
+    check(
+        "dependency_report_invalid",
+        lambda: validate_dependency_report(dependency_report),
+    )
+    if dependency_report.get("decision") != "go":
+        failures.append("dependency_report_no_go")
+    check(
+        "eligibility_artifact_invalid",
+        lambda: validate_eligibility_artifact(eligibility_artifact),
+    )
+    check(
+        "financial_reconciliation_invalid",
+        lambda: _validate_decision_report(
+            financial_reconciliation,
+            schema=DB_RECONCILIATION_SCHEMA,
+            label="financial reconciliation",
+        ),
+    )
+    if financial_reconciliation.get("decision") != "go":
+        failures.append("financial_reconciliation_no_go")
+    check(
+        "dividend_source_report_invalid",
+        lambda: validate_dividend_source_report(dividend_source_report),
+    )
+    if dividend_source_report.get("decision") != "go":
+        failures.append("dividend_source_report_no_go")
+
+    if eligibility_artifact.get("dependency_report_sha256") != dependency_report.get(
+        "report_sha256"
+    ):
+        failures.append("eligibility_dependency_identity_mismatch")
+    if eligibility_artifact.get("full_t1_evidence") != dependency_report.get(
+        "full_t1_evidence"
+    ):
+        failures.append("full_t1_evidence_identity_mismatch")
+
+    dependencies = dependency_report.get("dependencies")
+    sources = eligibility_artifact.get("sources")
+    if not isinstance(dependencies, Mapping) or not isinstance(sources, Mapping):
+        failures.append("eligibility_dependency_fingerprints_invalid")
+    else:
+        expected_sources = {
+            name: dependencies.get(name)
+            for name in REQUIRED_DEPENDENCIES
+            if name != "descriptor"
+        }
+        if (
+            eligibility_artifact.get("descriptor") != dependencies.get("descriptor")
+            or dict(sources) != expected_sources
+        ):
+            failures.append("eligibility_dependency_fingerprints_mismatch")
+
+    reconciliation_symbols = financial_reconciliation.get("symbols")
+    eligibility_symbols = eligibility_artifact.get("symbols")
+    if not isinstance(reconciliation_symbols, list) or not isinstance(
+        eligibility_symbols, Mapping
+    ):
+        failures.append("financial_reconciliation_symbol_set_invalid")
+    elif set(reconciliation_symbols) != set(eligibility_symbols):
+        failures.append("financial_reconciliation_symbol_set_mismatch")
+
+    retained = eligibility_artifact.get("retained_symbols")
+    dividend_symbols = dividend_source_report.get("symbols")
+    if not isinstance(retained, list) or not isinstance(dividend_symbols, Mapping):
+        failures.append("dividend_symbol_set_invalid")
+    elif set(retained) != set(dividend_symbols):
+        failures.append("dividend_symbol_set_mismatch")
+
+    failures = sorted(set(failures))
+    decision = "go" if not failures else "no_go"
+    blocker = None
+    if failures:
+        blocker = {
+            "code": "trial28_financial_readiness_not_established",
+            "checks": failures,
+        }
+    audit: dict[str, Any] = {
+        "schema": READINESS_SCHEMA,
+        "producer": dict(PRODUCER),
+        "holdout_look": False,
+        "outcome_blind": True,
+        "target_population": TARGET_POPULATION,
+        "full_t1_status": FULL_T1_STATUS,
+        "trial_id": READINESS_TRIAL_ID,
+        "trial_count": READINESS_TRIAL_COUNT,
+        "counts_as_trial": False,
+        "full_t1_evidence": dict(dependency_report.get("full_t1_evidence", {})),
+        "artifacts": {
+            "dependency_report": _readiness_identity(
+                dependency_report, digest_field="report_sha256"
+            ),
+            "eligibility_artifact": _readiness_identity(
+                eligibility_artifact, digest_field="artifact_sha256"
+            ),
+            "financial_reconciliation": _readiness_identity(
+                financial_reconciliation, digest_field="report_sha256"
+            ),
+            "dividend_source_report": _readiness_identity(
+                dividend_source_report, digest_field="report_sha256"
+            ),
+        },
+        "eligibility_set_sha256": eligibility_artifact.get("set_sha256"),
+        "decision": decision,
+        "blocker": blocker,
+    }
+    audit["audit_sha256"] = _artifact_sha256(audit, "audit_sha256")
+    validate_readiness_audit(audit)
+    return audit
+
+
+produce_readiness_audit = build_readiness_audit
+
+
+def validate_readiness_audit(
+    audit: Mapping[str, Any], *, require_go: bool = False
+) -> None:
+    if audit.get("schema") != READINESS_SCHEMA:
+        raise Trial28FinancialEligibilityError("readiness audit schema mismatch")
+    if (
+        audit.get("producer") != PRODUCER
+        or audit.get("holdout_look") is not False
+        or audit.get("outcome_blind") is not True
+    ):
+        raise Trial28FinancialEligibilityError("readiness audit is not outcome-blind")
+    if audit.get("target_population") != TARGET_POPULATION:
+        raise Trial28FinancialEligibilityError("readiness audit estimand mismatch")
+    if audit.get("full_t1_status") != FULL_T1_STATUS:
+        raise Trial28FinancialEligibilityError("readiness audit changed full T1 status")
+    if (
+        audit.get("trial_id") != READINESS_TRIAL_ID
+        or audit.get("trial_count") != READINESS_TRIAL_COUNT
+        or audit.get("counts_as_trial") is not False
+    ):
+        raise Trial28FinancialEligibilityError("readiness audit trial identity mismatch")
+    digest = audit.get("audit_sha256")
+    if not _is_sha256(digest) or digest != _artifact_sha256(audit, "audit_sha256"):
+        raise Trial28FinancialEligibilityError("readiness audit digest mismatch")
+    artifacts = audit.get("artifacts")
+    expected = {
+        "dependency_report": DEPENDENCY_SCHEMA,
+        "eligibility_artifact": ELIGIBILITY_SCHEMA,
+        "financial_reconciliation": DB_RECONCILIATION_SCHEMA,
+        "dividend_source_report": DIVIDEND_SOURCE_SCHEMA,
+    }
+    if not isinstance(artifacts, Mapping) or set(artifacts) != set(expected):
+        raise Trial28FinancialEligibilityError("readiness artifact set is incomplete")
+    for name, schema in expected.items():
+        identity = artifacts[name]
+        if (
+            not isinstance(identity, Mapping)
+            or identity.get("schema") != schema
+            or not _is_sha256(identity.get("sha256"))
+        ):
+            raise Trial28FinancialEligibilityError(
+                f"readiness artifact identity is invalid: {name}"
+            )
+    decision = audit.get("decision")
+    blocker = audit.get("blocker")
+    if decision == "go":
+        if blocker is not None or not _is_sha256(audit.get("eligibility_set_sha256")):
+            raise Trial28FinancialEligibilityError("GO readiness audit is inconsistent")
+    elif decision == "no_go":
+        if (
+            not isinstance(blocker, Mapping)
+            or blocker.get("code") != "trial28_financial_readiness_not_established"
+            or not isinstance(blocker.get("checks"), list)
+            or blocker.get("checks") != sorted(set(blocker.get("checks")))
+            or not blocker.get("checks")
+        ):
+            raise Trial28FinancialEligibilityError(
+                "NO-GO readiness audit must contain one canonical blocker"
+            )
+    else:
+        raise Trial28FinancialEligibilityError("readiness decision is invalid")
+    if require_go and decision != "go":
+        raise Trial28FinancialEligibilityError("readiness audit is not GO")
+
+
+def validate_readiness_replay(
+    audit: Mapping[str, Any],
+    dependency_report: Mapping[str, Any],
+    eligibility_artifact: Mapping[str, Any],
+    financial_reconciliation: Mapping[str, Any],
+    dividend_source_report: Mapping[str, Any],
+    *,
+    require_go: bool = False,
+) -> None:
+    """Rebuild the audit so a stale GO cannot be paired with changed inputs."""
+    validate_readiness_audit(audit, require_go=require_go)
+    replay = build_readiness_audit(
+        dependency_report,
+        eligibility_artifact,
+        financial_reconciliation,
+        dividend_source_report,
+    )
+    if canonical_json_bytes(audit) != canonical_json_bytes(replay):
+        raise Trial28FinancialEligibilityError(
+            "readiness audit differs from current artifact identities"
+        )
+
+
+def write_readiness_audit(audit: Mapping[str, Any], path: str | Path) -> Path:
+    """Write one immutable readiness audit in canonical UTF-8 JSON."""
+    validate_readiness_audit(audit)
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with target.open("xb") as handle:
+            handle.write(canonical_json_bytes(audit) + b"\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+    except FileExistsError as exc:
+        raise Trial28FinancialEligibilityError(
+            f"readiness audit already exists: {target}"
+        ) from exc
+    return target
+
+
 def write_eligibility_artifact(
     artifact: Mapping[str, Any], path: str | Path
 ) -> Path:
@@ -2573,6 +2856,9 @@ __all__ = [
     "FinancialProjectionReconciliation",
     "NOT_APPLICABLE_DEPENDENCIES",
     "PRODUCER",
+    "READINESS_SCHEMA",
+    "READINESS_TRIAL_COUNT",
+    "READINESS_TRIAL_ID",
     "REQUIRED_DEPENDENCIES",
     "SEGMENTS",
     "TARGET_POPULATION",
@@ -2592,6 +2878,7 @@ __all__ = [
     "build_dependency_report",
     "build_dividend_source_report",
     "build_eligibility_artifact",
+    "build_readiness_audit",
     "build_tej_gap_manifest",
     "canonical_json_bytes",
     "canonical_sha256",
@@ -2599,6 +2886,7 @@ __all__ = [
     "guard_consumer_sets",
     "produce_dependency_report",
     "produce_financial_source_eligible_symbols",
+    "produce_readiness_audit",
     "read_financial_db_snapshot",
     "read_financial_feather_projection",
     "parse_tej_licensed_csv",
@@ -2610,8 +2898,11 @@ __all__ = [
     "validate_deterministic_replay",
     "validate_dividend_source_report",
     "validate_eligibility_artifact",
+    "validate_readiness_audit",
+    "validate_readiness_replay",
     "validate_tej_gap_manifest",
     "validate_tej_gap_staging",
     "write_eligibility_artifact",
+    "write_readiness_audit",
     "write_tej_gap_manifest",
 ]
