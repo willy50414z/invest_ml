@@ -21,9 +21,9 @@
 ## 4. Burned parity gate
 
 - [x] 4.1 事前建立繁中 parity charter，明載2022–2023僅作工程oracle、不計新trial、不提供confirmation、只允許現行政策一條路徑；在任何parity replay前建立clean checkpoint。
-- [ ] 4.2 從Trial29 frozen models與既有burned inputs重放一次legacy path，保存canonical offered-score、212-trade ledger、daily equity、raw metrics與逐檔hash；不得fit、比較variant或更新threshold。
-- [ ] 4.3 以invest_lab portfolio judge重放同一payload，要求trade count、每筆symbol/entry/exit/notional、equity bytes與四個raw metrics完全相同；相同才append `parity_passed`。
-- [ ] 4.4 任一parity差異自動append terminal `candidate_identity_mismatch`、更新唯一阻塞文件並停止；禁止調fee、tie-break、terminal policy、threshold、window或producer追平。
+- [x] 4.2 從Trial29 frozen models與既有burned inputs重放一次legacy path，保存canonical offered-score、212-trade ledger、daily equity、raw metrics與逐檔hash；不得fit、比較variant或更新threshold。
+- [x] 4.3 以invest_lab portfolio judge重放同一payload，要求trade count、每筆symbol/entry/exit/notional、equity bytes與四個raw metrics完全相同；相同才append `parity_passed`。
+- [x] 4.4 任一parity差異自動append terminal `candidate_identity_mismatch`、更新唯一阻塞文件並停止；禁止調fee、tie-break、terminal policy、threshold、window或producer追平。
 
 ## 5. A-2 storage 與 registry preflight
 
@@ -52,5 +52,5 @@
 
 - [ ] 8.1 重跑invest_ml全套pytest、跨repojudge contract suite、producer outcome-blind boundary、parity、storage/registry fake integration、OpenSpec strict validation、run-index consistency與git diff review。
 - [ ] 8.2 更新`docs/01`、`docs/02`、`docs/03`、`docs/04`、`docs/05`、`docs/06`、`task.md`與`notes/t3-v2/`；未解外部dependency/A-2/cutover狀態只在`docs/07`與`docs/README.md` TODO維護，已解項目直接移除。
-- [ ] 8.3 重新發布T3 legacy holdout audit inventory，確認本change沒有把H-1、legacy trials/reports/artifacts/registry改成clean；notes/code windows不得留下unclassified candidate。
+- [x] 8.3 重新發布T3 legacy holdout audit inventory，確認本change沒有把H-1、legacy trials/reports/artifacts/registry改成clean；notes/code windows不得留下unclassified candidate。
 - [ ] 8.4 驗證所有新增/修改text為UTF-8無BOM並保留既有line endings，確認repo與candidate seal clean committed、remote exact-set可讀回，最後狀態只能是具名blocker或`waiting_for_future_holdout`，不得宣稱已完成正式T3-v2 verdict。

@@ -65,6 +65,8 @@ from invest_ml.train.t3_v2_producer import (
 
 
 PARITY_SCHEMA = "invest_ml.t3_v2_trial29_parity/v1"
+PARITY_BLOCKER_SCHEMA = "invest_ml.t3_v2_blocker/v1"
+PARITY_BLOCKER_CODE = "candidate_identity_mismatch"
 PARITY_DIR = REPO_ROOT / "evidence" / "t3-v2" / "trial29-burned-parity"
 UNIVERSE_PATH = (
     REPO_ROOT / "notes" / "mvp-artifacts"
@@ -406,19 +408,122 @@ def canonical_rows_for_file(frame: pd.DataFrame) -> list[dict[str, Any]]:
     return canonical_rows(frame)
 
 
+def validate_parity_result(value: Mapping[str, Any]) -> None:
+    """Validate the terminal identity and digest of a published parity result."""
+    comparisons = value.get("comparisons")
+    expected_comparisons = {
+        "daily_equity", "raw_metrics", "trade_count", "trade_ledger",
+    }
+    if value.get("schema") != PARITY_SCHEMA:
+        raise T3V2ParityError("parity result schema mismatch")
+    if not isinstance(comparisons, Mapping) or set(comparisons) != expected_comparisons:
+        raise T3V2ParityError("parity comparison exact-set mismatch")
+    if any(not isinstance(item, bool) for item in comparisons.values()):
+        raise T3V2ParityError("parity comparisons must be boolean")
+    expected_status = (
+        "parity_passed" if all(comparisons.values()) else PARITY_BLOCKER_CODE
+    )
+    if value.get("status") != expected_status:
+        raise T3V2ParityError("parity status conflicts with comparisons")
+    if (
+        value.get("engineering_oracle_only") is not True
+        or value.get("counts_as_trial") is not False
+        or value.get("confirmation") is not False
+        or value.get("prospective_outcome_accessed") is not False
+    ):
+        raise T3V2ParityError("parity research-boundary flags mismatch")
+    candidate = value.get("candidate")
+    if not isinstance(candidate, Mapping) or not isinstance(candidate.get("sha256"), str):
+        raise T3V2ParityError("parity candidate identity missing")
+    unsigned = {key: item for key, item in value.items() if key != "sha256"}
+    if value.get("sha256") != canonical_sha256(unsigned):
+        raise T3V2ParityError("parity result SHA-256 mismatch")
+
+
+def build_parity_blocker(result: Mapping[str, Any]) -> dict[str, Any]:
+    """Build the mandatory terminal blocker for a failed strict parity gate."""
+    validate_parity_result(result)
+    if result["status"] != PARITY_BLOCKER_CODE:
+        raise T3V2ParityError("cannot block a parity-passed candidate")
+    comparisons = result["comparisons"]
+    blocker: dict[str, Any] = {
+        "schema": PARITY_BLOCKER_SCHEMA,
+        "status": "blocked",
+        "terminal": True,
+        "blocker_code": PARITY_BLOCKER_CODE,
+        "parity_result_sha256": result["sha256"],
+        "candidate_sha256": result["candidate"]["sha256"],
+        "failed_comparisons": sorted(
+            name for name, passed in comparisons.items() if not passed
+        ),
+        "passed_comparisons": sorted(
+            name for name, passed in comparisons.items() if passed
+        ),
+        "prohibited_actions": [
+            "family_reservation",
+            "infrastructure_preflight",
+            "parity_rule_or_candidate_adjustment",
+            "prospective_cutover",
+            "storage_upload",
+        ],
+        "next_action": (
+            "close the current candidate preparation; any revised parity definition "
+            "requires a new OpenSpec change and candidate identity"
+        ),
+        "prospective_outcome_accessed": False,
+    }
+    blocker["sha256"] = canonical_sha256(blocker)
+    return blocker
+
+
+def validate_parity_blocker(
+    blocker: Mapping[str, Any], result: Mapping[str, Any],
+) -> None:
+    validate_parity_result(result)
+    expected = build_parity_blocker(result)
+    if dict(blocker) != expected:
+        raise T3V2ParityError("terminal parity blocker mismatch")
+
+
+def _publish_bytes_no_clobber(path: Path, payload: bytes) -> None:
+    if path.exists():
+        if path.is_file() and path.read_bytes() == payload:
+            return
+        raise T3V2ParityError(f"refusing to overwrite conflicting evidence: {path}")
+    with path.open("xb") as handle:
+        handle.write(payload)
+        handle.flush()
+        os.fsync(handle.fileno())
+
+
+def append_terminal_blocker(destination: Path = PARITY_DIR) -> dict[str, Any]:
+    """Append the deterministic blocker to an already published failed replay."""
+    result = _json_object(destination / "result.json")
+    blocker = build_parity_blocker(result)
+    _publish_bytes_no_clobber(destination / "blocker.json", _canonical_bytes(blocker))
+    return blocker
+
+
 def publish_parity(result: Mapping[str, Any], destination: Path = PARITY_DIR) -> None:
     """Publish the one replay exact set atomically; conflicting reruns fail."""
     artifacts = result.get("_artifacts")
     if not isinstance(artifacts, Mapping):
         raise T3V2ParityError("parity result lacks in-memory artifacts")
     summary = {key: value for key, value in result.items() if key != "_artifacts"}
-    payloads = {
+    validate_parity_result(summary)
+    base_payloads = {
         **{name: _canonical_bytes(value) for name, value in artifacts.items()},
         "result.json": _canonical_bytes(summary),
     }
+    payloads = dict(base_payloads)
+    if summary["status"] == PARITY_BLOCKER_CODE:
+        payloads["blocker.json"] = _canonical_bytes(build_parity_blocker(summary))
     if destination.exists():
         actual = {path.name: path.read_bytes() for path in destination.iterdir() if path.is_file()}
         if actual == payloads:
+            return
+        if "blocker.json" in payloads and actual == base_payloads:
+            _publish_bytes_no_clobber(destination / "blocker.json", payloads["blocker.json"])
             return
         raise T3V2ParityError("refusing to overwrite conflicting parity evidence")
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -457,6 +562,8 @@ if __name__ == "__main__":
 
 
 __all__ = [
-    "PARITY_DIR", "PARITY_SCHEMA", "T3V2ParityError", "publish_parity",
-    "run_parity",
+    "PARITY_BLOCKER_CODE", "PARITY_BLOCKER_SCHEMA", "PARITY_DIR", "PARITY_SCHEMA",
+    "T3V2ParityError", "append_terminal_blocker", "build_parity_blocker",
+    "publish_parity", "run_parity", "validate_parity_blocker",
+    "validate_parity_result",
 ]

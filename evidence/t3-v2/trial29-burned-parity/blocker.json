@@ -1,0 +1,26 @@
+{
+  "blocker_code": "candidate_identity_mismatch",
+  "candidate_sha256": "969037d7b6af932df9b0af58137d97d7db20a7ad0d7c5a84504494655c959e04",
+  "failed_comparisons": [
+    "daily_equity",
+    "raw_metrics",
+    "trade_ledger"
+  ],
+  "next_action": "close the current candidate preparation; any revised parity definition requires a new OpenSpec change and candidate identity",
+  "parity_result_sha256": "22c1f2526cc0270cb2b563ac14ab8d64357dfed9dda706e9e3bfa46006fe5213",
+  "passed_comparisons": [
+    "trade_count"
+  ],
+  "prohibited_actions": [
+    "family_reservation",
+    "infrastructure_preflight",
+    "parity_rule_or_candidate_adjustment",
+    "prospective_cutover",
+    "storage_upload"
+  ],
+  "prospective_outcome_accessed": false,
+  "schema": "invest_ml.t3_v2_blocker/v1",
+  "sha256": "15c0f5d3c8075d631f78429eb0bc251f59cf62ee71e7f3f379982901dd2e2420",
+  "status": "blocked",
+  "terminal": true
+}

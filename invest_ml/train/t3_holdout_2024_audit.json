@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-19T15:28:29.988929+00:00",
-  "git_head": "f9425b70b686907f4380e1c737a2ac8e2034287e",
+  "generated_at": "2026-09-19T16:51:34.761752+00:00",
+  "git_head": "5ab43f2de77e7a150784f507c6126ad38a4bd6e5",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -308,19 +308,19 @@
     {
       "path": "docs/06-測試與裁決摘要.md",
       "face": "code_windows",
-      "sha256": "bdb77bb4504325ea6ed579bed74d4198dc57d41c0649e4e26e3e19422ec6745e",
+      "sha256": "76eb10fca4708a233c958e662fd7c4682e8d42d40646da112bc52894fb4c7113",
       "error": null
     },
     {
       "path": "docs/07-缺料與阻塞問題.md",
       "face": "code_windows",
-      "sha256": "f582867022a1bf0e9be25df9b4add21faaef98f5aeb2dd49fc743d205fa2af2c",
+      "sha256": "e72a1867cebc9654ee02d389a6c359b5e3976c4f9679aecac4774f368efaba48",
       "error": null
     },
     {
       "path": "docs/README.md",
       "face": "code_windows",
-      "sha256": "31728c4d208517c3dc78c103c9a5741cef76ac7707cbc7f22df952f41e02deae",
+      "sha256": "a9d9a6fff70d4a7c23a999b067ea5c2be6fc6c5b3c8ebeed3297a0cb13a68584",
       "error": null
     },
     {
@@ -494,7 +494,7 @@
     {
       "path": "invest_ml/adjudicate/portfolio_contract.py",
       "face": "code_windows",
-      "sha256": "9d434e2e39fc720bc4643a7403c0d92b925e5046408931d8b85eeab61d3c0a9c",
+      "sha256": "29b1b67cc2237a38f0a034c26dbf3c68ad288006cccb84ea4cf96d95e6eecc1c",
       "error": null
     },
     {
@@ -942,9 +942,27 @@
       "error": null
     },
     {
+      "path": "invest_ml/train/t3_v2_candidate.py",
+      "face": "code_windows",
+      "sha256": "a0a8408cb24a9e04db7ca386109fd4e1426bd2cdd33bc221605dbcc591a6dff6",
+      "error": null
+    },
+    {
+      "path": "invest_ml/train/t3_v2_parity.py",
+      "face": "code_windows",
+      "sha256": "ba7aedff3228dbf59940025a5c93004515dab268882d2cb26307772566e6d262",
+      "error": null
+    },
+    {
       "path": "invest_ml/train/t3_v2_preparation.py",
       "face": "code_windows",
-      "sha256": "3fc21434e63ff621d61600b8d555645b69321bd23fdc85db805c6d5890027b9e",
+      "sha256": "600bcd0400d85e035eb6b6f45696669de5a8d171ce93a4e274b49e28de94ea19",
+      "error": null
+    },
+    {
+      "path": "invest_ml/train/t3_v2_producer.py",
+      "face": "code_windows",
+      "sha256": "41c190570e8877b30af28b3d14bac50e70d202750683af02f38527ef1c5890af",
       "error": null
     },
     {
@@ -1800,6 +1818,18 @@
       "error": null
     },
     {
+      "path": "notes/t3-v2/20260920Z-trial29-burned-parity-charter.md",
+      "face": "notes",
+      "sha256": "4b3acb372fc8f970eada6688d8d1322c65ff7c86915ebce0606f8a899f689989",
+      "error": null
+    },
+    {
+      "path": "notes/t3-v2/results.md",
+      "face": "notes",
+      "sha256": "cd14d82e1bf91cf409bcc0a2c94fcb36c20e77220fdfd06a31b15a7308e84d34",
+      "error": null
+    },
+    {
       "path": "notes/tier2-signal-path-backlog.md",
       "face": "notes",
       "sha256": "c854fc51c7de39de98c723999fb323d954dcb926615baee736cf68da03cd2b45",
@@ -2198,7 +2228,7 @@
     {
       "path": "task.md",
       "face": "code_windows",
-      "sha256": "e9051eed070b8efbba17125c488c1a4d414de876b33eb49dc23a7136631a833b",
+      "sha256": "12d10e6a2a0b31e41b56e6f94ebd2f0e8b2c2b74e537e4c501ec92b186e8c92a",
       "error": null
     },
     {
@@ -2408,7 +2438,7 @@
     {
       "path": "tests/test_portfolio_judge_contract.py",
       "face": "code_windows",
-      "sha256": "015549f1c65ff31976398bdf60c3d8b097e1e2cae4c2d159bfc8787972faf000",
+      "sha256": "8b80e531ab8c090ed97f1a7d13e0e624bb5f7234eee307abdf94037aaac8060a",
       "error": null
     },
     {
@@ -2526,9 +2556,27 @@
       "error": null
     },
     {
+      "path": "tests/test_t3_v2_candidate.py",
+      "face": "code_windows",
+      "sha256": "17d943c38a749f0006ff752cfab128bd87dd436eb8e359665e611f891ac47b80",
+      "error": null
+    },
+    {
+      "path": "tests/test_t3_v2_parity.py",
+      "face": "code_windows",
+      "sha256": "a8f903f4bbaef336159ebcf149f7c273dfb8e6b9b2f8e187b6bca6ebc5aa0e9b",
+      "error": null
+    },
+    {
       "path": "tests/test_t3_v2_preparation.py",
       "face": "code_windows",
-      "sha256": "54772e648b691e3bba370c8e7a75abbd8825a032019c0f82587544ba5a64c062",
+      "sha256": "445ebc37cf652e7ac44cd09fc96837296aa465cd137962e0ec94bb910dfb1198",
+      "error": null
+    },
+    {
+      "path": "tests/test_t3_v2_producer.py",
+      "face": "code_windows",
+      "sha256": "cbc86a49431f00a134fef920eb750cb761cf90a2014a6327ea9f19e7bfe2933b",
       "error": null
     },
     {
@@ -2616,9 +2664,9 @@
       "error": null
     }
   ],
-  "classifications_sha256": "78a44e2b8582069021b5b3c1c79a3b853219a1850e52cb8c7d33c7c26cb613cc",
+  "classifications_sha256": "9112bf4f3d69f86a1de71c9e7928bcc157d57cfb97321938acf9c976e92a08b4",
   "classifications_valid": true,
-  "spanning_candidate_count": 59,
+  "spanning_candidate_count": 60,
   "unclassified_count": 0,
   "faces": {
     "trials": {
@@ -28802,6 +28850,8 @@
         "notes/t2-preregistration.matrix.json",
         "notes/t2-preregistration.md",
         "notes/t3-v2/20260919Z-preparation-dependency-blocker.md",
+        "notes/t3-v2/20260920Z-trial29-burned-parity-charter.md",
+        "notes/t3-v2/results.md",
         "notes/tier2-signal-path-backlog.md",
         "notes/workflow-runs/README.md",
         "notes/workflow-runs/a4-20260825.md",
@@ -28837,12 +28887,12 @@
         "notes/特徵盤點與RL資料集設計.md",
         "notes/資料稽核報表.md"
       ],
-      "record_count": 90,
+      "record_count": 91,
       "counts_are_independent": true,
       "counts": {
         "violation": 0,
         "unverifiable": 0,
-        "clean": 90,
+        "clean": 91,
         "mechanical_non_temporal": 0
       },
       "violation_hits": [],
@@ -30930,6 +30980,27 @@
           }
         },
         {
+          "locator": "notes/t3-v2/results.md",
+          "status": "clean",
+          "classification": "no_spanning_interval",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "spanning_candidate",
+            "path": "notes/t3-v2/results.md",
+            "file_sha256": "cd14d82e1bf91cf409bcc0a2c94fcb36c20e77220fdfd06a31b15a7308e84d34",
+            "before_dates": [
+              "2022-02-09"
+            ],
+            "after_dates": [
+              "2026-09-20"
+            ],
+            "category": "no_spanning_interval",
+            "verdict": "clean",
+            "reason": "20260920Z 人工複核：窗前日期只描述已燒掉的 2022–2023 engineering parity，窗後日期是結果撰寫日；文件明載未讀 prospective outcome，沒有宣告或載入跨越 2024+ legacy T3 hold-out 的 selection/load interval。"
+          }
+        },
+        {
           "locator": "notes/workflow-runs/l2-20260828.md",
           "status": "clean",
           "classification": "no_spanning_interval",
@@ -31229,7 +31300,10 @@
         "invest_ml/train/t1_v1_failure_baseline.py",
         "invest_ml/train/t1_v2_remediation.py",
         "invest_ml/train/t1_v2_source_closure.py",
+        "invest_ml/train/t3_v2_candidate.py",
+        "invest_ml/train/t3_v2_parity.py",
         "invest_ml/train/t3_v2_preparation.py",
+        "invest_ml/train/t3_v2_producer.py",
         "invest_ml/train/temporal_applicability.py",
         "invest_ml/train/trial25_scarcity_mechanism.py",
         "invest_ml/train/trial26_rank_alignment.py",
@@ -31292,7 +31366,10 @@
         "tests/test_t1_v2_source_reconciliation.py",
         "tests/test_t2_preregistration_matrix.py",
         "tests/test_t3_candidate_baseline.py",
+        "tests/test_t3_v2_candidate.py",
+        "tests/test_t3_v2_parity.py",
         "tests/test_t3_v2_preparation.py",
+        "tests/test_t3_v2_producer.py",
         "tests/test_temporal_applicability.py",
         "tests/test_tradability.py",
         "tests/test_train_env_cost.py",
@@ -31307,12 +31384,12 @@
         "tests/test_universe_entrypoints.py",
         "tests/test_warmup.py"
       ],
-      "record_count": 129,
+      "record_count": 135,
       "counts_are_independent": true,
       "counts": {
         "violation": 0,
         "unverifiable": 0,
-        "clean": 129,
+        "clean": 135,
         "mechanical_non_temporal": 0
       },
       "violation_hits": [],
@@ -33894,6 +33971,126 @@
           }
         },
         {
+          "locator": "tests/test_t3_v2_producer.py:120",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_t3_v2_producer.py",
+            "line_no": 120,
+            "line_sha256": "8435123f8a99fbb42b1781635a6c147d4b815cdd304b8f066599db69b0ab6bbc",
+            "dates": [
+              "2025-01-02"
+            ],
+            "line": "        market.index.get_level_values(\"date\") == pd.Timestamp(\"2025-01-02\", tz=\"UTC\")",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "合成 future-row invariance 測試 fixture；用來證明未來資料不改變較早 decision，並非實際 selection/load interval。"
+          }
+        },
+        {
+          "locator": "tests/test_t3_v2_producer.py:40",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_t3_v2_producer.py",
+            "line_no": 40,
+            "line_sha256": "7b6e25cbbf0a64fab5c53aa20d094ed3c7d02f7b88152018ae30fadb66b949b1",
+            "dates": [
+              "2025-01-02"
+            ],
+            "line": "    dates = pd.date_range(\"2025-01-02\", periods=3, tz=\"UTC\")",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "合成三日 producer 單元測試 fixture；未載入 repo market data 或 outcome，也不是實際 selection/load interval。"
+          }
+        },
+        {
+          "locator": "tests/test_t3_v2_producer.py:58",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_t3_v2_producer.py",
+            "line_no": 58,
+            "line_sha256": "9e39d81e298420363d9cf88085a2fa39bc5f305f39098b960451d424d625ae8f",
+            "dates": [
+              "2025-01-02"
+            ],
+            "line": "        \"decision_start\": \"2025-01-02\",",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "合成 producer payload manifest 的 decision_start；未載入 repo market data 或 outcome。"
+          }
+        },
+        {
+          "locator": "tests/test_t3_v2_producer.py:59",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_t3_v2_producer.py",
+            "line_no": 59,
+            "line_sha256": "dd91d62239186e28873967ab438a9d7e720c7f560f411a1e5084a970f9a40355",
+            "dates": [
+              "2025-01-02"
+            ],
+            "line": "        \"decision_end\": \"2025-01-02\",",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "合成 producer payload manifest 的 decision_end；未載入 repo market data 或 outcome。"
+          }
+        },
+        {
+          "locator": "tests/test_t3_v2_producer.py:80",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_t3_v2_producer.py",
+            "line_no": 80,
+            "line_sha256": "af938574ce35488f3eccc9339d669d77a7f7c3d15ad8cae3de70ad16fc836436",
+            "dates": [
+              "2025-01-02"
+            ],
+            "line": "    assert first.loc[0, \"decision_time\"] == pd.Timestamp(\"2025-01-02\", tz=\"UTC\")",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "合成 outcome-free producer decision timestamp 斷言；不是實際研究資料或 selection/load interval。"
+          }
+        },
+        {
+          "locator": "tests/test_t3_v2_producer.py:81",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_t3_v2_producer.py",
+            "line_no": 81,
+            "line_sha256": "3a12756311f50865720d62cbaecafe99dfe87f08ceeb486db7f9c35c6ccfc5a3",
+            "dates": [
+              "2025-01-03"
+            ],
+            "line": "    assert first.loc[0, \"execution_time\"] == pd.Timestamp(\"2025-01-03\", tz=\"UTC\")",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "合成 outcome-free producer next-bar execution timestamp 斷言；不是實際研究資料或 selection/load interval。"
+          }
+        },
+        {
           "locator": "tests/test_temporal_applicability.py:162",
           "status": "clean",
           "classification": "synthetic_fixture",
@@ -34194,7 +34391,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/06-測試與裁決摘要.md",
-            "file_sha256": "bdb77bb4504325ea6ed579bed74d4198dc57d41c0649e4e26e3e19422ec6745e",
+            "file_sha256": "76eb10fca4708a233c958e662fd7c4682e8d42d40646da112bc52894fb4c7113",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
@@ -34217,11 +34414,12 @@
               "2026-08-31",
               "2026-09-01",
               "2026-09-02",
-              "2026-09-09"
+              "2026-09-09",
+              "2026-09-20"
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
-            "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z、20260911Z 與 Trial29 更新均只記錄歷史研究、資料準備或測試狀態。20260919Z T3-v2 apply 段落記錄 frozen bytes 對帳、closed contract 與外部 dependency blocker，明載未讀 prospective outcome，沒有新增 2024+ selection/load interval。"
+            "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z、20260911Z 與 Trial29 更新均只記錄歷史研究、資料準備或測試狀態。20260920Z T3-v2 更新記錄 burned 2022–2023 engineering parity 與 terminal blocker，明載未讀 prospective outcome，沒有新增 2024+ selection/load interval。"
           }
         },
         {
@@ -34233,7 +34431,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/07-缺料與阻塞問題.md",
-            "file_sha256": "f582867022a1bf0e9be25df9b4add21faaef98f5aeb2dd49fc743d205fa2af2c",
+            "file_sha256": "e72a1867cebc9654ee02d389a6c359b5e3976c4f9679aecac4774f368efaba48",
             "before_dates": [
               "2010-01-29",
               "2014-06-01",
@@ -34265,12 +34463,12 @@
               "2026-09-01",
               "2026-09-10",
               "2026-09-11",
-              "2026-09-19",
+              "2026-09-20",
               "2026-09-30"
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
-            "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點；沒有 selection 或 load interval 跨越候選 hold-out。20260919Z T3-v2 apply 更新只記錄 invest_lab capability preflight 與具名 blocker，並明載未讀 prospective outcome、未執行 judge；沒有新增 2024+ selection/load interval。"
+            "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點；沒有 selection 或 load interval 跨越候選 hold-out。20260920Z T3-v2 更新只記錄 burned 2022–2023 engineering parity 與具名 terminal blocker，明載未讀 prospective outcome；沒有新增 2024+ selection/load interval。"
           }
         },
         {
@@ -34282,7 +34480,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/README.md",
-            "file_sha256": "31728c4d208517c3dc78c103c9a5741cef76ac7707cbc7f22df952f41e02deae",
+            "file_sha256": "a9d9a6fff70d4a7c23a999b067ea5c2be6fc6c5b3c8ebeed3297a0cb13a68584",
             "before_dates": [
               "2021-06-30"
             ],
@@ -34303,7 +34501,7 @@
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
-            "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.20260919Z T3-v2 apply 更新只記錄 frozen baseline、consumer contract與invest_lab dependency blocker，明載未讀prospective outcome且未執行judge；沒有新增T3 selection/load interval。"
+            "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. 20260920Z T3-v2 更新只記錄 burned 2022–2023 engineering parity 與 terminal blocker，明載未讀 prospective outcome；沒有新增 T3 selection/load interval。"
           }
         },
         {
@@ -34500,7 +34698,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "task.md",
-            "file_sha256": "e9051eed070b8efbba17125c488c1a4d414de876b33eb49dc23a7136631a833b",
+            "file_sha256": "12d10e6a2a0b31e41b56e6f94ebd2f0e8b2c2b74e537e4c501ec92b186e8c92a",
             "before_dates": [
               "2007-10-20",
               "2012-06-07",
@@ -34540,12 +34738,12 @@
               "2026-09-01",
               "2026-09-02",
               "2026-09-03",
-              "2026-09-11",
+              "2026-09-20",
               "2026-09-30"
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
-            "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是記帳／撰寫日或資料涵蓋端點；不是跨窗 selection/load interval。20260919Z T3-v2 apply 狀態只記錄 Trial29 frozen baseline與invest_lab dependency blocker，明文未讀prospective outcome；既有in-range具結僅因前文新增一行而位移。"
+            "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是記帳／撰寫日或資料涵蓋端點；不是跨窗 selection/load interval。20260920Z T3-v2 狀態只記錄 burned 2022–2023 engineering parity 與 terminal blocker，明文未讀 prospective outcome；既有 in-range 具結未改變語義。"
           }
         },
         {
@@ -38031,9 +38229,9 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 code_scope 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "namespace": "code_scope",
+            "value_type": "namespaced_identifier_list",
             "value_semantics": "程式身分 gate 的套件範圍",
-            "value_type": "namespaced_identifier_list"
+            "namespace": "code_scope"
           }
         },
         {
@@ -38057,9 +38255,9 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 registry_table 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "namespace": "registry_table",
+            "value_type": "namespaced_identifier_list",
             "value_semantics": "registry 匯出包含的資料表名稱集合",
-            "value_type": "namespaced_identifier_list"
+            "namespace": "registry_table"
           }
         },
         {
@@ -38092,8 +38290,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
-            "value_type": "duration_token_list"
+            "value_type": "duration_token_list",
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
           }
         },
         {
@@ -38160,8 +38358,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
-            "value_type": "duration_token_list"
+            "value_type": "duration_token_list",
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
           }
         },
         {
@@ -38194,8 +38392,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
-            "value_type": "duration_token_list"
+            "value_type": "duration_token_list",
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
           }
         },
         {
@@ -38228,8 +38426,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
-            "value_type": "duration_token_list"
+            "value_type": "duration_token_list",
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
           }
         },
         {
@@ -38262,8 +38460,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 duration token 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
-            "value_type": "duration_token_list"
+            "value_type": "duration_token_list",
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
           }
         },
         {
@@ -38296,8 +38494,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 bounded integer grid 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合",
-            "value_type": "bounded_integer_grid_list"
+            "value_type": "bounded_integer_grid_list",
+            "value_semantics": "模型規格中的非時間搜尋軸、指標清單或 horizon 名稱集合"
           }
         },
         {
@@ -38321,8 +38519,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 relative asset path 型別；機器覆核 typed path 與值皆吻合。",
-            "value_semantics": "研究宇宙引用的全域檔案名稱集合",
-            "value_type": "relative_asset_path_list"
+            "value_type": "relative_asset_path_list",
+            "value_semantics": "研究宇宙引用的全域檔案名稱集合"
           }
         },
         {
@@ -38346,9 +38544,9 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 data_source 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "namespace": "data_source",
+            "value_type": "namespaced_identifier_list",
             "value_semantics": "研究宇宙需要的資料來源名稱集合",
-            "value_type": "namespaced_identifier_list"
+            "namespace": "data_source"
           }
         },
         {
@@ -39115,6 +39313,14 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "evaluated_through": "2024-06-30",
+            "required_market_data": [
+              "OHLCV"
+            ],
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "market_exchange": "binance",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -39128,19 +39334,11 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "evaluated_through": "2024-06-30",
-            "market_exchange": "binance",
             "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
             "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "required_market_data": [
-              "OHLCV"
-            ],
+            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
             "market_pairs_count": 224,
-            "batch_id": "xs_momentum_binance_1d::train::run1"
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet"
           }
         },
         {
@@ -39181,6 +39379,14 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "evaluated_through": "2024-06-30",
+            "required_market_data": [
+              "OHLCV"
+            ],
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "market_exchange": "binance",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -39194,19 +39400,11 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "evaluated_through": "2024-06-30",
-            "market_exchange": "binance",
             "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
             "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "required_market_data": [
-              "OHLCV"
-            ],
+            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
             "market_pairs_count": 224,
-            "batch_id": "xs_momentum_binance_1d::train::run1"
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet"
           }
         },
         {
@@ -39247,6 +39445,14 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "evaluated_through": "2024-06-30",
+            "required_market_data": [
+              "OHLCV"
+            ],
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "market_exchange": "binance",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -39260,19 +39466,11 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "evaluated_through": "2024-06-30",
-            "market_exchange": "binance",
             "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
             "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
-            "required_market_data": [
-              "OHLCV"
-            ],
+            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
             "market_pairs_count": 224,
-            "batch_id": "xs_momentum_binance_1d::train::run1"
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet"
           }
         }
       ],
@@ -39453,5 +39651,5 @@
       }
     ]
   },
-  "sha256": "93706013400b71e09d0c0baf75e8c37a006d808c35d99f7b90b91b86137b5820"
+  "sha256": "c9b1d855d86d4e3733e6dd47fab5b66ad933831156bc7b4d2d5c373cacde06f5"
 }

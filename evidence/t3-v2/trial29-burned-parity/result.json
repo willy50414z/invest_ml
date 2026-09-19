@@ -1,0 +1,118 @@
+{
+  "candidate": {
+    "bundle": {
+      "commit": "406fb029c0b4b357df5105004c858a4aada85825",
+      "file_sha256": {
+        "config.json": "939e3ce3ad39a7ac57a6acbb09916ef040641357a53938e7d2cae1d63b5f3a38",
+        "data-manifest.json": "d6125bfe4fec9c0987a7d3056f3fe5fd37eb28e7f1960c7a27c84b8425ee3383",
+        "feature-spec.json": "2ea99db154ea5ca195434a95b2af32cfeecda0898ce0a72fe173d4eabf1ad921",
+        "model-seed1.txt": "fe0e37baff2223e51aa256b64360e55503975adb099c692aa56bb87a686c7ba9",
+        "model-seed2.txt": "6c98c2b6a6eb559e6aa4c7ecf5b9cb9a43c00b11aba8a710674df55118e8f18a",
+        "model-seed3.txt": "4306e1c7f9bbc98cd1e29bae4e9ec62412de240c3647ff1f98cc5bc92f0845bb",
+        "model-seed4.txt": "ef72a76aa9ae750213057363ce89c1f010e57277bacf642f99f7da6935de8091",
+        "model-seed5.txt": "b2f7e95f6cfd2850066f562294ab06d5ae385779c9843bedf1bcfe015fdb7340",
+        "source-manifest.json": "76d8f69b1b08a98df390382c57a8c9028d8dff7ea5a4a01e39ada5d886ff0b07",
+        "threshold.json": "f1237a2b265bf700b1a403aefa6238b1db84e768a81fdc64aca6045d09c9b5e9",
+        "universe-manifest.json": "70c10942f72e5342426ecd911951aeabde963679ed8a21dd072463f3047d5a38"
+      },
+      "manifest_sha256": "c0c8ca1008794878494414c7c04d5734098518b03104fe4e8b49872741e9792b",
+      "path": "notes/mvp-artifacts/financial-levels-trial29-reproduction"
+    },
+    "composite_policy_sha256": "d2faf8ad632c94767518e5b926ae103720559b9cffb2a6b8e0a1071b1a7b194a",
+    "family_contract": {
+      "lineage": "trial29::prospective-t3-v2/v1",
+      "reservation_required": true,
+      "single_writer": true
+    },
+    "judge": {
+      "api": "adjudicate_external_portfolio",
+      "commit": "28b0905bfc165cf9f0637123d982192e047d6d61",
+      "null_method": "within_day_rank_preserving_portfolio_replay/v1",
+      "schema": "invest_lab.external_portfolio_judge/v1"
+    },
+    "outcome_accessed": false,
+    "producer": {
+      "commit": "0c4c4fceb20d81822dddbcccef3df403e6a0b485",
+      "outcome_free": true,
+      "schema": "invest_ml.t3_v2_offered_scores/v1"
+    },
+    "refit_performed": false,
+    "schema": "invest_ml.t3_v2_candidate/v1",
+    "sha256": "969037d7b6af932df9b0af58137d97d7db20a7ad0d7c5a84504494655c959e04",
+    "trial_id": "financial-levels-trial29-reproduction",
+    "window_contract": {
+      "calendar": "TWSE_official_sessions",
+      "embargo": "reservation_utc_date_plus_1_day_plus_1_calendar_month",
+      "schema": "invest_ml.t3_v2_window_rule/v1",
+      "tail_sessions": 20
+    }
+  },
+  "comparisons": {
+    "daily_equity": false,
+    "raw_metrics": false,
+    "trade_count": true,
+    "trade_ledger": false
+  },
+  "confirmation": false,
+  "counts_as_trial": false,
+  "engineering_oracle_only": true,
+  "files": {
+    "judge-equity.json": "618a3b2ee4aee058c53be23fe07e5581de68f5ea0c551bbd06926abe21b7a3f2",
+    "judge-trades.json": "36dea06592641551d08a9825f42b01dcb2cc2a1068f7deff54576e5948e5bd7c",
+    "legacy-equity.json": "1f5a201e4c36e50b4b3b92d2b75c2987e1cd778a50e6bae95783b6ff51aae3ba",
+    "legacy-trades.json": "6f4769c184d26223c69f7b2f02ed8184140209a678d468307b9086816d7a9ed9",
+    "offered-scores.json": "f9ec5cb15199b2d9136e27253f3600c3965a88082782abe5ec48352a71e35cb6"
+  },
+  "judge": {
+    "daily_equity_sha256": "618a3b2ee4aee058c53be23fe07e5581de68f5ea0c551bbd06926abe21b7a3f2",
+    "diagnostic_only": true,
+    "raw_metrics": {
+      "expectancy": 0.013868144003286405,
+      "max_drawdown_magnitude": 0.11866761280087494,
+      "net_total_return": 0.29170693486888744,
+      "win_rate": 0.4858490566037736
+    },
+    "raw_metrics_sha256": "c39ca3a1323526842e15df1b295494903a3b1a29d142debcea2f7c51d8f25f6c",
+    "trade_count": 212,
+    "trade_ledger_sha256": "36dea06592641551d08a9825f42b01dcb2cc2a1068f7deff54576e5948e5bd7c"
+  },
+  "legacy": {
+    "daily_equity_sha256": "1f5a201e4c36e50b4b3b92d2b75c2987e1cd778a50e6bae95783b6ff51aae3ba",
+    "offered_count": 1025,
+    "raw_metrics": {
+      "expectancy": 0.013868144003286407,
+      "max_drawdown_magnitude": 0.1186676128008749,
+      "net_total_return": 0.291706934868887,
+      "win_rate": 0.4858490566037736
+    },
+    "raw_metrics_sha256": "7842ff3d6968851902ca66fd1ea5ad9fffe63aa9969ca227c6e6e718e1f0cf5f",
+    "trade_count": 212,
+    "trade_ledger_sha256": "6f4769c184d26223c69f7b2f02ed8184140209a678d468307b9086816d7a9ed9"
+  },
+  "offered_payload_manifest": {
+    "candidate_sha256": "969037d7b6af932df9b0af58137d97d7db20a7ad0d7c5a84504494655c959e04",
+    "columns": [
+      "decision_time",
+      "execution_time",
+      "symbol",
+      "score",
+      "threshold_pass",
+      "membership",
+      "tradeable",
+      "feature_sha256",
+      "source_sha256",
+      "universe_sha256",
+      "calendar_sha256"
+    ],
+    "outcome_fields_present": false,
+    "producer_commit": "0c4c4fceb20d81822dddbcccef3df403e6a0b485",
+    "row_count": 1025,
+    "rows_sha256": "b95b7affc28b18861cdbf35247d2b5f56c43282350c2d1a967bd6907db1ce42b",
+    "schema": "invest_ml.t3_v2_offered_scores/v1",
+    "sha256": "48455dac51a0101afa96fac766472e603f437e198103016e0bf2ff716fdbda8d"
+  },
+  "prospective_outcome_accessed": false,
+  "schema": "invest_ml.t3_v2_trial29_parity/v1",
+  "sha256": "22c1f2526cc0270cb2b563ac14ab8d64357dfed9dda706e9e3bfa46006fe5213",
+  "status": "candidate_identity_mismatch"
+}

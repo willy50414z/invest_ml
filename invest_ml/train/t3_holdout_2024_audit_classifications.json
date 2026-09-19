@@ -2205,25 +2205,25 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "bdb77bb4504325ea6ed579bed74d4198dc57d41c0649e4e26e3e19422ec6745e",
+      "file_sha256": "76eb10fca4708a233c958e662fd7c4682e8d42d40646da112bc52894fb4c7113",
       "path": "docs/06-測試與裁決摘要.md",
-      "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z、20260911Z 與 Trial29 更新均只記錄歷史研究、資料準備或測試狀態。20260919Z T3-v2 apply 段落記錄 frozen bytes 對帳、closed contract 與外部 dependency blocker，明載未讀 prospective outcome，沒有新增 2024+ selection/load interval。",
+      "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z、20260911Z 與 Trial29 更新均只記錄歷史研究、資料準備或測試狀態。20260920Z T3-v2 更新記錄 burned 2022–2023 engineering parity 與 terminal blocker，明載未讀 prospective outcome，沒有新增 2024+ selection/load interval。",
       "verdict": "clean"
     },
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "f582867022a1bf0e9be25df9b4add21faaef98f5aeb2dd49fc743d205fa2af2c",
+      "file_sha256": "e72a1867cebc9654ee02d389a6c359b5e3976c4f9679aecac4774f368efaba48",
       "path": "docs/07-缺料與阻塞問題.md",
-      "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點；沒有 selection 或 load interval 跨越候選 hold-out。20260919Z T3-v2 apply 更新只記錄 invest_lab capability preflight 與具名 blocker，並明載未讀 prospective outcome、未執行 judge；沒有新增 2024+ selection/load interval。",
+      "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點；沒有 selection 或 load interval 跨越候選 hold-out。20260920Z T3-v2 更新只記錄 burned 2022–2023 engineering parity 與具名 terminal blocker，明載未讀 prospective outcome；沒有新增 2024+ selection/load interval。",
       "verdict": "clean"
     },
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "31728c4d208517c3dc78c103c9a5741cef76ac7707cbc7f22df952f41e02deae",
+      "file_sha256": "a9d9a6fff70d4a7c23a999b067ea5c2be6fc6c5b3c8ebeed3297a0cb13a68584",
       "path": "docs/README.md",
-      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.20260919Z T3-v2 apply 更新只記錄 frozen baseline、consumer contract與invest_lab dependency blocker，明載未讀prospective outcome且未執行judge；沒有新增T3 selection/load interval。",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. 20260920Z T3-v2 更新只記錄 burned 2022–2023 engineering parity 與 terminal blocker，明載未讀 prospective outcome；沒有新增 T3 selection/load interval。",
       "verdict": "clean"
     },
     {
@@ -2483,9 +2483,9 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "e9051eed070b8efbba17125c488c1a4d414de876b33eb49dc23a7136631a833b",
+      "file_sha256": "12d10e6a2a0b31e41b56e6f94ebd2f0e8b2c2b74e537e4c501ec92b186e8c92a",
       "path": "task.md",
-      "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是記帳／撰寫日或資料涵蓋端點；不是跨窗 selection/load interval。20260919Z T3-v2 apply 狀態只記錄 Trial29 frozen baseline與invest_lab dependency blocker，明文未讀prospective outcome；既有in-range具結僅因前文新增一行而位移。",
+      "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是記帳／撰寫日或資料涵蓋端點；不是跨窗 selection/load interval。20260920Z T3-v2 狀態只記錄 burned 2022–2023 engineering parity 與 terminal blocker，明文未讀 prospective outcome；既有 in-range 具結未改變語義。",
       "verdict": "clean"
     },
     {
@@ -2731,6 +2731,68 @@
       "file_sha256": "45844f86e5ba89c53e9c4096d92f3cafd6e4194a4f94764ff6fedc29832bb890",
       "path": "notes/mvp-runs/20260919Z-trial29-financial-reproduction-results.md",
       "reason": "20260919Z 人工複核：窗前日期只描述已燒掉的 2022–2023 screen 與 frozen candidate，窗後日期是結果撰寫日；本結果沒有宣告、載入或選擇任何跨越 2024+ T3 hold-out 的區間。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "cd14d82e1bf91cf409bcc0a2c94fcb36c20e77220fdfd06a31b15a7308e84d34",
+      "path": "notes/t3-v2/results.md",
+      "reason": "20260920Z 人工複核：窗前日期只描述已燒掉的 2022–2023 engineering parity，窗後日期是結果撰寫日；文件明載未讀 prospective outcome，沒有宣告或載入跨越 2024+ legacy T3 hold-out 的 selection/load interval。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "synthetic_fixture",
+      "line_no": 40,
+      "line_sha256": "7b6e25cbbf0a64fab5c53aa20d094ed3c7d02f7b88152018ae30fadb66b949b1",
+      "path": "tests/test_t3_v2_producer.py",
+      "reason": "合成三日 producer 單元測試 fixture；未載入 repo market data 或 outcome，也不是實際 selection/load interval。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "synthetic_fixture",
+      "line_no": 58,
+      "line_sha256": "9e39d81e298420363d9cf88085a2fa39bc5f305f39098b960451d424d625ae8f",
+      "path": "tests/test_t3_v2_producer.py",
+      "reason": "合成 producer payload manifest 的 decision_start；未載入 repo market data 或 outcome。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "synthetic_fixture",
+      "line_no": 59,
+      "line_sha256": "dd91d62239186e28873967ab438a9d7e720c7f560f411a1e5084a970f9a40355",
+      "path": "tests/test_t3_v2_producer.py",
+      "reason": "合成 producer payload manifest 的 decision_end；未載入 repo market data 或 outcome。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "synthetic_fixture",
+      "line_no": 80,
+      "line_sha256": "af938574ce35488f3eccc9339d669d77a7f7c3d15ad8cae3de70ad16fc836436",
+      "path": "tests/test_t3_v2_producer.py",
+      "reason": "合成 outcome-free producer decision timestamp 斷言；不是實際研究資料或 selection/load interval。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "synthetic_fixture",
+      "line_no": 81,
+      "line_sha256": "3a12756311f50865720d62cbaecafe99dfe87f08ceeb486db7f9c35c6ccfc5a3",
+      "path": "tests/test_t3_v2_producer.py",
+      "reason": "合成 outcome-free producer next-bar execution timestamp 斷言；不是實際研究資料或 selection/load interval。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "synthetic_fixture",
+      "line_no": 120,
+      "line_sha256": "8435123f8a99fbb42b1781635a6c147d4b815cdd304b8f066599db69b0ab6bbc",
+      "path": "tests/test_t3_v2_producer.py",
+      "reason": "合成 future-row invariance 測試 fixture；用來證明未來資料不改變較早 decision，並非實際 selection/load interval。",
       "verdict": "clean"
     }
   ],
