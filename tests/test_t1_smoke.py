@@ -1053,3 +1053,75 @@ def test_boundary_warmup_overlong_lookback_fails() -> None:
 
     assert table["ok"] is False
     assert table["rows"][0]["warmup_satisfied_before_select"] is False
+
+
+def test_boundary_warmup_is_per_symbol_for_late_listings() -> None:
+    early = pd.bdate_range("2021-01-25", periods=12, tz="UTC")
+    late_1293 = pd.bdate_range("2021-10-29", periods=6, tz="UTC")
+    late_1343 = pd.bdate_range("2021-03-25", periods=6, tz="UTC")
+    index = pd.MultiIndex.from_tuples(
+        [(day, "1111") for day in early]
+        + [(day, "1293") for day in late_1293]
+        + [(day, "1343") for day in late_1343],
+        names=["date", "symbol"],
+    )
+    values = []
+    for _, symbol in index:
+        position = sum(1 for _, seen in index[: len(values)] if seen == symbol)
+        values.append(np.nan if position < 2 else float(position))
+    x = pd.DataFrame({"ret_1": values}, index=index)
+    panel = pd.DataFrame({"close": 1.0}, index=index)
+    spec = FeatureSpec((Feature("ret_1", lambda df: df["close"]),), shift=1)
+
+    table = t1.boundary_warmup_table(x, panel, spec, {"ret_1": 2})
+    row = table["rows"][0]
+    eligibility = {item["symbol"]: item for item in row["symbol_eligibility"]}
+
+    assert table["ok"] is True
+    assert row["bars_before_select_min"] == 0
+    assert eligibility["1293"]["eligible_from"].startswith("2021-11-02")
+    assert eligibility["1343"]["eligible_from"].startswith("2021-03-29")
+    assert eligibility["1293"]["excluded_rows_before_eligible"] == 2
+    assert eligibility["1343"]["excluded_rows_before_eligible"] == 2
+
+
+def test_apply_eligibility_mask_blocks_early_values_and_allows_later_rows() -> None:
+    dates = pd.date_range("2021-10-29", periods=5, tz="UTC")
+    index = pd.MultiIndex.from_product([dates, ["1293"]], names=["date", "symbol"])
+    x = pd.DataFrame({"ret_1": [9.0, 9.0, 1.0, 2.0, 3.0]}, index=index)
+    boundary = {
+        "rows": [
+            {
+                "feature": "ret_1",
+                "symbol_eligibility": [
+                    {"symbol": "1293", "eligible_from": dates[2].isoformat()}
+                ],
+            }
+        ]
+    }
+
+    masked = t1.apply_eligibility_mask(x, boundary)
+
+    assert masked.iloc[:2, 0].isna().all()
+    assert masked.iloc[2:, 0].tolist() == [1.0, 2.0, 3.0]
+
+
+def test_boundary_warmup_outcome_blind_fixture_keeps_all_300_members() -> None:
+    dates = pd.bdate_range("2021-01-29", periods=4, tz="UTC")
+    symbols = [f"{1000 + value}" for value in range(300)]
+    index = pd.MultiIndex.from_product([dates, symbols], names=["date", "symbol"])
+    # MultiIndex.from_product is date-major; set the first date to NaN and all
+    # later dates valid without creating labels or outcome columns.
+    values = np.ones(len(index), dtype=float)
+    values[index.get_level_values("date") == dates[0]] = np.nan
+    x = pd.DataFrame({"ret_1": values}, index=index)
+    panel = pd.DataFrame({"close": 1.0}, index=index)
+    spec = FeatureSpec((Feature("ret_1", lambda df: df["close"]),), shift=1)
+
+    table = t1.boundary_warmup_table(x, panel, spec, {"ret_1": 1})
+    masked = t1.apply_eligibility_mask(x, table)
+
+    assert table["ok"] is True
+    assert len(table["rows"][0]["symbol_eligibility"]) == 300
+    assert masked.index.get_level_values("symbol").nunique() == 300
+    assert len(masked) == len(x)

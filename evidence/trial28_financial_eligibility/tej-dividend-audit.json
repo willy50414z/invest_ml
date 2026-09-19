@@ -1,0 +1,124 @@
+{
+  "schema": "invest_ml.trial28_tej_dividend_audit/v1",
+  "captured_on": "2026-09-19",
+  "holdout_look": false,
+  "decision": "no_go",
+  "tej_schema_fixture": {
+    "path": "/data/tmp/TEJ_合併財務報表_單季.csv",
+    "bytes": 47641,
+    "sha256": "67f791f5e7b488a8ef84f8809655275d4978823c7fe969e8eef006c08ab5260a",
+    "encoding": "utf-8-sig",
+    "bom": true,
+    "raw_columns": 795,
+    "rows": 6,
+    "symbols": [
+      "1101",
+      "1102",
+      "1103"
+    ],
+    "period_first": "2026-03-31",
+    "period_last": "2026-06-30",
+    "schema_compatible": true,
+    "research_window_coverage": false,
+    "research_window_rejection": "outside_exact_query_window"
+  },
+  "dividend_file_audit": {
+    "data_root": "/home/willy/code/invest_lab/data/tw_stock/1d",
+    "membership_symbols": 931,
+    "present_source_files": 909,
+    "missing_source_files": 22,
+    "report_sha256": "51e2847da2a4a6fa8a7ff8e77d5d85c6367fa678dcab8364a7d10d57e6e3ea5d"
+  },
+  "dividend_db_observation": {
+    "locator": "postgresql://public.dividend_distributions",
+    "read_only": true,
+    "isolation_level": "repeatable read",
+    "snapshot_id": "4592129:4592129:",
+    "table_stats": {
+      "rows": 30099,
+      "companies": 2699,
+      "announce_first": "2006-01-02",
+      "announce_last": "2026-07-28",
+      "ingested_at_max": "2026-07-28 22:37:04.074839+00:00"
+    },
+    "query": {
+      "announce_window": [
+        "2013-08-19",
+        "2024-01-01"
+      ],
+      "selected_rows": 78,
+      "in_window_rows": 0,
+      "query_version": 1,
+      "query_sha256": "541976ada854ac36a5e9d3088303630ff2961cb2721294c67ce0386017cce10b",
+      "natural_key": [
+        "company_id",
+        "rights_base_date"
+      ],
+      "projection_sha256": "cb5d6a3fd0088938be497cf7f42ae62951d2be41653cd2e58750823ec585894c"
+    },
+    "attested_zero_events": {
+      "symbols": [
+        "2007",
+        "2349",
+        "2371",
+        "3061",
+        "3083",
+        "3089",
+        "3176",
+        "3452",
+        "3508",
+        "3519",
+        "3664",
+        "3686",
+        "3694",
+        "4725",
+        "5309",
+        "5340",
+        "5475",
+        "5505"
+      ],
+      "per_symbol": {
+        "2007": {"full_rows": 2, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2006-03-30", "announce_last": "2011-09-01"},
+        "2349": {"full_rows": 1, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2009-10-19", "announce_last": "2009-10-19"},
+        "2371": {"full_rows": 1, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2025-06-17", "announce_last": "2025-06-17"},
+        "3061": {"full_rows": 5, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2008-08-11", "announce_last": "2011-05-20"},
+        "3083": {"full_rows": 8, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2007-09-07", "announce_last": "2026-07-03"},
+        "3089": {"full_rows": 3, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2007-08-30", "announce_last": "2013-06-21"},
+        "3176": {"full_rows": 6, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2007-07-02", "announce_last": "2013-08-15"},
+        "3452": {"full_rows": 5, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2006-07-07", "announce_last": "2013-01-28"},
+        "3508": {"full_rows": 7, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2006-09-05", "announce_last": "2013-08-12"},
+        "3519": {"full_rows": 7, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2007-05-14", "announce_last": "2012-03-22"},
+        "3664": {"full_rows": 1, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2012-09-11", "announce_last": "2012-09-11"},
+        "3686": {"full_rows": 2, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2009-11-18", "announce_last": "2011-07-13"},
+        "3694": {"full_rows": 6, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2010-09-02", "announce_last": "2026-07-09"},
+        "4725": {"full_rows": 7, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2007-08-01", "announce_last": "2013-07-04"},
+        "5309": {"full_rows": 4, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2006-08-08", "announce_last": "2026-05-20"},
+        "5340": {"full_rows": 2, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2025-06-02", "announce_last": "2026-05-27"},
+        "5475": {"full_rows": 5, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2007-08-30", "announce_last": "2012-07-05"},
+        "5505": {"full_rows": 6, "window_rows": 0, "null_announce_rows": 0, "announce_first": "2010-07-09", "announce_last": "2012-09-26"}
+      }
+    },
+    "missing_source_identity": [
+      "2305",
+      "6586",
+      "9103",
+      "9105"
+    ]
+  },
+  "dividend_classification": {
+    "positive_events": 909,
+    "attested_zero_events": 18,
+    "missing_source_identity": 4,
+    "decision": "no_go"
+  },
+  "blocker": {
+    "reason": "dividend_missing_source_identity",
+    "symbols": [
+      "2305",
+      "6586",
+      "9103",
+      "9105"
+    ],
+    "next_action": "取得 authoritative source-side negative attestation 或可重放的 dividend source identity；不得補零或排除股票。"
+  }
+}

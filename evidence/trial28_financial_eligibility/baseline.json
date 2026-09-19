@@ -1,0 +1,53 @@
+{
+  "schema": "invest_ml.trial28_financial_eligibility_baseline/v1",
+  "captured_on": "2026-09-19",
+  "holdout_look": false,
+  "mvp_trial_state": {
+    "authoritative_count": 27,
+    "predecessor": {
+      "path": "notes/mvp-runs/20260908Z-trial27-rank-target.json",
+      "schema": "invest_ml.rank_target/v1",
+      "trial_count": "26 -> 27"
+    },
+    "trial28_event_ledger": {
+      "path": "notes/mvp-runs/financial-screen-events.jsonl",
+      "exists": false
+    },
+    "trial28_started_or_later_marker_found": false,
+    "parent_preregistration_exists": false,
+    "parent_machine_config_exists": false
+  },
+  "full_t1_status": "no_go_unchanged",
+  "full_t1_evidence": [
+    {
+      "path": "evidence/t1_v2_source_closure/active-index.json",
+      "bytes": 407,
+      "sha256": "38697b971c376abc2961fadbc206236d0669cc7348042fcbb0fae3e0c1dc5dfc"
+    },
+    {
+      "path": "evidence/t1_v2_source_closure/generations/131ccb39f65a973e/baseline-manifest.json",
+      "bytes": 24529,
+      "sha256": "719728d7794e9f4b7acb0e7cf1f8c017792720a9809c1f89d9102a9f6ecc9b82"
+    },
+    {
+      "path": "evidence/t1_v2_source_closure/generations/131ccb39f65a973e/blocker.json",
+      "bytes": 2740,
+      "sha256": "458c673122c6d44c01676f7dfd71a81d98d0b87f792fd23740ee09ef77213959"
+    },
+    {
+      "path": "evidence/t1_v2_source_closure/generations/131ccb39f65a973e/closure.json",
+      "bytes": 37212,
+      "sha256": "e962b61b790132c49dcaf387821370d083c66bf8e935bdb78add26d15a391a2b"
+    },
+    {
+      "path": "evidence/t1_v2_source_closure/generations/131ccb39f65a973e/manifest.json",
+      "bytes": 389,
+      "sha256": "9fe8406322b1acc94ddcfbf92bb7e89978b6d87968f929a293e549f0ff4ebccd"
+    },
+    {
+      "path": "notes/t1-runs/20260911Z-t1-v2-source-closure-blocking.json",
+      "bytes": 2740,
+      "sha256": "458c673122c6d44c01676f7dfd71a81d98d0b87f792fd23740ee09ef77213959"
+    }
+  ]
+}

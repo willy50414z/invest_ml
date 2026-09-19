@@ -1,0 +1,887 @@
+{
+  "applicability": {
+    "blockers": [
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1258"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1258"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1260"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1260"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1260"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1262"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1262"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1269"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1269"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1269"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1271"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1293"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1333"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1333"
+      },
+      {
+        "source": "lending",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1342"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1343"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1469"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1469"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1507"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1507"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1563"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1566"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1566"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1585"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1585"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1585"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1592"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1592"
+      },
+      {
+        "source": "broker",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1592"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1594"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1594"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1594"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1613"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1613"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1701"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1701"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1704"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1704"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1715"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1715"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1724"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1724"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1729"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1729"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1757"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1757"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1757"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1780"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1787"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1787"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1814"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1814"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1814"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1816"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1818"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1818"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1818"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1819"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1819"
+      },
+      {
+        "source": "holding",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1819"
+      },
+      {
+        "source": "financial_statements",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1902"
+      },
+      {
+        "source": "financial_ratios",
+        "status": "missing_or_incomplete",
+        "surface": "source",
+        "symbol": "1902"
+      }
+    ],
+    "decision": "no_go",
+    "frozen_member_count": 300,
+    "ok": false,
+    "pass_ceiling": "qualified_pass"
+  },
+  "applicability_used": true,
+  "booked": false,
+  "canonical_run_permitted": false,
+  "created_at": "2026-09-11T00:01:33.098470Z",
+  "decision": "no_go",
+  "holdout_look": false,
+  "input_fingerprint": {
+    "artifacts": {
+      "applicability": {
+        "path": "openspec/changes/remediate-t1-readiness-evidence/evidence/t1-v2-applicability-no-go.json",
+        "sha256": "19d19bc854c9af7a0afa1e9bf1563f897fe65973770de2e4c39214b7c00bb76a"
+      },
+      "frozen_universe": {
+        "path": "universe/tw_long_tb_v1.json",
+        "sha256": "3e385e27fb684a38f52552da100ff2a79c8658cb396cd76c0f8075931099ac65"
+      },
+      "remediation": {
+        "path": "openspec/changes/remediate-t1-readiness-evidence/evidence/t1-v2-remediation-ledger.json",
+        "sha256": "d8e101c215a0244fc201892f21301d2af562f2793bb7ac71b9d6ea45b9f1bb92"
+      },
+      "source_closure": {
+        "path": "openspec/changes/close-t1-v2-source-readiness/evidence/generations/131ccb39f65a973e/closure.json",
+        "sha256": "e962b61b790132c49dcaf387821370d083c66bf8e935bdb78add26d15a391a2b"
+      },
+      "source_closure_active": {
+        "path": "openspec/changes/close-t1-v2-source-readiness/evidence/active-index.json",
+        "sha256": "2b5bf470cad07f19502be1cef0c05e5f5a8110ee0b55ca7de1a70866badc8d36"
+      },
+      "source_reconciliation": {
+        "path": "openspec/changes/remediate-t1-readiness-evidence/evidence/t1-v2-source-reconciliation.json",
+        "sha256": "304dcf2d06b0fc9e10843999b2ca220b763757ba55bb08230003fd7a82779e8c"
+      },
+      "v1_baseline": {
+        "path": "invest_ml/train/t1_v1_failure_baseline.json",
+        "sha256": "df7c5d6ee63cd81f3491a7a13b08fa0d13a72ede46889bb9513c4c4d7693ecec"
+      }
+    },
+    "git": {
+      "clean": false,
+      "dirty_paths": [
+        " D evidence/run_evidence/7a442a7354da0838/runs/holding_cadence_audit/20260829T152338Z/baseline_universe_24c4774_parent.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/rev_surprise_v0/holdout_accel_k100.log",
+        " D evidence/run_evidence/7a442a7354da0838/runs/rev_surprise_v0/m4_hybrid_select.log",
+        " D evidence/run_evidence/7a442a7354da0838/runs/rev_surprise_v0/select_sweep.csv",
+        " D evidence/run_evidence/7a442a7354da0838/runs/rev_surprise_v0/select_sweep.log",
+        " D evidence/run_evidence/7a442a7354da0838/runs/rev_surprise_v0/select_sweep_m3.csv",
+        " D evidence/run_evidence/7a442a7354da0838/runs/rev_surprise_v0/select_sweep_m3.log",
+        " D evidence/run_evidence/7a442a7354da0838/runs/rl_maskppo_v0/artifact.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/rl_maskppo_v0/freeze_info.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/rl_maskppo_v0/scaler.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/rl_maskppo_v1/artifact.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/rl_maskppo_v1/freeze_info.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/rl_maskppo_v1/scaler.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/s3-registry-mirror-payload.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/short_pc_v0_select.log",
+        " D evidence/run_evidence/7a442a7354da0838/runs/t1_smoke/20260825T094608Z/report.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/t1_smoke/20260825T094742Z/report.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/t1_smoke/20260825T094916Z/report.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/t1_smoke/20260825T102010Z/report.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/t1_smoke/20260829T041146Z/report.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/t1_smoke/coverage-check/report.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/t1_smoke/determinism-check/report.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/t1_smoke/p5-coverage-check/report.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/t1_smoke/p5b-coverage-check/report.json",
+        " D evidence/run_evidence/7a442a7354da0838/runs/trials.jsonl",
+        " M \"docs/02-\\350\\263\\207\\346\\226\\231\\346\\272\\220\\350\\210\\207\\350\\263\\207\\346\\226\\231\\347\\217\\276\\346\\263\\201.md\"",
+        " M \"docs/05-\\346\\250\\241\\345\\236\\213.md\"",
+        " M \"docs/06-\\346\\270\\254\\350\\251\\246\\350\\210\\207\\350\\243\\201\\346\\261\\272\\346\\221\\230\\350\\246\\201.md\"",
+        " M \"docs/07-\\347\\274\\272\\346\\226\\231\\350\\210\\207\\351\\230\\273\\345\\241\\236\\345\\225\\217\\351\\241\\214.md\"",
+        " M docs/README.md",
+        " M invest_ml/train/holdout_audit.py",
+        " M invest_ml/train/t1_full.py",
+        " M invest_ml/train/t1_smoke.py",
+        " M invest_ml/train/t3_holdout_2024_audit.json",
+        " M invest_ml/train/t3_holdout_2024_audit_classifications.json",
+        " M invest_ml/train/t3_run_evidence_export.json",
+        " M task.md",
+        " M tests/test_holdout_audit.py",
+        " M tests/test_run_evidence_export.py",
+        " M tests/test_t1_full.py",
+        " M tests/test_t1_smoke.py",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/backups/trials-before-t1-20260909Z.jsonl",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/holding_cadence_audit/20260829T152338Z/baseline_universe_24c4774_parent.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/rev_surprise_v0/holdout_accel_k100.log",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/rev_surprise_v0/m4_hybrid_select.log",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/rev_surprise_v0/select_sweep.csv",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/rev_surprise_v0/select_sweep.log",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/rev_surprise_v0/select_sweep_m3.csv",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/rev_surprise_v0/select_sweep_m3.log",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/rl_maskppo_v0/artifact.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/rl_maskppo_v0/freeze_info.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/rl_maskppo_v0/scaler.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/rl_maskppo_v1/artifact.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/rl_maskppo_v1/freeze_info.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/rl_maskppo_v1/scaler.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/s3-registry-mirror-payload.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/short_pc_v0_select.log",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/20260825T094608Z/report.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/20260825T094742Z/report.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/20260825T094916Z/report.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/20260825T102010Z/report.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/20260829T041146Z/report.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/coverage-check/report.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/determinism-check/report.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/p5-coverage-check/report.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/p5b-coverage-check/report.json",
+        "?? evidence/run_evidence/7aae7eac5dc0576f/runs/trials.jsonl",
+        "?? invest_ml/train/freeze_t1_v2_source_reconciliation.py",
+        "?? invest_ml/train/freeze_temporal_applicability.py",
+        "?? invest_ml/train/t1_full_v2.py",
+        "?? invest_ml/train/t1_v1_failure_baseline.json",
+        "?? invest_ml/train/t1_v1_failure_baseline.py",
+        "?? invest_ml/train/t1_v2_remediation.py",
+        "?? invest_ml/train/t1_v2_source_closure.py",
+        "?? invest_ml/train/temporal_applicability.py",
+        "?? notes/t1-runs/20260910Z-t1-v2-preflight-blocking.json",
+        "?? notes/t1-runs/20260910Z-t1-v2-result.md",
+        "?? notes/t1-runs/20260910Z-t1-v2-source-blocking.json",
+        "?? notes/t1-runs/20260911Z-t1-v2-source-closure-blocking.json",
+        "?? openspec/changes/close-t1-v2-source-readiness/.openspec.yaml",
+        "?? openspec/changes/close-t1-v2-source-readiness/design.md",
+        "?? openspec/changes/close-t1-v2-source-readiness/evidence/active-index.json",
+        "?? openspec/changes/close-t1-v2-source-readiness/evidence/generations/131ccb39f65a973e/baseline-manifest.json",
+        "?? openspec/changes/close-t1-v2-source-readiness/evidence/generations/131ccb39f65a973e/blocker.json",
+        "?? openspec/changes/close-t1-v2-source-readiness/evidence/generations/131ccb39f65a973e/closure.json",
+        "?? openspec/changes/close-t1-v2-source-readiness/evidence/generations/131ccb39f65a973e/manifest.json",
+        "?? openspec/changes/close-t1-v2-source-readiness/proposal.md",
+        "?? openspec/changes/close-t1-v2-source-readiness/specs/t1-v2-source-closure/spec.md",
+        "?? openspec/changes/close-t1-v2-source-readiness/tasks.md",
+        "?? openspec/changes/remediate-t1-readiness-evidence/.openspec.yaml",
+        "?? openspec/changes/remediate-t1-readiness-evidence/design.md",
+        "?? openspec/changes/remediate-t1-readiness-evidence/evidence/t1-v2-applicability-no-go.json",
+        "?? openspec/changes/remediate-t1-readiness-evidence/evidence/t1-v2-preflight-no-go.json",
+        "?? openspec/changes/remediate-t1-readiness-evidence/evidence/t1-v2-remediation-ledger.json",
+        "?? openspec/changes/remediate-t1-readiness-evidence/evidence/t1-v2-source-reconciliation.json",
+        "?? openspec/changes/remediate-t1-readiness-evidence/evidence/t3-candidate-baseline.json",
+        "?? openspec/changes/remediate-t1-readiness-evidence/proposal.md",
+        "?? openspec/changes/remediate-t1-readiness-evidence/specs/t1-v2-readiness/spec.md",
+        "?? openspec/changes/remediate-t1-readiness-evidence/specs/t3-run-evidence-refresh/spec.md",
+        "?? openspec/changes/remediate-t1-readiness-evidence/specs/temporal-universe-applicability/spec.md",
+        "?? openspec/changes/remediate-t1-readiness-evidence/tasks.md",
+        "?? tests/test_freeze_temporal_applicability.py",
+        "?? tests/test_t1_full_v2.py",
+        "?? tests/test_t1_v1_failure_baseline.py",
+        "?? tests/test_t1_v2_remediation.py",
+        "?? tests/test_t1_v2_source_closure.py",
+        "?? tests/test_t1_v2_source_reconciliation.py",
+        "?? tests/test_t3_candidate_baseline.py",
+        "?? tests/test_temporal_applicability.py"
+      ],
+      "head": "b8e12c4aacbb54349027b5af2179c8170b3cdb4e"
+    },
+    "sha256": "f3bb516eb39d0d654301629550637662044a185a6204388c81eb1f06f3513050"
+  },
+  "pass_ceiling": "qualified_pass",
+  "remediation": {
+    "sha256": "4eacb3287fc0339a5f78e441462de471767ade7e9dabc3c74efc5db2dc97e9d4",
+    "summary": {
+      "known_holding_residual_exact_match": 17,
+      "non_applicable_with_independent_evidence": 90,
+      "still_blocking": 61,
+      "window_zero_activity_attested": 18
+    },
+    "unresolved_count": 61,
+    "unresolved_exact_set": [
+      [
+        "1258",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1258",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1260",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1260",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1260",
+        "holding",
+        "unknown_in_span_coverage"
+      ],
+      [
+        "1262",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1262",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1269",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1269",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1269",
+        "holding",
+        "unknown_in_span_coverage"
+      ],
+      [
+        "1271",
+        "holding",
+        "unknown_in_span_coverage"
+      ],
+      [
+        "1293",
+        "holding",
+        "unknown_in_span_coverage"
+      ],
+      [
+        "1333",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1333",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1343",
+        "holding",
+        "unknown_in_span_coverage"
+      ],
+      [
+        "1469",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1469",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1507",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1507",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1563",
+        "holding",
+        "unknown_in_span_coverage"
+      ],
+      [
+        "1566",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1566",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1585",
+        "chip",
+        "in_span_missing_bars"
+      ],
+      [
+        "1585",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1585",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1585",
+        "holding",
+        "unknown_in_span_coverage"
+      ],
+      [
+        "1592",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1592",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1594",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1594",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1594",
+        "holding",
+        "unknown_in_span_coverage"
+      ],
+      [
+        "1613",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1613",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1701",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1701",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1704",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1704",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1715",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1715",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1724",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1724",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1729",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1729",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1757",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1757",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1780",
+        "holding",
+        "unknown_in_span_coverage"
+      ],
+      [
+        "1787",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1787",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1814",
+        "chip",
+        "in_span_missing_bars"
+      ],
+      [
+        "1814",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1814",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1814",
+        "holding",
+        "unknown_in_span_coverage"
+      ],
+      [
+        "1816",
+        "holding",
+        "unknown_in_span_coverage"
+      ],
+      [
+        "1818",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1818",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1818",
+        "holding",
+        "unknown_in_span_coverage"
+      ],
+      [
+        "1819",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1819",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1819",
+        "holding",
+        "unknown_in_span_coverage"
+      ],
+      [
+        "1902",
+        "financial_ratios",
+        "pit_zero_events_after_listing_age_floor"
+      ],
+      [
+        "1902",
+        "financial_statements",
+        "pit_zero_events_after_listing_age_floor"
+      ]
+    ]
+  },
+  "schema": "invest_ml.t1_full_v2_preflight/v1",
+  "sha256": "3965e2125eab20f1a43dac6c0044828f1f8b1b496e3a5272abdf36040f37f9a1",
+  "source_closure": {
+    "canonical_run_permitted": false,
+    "decision": "no_go",
+    "generation_id": "131ccb39f65a973e",
+    "holdout_look": false,
+    "ok": true,
+    "trial_count": 27
+  },
+  "stages": {
+    "boundary_warmup": "skipped_due_coverage",
+    "coverage_reconciliation": "blocked",
+    "frozen_300": "passed",
+    "leakage": "skipped_due_coverage",
+    "nan": "skipped_due_coverage",
+    "source_closure": "blocked",
+    "source_fingerprints": "passed",
+    "temporal_applicability": "blocked",
+    "training_feasibility": "skipped_due_coverage",
+    "v1_baseline": "passed"
+  },
+  "trial_count_before": 27,
+  "universe": {
+    "member_count": 300,
+    "members_sha256": "4827d34defdf8f60235afeb49645e1f6c28825c87977a8aa5d38f9319d95647f",
+    "name": "tw_long_tb_v1"
+  },
+  "v1_backlink": {
+    "blocking_sha256": "d10f2feb385803c176db52dd4cf8a260a65cb056bd1acb1cac389c09afaf8523",
+    "report_sha256": "9fad1c00c716e913431185f61c40d871568f8ec63751f9e52d45902dcab8b15b",
+    "run_id": "20260909T094803Z"
+  }
+}

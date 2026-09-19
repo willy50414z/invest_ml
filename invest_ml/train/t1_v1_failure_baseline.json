@@ -1,0 +1,1011 @@
+{
+  "canonical_run": {
+    "blocking_path": "notes/t1-runs/20260909Z-t1-full-blocking.json",
+    "blocking_sha256": "d10f2feb385803c176db52dd4cf8a260a65cb056bd1acb1cac389c09afaf8523",
+    "booked": false,
+    "holdout_look": false,
+    "readiness_outcome": null,
+    "report_path": "runs/t1_full/20260909T094803Z/report.json",
+    "report_sha256": "9fad1c00c716e913431185f61c40d871568f8ec63751f9e52d45902dcab8b15b",
+    "rerun_permitted": false,
+    "run_id": "20260909T094803Z",
+    "schema": "invest_ml.t1_full/v1"
+  },
+  "ledger_before": {
+    "backup_path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+    "backup_sha256": "a0174a9c963e0ea443aff84d0b7fa94ad3bae00c9a95e718b8105c6d4fb16a67",
+    "byte_identical": true,
+    "line_count": 15,
+    "path": "runs/trials.jsonl",
+    "sha256": "a0174a9c963e0ea443aff84d0b7fa94ad3bae00c9a95e718b8105c6d4fb16a67"
+  },
+  "load_accounting": {
+    "accounted": 300,
+    "expected": 300,
+    "loaded": 286,
+    "missing": [],
+    "out_of_window": [
+      "1107",
+      "1294",
+      "1295",
+      "1311",
+      "1480",
+      "1523",
+      "1573",
+      "1577",
+      "1606",
+      "1623",
+      "1716",
+      "1794",
+      "1807",
+      "2056"
+    ]
+  },
+  "schema": "invest_ml.t1_v1_failure_baseline/v1",
+  "sha256": "27b2da5846d60972ec66bf5435fb34e1312d482b2f4bd3eb9dfb37ea4ae0b365",
+  "status": "frozen_failure",
+  "universe": {
+    "file_sha256": "3e385e27fb684a38f52552da100ff2a79c8658cb396cd76c0f8075931099ac65",
+    "member_count": 300,
+    "members_sha256": "4827d34defdf8f60235afeb49645e1f6c28825c87977a8aa5d38f9319d95647f",
+    "name": "tw_long_tb_v1",
+    "path": "universe/tw_long_tb_v1.json"
+  },
+  "violation_multiset": [
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "1107"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "1107"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "1107"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1107"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1107"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "1107"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1213"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1240"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1258"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1258"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1260"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1260"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1260"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1262"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1262"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1268"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1269"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1269"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1269"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1271"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1293"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "broker",
+      "symbol": "1294"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "1294"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "1294"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "1294"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1294"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1294"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "1294"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "broker",
+      "symbol": "1295"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "1295"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "1295"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "1295"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1295"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1295"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "1295"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "1311"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "1311"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "1311"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1311"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1311"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "1311"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1324"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1333"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1333"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1333"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1342"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1343"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1410"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1438"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1453"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1456"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1469"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1469"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1469"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1475"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "broker",
+      "symbol": "1480"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "1480"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "1480"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "1480"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1480"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1480"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "1480"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1507"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1507"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1512"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "1523"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "1523"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "1523"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1523"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1523"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "1523"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1538"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1538"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1563"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1563"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1566"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1566"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1566"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1570"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "1573"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "1573"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "1573"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1573"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1573"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "1573"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "1577"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "1577"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "1577"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1577"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1577"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "1577"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1584"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "chip",
+      "symbol": "1585"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1585"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1585"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1585"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1587"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1591"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1592"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1592"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1594"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1594"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1594"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1603"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "1606"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "1606"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "1606"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1606"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1606"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "1606"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1613"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1613"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1616"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "broker",
+      "symbol": "1623"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "1623"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "1623"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "1623"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1623"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1623"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "1623"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1701"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1701"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1704"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1704"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1715"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1715"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "1716"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "1716"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "1716"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1716"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1716"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "1716"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1724"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1724"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1729"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1729"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1742"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1757"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1757"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1757"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1760"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1777"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1780"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1781"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1785"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1787"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1787"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "1787"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "1794"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "1794"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "1794"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1794"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1794"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "1794"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1796"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "1807"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "1807"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "1807"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1807"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "1807"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "1807"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "chip",
+      "symbol": "1814"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1814"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1814"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1814"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1816"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1816"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1816"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1818"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1818"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1818"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1819"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1819"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "1819"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_ratios",
+      "symbol": "1902"
+    },
+    {
+      "reason": "pit_zero_events_after_listing_age_floor",
+      "source": "financial_statements",
+      "symbol": "1902"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "2025"
+    },
+    {
+      "reason": "in_span_missing_bars",
+      "source": "holding",
+      "symbol": "2028"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "chip",
+      "symbol": "2056"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_ratios",
+      "symbol": "2056"
+    },
+    {
+      "reason": "pit_listing_age_unknown",
+      "source": "financial_statements",
+      "symbol": "2056"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "holding",
+      "symbol": "2056"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "2056"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "price",
+      "symbol": "2056"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "2061"
+    },
+    {
+      "reason": "unknown_in_span_coverage",
+      "source": "lending",
+      "symbol": "2063"
+    }
+  ],
+  "violation_summary": {
+    "groups": {
+      "broker/unknown_in_span_coverage": 4,
+      "chip/in_span_missing_bars": 2,
+      "chip/unknown_in_span_coverage": 14,
+      "financial_ratios/pit_listing_age_unknown": 14,
+      "financial_ratios/pit_zero_events_after_listing_age_floor": 24,
+      "financial_statements/pit_listing_age_unknown": 14,
+      "financial_statements/pit_zero_events_after_listing_age_floor": 24,
+      "holding/in_span_missing_bars": 16,
+      "holding/unknown_in_span_coverage": 28,
+      "lending/unknown_in_span_coverage": 32,
+      "price/unknown_in_span_coverage": 14
+    },
+    "non_out_of_window": 98,
+    "non_out_of_window_families": {
+      "chip": 2,
+      "financial": 48,
+      "holding": 30,
+      "lending": 18
+    },
+    "out_of_window_derived": 88,
+    "total": 186
+  },
+  "windowed_manifest_sha256": "d6bf5457bc9bf6e4f9e7e804d3d57a5370d61ab8960d2c07d6c8459bb3b8f277"
+}

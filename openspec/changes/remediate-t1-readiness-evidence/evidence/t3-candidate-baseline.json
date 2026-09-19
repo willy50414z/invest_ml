@@ -1,0 +1,65 @@
+{
+  "schema": "invest_ml.t3_candidate_baseline/v1",
+  "observed_at": "2026-09-09",
+  "observation_stage": "fresh scan before remediation implementation edits",
+  "historical_blocker_count": 28,
+  "fresh_unique_count": 31,
+  "count_reconciliation": {
+    "backup_report_window": 15,
+    "t1_report_window": 1,
+    "relocated_in_range_token": 11,
+    "spanning_file_hash_drift": 4
+  },
+  "backup_report_windows": {
+    "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+    "file_sha256": "a0174a9c963e0ea443aff84d0b7fa94ad3bae00c9a95e718b8105c6d4fb16a67",
+    "candidates": [
+      ["line[1].holdout", "ef0fe77dd16052374c16f9d4f39809a195192d768a881a43d3cad42a139eeab0"],
+      ["line[2].holdout", "70a4bd4464ecee05641cc0f1a8658112c9ace7171e9faf3181761661829cffcd"],
+      ["line[3].holdout", "33c1f4854330f4700b7b145a0fc026c67069ec96f9c3056fa4bcbff71ffba671"],
+      ["line[4].holdout", "dcc37da700eedd08eca341503393d0e4e7edd9e17a559ce830ad5cdc595a1486"],
+      ["line[5].holdout", "3f66e8f342cfce03d133e98c74d8cc5a27ebc72b3643abc23c6b9d188a04141f"],
+      ["line[6].holdout", "c0221682a577391b4169ece89841b91d40b397e4c1e9c72730f0ffd388a65217"],
+      ["line[7].holdout", "92c82a6f3aae858f7a7f3088741c09014abe719244e25c53b892bf627fb2912a"],
+      ["line[8].select_range", "690d7abd07b54abeb9a3a86898af39a3692e02b38a8f8cadf8cb2c07a61f1d48"],
+      ["line[8].train", "690d7abd07b54abeb9a3a86898af39a3692e02b38a8f8cadf8cb2c07a61f1d48"],
+      ["line[8].holdout", "690d7abd07b54abeb9a3a86898af39a3692e02b38a8f8cadf8cb2c07a61f1d48"],
+      ["line[13].select_range", "8c87ee310633038f23dc0a535c44ce99c0e08c0537be81b04e058fd9142a2a4a"],
+      ["line[13].train", "8c87ee310633038f23dc0a535c44ce99c0e08c0537be81b04e058fd9142a2a4a"],
+      ["line[13].holdout", "8c87ee310633038f23dc0a535c44ce99c0e08c0537be81b04e058fd9142a2a4a"],
+      ["line[14].holdout", "e888e6e2edcedacd75171caadf4afe85f4cf34a659ca432727d4a4534dd9617b"],
+      ["line[15].holdout", "59021099e61e1d20cdf9caf3ad2ad62ab26e8950ee60cade4eab53e36363a5f1"]
+    ]
+  },
+  "t1_report_window": {
+    "path": "runs/t1_full/20260909T094803Z/report.json",
+    "file_sha256": "9fad1c00c716e913431185f61c40d871568f8ec63751f9e52d45902dcab8b15b",
+    "locator": "coverage.lending_zero_activity_audit.checks.applies_to.panel_window",
+    "digest": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+  },
+  "relocated_in_range_tokens": [
+    ["docs/06-測試與裁決摘要.md", 130, "2a2525195b1e061dea39260dccbf86c12f7a6520715af0988c945bab7239d1dc"],
+    ["docs/06-測試與裁決摘要.md", 147, "59d87cdfe345188ebe5af90ed5f5d30b10fa0054d4b0de3a3cffdf0cf9b6f855"],
+    ["docs/07-缺料與阻塞問題.md", 17, "ecf131b809394a631dddd79883a141016574bfd0116ef48da4d713df585af274"],
+    ["task.md", 67, "ac2cb6727e44ca5789b9f739090705bf456da08b82dca0be3f0c02d4ad99fff8"],
+    ["task.md", 70, "9f29e42dd65fecab866d7806532cbc07d910bdc5dcbb7b35459bbff483e661c6"],
+    ["task.md", 73, "59f9f9bd46deb6f1dca2e939caed3f86a47e29f462af5aba10d24780997f71a7"],
+    ["task.md", 85, "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f"],
+    ["task.md", 94, "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d"],
+    ["task.md", 676, "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68"],
+    ["task.md", 699, "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10"],
+    ["task.md", 702, "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351"]
+  ],
+  "spanning_file_hashes": [
+    ["docs/06-測試與裁決摘要.md", "13354b6622a8641cc8191d74591021f8bf4bb5a7490b22797330566228f65a8d"],
+    ["docs/07-缺料與阻塞問題.md", "3113efe6639bd95e5ef8d93c8ec940937adf36fdaad4509e39b80faaf2b9bf69"],
+    ["docs/README.md", "ee1b62613377f02d9b15b13143be528eb3e5f1c467cc7c5d2e16e2fa253019bd"],
+    ["task.md", "d1f5533926201cd83d69d622039a29b070ba081cc8e0fd57b7e2627426551e67"]
+  ],
+  "shape_first_candidates_outside_count": [
+    "boundary_warmup.rows[28].budget_understated_symbols",
+    "boundary_warmup.rows[29].budget_understated_symbols",
+    "manifest.repos",
+    "residual_gate.allowed_for"
+  ]
+}

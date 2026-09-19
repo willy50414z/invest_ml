@@ -768,6 +768,33 @@ _MECHANICAL_NON_TEMPORAL_SCHEMAS: dict[
             ("key", "budget_understated_symbols"),
         ): "tw_symbol_list",
     },
+    (
+        "runs",
+        "t1_full",
+        re.compile(r"\d{8}T\d{6}Z\Z"),
+        "report.json",
+    ): {
+        (
+            ("key", "boundary_warmup"),
+            ("key", "rows"),
+            ("index", "*"),
+            ("key", "budget_understated_symbols"),
+        ): "tw_symbol_list",
+        (
+            ("key", "residual_gate"),
+            ("key", "allowed_for"),
+        ): "t1_residual_allowed_for",
+    },
+    ("invest_ml", "train", "t1_v1_failure_baseline.json"): {
+        (
+            ("key", "load_accounting"),
+            ("key", "out_of_window"),
+        ): "tw_symbol_list",
+        (
+            ("key", "violation_summary"),
+            ("key", "non_out_of_window"),
+        ): "t1_v1_non_out_of_window_count",
+    },
 }
 _MECHANICAL_CONTAINER_SCHEMAS: dict[tuple[Any, ...], dict[TypedPath, str]] = {
     (
@@ -788,6 +815,14 @@ _MECHANICAL_CONTAINER_SCHEMAS: dict[tuple[Any, ...], dict[TypedPath, str]] = {
         re.compile(
             r"(?:\d{8}T\d{6}Z|coverage-check|determinism-check|p5-coverage-check|p5b-coverage-check)\Z"
         ),
+        "report.json",
+    ): {
+        (("key", "manifest"), ("key", "repos")): "repo_state_declarations",
+    },
+    (
+        "runs",
+        "t1_full",
+        re.compile(r"\d{8}T\d{6}Z\Z"),
         "report.json",
     ): {
         (("key", "manifest"), ("key", "repos")): "repo_state_declarations",
@@ -1534,6 +1569,12 @@ def _mechanical_non_temporal_match(
                     and not _contains_date_like_element(value)
                 ):
                     reason = "not_a_unique_tw_symbol_list"
+            elif rule_id == "t1_residual_allowed_for":
+                if value != ["T2_select_only", "T3_single_holdout_verdict"]:
+                    reason = "value_outside_t1_residual_allowed_for_enum"
+            elif rule_id == "t1_v1_non_out_of_window_count":
+                if value != 98:
+                    reason = "value_not_canonical_t1_v1_non_out_of_window_count"
             else:  # pragma: no cover - the table and matcher are one closed contract.
                 raise AssertionError(f"unsupported mechanical schema rule: {rule_id}")
             return MechanicalSchemaMatch(

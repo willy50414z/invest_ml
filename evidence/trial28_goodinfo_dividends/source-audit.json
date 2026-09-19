@@ -1,0 +1,87 @@
+{
+  "schema": "invest_ml.goodinfo_dividend_source_audit/v1",
+  "created_at": "2026-09-19T07:51:48Z",
+  "decision": "NO_GO",
+  "window": [
+    "2013-08-19",
+    "2024-01-01"
+  ],
+  "published": false,
+  "reason": "Goodinfo supplies event dates and dividend amounts for 9103/9105 but no announcement or shareholders-meeting date for any positive row; ex-dividend/ex-rights dates cannot be substituted for PIT availability.",
+  "sources": {
+    "2305": {
+      "status": "operator_reported_no_data_unattested",
+      "zero_event_attestation": false,
+      "reason": "The operator confirmed no data, but no successfully loaded exact-issuer source page or authoritative source-side negative attestation was supplied."
+    },
+    "9103": {
+      "status": "rows_present_missing_pit",
+      "path": "/data/tmp/9103.html",
+      "bytes": 121779,
+      "sha256": "a94117f9491bba53919bc79a9e2a7aab10effd5d41c4d4f141af6cec109222b4",
+      "url": "https://goodinfo.tw/tw/StockDividendSchedule.asp?STOCK_ID=9103",
+      "issuer": "美德醫療-DR",
+      "window_relevant_rows": [
+        {
+          "distribution_year": 2020,
+          "event_date": "2020-09-09",
+          "cash_total": 0.251,
+          "stock_total": 0.0,
+          "pit_date": null
+        },
+        {
+          "distribution_year": 2021,
+          "event_date": "2021-05-12",
+          "cash_total": 1.169,
+          "stock_total": 0.0,
+          "pit_date": null
+        },
+        {
+          "distribution_year": 2022,
+          "event_date": "2022-06-14",
+          "cash_total": 0.177,
+          "stock_total": 0.0,
+          "pit_date": null
+        }
+      ]
+    },
+    "9105": {
+      "status": "rows_present_missing_pit",
+      "path": "/data/tmp/9105.html",
+      "bytes": 138711,
+      "sha256": "5761d70a5b1c1e25cb23a11ffd41bf6da0bf79ccb66a09c97b04e2cab8ade1b8",
+      "url": "https://goodinfo.tw/tw/StockDividendSchedule.asp?STOCK_ID=9105",
+      "issuer": "泰金寶-DR",
+      "window_relevant_rows": [
+        {
+          "distribution_year": 2014,
+          "event_date": "2014-03-13",
+          "cash_total": 0.0,
+          "stock_total": 0.039,
+          "pit_date": null
+        },
+        {
+          "distribution_year": 2014,
+          "event_date": "2014-08-28",
+          "cash_total": 0.077,
+          "stock_total": 0.0,
+          "pit_date": null
+        },
+        {
+          "distribution_year": 2015,
+          "event_date": "2015-04-08",
+          "cash_total": 0.079,
+          "stock_total": 0.045,
+          "pit_date": null
+        },
+        {
+          "distribution_year": 2016,
+          "event_date": "2016-03-17",
+          "cash_total": 0.119,
+          "stock_total": 0.0,
+          "pit_date": null
+        }
+      ]
+    }
+  }
+}

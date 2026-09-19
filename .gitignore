@@ -19,7 +19,7 @@ venv/
 # ML artifacts & data — big/binary, must NOT bloat git (see CLAUDE.md boundary)
 artifacts/
 models/
-data/
+/data/
 *.pkl
 *.joblib
 *.onnx
@@ -44,6 +44,7 @@ data/
 # durable FDR accounting lives in invest_lab's registry DB, not in git.
 /runs/
 /.run_evidence_staging/
+/notes/mvp-runs/*.lock
 
 # task-relay runtime state
 /.task_relay/jobs/

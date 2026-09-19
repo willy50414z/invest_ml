@@ -1,0 +1,61 @@
+{
+  "applicability_blocker_count": 62,
+  "canonical_run_started": false,
+  "closure_sha256": "394ce58c81ed02e58c5160926b6592159890c6e5b170a977b1d7c6d49c11238a",
+  "generation_id": "131ccb39f65a973e",
+  "holdout_look": false,
+  "next_action": "提供 exact-set、可重放且符合各來源自然鍵/PIT clock 的 source bundle；不得合成 announce_date、擴 whitelist 或啟動 T1-v2 canonical/Trial 28。",
+  "remediation_blocker_count": 61,
+  "required_inputs": [
+    {
+      "blocker_count": 1,
+      "blocker_exact_set_sha256": "8e519fa8fc6c0a394d75b54df06ea6df83995fee3216258bed1ae8bbb5a4669e",
+      "disposition": "source_unavailable",
+      "required_input": "exact-window positive rows or authoritative source-side negative attestation",
+      "source": "broker"
+    },
+    {
+      "blocker_count": 2,
+      "blocker_exact_set_sha256": "b8495c45d8db068669fa8245e67e55c1c4ec12c4fabd300d4436a3c2073d0084",
+      "disposition": "source_unavailable",
+      "required_input": "exact-window positive rows or authoritative source-side negative attestation",
+      "source": "chip"
+    },
+    {
+      "blocker_count": 23,
+      "blocker_exact_set_sha256": "f57299fcd14dc773de93af97b1489e05a710ab4ed8c5ece4b88ff90ab3282073",
+      "disposition": "pit_clock_unavailable",
+      "required_input": "source-provided announce_date and replayable statement/ratio values",
+      "source": "financial_ratios"
+    },
+    {
+      "blocker_count": 23,
+      "blocker_exact_set_sha256": "f215da91f61425f4fe2e05f2cf01af435f21a871a6e8b84f084fe7eb8c64831f",
+      "disposition": "pit_clock_unavailable",
+      "required_input": "source-provided announce_date and replayable statement/ratio values",
+      "source": "financial_statements"
+    },
+    {
+      "blocker_count": 14,
+      "blocker_exact_set_sha256": "24bae96ebc8d64be36cda07441c3e31db05638eb66167dfced2515c23abea099",
+      "disposition": "source_unavailable",
+      "required_input": "exact-window positive rows or authoritative source-side negative attestation",
+      "source": "holding"
+    },
+    {
+      "blocker_count": 1,
+      "blocker_exact_set_sha256": "2b2ff8e4bcd668d5e8a09135f1997503fa028206e5044acbf734931b859ff866",
+      "disposition": "source_unavailable",
+      "required_input": "exact-window positive rows or authoritative source-side negative attestation",
+      "source": "lending"
+    }
+  ],
+  "run_id": "20260910T235847Z",
+  "schema": "invest_ml.t1_v2_source_closure_blocker/v1",
+  "sha256": "e0fb7c93a1b867c3ee77a78d069cb6d31cf5e6cae274cc7698e7095f3092c64f",
+  "source_attempts_sha256": "c269466ee240d19afed2def7c78cc4bc7115a0f463a1c97f84d83b15a0deb41b",
+  "stage": "source_closure",
+  "status": "blocked",
+  "trial_count_after": 27,
+  "trial_count_before": 27
+}

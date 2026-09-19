@@ -25,6 +25,7 @@ import pandas as pd
 DEPENDENCY_SCHEMA = "invest_ml.trial28_dependency_report/v1"
 ELIGIBILITY_SCHEMA = "financial_source_eligible_symbols/v1"
 READINESS_SCHEMA = "invest_ml.trial28_financial_readiness/v1"
+NO_GO_BLOCKER_SCHEMA = "invest_ml.trial28_financial_no_go_blocker/v1"
 READINESS_TRIAL_ID = "financial-levels-trial28"
 READINESS_TRIAL_COUNT = "27 -> 28"
 PRODUCER = {
@@ -58,13 +59,14 @@ FINANCIAL_RATIO_FIELDS = (
     "debt_to_equity",
 )
 DB_RECONCILIATION_SCHEMA = "invest_ml.trial28_financial_db_reconciliation/v1"
-DIVIDEND_SOURCE_SCHEMA = "invest_ml.trial28_dividend_source_states/v1"
+DIVIDEND_SOURCE_SCHEMA = "invest_ml.trial28_dividend_source_states/v2"
 TEJ_GAP_MANIFEST_SCHEMA = "invest_ml.trial28_tej_gap_bundle/v1"
 TEJ_STAGING_SCHEMA = "invest_ml.trial28_tej_gap_staging/v1"
 TEJ_RECONCILIATION_SCHEMA = "invest_ml.trial28_tej_gap_reconciliation/v1"
 DIVIDEND_STATES = (
     "positive_events",
     "attested_zero_events",
+    "retained_nan",
     "missing_source_identity",
 )
 TEJ_STATEMENT_COLUMNS = {
@@ -930,6 +932,7 @@ def build_dividend_source_report(
     *,
     source_identities: Mapping[str, Mapping[str, Any]],
     negative_attestations: Mapping[str, Mapping[str, Any]] | None = None,
+    retained_nan_attestations: Mapping[str, Mapping[str, Any]] | None = None,
     window: tuple[str, str] = ENRICH_WINDOW,
 ) -> dict[str, Any]:
     """Classify each member without treating an absent file as a zero event.
@@ -942,8 +945,14 @@ def build_dividend_source_report(
     lo, hi = _window_bounds(window, field="dividend window")
     frames = _dividend_frames_by_symbol(members, dividend_events)
     attestations = negative_attestations or {}
+    nan_attestations = retained_nan_attestations or {}
     unexpected = sorted(
-        (set(map(str, source_identities)) | set(map(str, attestations))) - set(members)
+        (
+            set(map(str, source_identities))
+            | set(map(str, attestations))
+            | set(map(str, nan_attestations))
+        )
+        - set(members)
     )
     if unexpected:
         raise Trial28FinancialEligibilityError(
@@ -1018,9 +1027,27 @@ def build_dividend_source_report(
             and attestation_window == list(window)
             and attestation["status"] == "ready"
         )
+        nan_value = nan_attestations.get(symbol)
+        nan_attestation = _normalise_identity(nan_value)
+        attests_nan = bool(
+            isinstance(nan_value, Mapping)
+            and nan_value.get("feature_value") == "nan"
+            and nan_value.get("retained") is True
+            and nan_value.get("basis") == "source_not_sustainably_updateable"
+            and list(nan_value.get("window", [])) == list(window)
+            and nan_attestation["status"] == "ready"
+        )
+        if attests_zero and attests_nan:
+            raise Trial28FinancialEligibilityError(
+                f"dividend zero and retained-NaN attestations conflict: {symbol}"
+            )
         if events and attests_zero:
             raise Trial28FinancialEligibilityError(
                 f"dividend positive events conflict with zero attestation: {symbol}"
+            )
+        if events and attests_nan:
+            raise Trial28FinancialEligibilityError(
+                f"dividend positive PIT events conflict with retained-NaN policy: {symbol}"
             )
         if events and identity["status"] == "ready":
             state = "positive_events"
@@ -1028,6 +1055,9 @@ def build_dividend_source_report(
         elif not events and attests_zero:
             state = "attested_zero_events"
             bound_identity = attestation
+        elif not events and attests_nan:
+            state = "retained_nan"
+            bound_identity = nan_attestation
         else:
             state = "missing_source_identity"
             bound_identity = identity
@@ -1106,6 +1136,10 @@ def validate_dividend_source_report(report: Mapping[str, Any]) -> None:
             raise Trial28FinancialEligibilityError(
                 f"zero dividend state has events: {symbol}"
             )
+        if detail.get("state") == "retained_nan" and event_count != 0:
+            raise Trial28FinancialEligibilityError(
+                f"retained-NaN dividend state has events: {symbol}"
+            )
         if not _is_sha256(detail.get("events_sha256")):
             raise Trial28FinancialEligibilityError(
                 f"dividend event projection is unbound: {symbol}"
@@ -1128,6 +1162,15 @@ def validate_dividend_source_report(report: Mapping[str, Any]) -> None:
                 raise Trial28FinancialEligibilityError(
                     f"dividend zero attestation is incomplete: {symbol}"
                 )
+            if detail.get("state") == "retained_nan" and (
+                identity.get("feature_value") != "nan"
+                or identity.get("retained") is not True
+                or identity.get("basis") != "source_not_sustainably_updateable"
+                or identity.get("window") != report.get("window")
+            ):
+                raise Trial28FinancialEligibilityError(
+                    f"dividend retained-NaN attestation is incomplete: {symbol}"
+                )
 
 
 def audit_dividend_source_files(
@@ -1135,6 +1178,7 @@ def audit_dividend_source_files(
     symbols: Sequence[str],
     *,
     negative_attestations: Mapping[str, Mapping[str, Any]] | None = None,
+    retained_nan_attestations: Mapping[str, Mapping[str, Any]] | None = None,
     window: tuple[str, str] = ENRICH_WINDOW,
 ) -> dict[str, Any]:
     """Read per-symbol feathers while preserving missing-file ambiguity."""
@@ -1157,6 +1201,7 @@ def audit_dividend_source_files(
         frames,
         source_identities=identities,
         negative_attestations=negative_attestations,
+        retained_nan_attestations=retained_nan_attestations,
         window=window,
     )
 
@@ -2192,11 +2237,6 @@ def build_eligibility_artifact(
             applicable = applicable[applicable >= listed_at]
         if delisted_at is not None:
             applicable = applicable[applicable <= delisted_at]
-        if len(applicable) == 0:
-            raise Trial28FinancialEligibilityError(
-                f"no applicable membership/lifecycle bars for {symbol}"
-            )
-
         symbol_joined = joined[joined["symbol"] == symbol]
         clock_valid = symbol_joined[
             symbol_joined["announce_date_statements"].notna()
@@ -2244,8 +2284,16 @@ def build_eligibility_artifact(
             "reason": reason,
             "effective_membership_span": {
                 "years": years,
-                "first_bar": applicable.min().date().isoformat(),
-                "last_bar": applicable.max().date().isoformat(),
+                "first_bar": (
+                    applicable.min().date().isoformat()
+                    if len(applicable)
+                    else None
+                ),
+                "last_bar": (
+                    applicable.max().date().isoformat()
+                    if len(applicable)
+                    else None
+                ),
             },
             "coverage": {
                 "statement_rows": int((statements["symbol"] == symbol).sum()),
@@ -2404,13 +2452,21 @@ def validate_eligibility_artifact(artifact: Mapping[str, Any]) -> None:
                 f"effective membership span is missing: {symbol}"
             )
         years = span.get("years")
+        first_bar = span.get("first_bar")
+        last_bar = span.get("last_bar")
+        empty_applicable_span = (
+            symbol in excluded and first_bar is None and last_bar is None
+        )
         if (
             not isinstance(years, list)
             or years != sorted(set(years))
             or not years
             or not set(years) <= set(membership_years)
-            or not span.get("first_bar")
-            or not span.get("last_bar")
+            or (
+                not empty_applicable_span
+                and (not first_bar or not last_bar)
+            )
+            or (first_bar is None) != (last_bar is None)
         ):
             raise Trial28FinancialEligibilityError(
                 f"effective membership span is invalid: {symbol}"
@@ -2806,6 +2862,109 @@ def validate_readiness_replay(
         )
 
 
+def build_no_go_blocker(
+    readiness_audit: Mapping[str, Any],
+    dividend_source_report: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Build the single Trial-28 blocker without changing the trial ledger."""
+    validate_readiness_audit(readiness_audit)
+    validate_dividend_source_report(dividend_source_report)
+    if readiness_audit.get("decision") != "no_go":
+        raise Trial28FinancialEligibilityError("GO readiness cannot publish a blocker")
+    if readiness_audit.get("blocker", {}).get("checks") != [
+        "dividend_source_report_no_go"
+    ]:
+        raise Trial28FinancialEligibilityError(
+            "NO-GO blocker is not solely attributable to dividend source identity"
+        )
+    if (
+        readiness_audit.get("artifacts", {})
+        .get("dividend_source_report", {})
+        .get("sha256")
+        != dividend_source_report.get("report_sha256")
+    ):
+        raise Trial28FinancialEligibilityError(
+            "NO-GO blocker dividend report identity mismatch"
+        )
+    missing = dividend_source_report["states"]["missing_source_identity"]
+    if not missing:
+        raise Trial28FinancialEligibilityError(
+            "NO-GO blocker requires an exact missing source identity set"
+        )
+    blocker: dict[str, Any] = {
+        "schema": NO_GO_BLOCKER_SCHEMA,
+        "producer": dict(PRODUCER),
+        "holdout_look": False,
+        "outcome_blind": True,
+        "decision": "no_go",
+        "trial_id": READINESS_TRIAL_ID,
+        "trial_count_before": READINESS_TRIAL_COUNT,
+        "trial_count_after": READINESS_TRIAL_COUNT,
+        "counts_as_trial": False,
+        "readiness_audit_sha256": readiness_audit["audit_sha256"],
+        "dividend_source_report_sha256": dividend_source_report["report_sha256"],
+        "reason": "dividend_missing_source_identity",
+        "symbols": list(missing),
+        "forbidden_actions": [
+            "amend_preregistration",
+            "create_trial28_handoff",
+            "exclude_blocked_symbols",
+            "fill_missing_as_zero",
+            "change_window_or_remove_feature",
+            "start_fit_score_or_outcome_access",
+        ],
+        "legal_next_actions": [
+            "authoritative_source_side_negative_attestation",
+            "replayable_dividend_event_rows",
+            "verified_canonical_alias_mapping",
+        ],
+    }
+    blocker["blocker_sha256"] = _artifact_sha256(blocker, "blocker_sha256")
+    validate_no_go_blocker(blocker)
+    return blocker
+
+
+def validate_no_go_blocker(blocker: Mapping[str, Any]) -> None:
+    if blocker.get("schema") != NO_GO_BLOCKER_SCHEMA:
+        raise Trial28FinancialEligibilityError("NO-GO blocker schema mismatch")
+    if (
+        blocker.get("producer") != PRODUCER
+        or blocker.get("holdout_look") is not False
+        or blocker.get("outcome_blind") is not True
+        or blocker.get("decision") != "no_go"
+        or blocker.get("counts_as_trial") is not False
+        or blocker.get("trial_count_before") != READINESS_TRIAL_COUNT
+        or blocker.get("trial_count_after") != READINESS_TRIAL_COUNT
+    ):
+        raise Trial28FinancialEligibilityError("NO-GO blocker boundary changed")
+    if blocker.get("reason") != "dividend_missing_source_identity":
+        raise Trial28FinancialEligibilityError("NO-GO blocker reason changed")
+    if blocker.get("forbidden_actions") != [
+        "amend_preregistration",
+        "create_trial28_handoff",
+        "exclude_blocked_symbols",
+        "fill_missing_as_zero",
+        "change_window_or_remove_feature",
+        "start_fit_score_or_outcome_access",
+    ] or blocker.get("legal_next_actions") != [
+        "authoritative_source_side_negative_attestation",
+        "replayable_dividend_event_rows",
+        "verified_canonical_alias_mapping",
+    ]:
+        raise Trial28FinancialEligibilityError("NO-GO blocker action contract changed")
+    symbols = blocker.get("symbols")
+    if not isinstance(symbols, list) or symbols != sorted(set(symbols)) or not symbols:
+        raise Trial28FinancialEligibilityError("NO-GO blocker symbol set is invalid")
+    for field in ("readiness_audit_sha256", "dividend_source_report_sha256"):
+        if not _is_sha256(blocker.get(field)):
+            raise Trial28FinancialEligibilityError(f"NO-GO blocker {field} is invalid")
+    digest = blocker.get("blocker_sha256")
+    if not _is_sha256(digest) or digest != _artifact_sha256(
+        blocker, "blocker_sha256"
+    ):
+        raise Trial28FinancialEligibilityError("NO-GO blocker digest mismatch")
+
+
 def write_readiness_audit(audit: Mapping[str, Any], path: str | Path) -> Path:
     """Write one immutable readiness audit in canonical UTF-8 JSON."""
     validate_readiness_audit(audit)
@@ -2855,6 +3014,7 @@ __all__ = [
     "FinancialDbSnapshot",
     "FinancialProjectionReconciliation",
     "NOT_APPLICABLE_DEPENDENCIES",
+    "NO_GO_BLOCKER_SCHEMA",
     "PRODUCER",
     "READINESS_SCHEMA",
     "READINESS_TRIAL_COUNT",
@@ -2879,6 +3039,7 @@ __all__ = [
     "build_dividend_source_report",
     "build_eligibility_artifact",
     "build_readiness_audit",
+    "build_no_go_blocker",
     "build_tej_gap_manifest",
     "canonical_json_bytes",
     "canonical_sha256",
@@ -2900,6 +3061,7 @@ __all__ = [
     "validate_eligibility_artifact",
     "validate_readiness_audit",
     "validate_readiness_replay",
+    "validate_no_go_blocker",
     "validate_tej_gap_manifest",
     "validate_tej_gap_staging",
     "write_eligibility_artifact",

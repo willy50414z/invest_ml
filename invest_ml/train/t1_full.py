@@ -49,6 +49,7 @@ from invest_ml.train.t1_smoke import (
     LGBM_PARAMS,
     SELECT_RANGE,
     TRAIN_RANGE,
+    apply_eligibility_mask,
     boundary_warmup_table,
     coverage_table,
     fit_readiness_model,
@@ -66,6 +67,7 @@ EXPECTED_UNIVERSE_SIZE = 300
 RUNS_ROOT = Path("runs/t1_full")
 LEDGER_PATH = Path("runs/trials.jsonl")
 SCHEMA = "invest_ml.t1_full/v1"
+RETIRED_CANONICAL_RUN_ID = "20260909T094803Z"
 
 _RUN_ID_PATTERN = re.compile(r"^[0-9]{8}T[0-9]{6}Z$")
 _PASS_OUTCOMES = frozenset({"clean_pass", "qualified_pass"})
@@ -286,6 +288,11 @@ def record_readiness_trial(
     provenance: dict[str, Any],
     trial_id: str,
     ledger_path: str | Path,
+    model_class: str = "t1_full/lgbm_readiness",
+    notes: str = (
+        "T1-full formal readiness run — train/select only, booked=False, "
+        "hold-out never loaded"
+    ),
 ) -> None:
     """Append exactly one formal readiness entry for a passing outcome."""
     outcome = readiness.get("readiness_outcome")
@@ -306,16 +313,13 @@ def record_readiness_trial(
     if outcome == "qualified_pass":
         inner_metric.update(readiness.get("ledger_fields", {}))
     TrialLedger(ledger_path).record(
-        model_class="t1_full/lgbm_readiness",
+        model_class=model_class,
         feature_spec=spec,
         params=LGBM_PARAMS,
         train_range=TRAIN_RANGE,
         select_range=SELECT_RANGE,
         inner_metric=inner_metric,
-        notes=(
-            "T1-full formal readiness run — train/select only, booked=False, "
-            "hold-out never loaded"
-        ),
+        notes=notes,
         trial_id=trial_id,
     )
 
@@ -326,6 +330,10 @@ def run_t1_full(
     runs_root: str | Path = RUNS_ROOT,
     ledger_path: str | Path = LEDGER_PATH,
     run_id: str | None = None,
+    report_schema: str = SCHEMA,
+    eligibility_aware: bool = False,
+    provenance_extra: dict[str, Any] | None = None,
+    ledger_model_class: str = "t1_full/lgbm_readiness",
 ) -> tuple[dict[str, Any], Path]:
     """Run the formal frozen-universe T1 readiness pipeline once."""
     _assert_frozen_universe_env()
@@ -426,7 +434,8 @@ def run_t1_full(
     boundary = boundary_warmup_table(x, enriched, spec, budgets)
     nans = nan_table(x, enriched, spec, budgets, boundary)
     leakage = leakage_table(x, spec)
-    training = fit_readiness_model(enriched, x, spec)
+    fit_x = apply_eligibility_mask(x, boundary) if eligibility_aware else x
+    training = fit_readiness_model(enriched, fit_x, spec)
 
     repos = [asdict(state) for state in gather_repo_states()]
     manifest = {
@@ -451,7 +460,7 @@ def run_t1_full(
         "repos": repos,
     }
     report: dict[str, Any] = {
-        "schema": SCHEMA,
+        "schema": report_schema,
         "all_ok": False,
         "gate_tables": [
             "coverage",
@@ -506,6 +515,8 @@ def run_t1_full(
         windowed_manifest=windowed,
         run_id=resolved_run_id,
     )
+    if provenance_extra:
+        provenance.update(provenance_extra)
     trial_id = uuid.uuid4().hex[:12]
     report["provenance"] = provenance
     report["ledger_intent"] = _ledger_intent(
@@ -526,16 +537,26 @@ def run_t1_full(
         provenance=provenance,
         trial_id=trial_id,
         ledger_path=ledger_path,
+        model_class=ledger_model_class,
+        notes=(
+            "T1-v2 prospective readiness run — train/select only, booked=False, "
+            "hold-out never loaded"
+            if report_schema != SCHEMA
+            else "T1-full formal readiness run — train/select only, booked=False, hold-out never loaded"
+        ),
     )
     return report, report_path
 
 
 def main() -> None:
-    report, report_path = run_t1_full()
-    payload = {**report, "report_path": str(report_path)}
-    print("=== RESULT_JSON_BEGIN ===")
-    print(json.dumps(_json_ready(payload), indent=2, sort_keys=True, ensure_ascii=False))
-    print("=== RESULT_JSON_END ===")
+    # The one authorised v1 run is immutable and failed closed.  Keep the
+    # library function importable for historical fixture tests, but retire the
+    # executable entry point so a new timestamp cannot silently buy a second
+    # canonical attempt under the old post-result contract.
+    raise T1FullError(
+        "invest_ml.t1_full/v1 is retired after canonical run "
+        f"{RETIRED_CANONICAL_RUN_ID}; use the prospective T1-v2 workflow"
+    )
 
 
 if __name__ == "__main__":

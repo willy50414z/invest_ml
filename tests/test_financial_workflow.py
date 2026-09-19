@@ -107,8 +107,9 @@ def test_go_writes_traditional_chinese_prereg_and_machine_config(
     monkeypatch.setattr(workflow, "MACHINE_CONFIG", config)
     monkeypatch.setattr(workflow, "build_descriptor", lambda *_args, **_kwargs: {})
     monkeypatch.setattr(workflow, "frozen_identity", lambda _descriptor: {"tier": "mid_small"})
+    monkeypatch.chdir(tmp_path.parent)
 
-    paths = workflow.preregister(audit_path)
+    paths = workflow.preregister(audit_path.relative_to(tmp_path.parent))
 
     assert paths == (markdown, config)
     assert "勝率大於 40%" in markdown.read_text(encoding="utf-8")
@@ -177,6 +178,51 @@ def test_fit_marker_blocks_amendment_and_handoff_under_ledger_lock(
             records_root=records,
             event_ledger=ledger,
             fit_marker_paths=(fit_marker,),
+        )
+
+    assert not amendment.exists()
+    assert not handoff.exists()
+
+
+def test_started_event_blocks_new_amendment_before_input_validation(
+    tmp_path: Path, monkeypatch
+) -> None:
+    records = tmp_path / "records"
+    ledger = tmp_path / "events.jsonl"
+    amendment = tmp_path / "amendment.json"
+    handoff = tmp_path / "handoff.json"
+    _predecessor(records)
+    ledger.write_text(
+        json.dumps(
+            {
+                "trial_id": workflow.TRIAL_ID,
+                "run_status": "started",
+                "identity": {"eligibility_set_sha256": "e" * 64},
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        workflow,
+        "_validate_handoff_inputs",
+        lambda **_kwargs: (_ for _ in ()).throw(
+            AssertionError("started state must fail before artifact replay")
+        ),
+    )
+
+    with pytest.raises(workflow.FinancialWorkflowError, match="already has an event"):
+        workflow.write_trial28_amendment_handoff(
+            _readiness(tmp_path / "readiness.json", "go"),
+            tmp_path / "dependency.json",
+            tmp_path / "eligibility.json",
+            tmp_path / "reconciliation.json",
+            tmp_path / "dividends.json",
+            tmp_path / "full-t1.json",
+            amendment_path=amendment,
+            handoff_path=handoff,
+            records_root=records,
+            event_ledger=ledger,
         )
 
     assert not amendment.exists()
@@ -274,3 +320,24 @@ def test_scoped_descriptor_uses_exact_annual_eligibility_set(monkeypatch) -> Non
     assert scoped["source_members_sha256"] == "f" * 64
     assert scoped["financial_eligibility_set_sha256"] == artifact["set_sha256"]
     assert scoped["members_sha256"] != source["members_sha256"]
+
+
+def test_trial28_handoff_rejects_full_t1_parent_schema(tmp_path: Path) -> None:
+    handoff = tmp_path / "full-t1-parent-handoff.json"
+    handoff.write_text(
+        json.dumps(
+            {
+                "schema": "invest_ml.t1_v2_parent_handoff/v1",
+                "trial_id": workflow.TRIAL_ID,
+                "trial_count": workflow.TRIAL_COUNT,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(workflow.FinancialWorkflowError, match="identity is invalid"):
+        workflow.validate_trial28_handoff_for_start(
+            handoff,
+            records_root=tmp_path,
+            event_ledger=tmp_path / "events.jsonl",
+        )

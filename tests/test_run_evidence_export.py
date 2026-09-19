@@ -348,8 +348,10 @@ def test_real_report_shape_first_findings_are_all_reconciled() -> None:
         row["classification"] == "shape_first_candidates_unreconciled"
         for row in reports["unverifiable_hits"]
     )
-    assert reports["counts"]["mechanical_non_temporal"] == 305
-    assert reports["counts"]["mechanical_container"] == 907
+    # The refreshed generation adds the T1-v1 report and its backup surface.
+    # Keep exact counts so a future producer-shape drift remains visible.
+    assert reports["counts"]["mechanical_non_temporal"] == 336
+    assert reports["counts"]["mechanical_container"] == 908
 
 
 def _minimal_run_tree(root: Path) -> None:

@@ -304,11 +304,6 @@ def boundary_warmup_table(
     rows = []
     for col in x.columns:
         budget = budgets[col]
-        bars = [
-            int((group.index.get_level_values("date") < select_start).sum())
-            for _, group in panel.groupby(level="symbol", sort=False)
-        ]
-        bars_min = min(bars) if bars else 0
         statuses = [
             _status_for(col, key, x, sidecars, raws)
             for key in keys.values()
@@ -322,6 +317,68 @@ def boundary_warmup_table(
             if raw_col is not None and raw_col in raws
             else {}
         )
+        symbol_rows = []
+        early_score_rows = 0
+        late_listed_rows = 0
+        excluded_rows = 0
+        bars_before_select = []
+        for sym, group in panel.groupby(level="symbol", sort=False):
+            symbol = str(sym)
+            group_index = group.index
+            dates = group_index.get_level_values("date")
+            bars = int((dates < select_start).sum())
+            bars_before_select.append(bars)
+            source_pos = source_first.get(symbol)
+            if source_pos is None and raw_col is None:
+                source_pos = 0 if len(group_index) else None
+            eligible_pos = (
+                source_pos + budget if source_pos is not None else None
+            )
+            eligible_from = (
+                dates[eligible_pos]
+                if eligible_pos is not None and eligible_pos < len(group_index)
+                else None
+            )
+            values = x[col].reindex(group_index)
+            if eligible_from is None:
+                early = values.notna()
+                excluded = values.index.get_level_values("date") >= select_start
+            else:
+                early = values.notna() & (
+                    values.index.get_level_values("date") < eligible_from
+                )
+                excluded = (
+                    values.index.get_level_values("date") >= select_start
+                ) & (values.index.get_level_values("date") < eligible_from)
+            early_count = int(early.sum())
+            excluded_count = int(excluded.sum())
+            early_score_rows += early_count
+            excluded_rows += excluded_count
+            if bars == 0:
+                late_listed_rows += int(len(group_index))
+            select_key = keys.get(symbol)
+            select_status = (
+                _status_for(col, select_key, x, sidecars, raws)
+                if select_key is not None and select_key in x.index
+                else "no_select_row"
+            )
+            symbol_rows.append(
+                {
+                    "symbol": symbol,
+                    "source_first_valid": (
+                        dates[source_pos].isoformat()
+                        if source_pos is not None and source_pos < len(group_index)
+                        else None
+                    ),
+                    "eligible_from": (
+                        eligible_from.isoformat() if eligible_from is not None else None
+                    ),
+                    "bars_before_select": bars,
+                    "coverage_status_at_select_start": select_status,
+                    "excluded_rows_before_eligible": excluded_count,
+                    "early_non_null_rows": early_count,
+                }
+            )
         understated = [
             sym
             for sym, pos in first_valid.items()
@@ -330,7 +387,8 @@ def boundary_warmup_table(
             and sym in keys
             and _status_for(col, keys[sym], x, sidecars, raws) == "available"
         ]
-        warmup_ok = bars_min >= budget
+        bars_min = min(bars_before_select) if bars_before_select else 0
+        warmup_ok = early_score_rows == 0
         status = next(iter(counts)) if len(counts) == 1 else "mixed"
         ok = warmup_ok and not understated
         rows.append(
@@ -344,9 +402,42 @@ def boundary_warmup_table(
                 "coverage_status_counts": counts,
                 "budget_understated": bool(understated),
                 "budget_understated_symbols": understated,
+                "early_score_rows": early_score_rows,
+                "late_listed_rows": late_listed_rows,
+                "excluded_rows_before_eligible": excluded_rows,
+                "symbol_eligibility": symbol_rows,
             }
         )
     return {"ok": all(r["ok"] for r in rows), "rows": rows}
+
+
+def apply_eligibility_mask(x: pd.DataFrame, boundary: dict[str, Any]) -> pd.DataFrame:
+    """Set feature values before their source-relative eligibility to NaN.
+
+    This never removes a frozen member.  It only prevents a feature from being
+    consumed before its own history can satisfy the preregistered warm-up.
+    """
+    masked = x.copy()
+    rows = {str(row["feature"]): row for row in boundary.get("rows", [])}
+    if set(rows) != set(map(str, x.columns)):
+        raise T1SmokeError("boundary eligibility does not cover every feature")
+    for feature in x.columns:
+        eligibility = rows[str(feature)].get("symbol_eligibility")
+        if not isinstance(eligibility, list):
+            raise T1SmokeError(f"boundary eligibility missing for {feature}")
+        by_symbol = {str(row["symbol"]): row.get("eligible_from") for row in eligibility}
+        for symbol, group in x.groupby(level="symbol", sort=False):
+            key = str(symbol)
+            if key not in by_symbol:
+                raise T1SmokeError(f"boundary eligibility missing for {feature}/{key}")
+            eligible_from = by_symbol[key]
+            dates = group.index.get_level_values("date")
+            if eligible_from is None:
+                mask = pd.Series(True, index=group.index)
+            else:
+                mask = pd.Series(dates < _tz(eligible_from), index=group.index)
+            masked.loc[group.index[mask.to_numpy()], feature] = np.nan
+    return masked
 
 
 def coverage_table(
@@ -664,9 +755,13 @@ def fit_readiness_model(
     panel: pd.DataFrame,
     x: pd.DataFrame,
     spec: FeatureSpec,
+    *,
+    boundary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     from lightgbm import LGBMClassifier
 
+    if boundary is not None:
+        x = apply_eligibility_mask(x, boundary)
     core_cols = list(build_features(panel, price_chip_feature_spec()).columns)
     labels = make_labels(panel, horizon=LABEL_HORIZON, tp=LABEL_TP, sl=LABEL_SL)
     y = (labels["label"] > 0).astype(int)
@@ -696,7 +791,7 @@ def fit_readiness_model(
         raise T1SmokeError("select has zero scoreable rows after the core completeness gate")
     scores = np.asarray(scorer(x_select.to_numpy()), dtype=float)
     threshold = float(np.percentile(scores, THRESHOLD_PCT))
-    model = SupervisedSignalModel(
+    SupervisedSignalModel(
         scorer,
         spec,
         feature_columns=list(x.columns),
@@ -705,7 +800,16 @@ def fit_readiness_model(
         required_columns=core_cols,
         scaler=None,
     )
-    entry_mask = model.panel_entry_mask(panel)
+    # Score the already-built feature matrix.  T1-v2 may have applied the
+    # per-symbol eligibility mask to this matrix; rebuilding from ``panel``
+    # here would silently discard that boundary and permit early entries.
+    entry_mask = pd.Series(False, index=x.index, dtype=bool)
+    scoreable = core_complete
+    if bool(scoreable.any()):
+        entry_scores = np.asarray(
+            scorer(x.loc[scoreable, list(x.columns)].to_numpy()), dtype=float
+        )
+        entry_mask.loc[scoreable] = entry_scores >= threshold
     select_entries = int(entry_mask[_in_range(entry_mask.index, SELECT_RANGE)].sum())
     return {
         "ok": True,

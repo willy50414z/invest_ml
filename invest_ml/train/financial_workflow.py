@@ -409,6 +409,7 @@ def preregister(
     audit_path: Path, *, data_root: str | Path | None = None
 ) -> tuple[Path, Path]:
     """Create candidate files only after a replayable target-tier GO."""
+    audit_path = audit_path.resolve()
     audit = _read_audit(audit_path)
     if audit.get("decision") != "go":
         raise FinancialWorkflowError("audit is not GO; preregistration is forbidden")

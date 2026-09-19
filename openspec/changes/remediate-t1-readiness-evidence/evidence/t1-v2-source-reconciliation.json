@@ -1,0 +1,449 @@
+{
+  "baseline": {
+    "path": "invest_ml/train/t1_v1_failure_baseline.json",
+    "sha256": "df7c5d6ee63cd81f3491a7a13b08fa0d13a72ede46889bb9513c4c4d7693ecec"
+  },
+  "candidate_sets": {
+    "chip": [
+      "1585",
+      "1814"
+    ],
+    "lending": [
+      "1268",
+      "1324",
+      "1410",
+      "1438",
+      "1453",
+      "1475",
+      "1512",
+      "1538",
+      "1563",
+      "1570",
+      "1584",
+      "1591",
+      "1616",
+      "1777",
+      "1781",
+      "1796",
+      "2061",
+      "2063"
+    ]
+  },
+  "candidate_sets_sha256": "c373430edc0be55586fa257a5f1eb5331465650b156ce7e4508818fa8179671b",
+  "chip": [
+    {
+      "checked_column": "foreign_net_chg",
+      "materialized_null_dates": [
+        "2021-01-11",
+        "2021-01-12",
+        "2021-01-13",
+        "2021-01-14",
+        "2021-01-15",
+        "2021-01-18",
+        "2021-01-19",
+        "2021-01-20",
+        "2021-01-21",
+        "2021-01-22",
+        "2021-01-25",
+        "2021-01-26",
+        "2021-01-27",
+        "2021-01-28",
+        "2021-01-29",
+        "2021-02-01",
+        "2021-02-02"
+      ],
+      "materialized_projection_sha256": "5889234a651acba288893b2f0f89e9e865059ae18561a7100967b933deca1bf0",
+      "materialized_rows": 1862,
+      "natural_key": [
+        "company_id",
+        "date"
+      ],
+      "projection_exact_match": true,
+      "raw_null_dates": [
+        "2021-01-11",
+        "2021-01-12",
+        "2021-01-13",
+        "2021-01-14",
+        "2021-01-15",
+        "2021-01-18",
+        "2021-01-19",
+        "2021-01-20",
+        "2021-01-21",
+        "2021-01-22",
+        "2021-01-25",
+        "2021-01-26",
+        "2021-01-27",
+        "2021-01-28",
+        "2021-01-29",
+        "2021-02-01",
+        "2021-02-02"
+      ],
+      "raw_projection_sha256": "5889234a651acba288893b2f0f89e9e865059ae18561a7100967b933deca1bf0",
+      "raw_rows": 1862,
+      "safe_backfill_available": false,
+      "symbol": "1585"
+    },
+    {
+      "checked_column": "foreign_net_chg",
+      "materialized_null_dates": [
+        "2019-08-15",
+        "2019-08-16",
+        "2019-08-19",
+        "2019-08-20",
+        "2019-08-21",
+        "2019-08-22",
+        "2019-08-23"
+      ],
+      "materialized_projection_sha256": "edb988690fbc433c63e3ba234ca719464f49e2fd56de63795998879813816d1e",
+      "materialized_rows": 1324,
+      "natural_key": [
+        "company_id",
+        "date"
+      ],
+      "projection_exact_match": true,
+      "raw_null_dates": [
+        "2019-08-15",
+        "2019-08-16",
+        "2019-08-19",
+        "2019-08-20",
+        "2019-08-21",
+        "2019-08-22",
+        "2019-08-23"
+      ],
+      "raw_projection_sha256": "edb988690fbc433c63e3ba234ca719464f49e2fd56de63795998879813816d1e",
+      "raw_rows": 1324,
+      "safe_backfill_available": false,
+      "symbol": "1814"
+    }
+  ],
+  "created_at": "2026-09-10T10:42:09.461368Z",
+  "database": {
+    "database": "invest_lab",
+    "host": "localhost",
+    "port": 7500,
+    "tables": [
+      "finmind.securities_lending",
+      "public.daily_chip"
+    ]
+  },
+  "lending": [
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 19,
+        "first": "2023-04-25",
+        "last": "2026-07-02",
+        "window_rows": 0
+      },
+      "symbol": "1268",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 2,
+        "first": "2023-11-27",
+        "last": "2024-02-05",
+        "window_rows": 0
+      },
+      "symbol": "1324",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 4,
+        "first": "2022-11-18",
+        "last": "2023-03-23",
+        "window_rows": 0
+      },
+      "symbol": "1410",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 17,
+        "first": "2024-03-13",
+        "last": "2026-05-20",
+        "window_rows": 0
+      },
+      "symbol": "1438",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 21,
+        "first": "2022-04-07",
+        "last": "2025-03-21",
+        "window_rows": 0
+      },
+      "symbol": "1453",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 19,
+        "first": "2024-07-19",
+        "last": "2025-07-29",
+        "window_rows": 0
+      },
+      "symbol": "1475",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 3,
+        "first": "2011-04-13",
+        "last": "2012-04-05",
+        "window_rows": 0
+      },
+      "symbol": "1512",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 10,
+        "first": "2010-02-24",
+        "last": "2012-04-03",
+        "window_rows": 0
+      },
+      "symbol": "1538",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 35,
+        "first": "2024-12-27",
+        "last": "2026-07-30",
+        "window_rows": 0
+      },
+      "symbol": "1563",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 17,
+        "first": "2022-03-28",
+        "last": "2026-07-02",
+        "window_rows": 0
+      },
+      "symbol": "1570",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 240,
+        "first": "2022-01-24",
+        "last": "2026-07-23",
+        "window_rows": 0
+      },
+      "symbol": "1584",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 22,
+        "first": "2022-11-14",
+        "last": "2026-05-05",
+        "window_rows": 0
+      },
+      "symbol": "1591",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 146,
+        "first": "2024-05-28",
+        "last": "2026-07-30",
+        "window_rows": 0
+      },
+      "symbol": "1616",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 5,
+        "first": "2023-04-25",
+        "last": "2026-06-12",
+        "window_rows": 0
+      },
+      "symbol": "1777",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 2,
+        "first": "2025-06-25",
+        "last": "2026-05-21",
+        "window_rows": 0
+      },
+      "symbol": "1781",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 3,
+        "first": "2023-10-02",
+        "last": "2025-04-21",
+        "window_rows": 0
+      },
+      "symbol": "1796",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 6,
+        "first": "2024-06-28",
+        "last": "2026-07-20",
+        "window_rows": 0
+      },
+      "symbol": "2061",
+      "window_zero_activity_attested": true
+    },
+    {
+      "materialized": {
+        "first": null,
+        "last": null,
+        "rows": 0,
+        "sha256": "6baa6a93b438f72c5e5dd3e37c4497c3ec41b2fbd5b09e3b2f7fc8350a0e418f",
+        "window_column": "date"
+      },
+      "raw": {
+        "all_time_rows": 4,
+        "first": "2023-05-03",
+        "last": "2025-03-24",
+        "window_rows": 0
+      },
+      "symbol": "2063",
+      "window_zero_activity_attested": true
+    }
+  ],
+  "outcome_blind": true,
+  "schema": "invest_ml.t1_v2_source_reconciliation/v1",
+  "sha256": "52c6677e5dd1439b86bdd0b2d883401d43c0f9542e21724a19b669c03bccc89b",
+  "transaction": {
+    "isolation_level": "repeatable read",
+    "read_only": true,
+    "statement_count": 3
+  },
+  "window": [
+    "2014-06-01",
+    "2022-01-01"
+  ]
+}

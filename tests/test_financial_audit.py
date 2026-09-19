@@ -13,6 +13,15 @@ import pytest
 from invest_ml.train import financial_audit as audit
 
 
+def _qualified_name(node: ast.AST) -> str:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        owner = _qualified_name(node.value)
+        return f"{owner}.{node.attr}" if owner else node.attr
+    return ""
+
+
 def _source_frames(
     *,
     statement_announce: str = "2021-05-15",
@@ -74,6 +83,28 @@ def test_audit_module_has_no_outcome_dependency() -> None:
     )
     forbidden = ("labels", "portfolio", "mvp_run", "trial26", "trial27")
     assert not any(any(token in module for token in forbidden) for module in imported)
+
+    called = {
+        _qualified_name(node.func)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+    }
+    forbidden_calls = {
+        "adjudicate_external_signal",
+        "compute_metrics",
+        "compute_outcomes",
+        "evaluate_context",
+        "fit",
+        "make_labels",
+        "predict",
+        "predict_proba",
+        "prepare_context",
+        "score",
+        "simulate",
+    }
+    assert not {
+        name for name in called if name.rsplit(".", 1)[-1] in forbidden_calls
+    }
 
 
 def test_cross_source_announcement_mismatch_fails_closed(tmp_path: Path) -> None:

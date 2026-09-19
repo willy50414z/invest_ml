@@ -1,0 +1,33 @@
+{
+  "schema": "invest_ml.trial28_dividend_user_ruling/v1",
+  "issued_at": "2026-09-19T09:08:34Z",
+  "issued_by": "project_owner",
+  "window": [
+    "2013-08-19",
+    "2024-01-01"
+  ],
+  "outcome_blind": true,
+  "basis": "source_availability_and_maintainability_only",
+  "symbols": {
+    "2305": {
+      "treatment": "attested_zero_events",
+      "zero_events": true,
+      "rationale": "Project owner confirms the issuer paid no dividends in the fixed research window."
+    },
+    "9103": {
+      "treatment": "retained_nan",
+      "feature": "div_cash_yield",
+      "feature_value": "nan",
+      "retained": true,
+      "basis": "source_not_sustainably_updateable"
+    },
+    "9105": {
+      "treatment": "retained_nan",
+      "feature": "div_cash_yield",
+      "feature_value": "nan",
+      "retained": true,
+      "basis": "source_not_sustainably_updateable"
+    }
+  },
+  "artifact_sha256": "0d8b8e363335d1ca02b6fa2f72200dc587d05e258f5f65df2784b649bdd64adc"
+}

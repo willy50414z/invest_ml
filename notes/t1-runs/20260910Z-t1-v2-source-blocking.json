@@ -1,0 +1,133 @@
+{
+  "schema": "invest_ml.t1_v2_source_blocker/v1",
+  "created_at": "2026-09-10T10:08:41Z",
+  "status": "blocking",
+  "decision": "no_go",
+  "outcome_blind": true,
+  "canonical_v1": {
+    "baseline_path": "invest_ml/train/t1_v1_failure_baseline.json",
+    "baseline_sha256": "27b2da5846d60972ec66bf5435fb34e1312d482b2f4bd3eb9dfb37ea4ae0b365",
+    "report_path": "runs/t1_full/20260909T094803Z/report.json",
+    "report_sha256": "9fad1c00c716e913431185f61c40d871568f8ec63751f9e52d45902dcab8b15b"
+  },
+  "universe": {
+    "name": "tw_long_tb_v1",
+    "member_count": 300,
+    "members_sha256": "4827d34defdf8f60235afeb49645e1f6c28825c87977a8aa5d38f9319d95647f"
+  },
+  "listing_master": {
+    "decision": "go",
+    "db_reconciliation": {
+      "planned": 2312,
+      "existing": 2312,
+      "identical": 2312,
+      "added": 0,
+      "changed": 0,
+      "missing": 0,
+      "server_version_num": 160014,
+      "event_snapshot_sha256": "b364262e4f00d3ae45fe3829a1626baef997987fdb1b1b82a97afc1db11524ba"
+    },
+    "source_files": {
+      "上市.csv": "fce05ae9accbcf0dbdaec8ceaef1a1128089598c2bbd6eed8beaa63da68a9046",
+      "上櫃.csv": "3f058e712c88d8467f5b382a16e987606418711281749d73d8aa904ddc10b94c",
+      "下市.csv": "bae57d5fd7f2a17050f4c69b78c488b76a29d915098653174824b3b91eb8f1ca",
+      "下櫃.json": "60be175a90cc140fa17a73a398b2c41b893e4a9432978fbc65a5c4c4fc8d2c7b"
+    },
+    "counts": {
+      "exchange_listing_master_listed": 1450,
+      "exchange_listing_master_delisted": 845,
+      "price_breakpoint_listed": 7,
+      "price_breakpoint_delisted": 10
+    },
+    "approved_price_breakpoint_inventory": "notes/listing_master/爭議標的盤點.md",
+    "no_readiness_overlap_symbols": [
+      "1107", "1294", "1295", "1311", "1480", "1523", "1573",
+      "1577", "1606", "1623", "1716", "1794", "1807", "2056"
+    ],
+    "no_readiness_overlap_exact_set_complete": true
+  },
+  "financial_source_gap": {
+    "window": ["2013-01-01", "2022-01-01"],
+    "symbols": [
+      "1258", "1260", "1262", "1269", "1333", "1469", "1507", "1566",
+      "1585", "1592", "1594", "1613", "1701", "1704", "1715", "1724",
+      "1729", "1757", "1787", "1814", "1816", "1818", "1819", "1902"
+    ],
+    "local_materialization": {
+      "data_root": "/home/willy/code/invest_lab/data/tw_stock/1d",
+      "financial_statements_file_count": 1953,
+      "financial_ratios_file_count": 1953,
+      "target_files_present": 0
+    },
+    "public_db": {
+      "financial_statements_target_rows": 0,
+      "financial_ratios_target_rows": 0
+    },
+    "finmind_probe": {
+      "endpoint": "https://api.finmindtrade.com/api/v4/data",
+      "authorization_material_persisted": false,
+      "datasets": ["TaiwanStockFinancialStatements", "TaiwanStockBalanceSheet"],
+      "response_fields": ["date", "origin_name", "stock_id", "type", "value"],
+      "announce_date_present": false,
+      "financial_statements_rows_present": [
+        "1258", "1260", "1269", "1507", "1585", "1592", "1594", "1613",
+        "1701", "1724", "1819"
+      ],
+      "financial_statements_rows_absent": [
+        "1262", "1333", "1469", "1566", "1704", "1715", "1729",
+        "1757", "1787", "1814", "1816", "1818", "1902"
+      ],
+      "balance_sheet_rows_present": [
+        "1258", "1260", "1262", "1269", "1333", "1507", "1566", "1585",
+        "1592", "1594", "1613", "1701", "1704", "1724", "1787", "1902"
+      ],
+      "balance_sheet_rows_absent": [
+        "1469", "1715", "1729", "1757", "1814", "1816", "1818", "1819"
+      ],
+      "empty_response_sha256": "bd3deae97b9bbf5496db1c19da707df924ec244a8568f606429c0a6532ddca72",
+      "financial_statements_positive_response_sha256": {
+        "1258": "0a19ed92cbdafbf8a463fb878ee8cf1529d0a0e1e94f7b16d0d70eb23ba8e669",
+        "1260": "ce6b408f19acebc65e37bc99eeae0d434e1a8dd8e69cfef9825d6e494f164523",
+        "1269": "bad3b64e619cdd4b3b498b30a58f35b682298104beb81b962087b2b08ee2b4fe",
+        "1507": "4e63ffeba0707772c98e9a0dc5e0a9fc521e371b0539d0a1786e68a9290d8086",
+        "1585": "cdbe6ed9ba1463f4bbcdfdf46b70db8dc1bc086eec7288d32ae652aeda7398b1",
+        "1592": "7c7e65a1034b38bcca6dffc2f785b24cf84eec76a98087e762afad8b7c8c759c",
+        "1594": "e608c644786ea226cb05f2263477125e12529b3237975e07b70c378849a7daa4",
+        "1613": "1317526ef6abbf83d73cee6bfa6e47e48af8059eaa74ffd018cc9a307cebfbbb",
+        "1701": "ea700213f19a305cd8a47dcbb81484c5366ddb6e156dacfbccf4707f863f5804",
+        "1724": "236665ff27c2f928fe627cc0842753df127880a81024e23f134848a3d425baae",
+        "1819": "5a3bbbd7ea80e0c342a6b318b1b943c30ba016983854e055863e0407e21c7a57"
+      }
+    }
+  },
+  "blocking_reasons": [
+    {
+      "code": "financial_source_exact_set_incomplete",
+      "detail": "FinMind TaiwanStockFinancialStatements 對 13/24 必要標的回傳空集合。"
+    },
+    {
+      "code": "financial_announce_date_unavailable",
+      "detail": "FinMind 正回應只含 period date，沒有 parent preregistration 要求的 source-specific announce_date。"
+    },
+    {
+      "code": "financial_ratios_pit_source_unavailable",
+      "detail": "現有 DB/feather 沒有 24 檔資料，FinMind 也未提供可直接滿足相同 natural key 與 announce-date clock 的 ratios source。"
+    }
+  ],
+  "consultant_attempt": {
+    "tool": "Claude Code read-only consult",
+    "status": "unavailable",
+    "reason": "organization_disabled_subscription_access",
+    "retried": false
+  },
+  "canonical_t1_v2_permitted": false,
+  "trial_28_permitted": false,
+  "safe_work_before_unblock": [
+    "temporal applicability schema, producer and validator",
+    "coverage remediation conservation and fail-closed consumer",
+    "per-row warm-up eligibility",
+    "T1-v2 preflight and one-shot guards",
+    "T3 run-evidence classification freshness"
+  ],
+  "required_unblock": "取得涵蓋 24 檔、同時具有 statements/ratios natural keys 與可重驗 announce_date 的 PIT source snapshot；或由使用者明確另立 change 修改既有 evidence standard。"
+}

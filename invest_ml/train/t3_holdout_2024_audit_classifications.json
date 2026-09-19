@@ -56,9 +56,9 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "a924325de78e560a7e48fc05beb2a7911e061f68fc9d2fbbf7c5a9e334530f74",
+      "file_sha256": "24a8d2e2b82e58f4b410d2efd166edd7092241a71a990d99e3146f42fbe3c769",
       "path": "docs/02-資料源與資料現況.md",
-      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260910Z after the T1-v2 source reconciliation update: the only same-line pre/post pair is chip source availability (2008-01-02 through the 2026 inventory date), not a selection or load interval. Re-attested 20260911Z after documenting the source-bundle contract: the added dates are the historical T1 readiness window and the closure authoring date; they do not load or select on the T3 hold-out. Re-attested 20260918Z after documenting the archive-stable evidence root: the new text contains no date token and changes only the storage locator contract, not a selection or load interval. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。",
       "verdict": "clean"
     },
     {
@@ -73,23 +73,23 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "c0510f53fe1dbe4901360f2f51056bd78f31f0c786a333a2144622b3a7a4ba27",
+      "file_sha256": "307e10ad7e8a6ee936cb0fd73a57244b929db525e80be4781c7e858977e5afed",
       "path": "docs/04-特徵.md",
-      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。",
       "verdict": "clean"
     },
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "6c38c5aa819252f5b4cd67c5ea6bbc4fc3ecd78f2f82bf56a56f30d88e0340fb",
+      "file_sha256": "3e968bb118120fff081c92ebf6d36f8bab427db8620ce4f787e94cbfd16bfdf4",
       "path": "docs/05-模型.md",
-      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate.",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260910Z after documenting T1-v2: pre-window dates describe T1 training/history and post-window dates are research status or authoring dates; executable code windows remain separately audited. Re-attested 20260911Z after recording source closure: the added dates describe the historical T1 train window and the closure date, not T3 selection or loading. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。",
       "verdict": "clean"
     },
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 124,
+      "line_no": 130,
       "line_sha256": "2a2525195b1e061dea39260dccbf86c12f7a6520715af0988c945bab7239d1dc",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately.",
@@ -98,7 +98,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 141,
+      "line_no": 147,
       "line_sha256": "59d87cdfe345188ebe5af90ed5f5d30b10fa0054d4b0de3a3cffdf0cf9b6f855",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately.",
@@ -107,7 +107,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 16,
+      "line_no": 18,
       "line_sha256": "ecf131b809394a631dddd79883a141016574bfd0116ef48da4d713df585af274",
       "path": "docs/07-缺料與阻塞問題.md",
       "reason": "This blocker row reports source freshness and coverage availability rather than hold-out use.",
@@ -865,7 +865,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 66,
+      "line_no": 71,
       "line_sha256": "ac2cb6727e44ca5789b9f739090705bf456da08b82dca0be3f0c02d4ad99fff8",
       "path": "task.md",
       "reason": "Director bookkeeping row recording the accepted T3 gate conclusion and the audit-derived earliest clean start. It documents the machine-derived boundary and does not use the hold-out for model, feature, threshold or direction selection.",
@@ -874,7 +874,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 84,
+      "line_no": 89,
       "line_sha256": "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -883,7 +883,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 93,
+      "line_no": 98,
       "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -892,7 +892,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 675,
+      "line_no": 680,
       "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -901,7 +901,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 698,
+      "line_no": 703,
       "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -910,7 +910,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 701,
+      "line_no": 706,
       "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
       "path": "task.md",
       "reason": "This task inventory records a broker loader coverage audit rather than hold-out use.",
@@ -919,7 +919,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 69,
+      "line_no": 74,
       "line_sha256": "9f29e42dd65fecab866d7806532cbc07d910bdc5dcbb7b35459bbff483e661c6",
       "path": "task.md",
       "reason": "Director bookkeeping row recording the R1a audit outcome: it restates the audited window, the three driver load windows found in violation, and the derived max_touched_date/earliest_clean_start. It documents the audit result and therefore mirrors the contract; it is not itself a record of using the hold-out for selection.",
@@ -1108,7 +1108,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 72,
+      "line_no": 77,
       "line_sha256": "59f9f9bd46deb6f1dca2e939caed3f86a47e29f462af5aba10d24780997f71a7",
       "path": "task.md",
       "reason": "Director bookkeeping row for R1a-3a-2, rewritten on 2026-09-02 when the item was closed (commit e84c5d3). Its in-window dates are (a) the ruled hold-out window itself, restated as the contract T3 must satisfy, and (b) an external consumption endpoint read out of the invest_lab report for the xs_momentum registry row, which the 2026-09-01 cross-market ruling already covers. It documents the audit outcome; it is not a selection, load, or training window for this repo.",
@@ -1944,7 +1944,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2205,
+      "line_no": 2351,
       "line_sha256": "ae6015d1d5177a233c35cd63641be715118cb493699631144223367d4772ee02",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -1953,7 +1953,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2206,
+      "line_no": 2352,
       "line_sha256": "e3068655955238f2007d5b472cd12dd3e9754a0ed2bf923c44d9373bdbfd42d5",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -1962,7 +1962,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2207,
+      "line_no": 2353,
       "line_sha256": "64ee929a430d319df68bb56fbff2d340f58406a2d3a97b0f50cfc7dd168b4cd1",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -1971,7 +1971,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2219,
+      "line_no": 2365,
       "line_sha256": "436a954c2387d7ff817020f846121231a70606ea69d2a7b32ec751564c1eef8e",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -1980,7 +1980,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2229,
+      "line_no": 2375,
       "line_sha256": "380be487e9ba6d0d908b20fd32c6b6618e259afe91bf0cc753cf33464c02bb8d",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -1989,7 +1989,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2256,
+      "line_no": 2402,
       "line_sha256": "da473e7c93845faecf8813417da16b6ce2f108880885aaa572190a36eeed024d",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -1998,7 +1998,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2267,
+      "line_no": 2413,
       "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2007,7 +2007,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2268,
+      "line_no": 2414,
       "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2016,7 +2016,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2269,
+      "line_no": 2415,
       "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2025,7 +2025,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2270,
+      "line_no": 2416,
       "line_sha256": "e3135de07c78ae3366c7b5c1c23153cca6c370fba1b87928b5eea85e115dd8b7",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2034,7 +2034,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2273,
+      "line_no": 2419,
       "line_sha256": "6eb2465ad3294677790309d36520185f6282f0d769c5f33d141b344330f50c7e",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2043,7 +2043,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2274,
+      "line_no": 2420,
       "line_sha256": "174452afee048e20a65c0d9310e54f9e3c6ad1c8ef66f92c1d296a63f9d2e2c9",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2052,7 +2052,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2275,
+      "line_no": 2421,
       "line_sha256": "a42c4a9bf4a99e6ead6423cb60dac550de6dcf61c7b0bc430b88edfa1a3d8ce6",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2061,7 +2061,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2299,
+      "line_no": 2445,
       "line_sha256": "ec39413d1d31d7712aa34f07e2ff560bf26dba1561d6834da8ca27abc57a04cb",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2070,7 +2070,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2314,
+      "line_no": 2460,
       "line_sha256": "1bda05aea960294a7288f2f87be48d61290af16ac6fb3411e4d4c43c9baae600",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2079,7 +2079,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2315,
+      "line_no": 2461,
       "line_sha256": "32187aa90d01ee368230905722b6cf46a76d9a3ee45ec7e0324d1634f2b98f84",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2088,7 +2088,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2330,
+      "line_no": 2476,
       "line_sha256": "b374a018f4515c3899878404f5a9ec4371bc4ee0ab35a9c0d4980c3be94482cc",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2097,7 +2097,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2377,
+      "line_no": 2523,
       "line_sha256": "d06ddbacad2ccee395b562997c978c305c552c7be2e9f4ca367d7200504b80d9",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2106,7 +2106,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2382,
+      "line_no": 2528,
       "line_sha256": "fa502329c5fe1597d9c585687c08618e9b515404bf3a455d704ddf949bee33ca",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2115,7 +2115,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2388,
+      "line_no": 2534,
       "line_sha256": "8c4d8c461d6978af2439ea99d3eb1bcd25125aa786b160704d0f3cb6fe773f6c",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2124,7 +2124,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2393,
+      "line_no": 2539,
       "line_sha256": "8f8610c0712cf660bdad97de4813c039c596264bac4dfb32824ee977b26b0c7b",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2133,7 +2133,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2403,
+      "line_no": 2549,
       "line_sha256": "8c4d8c461d6978af2439ea99d3eb1bcd25125aa786b160704d0f3cb6fe773f6c",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2142,7 +2142,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2434,
+      "line_no": 2580,
       "line_sha256": "d53aa8d0b51e667871a4c3afaf11c9fa0c5869013b1df1ca26c4bb3288218bff",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2205,34 +2205,34 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "ab8e65ab97ed6bca4057a7e707fcaee68a802db19e2ecdc0d80340b5faf63d16",
+      "file_sha256": "b257346efad2610dc61fc71f426d168b11584f5553e9d89a787883ddc5d7e2e6",
       "path": "docs/06-測試與裁決摘要.md",
-      "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核（逐行檢查同時帶窗前與窗後日期的行，本檔為 0 行）確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。 20260906Z 因追加 price_chip 機制探針段落而重新具結：重跑同一逐行檢查，仍為 0 行，且新增段落未引入任何 ISO 日期 token；本次是重驗後具結，不是只刷新雜湊。 同日再次因追加 trial 25 段落而重新具結，重驗仍為 0 行。",
+      "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核（逐行檢查同時帶窗前與窗後日期的行，本檔為 0 行）確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。 20260906Z 因追加 price_chip 機制探針段落而重新具結：重跑同一逐行檢查，仍為 0 行，且新增段落未引入任何 ISO 日期 token；本次是重驗後具結，不是只刷新雜湊。 同日再次因追加 trial 25 段落而重新具結，重驗仍為 0 行。20260910Z 因加入 T1-v2 驗收紀錄再驗：同列同時含窗前與窗後 ISO 日期仍為 0 行，沒有跨窗 selection/load interval。20260911Z 因加入 T1-v2 source closure 結果再驗：新增內容只記載 T1 NO-GO 與測試結果，未宣告或載入跨 T3 hold-out 的 selection/load interval。 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。",
       "verdict": "clean"
     },
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "39581cc4fbd72fec169178e80c5b1cc283bfecec7f0a10758d9d13d828b616a2",
+      "file_sha256": "9c3cd126ef38ef936d4cdb31153d553a628564f8a1df390447c4df9cd342e356",
       "path": "docs/07-缺料與阻塞問題.md",
-      "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點。人工複核 3 行同時帶窗前與窗後日期的列（L-2／S-3／D-1），每一行都是「歷史區間 + 記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。",
+      "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點。人工複核 3 行同時帶窗前與窗後日期的列（L-2／S-3／D-1），每一行都是「歷史區間 + 記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z 因 T1-v2 文件同步再驗：同列候選仍只有第 18、19、34 行，共 3 行，語義仍是歷史區間／資料端點加記帳日，沒有跨窗 selection/load interval。20260911Z 因新增 T1-V2-2 source bundle blocker 再驗：新增列只記錄 2019-2020 readiness 範圍與 2026-09-11 記帳日，不是 T3 selection/load interval；原資料涵蓋列也維持同一語義。 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。",
       "verdict": "clean"
     },
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "ee74ad97e74a22557d457cdc701d706b28fad098dc0a0a9f07c33993ea9d9cac",
+      "file_sha256": "c90d5b580002db3e06ab66c2d55496ad755baad535bbb9846229ff08e63179c9",
       "path": "docs/README.md",
-      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260906Z after inserting the probe row: the same line-by-line check still finds zero lines carrying both a pre- and post-window date, and the inserted row introduces no ISO token. Re-verified, not merely re-hashed. Re-attested again the same day after inserting the trial-25 row; re-checked, still zero.",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260906Z after inserting the probe row: the same line-by-line check still finds zero lines carrying both a pre- and post-window date, and the inserted row introduces no ISO token. Re-verified, not merely re-hashed. Re-attested again the same day after inserting the trial-25 row; re-checked, still zero. Re-attested 20260910Z after the T1-v2 status update: the line-by-line check still finds zero lines carrying both a pre- and post-window ISO date, so no spanning selection/load interval exists. Re-attested 20260911Z after the source-closure status update: it adds a T1 blocker summary only and no T3 selection/load interval. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。",
       "verdict": "clean"
     },
     {
       "candidate_type": "spanning_candidate",
       "path": "tests/test_holdout_audit.py",
-      "file_sha256": "145358a6b48c30f121a6de7d4bb10babc7b71c5e8a167cb46f94de1f01878e4b",
+      "file_sha256": "6e75e49baa64f82e48130831887ea27ddce040dc6008b1c3558a634b3f946274",
       "category": "no_spanning_interval",
       "verdict": "clean",
-      "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。"
+      "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。20260910Z 因加入 T1-v1 closed-shape 測試而重驗：新增日期皆為 scanner unit fixtures；實際 window-shaped literals 仍逐行以 synthetic_fixture 分類，沒有 production selection/load interval。"
     },
     {
       "candidate_type": "in_range_token",
@@ -2273,7 +2273,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2475,
+      "line_no": 2621,
       "line_sha256": "031e97773ad730126d35ff4f15df071ba0ce71fe7b348b1800ab50efbf2cd021",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2282,7 +2282,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2493,
+      "line_no": 2639,
       "line_sha256": "b3a45bd393032f4b77972ae0c24a93d532cb33f33d742c6c3623c907ea8d5e77",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2291,7 +2291,7 @@
     {
       "candidate_type": "in_range_token",
       "path": "tests/test_holdout_audit.py",
-      "line_no": 2494,
+      "line_no": 2640,
       "line_sha256": "fcaf1047a4985da7693293dca751ea21713d91426504541ea3a7c0cf090a1e7f",
       "category": "synthetic_fixture",
       "verdict": "clean",
@@ -2464,6 +2464,14 @@
       "verdict": "clean"
     },
     {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "727f6369614257ca5586d855486762503a81b6f496befaa8cb1e6efcfc87e5ed",
+      "path": "tests/test_t1_v2_source_closure.py",
+      "reason": "檔案中的窗前日期是 T1 readiness、公告日與修訂歷史的合成測試 fixture；窗後 2026-09-11 是 prospective generation 的固定測試 run id。逐一複核後，這些日期分屬獨立測試案例，沒有 production selection/load interval，也沒有讀取 T3 hold-out outcome。20260918Z 新增的 archive-stability test 只檢查 filesystem path，未新增日期、production data load 或 outcome access。 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。",
+      "verdict": "clean"
+    },
+    {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
       "line_no": 39,
@@ -2475,9 +2483,9 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "f5909a6a060e04dee3ee62f0d481444df65c3b5f748ad361ce5072855e2f0dcf",
+      "file_sha256": "718793f01d99aae72c84e9321194ce3df5d1a2b71f8ebb7453de2deafd914543",
       "path": "task.md",
-      "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 這兩個資料涵蓋端點。人工複核 8 行同時帶窗前與窗後日期的待辦列，每一行都是「歷史設定 + 本輪記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。 20260906Z 因在 MVP 列追加 price_chip 機制探針記載而重新具結：重跑同一逐行檢查，仍為同樣 8 行（52/54/66/69/72/77/79/93），追加文字未引入任何 ISO 日期 token；本次是重驗後具結，不是只刷新雜湊。 同日再次因在 MVP 列追加 trial 25 記載而重新具結，重驗仍為同樣 8 行。",
+      "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是 2026-08/09 的記帳與撰寫日期，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 這兩個資料涵蓋端點。人工複核 8 行同時帶窗前與窗後日期的待辦列，每一行都是「歷史設定 + 本輪記帳日」並列而非單一區間；全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。 20260906Z 因在 MVP 列追加 price_chip 機制探針記載而重新具結：重跑同一逐行檢查，仍為同樣 8 行（52/54/66/69/72/77/79/93），追加文字未引入任何 ISO 日期 token；本次是重驗後具結，不是只刷新雜湊。 同日再次因在 MVP 列追加 trial 25 記載而重新具結，重驗仍為同樣 8 行。20260910Z 因 T1-v2 任務與狀態同步再驗：現行同列候選為第 54、66、69、72、77、79、93、675、698、701 行，共 10 行；逐列均為歷史研究設定／來源覆蓋端點與 2026 記帳資訊並列，沒有跨越候選 hold-out 的 selection/load interval。20260911Z 因 source-closure 結果新增一列後再驗：既有同列候選整體位移一行，新列只並列 T1 歷史 readiness 區間與記帳日；沒有新增跨越 T3 hold-out 的 selection/load interval。 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。",
       "verdict": "clean"
     },
     {
@@ -2496,6 +2504,225 @@
       "line_sha256": "9b3a9f6766b7c2f5d52451efaa40c44009c7fa7c2eda30842269b8bc618c5b27",
       "path": "notes/mvp-runs/preregistration-step2-robustness.md",
       "reason": "步驟 ② 的預註冊文件，複述現行 hold-out 的邊界常數，用途是**宣告該段不被碰觸**（② 只用已燒掉的舊 hold-out 2022-02-01~2023-12-31 作為延長 embargo）。它沒有拿 hold-out 做模型、特徵、門檻或方向的選擇，是機器推導常數的文件鏡射。 本行為同一宣告的迄界（markdown 折行所致）。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "ef0fe77dd16052374c16f9d4f39809a195192d768a881a43d3cad42a139eeab0",
+      "locator": "line[1].holdout",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "70a4bd4464ecee05641cc0f1a8658112c9ace7171e9faf3181761661829cffcd",
+      "locator": "line[2].holdout",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "33c1f4854330f4700b7b145a0fc026c67069ec96f9c3056fa4bcbff71ffba671",
+      "locator": "line[3].holdout",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "dcc37da700eedd08eca341503393d0e4e7edd9e17a559ce830ad5cdc595a1486",
+      "locator": "line[4].holdout",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "3f66e8f342cfce03d133e98c74d8cc5a27ebc72b3643abc23c6b9d188a04141f",
+      "locator": "line[5].holdout",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "c0221682a577391b4169ece89841b91d40b397e4c1e9c72730f0ffd388a65217",
+      "locator": "line[6].holdout",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "92c82a6f3aae858f7a7f3088741c09014abe719244e25c53b892bf627fb2912a",
+      "locator": "line[7].holdout",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "690d7abd07b54abeb9a3a86898af39a3692e02b38a8f8cadf8cb2c07a61f1d48",
+      "locator": "line[8].select_range",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "690d7abd07b54abeb9a3a86898af39a3692e02b38a8f8cadf8cb2c07a61f1d48",
+      "locator": "line[8].train",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "690d7abd07b54abeb9a3a86898af39a3692e02b38a8f8cadf8cb2c07a61f1d48",
+      "locator": "line[8].holdout",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "8c87ee310633038f23dc0a535c44ce99c0e08c0537be81b04e058fd9142a2a4a",
+      "locator": "line[13].select_range",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "8c87ee310633038f23dc0a535c44ce99c0e08c0537be81b04e058fd9142a2a4a",
+      "locator": "line[13].train",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "8c87ee310633038f23dc0a535c44ce99c0e08c0537be81b04e058fd9142a2a4a",
+      "locator": "line[13].holdout",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "e888e6e2edcedacd75171caadf4afe85f4cf34a659ca432727d4a4534dd9617b",
+      "locator": "line[14].holdout",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "59021099e61e1d20cdf9caf3ad2ad62ab26e8950ee60cade4eab53e36363a5f1",
+      "locator": "line[15].holdout",
+      "path": "runs/backups/trials-before-t1-20260909Z.jsonl",
+      "producer_identity": "identity_absent",
+      "reason": "事前 trial-ledger backup 沒有可驗證的 producer identity；候選維持不可驗證，不能繼承 trials 身分。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "report_window",
+      "category": "unverifiable",
+      "digest": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "locator": "coverage.lending_zero_activity_audit.checks.applies_to.panel_window",
+      "path": "runs/t1_full/20260909T094803Z/report.json",
+      "producer_identity": "identity_absent",
+      "reason": "T1-v1 report 未提供可驗證的 producer identity；boolean window candidate 維持不可驗證。",
+      "verdict": "unverifiable"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "e1f0af3c6cfcf04405bdc738bd632645b6c716aa426504f61d36d4d78a42c933",
+      "path": "notes/t1-runs/20260910Z-t1-v2-source-blocking.json",
+      "reason": "Outcome-blind T1-v2 source blocker：窗前日期是 readiness/source coverage evidence，2026-09-10 是 artifact 產生時間；沒有單一 selection/load interval 跨入 T3 hold-out，也沒有讀取 outcome。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "data_availability",
+      "line_no": 61,
+      "line_sha256": "1009bfeab3eaf7dc7a64d7ecaefaa1f57073d1fd6faae2707f2e6c260fd6aefb",
+      "path": "invest_ml/train/temporal_applicability.py",
+      "reason": "User-ruled frozen price-breakpoint lifecycle evidence for T1 readiness applicability；不是模型、特徵、門檻、方向選擇或 outcome 使用。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "9189e8918d580ac6ed8daa81be371ba80c6de152541eb83581fb2f21477cdac0",
+      "path": "invest_ml/train/temporal_applicability.py",
+      "reason": "窗前日期是封閉 listing/delisting breakpoint，窗後日期是 2026-09-02 ruling provenance；離散 lifecycle evidence 不構成 selection/load interval，hold-out 內的 2025-05-26 breakpoint 已由獨立 data_availability row 綁定。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "synthetic_fixture",
+      "line_no": 51,
+      "line_sha256": "7d424e74bad7cb909010ec9c3e232510a167400f1d6d66c6e8f472b90836c6d2",
+      "path": "tests/test_temporal_applicability.py",
+      "reason": "合成 source-availability 單元測試 fixture；未載入 repo market data 或 outcome，也不是實際 selection/load interval。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "synthetic_fixture",
+      "line_no": 162,
+      "line_sha256": "d1b39d14a3ba6f1c8ec46e4f107fd1ecc41099bb1e6f23a28e79af7c74fbc77b",
+      "path": "tests/test_temporal_applicability.py",
+      "reason": "合成 500-day source-lag 單元測試 fixture；未載入 repo market data 或 outcome，也不是實際 selection/load interval。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "de0e7a7a858522c68e439cf100a679f1242a5a2fb469e5408380c6e8ab77a5e8",
+      "path": "tests/test_temporal_applicability.py",
+      "reason": "窗前日期是多個 synthetic lifecycle/readiness fixtures，窗後日期是 2026-09-10 fixture created_at；測試案例聚合不構成 production selection/load interval。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "no_spanning_interval",
+      "file_sha256": "4fd4d658fbdd35a57d3390698e12d0f7caf239fd5f2cd1706f1a61c83b1d124c",
+      "path": "notes/mvp-runs/20260919Z-trial28-financial-eligibility-results.md",
+      "reason": "20260919Z 人工複核：窗前日期是固定的 Trial-28 研究視窗與資料涵蓋，窗後日期是結果撰寫日；Goodinfo 股利缺口 batch 的新增內容沒有宣告或載入跨越 T3 hold-out 的 selection/load interval。",
       "verdict": "clean"
     }
   ],

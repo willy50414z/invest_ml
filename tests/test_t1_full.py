@@ -745,6 +745,15 @@ def test_strict_run_id_rejects_ambiguous_or_unsafe_values(run_id: str) -> None:
         t1.validate_run_id(run_id)
 
 
+def test_v1_executable_is_retired_after_the_canonical_failure() -> None:
+    with pytest.raises(t1.T1FullError, match="v1 is retired"):
+        t1.main()
+
+
+def test_retired_canonical_run_id_is_fixed() -> None:
+    assert t1.RETIRED_CANONICAL_RUN_ID == "20260909T094803Z"
+
+
 def test_driver_ast_keeps_train_select_only_red_lines() -> None:
     tree = ast.parse(Path(t1.__file__).read_text(encoding="utf-8"))
     called_names = {

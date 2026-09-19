@@ -13,6 +13,15 @@ import pytest
 from invest_ml.train import trial28_financial_eligibility as eligibility
 
 
+def _qualified_name(node: ast.AST) -> str:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        owner = _qualified_name(node.value)
+        return f"{owner}.{node.attr}" if owner else node.attr
+    return ""
+
+
 def _identity(name: str, character: str) -> dict[str, str]:
     return {"locator": f"fixture://{name}", "sha256": character * 64}
 
@@ -172,6 +181,28 @@ def test_module_has_no_outcome_or_fit_dependency() -> None:
     )
     assert not any(any(token in module for token in forbidden) for module in imported)
 
+    called = {
+        _qualified_name(node.func)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+    }
+    forbidden_calls = {
+        "adjudicate_external_signal",
+        "compute_metrics",
+        "compute_outcomes",
+        "evaluate_context",
+        "fit",
+        "make_labels",
+        "predict",
+        "predict_proba",
+        "prepare_context",
+        "score",
+        "simulate",
+    }
+    assert not {
+        name for name in called if name.rsplit(".", 1)[-1] in forbidden_calls
+    }
+
 
 def test_dependency_report_ignores_unused_sources_but_binds_actual_sources() -> None:
     baseline = _dependency_report()
@@ -195,6 +226,34 @@ def test_dependency_report_ignores_unused_sources_but_binds_actual_sources() -> 
     ):
         eligibility.validate_dependency_report(
             {**baseline, "dependencies": price_changed["dependencies"]}
+        )
+
+
+@pytest.mark.parametrize("dependency", eligibility.REQUIRED_DEPENDENCIES)
+def test_each_actual_dependency_mutation_changes_replay_identity(
+    dependency: str,
+) -> None:
+    baseline_report = _dependency_report()
+    baseline_artifact = _artifact()
+    changed_report = _dependency_report(
+        **{dependency: _identity(f"{dependency}-mutated", "8")}
+    )
+    statements, ratios = _financial_frames()
+    changed_artifact = eligibility.build_eligibility_artifact(
+        _descriptor(), statements, ratios, _calendars(), changed_report
+    )
+
+    assert changed_report["report_sha256"] != baseline_report["report_sha256"]
+    assert changed_artifact["artifact_sha256"] != baseline_artifact[
+        "artifact_sha256"
+    ]
+    with pytest.raises(
+        eligibility.Trial28FinancialEligibilityError,
+        match="replay differs",
+    ):
+        eligibility.validate_deterministic_replay(
+            baseline_artifact,
+            changed_artifact,
         )
 
 
@@ -226,6 +285,63 @@ def test_partial_financial_nan_is_retained_but_zero_legal_period_is_excluded() -
     assert artifact["annual_candidates"]["2021"] == ["A"]
     assert artifact["target_population"] == "TEJ source-covered mid_small"
     assert artifact["full_t1_status"] == "no_go_unchanged"
+
+
+def test_membership_without_applicable_execution_bar_is_structural_zero() -> None:
+    statements, ratios = _financial_frames()
+    descriptor = {
+        "tier": "mid_small",
+        "membership": {
+            str(year): (["B"] if year == 2016 else ["A"])
+            for year in eligibility.TIER_YEARS
+        },
+    }
+    calendars = _calendars()
+    calendars["B"] = pd.DatetimeIndex(["2015-10-01"], tz="UTC")
+
+    artifact = eligibility.build_eligibility_artifact(
+        descriptor,
+        statements,
+        ratios,
+        calendars,
+        _dependency_report(),
+    )
+
+    assert "B" in artifact["excluded_symbols"]
+    assert artifact["symbols"]["B"]["reason"] == "structural_zero_coverage"
+    assert artifact["symbols"]["B"]["effective_membership_span"] == {
+        "years": [2016],
+        "first_bar": None,
+        "last_bar": None,
+    }
+
+
+def test_no_go_blocker_preserves_trial_count_and_exact_missing_set() -> None:
+    dependency = _dependency_report()
+    artifact = _artifact()
+    reconciliation = _decision_report(eligibility.DB_RECONCILIATION_SCHEMA)
+    dividends = _dividend_report("no_go")
+    readiness = eligibility.build_readiness_audit(
+        dependency, artifact, reconciliation, dividends
+    )
+
+    blocker = eligibility.build_no_go_blocker(readiness, dividends)
+
+    assert blocker["symbols"] == ["A"]
+    assert blocker["trial_count_before"] == blocker["trial_count_after"] == "27 -> 28"
+    assert blocker["counts_as_trial"] is False
+    assert "create_trial28_handoff" in blocker["forbidden_actions"]
+
+    tampered = copy.deepcopy(blocker)
+    tampered["legal_next_actions"] = ["exclude_blocked_symbols"]
+    tampered["blocker_sha256"] = eligibility.canonical_sha256(
+        {key: value for key, value in tampered.items() if key != "blocker_sha256"}
+    )
+    with pytest.raises(
+        eligibility.Trial28FinancialEligibilityError,
+        match="action contract changed",
+    ):
+        eligibility.validate_no_go_blocker(tampered)
 
 
 def test_announcement_must_match_and_shift_one_bar_into_applicable_membership() -> None:
@@ -261,7 +377,7 @@ def test_announcement_must_match_and_shift_one_bar_into_applicable_membership() 
         (None, "2021-05-15"),
         ("2021-03-30", "2021-03-30"),
         ("2021-05-15", "2021-05-16"),
-        ("2026-05-15", "2026-05-15"),
+        ("2024-01-01", "2024-01-01"),
     ],
 )
 def test_invalid_clock_or_window_never_counts_as_coverage(
@@ -354,14 +470,13 @@ def test_consumer_guard_rejects_replacement_and_segment_or_seed_drift() -> None:
         "annual_candidates": copy.deepcopy(artifact["annual_candidates"]),
         "set_sha256": artifact["set_sha256"],
     }
-    eligibility.guard_consumer_sets(
-        artifact,
-        {
-            "train-seed-1": exact,
-            "screen-seed-5-q99": copy.deepcopy(exact),
-            "portfolio": copy.deepcopy(exact),
-        },
-    )
+    consumers = {
+        f"{segment}-seed-{seed}-q99": copy.deepcopy(exact)
+        for segment in ("train", "select", "screen")
+        for seed in range(1, 6)
+    }
+    consumers["portfolio"] = copy.deepcopy(exact)
+    eligibility.guard_consumer_sets(artifact, consumers)
 
     drifted = copy.deepcopy(exact)
     drifted["annual_candidates"]["2021"] = ["A", "B"]
@@ -802,6 +917,7 @@ def test_dividend_three_states_do_not_treat_a_missing_file_as_zero() -> None:
     assert report["states"] == {
         "positive_events": ["A"],
         "attested_zero_events": ["B"],
+        "retained_nan": [],
         "missing_source_identity": ["C"],
     }
     assert report["decision"] == "no_go"
@@ -821,6 +937,25 @@ def test_dividend_three_states_do_not_treat_a_missing_file_as_zero() -> None:
         },
     )
     assert resolved["decision"] == "go"
+
+    retained_nan = eligibility.build_dividend_source_report(
+        ["A", "B", "C"],
+        {"A": positive, "B": pd.DataFrame(), "C": None},
+        source_identities={"A": _identity("A-dividends", "a")},
+        negative_attestations={"B": attestation},
+        retained_nan_attestations={
+            "C": {
+                "locator": "fixture://C-retained-nan",
+                "sha256": "c" * 64,
+                "window": list(eligibility.ENRICH_WINDOW),
+                "feature_value": "nan",
+                "retained": True,
+                "basis": "source_not_sustainably_updateable",
+            }
+        },
+    )
+    assert retained_nan["decision"] == "go"
+    assert retained_nan["states"]["retained_nan"] == ["C"]
 
 
 def test_dividend_zero_attestation_conflicting_with_events_fails_closed() -> None:

@@ -1,0 +1,9 @@
+{
+  "files": {
+    "baseline-manifest.json": "719728d7794e9f4b7acb0e7cf1f8c017792720a9809c1f89d9102a9f6ecc9b82",
+    "blocker.json": "458c673122c6d44c01676f7dfd71a81d98d0b87f792fd23740ee09ef77213959",
+    "closure.json": "e962b61b790132c49dcaf387821370d083c66bf8e935bdb78add26d15a391a2b"
+  },
+  "generation_id": "131ccb39f65a973e",
+  "schema": "invest_ml.t1_v2_source_closure_active/v1"
+}

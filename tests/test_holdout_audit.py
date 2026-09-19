@@ -2137,6 +2137,152 @@ def test_report_status_enum_literal_dotted_bracket_key_does_not_match_schema(
     assert hit["evidence"]["value"] == "available"
 
 
+def _t1_full_shape_findings(payload: dict[str, Any]) -> list[H.RangeFinding]:
+    findings: list[H.RangeFinding] = []
+    H._usage_windows(
+        payload,
+        findings=findings,
+        schema_scope="runs/t1_full/20260909T094803Z/report.json",
+    )
+    return findings
+
+
+def test_t1_full_closed_shape_schemas_reconcile_new_report_paths() -> None:
+    payload = {
+        "boundary_warmup": {
+            "rows": [
+                {"budget_understated_symbols": ["1215", "1235"]},
+                {"budget_understated_symbols": ["1215", "1235"]},
+                {},
+            ]
+        },
+        "manifest": {
+            "repos": [
+                {
+                    "name": "invest_ml",
+                    "root": "/repo/invest_ml",
+                    "head_sha": "a" * 40,
+                    "branch": "main",
+                    "dirty": False,
+                },
+                {
+                    "name": "invest_lab",
+                    "root": "/repo/invest_lab",
+                    "head_sha": "b" * 40,
+                    "branch": "main",
+                    "dirty": False,
+                },
+            ]
+        },
+        "residual_gate": {
+            "allowed_for": ["T2_select_only", "T3_single_holdout_verdict"],
+        },
+    }
+
+    findings = _t1_full_shape_findings(payload)
+    by_locator = {finding.display_locator: finding for finding in findings}
+
+    assert by_locator[
+        "boundary_warmup.rows.0.budget_understated_symbols"
+    ].kind == "mechanical_non_temporal"
+    assert by_locator[
+        "boundary_warmup.rows.1.budget_understated_symbols"
+    ].kind == "mechanical_non_temporal"
+    assert by_locator["manifest.repos"].kind == "mechanical_container"
+    assert by_locator["residual_gate.allowed_for"].kind == "mechanical_non_temporal"
+    assert not [finding for finding in findings if finding.kind == "unresolved"]
+
+
+@pytest.mark.parametrize(
+    ("payload", "locator", "reason"),
+    [
+        (
+            {"boundary_warmup": {"rows": [{"budget_understated_symbols": ["bad"]}]}},
+            "boundary_warmup.rows.0.budget_understated_symbols",
+            "not_a_unique_tw_symbol_list",
+        ),
+        (
+            {"manifest": {"repos": [{"name": "invest_ml"}]}},
+            "manifest.repos",
+            "repo_state_declaration_invalid",
+        ),
+        (
+            {"residual_gate": {"allowed_for": ["T3_single_holdout_verdict"]}},
+            "residual_gate.allowed_for",
+            "value_outside_t1_residual_allowed_for_enum",
+        ),
+        (
+            {"residual_gate": {"allowed_for": "T2_select_only"}},
+            "residual_gate.allowed_for",
+            "value_outside_t1_residual_allowed_for_enum",
+        ),
+    ],
+)
+def test_t1_full_closed_shape_schemas_fail_closed_on_mutation(
+    payload: dict[str, Any],
+    locator: str,
+    reason: str,
+) -> None:
+    findings = _t1_full_shape_findings(payload)
+    finding = next(row for row in findings if row.display_locator == locator)
+
+    assert finding.kind == "unresolved"
+    assert finding.schema_match is not None
+    assert finding.schema_match.reason == reason
+
+
+def _t1_v1_failure_baseline_findings(payload: dict[str, Any]) -> list[H.RangeFinding]:
+    findings: list[H.RangeFinding] = []
+    H._usage_windows(
+        payload,
+        findings=findings,
+        schema_scope="invest_ml/train/t1_v1_failure_baseline.json",
+    )
+    return findings
+
+
+def test_t1_v1_failure_baseline_closed_shape_reconciles_non_temporal_values() -> None:
+    findings = _t1_v1_failure_baseline_findings(
+        {
+            "load_accounting": {"out_of_window": ["1107", "1294"]},
+            "violation_summary": {"non_out_of_window": 98},
+        }
+    )
+    by_locator = {finding.display_locator: finding for finding in findings}
+
+    assert by_locator["load_accounting.out_of_window"].kind == "mechanical_non_temporal"
+    assert by_locator["violation_summary.non_out_of_window"].kind == "mechanical_non_temporal"
+    assert not [finding for finding in findings if finding.kind == "unresolved"]
+
+
+@pytest.mark.parametrize(
+    ("payload", "locator", "reason"),
+    [
+        (
+            {"load_accounting": {"out_of_window": ["bad"]}},
+            "load_accounting.out_of_window",
+            "not_a_unique_tw_symbol_list",
+        ),
+        (
+            {"violation_summary": {"non_out_of_window": 97}},
+            "violation_summary.non_out_of_window",
+            "value_not_canonical_t1_v1_non_out_of_window_count",
+        ),
+    ],
+)
+def test_t1_v1_failure_baseline_closed_shape_fails_on_mutation(
+    payload: dict[str, Any],
+    locator: str,
+    reason: str,
+) -> None:
+    findings = _t1_v1_failure_baseline_findings(payload)
+    finding = next(row for row in findings if row.display_locator == locator)
+
+    assert finding.kind == "unresolved"
+    assert finding.schema_match is not None
+    assert finding.schema_match.reason == reason
+
+
 def test_run_csv_unresolved_window_accepts_exact_classification(tmp_path: Path) -> None:
     root = _fixture_repo(tmp_path)
     cell = f"{HOLDOUT_START.isoformat()}..notadate"

@@ -1,0 +1,9 @@
+{
+  "closure_path": "openspec/changes/close-t1-v2-source-readiness/evidence/generations/131ccb39f65a973e/closure.json",
+  "closure_sha256": "394ce58c81ed02e58c5160926b6592159890c6e5b170a977b1d7c6d49c11238a",
+  "decision": "no_go",
+  "generation_id": "131ccb39f65a973e",
+  "holdout_look": false,
+  "schema": "invest_ml.t1_v2_source_closure_active/v1",
+  "sha256": "145db23f44c043d93e286baa8fba1fde4f53e71e5e7c4a1c295e8ef7095829b8"
+}
