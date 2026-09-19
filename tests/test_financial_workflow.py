@@ -132,6 +132,19 @@ def test_execute_rejects_no_go_before_worktree_or_fit(tmp_path: Path, monkeypatc
         workflow.execute_once(_audit(tmp_path / "audit.json", "data_feasibility_fail"))
 
 
+def test_execute_resolves_relative_audit_and_repo_paths_before_read(
+    tmp_path: Path, monkeypatch
+) -> None:
+    audit = _audit(tmp_path / "audit.json", "data_feasibility_fail")
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(workflow.FinancialWorkflowError, match="fitting is forbidden"):
+        workflow.execute_once(
+            audit.relative_to(tmp_path),
+            repo_root=Path("."),
+        )
+
+
 def test_no_go_readiness_writes_neither_amendment_nor_handoff(tmp_path: Path) -> None:
     amendment = tmp_path / "amendment.json"
     handoff = tmp_path / "handoff.json"

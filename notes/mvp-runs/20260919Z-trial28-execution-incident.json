@@ -1,0 +1,53 @@
+{
+  "schema": "invest_ml.financial_screen_incident/v1",
+  "created_at": "2026-09-19T11:06:10Z",
+  "trial_id": "financial-levels-trial28",
+  "trial_count": "27 -> 28",
+  "pre_fit_commit": "4c0da560d79ad54b35ac8367aef23f3c4b309913",
+  "ledger": {
+    "path": "notes/mvp-runs/financial-screen-events.jsonl",
+    "sha256": "cb421fb14b406ae7772fe5a5cd3c7d16dd0fe57c196905a747b8bcc4c59568ef",
+    "line_count": 2,
+    "transition": [
+      "started",
+      "execution_failed"
+    ],
+    "run_index_financial_screen_trials": 1,
+    "run_index_invalid": 0
+  },
+  "failure": {
+    "type": "ValueError",
+    "message": "'evidence/trial28_financial_eligibility_user_ruling/readiness.json' is not in the subpath of '/home/willy/code/invest_ml'",
+    "code_locator": "invest_ml/train/financial_workflow.py:580@4c0da560d79ad54b35ac8367aef23f3c4b309913",
+    "cause": "relative audit path was passed to Path.relative_to() with an absolute repository root after evaluation completed"
+  },
+  "control_flow_observation": {
+    "value": "pass_only_branch_reached",
+    "basis": "the fixed code reaches the failing bundle argument only after evaluate_context returns and the basic_strategy_success false branch is skipped",
+    "allowed_interpretation": "the in-memory boolean was true before publication failed",
+    "forbidden_interpretations": [
+      "screen_pass_not_verdict",
+      "four_gate_metrics_recovered",
+      "candidate_frozen",
+      "formal_verdict"
+    ]
+  },
+  "final_state": {
+    "run_status": "execution_failed",
+    "decision": "not_evaluated",
+    "basic_strategy_success": null,
+    "trial_number": 28,
+    "candidate_frozen": false,
+    "bundle": null,
+    "staging_present": false,
+    "metrics_payload_persisted": false
+  },
+  "recovery_policy": {
+    "trial28_refit_permitted": false,
+    "ledger_rewrite_permitted": false,
+    "automatic_retry_permitted": false,
+    "next_legal_action": "explicitly authorise a new trial_id counted 28 -> 29 and disclose that Trial 28 reached the pass-only branch"
+  },
+  "incident_sha256_scope": "canonical JSON excluding top-level incident_sha256",
+  "incident_sha256": "e3952e743f005029d20e3c8df8a9925055953107f67dafd46ddec09467f1f8d5"
+}

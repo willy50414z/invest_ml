@@ -80,7 +80,7 @@
 
 | # | 待辦 | 為什麼重要 | 出處 |
 |---|------|-----------|------|
-| **T28** | **在乾淨 commit 上執行已凍結的 Trial 28 一次性 screen** | Readiness、preregistration、amendment 與 handoff 已 GO，但 `execute_once` 會拒絕 dirty worktree。不得繞過 gate、重寫既有 handoff 或在未提交程式／證據上 fit | [readiness 結果](../notes/mvp-runs/20260919Z-trial28-owner-ruling-readiness-results.md)、[handoff](../notes/mvp-runs/trial28-financial-eligibility-handoff.json) |
+| **T29-R** | **裁示是否以 Trial 29 重現 Trial 28 的 exact frozen candidate** | Trial 28 已花費並因 bundle source-manifest 的相對路徑 bug 終止；只可證明曾到達 pass-only branch，沒有可發布的 metrics/model checkpoint。不得以 Trial 28 重跑；若核准，Trial 29 必須固定相同資料、設定與 seeds，記 `28 -> 29`，並揭露已看過 Trial 28 的 pass-only branch | [事故結果](../notes/mvp-runs/20260919Z-trial28-execution-results.md)、[07 T28-INC](./07-缺料與阻塞問題.md) |
 | 1 | **S-3 收尾**：director 覆核後對真實 `runs/trials.jsonl` 執行 `annotate_s3_findings.py --apply`，並另授權 invest_lab registry credibility mirror | invest_ml 側程式 gate 與 dry-run/payload 已備好；歷史 ledger 加註與 registry 鏡射仍需人控 apply，不得由本輪 worker 直接改真實帳本或跨 repo DB | [07 §一 S-3](./07-缺料與阻塞問題.md)、[review](../notes/reviews/2026-08-27-生死線-booked-verdict.md) |
 | 2 | **M-1**：`book()` 不重驗 verdict 記的 `model_sha256` 與現地 artifact 是否相符 | artifact.json 在裁決後被改動時，verdict 會指向一個已不存在的 identity 而 `book()` 不會發現；P2 只在測試層擋住這個情境 | [07 §一 M-1](./07-缺料與阻塞問題.md) |
 | 3 | **artifact uploader dependency 未完成**：2026-09-10 重驗 9090 health 與 9091 console 均為 HTTP 200，但 invest_ml venv 的 `import minio` 仍失敗，執行行程也仍須載入 `V3_ARTIFACT_UPLOAD`／`MINIO_*` | listener 已恢復；新 verdict 前仍需只補 `minio` dependency 並依既有 SOP 載入 invest_lab env，不改本次 T1-v2 outcome | [07 §一 A-2](./07-缺料與阻塞問題.md) |

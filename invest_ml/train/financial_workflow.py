@@ -511,6 +511,8 @@ def execute_once(
     repo_root: Path = REPO_ROOT,
 ) -> dict[str, Any]:
     """Spend trial 28 once; pass completion follows bundle commit."""
+    audit_path = audit_path.resolve()
+    repo_root = repo_root.resolve()
     audit = _read_audit(audit_path)
     if audit.get("decision") != "go":
         raise FinancialWorkflowError("audit is not GO; fitting is forbidden")
