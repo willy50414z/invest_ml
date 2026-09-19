@@ -1,0 +1,20 @@
+{
+  "candidate_freeze_only": true,
+  "decision_payload_sha256": "8e27d7725a424e22b9e3d1cd51c56bec8aad01782e4898277f79fd9d5a2968fd",
+  "files": {
+    "config.json": "939e3ce3ad39a7ac57a6acbb09916ef040641357a53938e7d2cae1d63b5f3a38",
+    "data-manifest.json": "d6125bfe4fec9c0987a7d3056f3fe5fd37eb28e7f1960c7a27c84b8425ee3383",
+    "feature-spec.json": "2ea99db154ea5ca195434a95b2af32cfeecda0898ce0a72fe173d4eabf1ad921",
+    "model-seed1.txt": "fe0e37baff2223e51aa256b64360e55503975adb099c692aa56bb87a686c7ba9",
+    "model-seed2.txt": "6c98c2b6a6eb559e6aa4c7ecf5b9cb9a43c00b11aba8a710674df55118e8f18a",
+    "model-seed3.txt": "4306e1c7f9bbc98cd1e29bae4e9ec62412de240c3647ff1f98cc5bc92f0845bb",
+    "model-seed4.txt": "ef72a76aa9ae750213057363ce89c1f010e57277bacf642f99f7da6935de8091",
+    "model-seed5.txt": "b2f7e95f6cfd2850066f562294ab06d5ae385779c9843bedf1bcfe015fdb7340",
+    "source-manifest.json": "76d8f69b1b08a98df390382c57a8c9028d8dff7ea5a4a01e39ada5d886ff0b07",
+    "threshold.json": "f1237a2b265bf700b1a403aefa6238b1db84e768a81fdc64aca6045d09c9b5e9",
+    "universe-manifest.json": "70c10942f72e5342426ecd911951aeabde963679ed8a21dd072463f3047d5a38"
+  },
+  "not_a_formal_verdict": true,
+  "schema": "invest_ml.financial_candidate_bundle/v1",
+  "trial_id": "financial-levels-trial29-reproduction"
+}

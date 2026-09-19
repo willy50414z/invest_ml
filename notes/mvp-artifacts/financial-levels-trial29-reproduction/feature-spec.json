@@ -1,0 +1,21 @@
+{
+  "features": [
+    "ret_1",
+    "ret_5",
+    "ret_20",
+    "bias_20",
+    "bias_60",
+    "rsi_14",
+    "atr_pct_14",
+    "macd_hist_norm",
+    "bull_struct",
+    "bear_struct",
+    "broke_prev_high",
+    "fund_roe",
+    "fund_net_margin",
+    "fund_revenue_growth",
+    "fund_debt_to_equity",
+    "div_cash_yield"
+  ],
+  "shift": 1
+}
