@@ -667,3 +667,246 @@ def test_projection_sha_is_stable_across_db_and_feather_row_order() -> None:
     assert replay.report["coverage"]["keys_sha256"] == baseline.report["coverage"][
         "keys_sha256"
     ]
+
+
+def test_dividend_three_states_do_not_treat_a_missing_file_as_zero() -> None:
+    positive = pd.DataFrame(
+        {
+            "symbol": ["A"],
+            "date": ["2020-07-01"],
+            "announce_date": ["2020-06-01"],
+            "cash_dividend_earnings_per_share": [2.0],
+        }
+    )
+    attestation = {
+        "locator": "fixture://B-zero-events",
+        "sha256": "b" * 64,
+        "window": list(eligibility.ENRICH_WINDOW),
+        "zero_events": True,
+    }
+    report = eligibility.build_dividend_source_report(
+        ["A", "B", "C"],
+        {"A": positive, "B": pd.DataFrame(), "C": None},
+        source_identities={"A": _identity("A-dividends", "a")},
+        negative_attestations={"B": attestation},
+    )
+
+    assert report["states"] == {
+        "positive_events": ["A"],
+        "attested_zero_events": ["B"],
+        "missing_source_identity": ["C"],
+    }
+    assert report["decision"] == "no_go"
+
+    resolved = eligibility.build_dividend_source_report(
+        ["A", "B", "C"],
+        {"A": positive, "B": pd.DataFrame(), "C": None},
+        source_identities={"A": _identity("A-dividends", "a")},
+        negative_attestations={
+            "B": attestation,
+            "C": {
+                "locator": "fixture://C-zero-events",
+                "sha256": "c" * 64,
+                "window": list(eligibility.ENRICH_WINDOW),
+                "zero_events": True,
+            },
+        },
+    )
+    assert resolved["decision"] == "go"
+
+
+def test_dividend_zero_attestation_conflicting_with_events_fails_closed() -> None:
+    events = pd.DataFrame(
+        {
+            "symbol": ["A"],
+            "date": ["2020-07-01"],
+            "announce_date": ["2020-06-01"],
+        }
+    )
+    with pytest.raises(
+        eligibility.Trial28FinancialEligibilityError,
+        match="conflict",
+    ):
+        eligibility.build_dividend_source_report(
+            ["A"],
+            {"A": events},
+            source_identities={"A": _identity("A-dividends", "a")},
+            negative_attestations={
+                "A": {
+                    "locator": "fixture://A-zero-events",
+                    "sha256": "b" * 64,
+                    "window": list(eligibility.ENRICH_WINDOW),
+                    "zero_events": True,
+                }
+            },
+        )
+
+
+def _tej_rows() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            " 公司 ": ["1592 英特磊", "2330 台積電"],
+            "年月": ["12/31/2019", "2019/12/31"],
+            "季別": [4, 4],
+            "合併(Y/N)": ["Y", "Y"],
+            "單季(Q)/單半年(H)": ["Q", "Q"],
+            " 財報發布日 ": ["2020-03-20", "2020-03-19"],
+            "財報類別": ["3", "合併"],
+            "營業收入淨額": ["1,234", "2,345"],
+            "ROE(A)－稅後": [1.0, 2.0],
+            "稅後淨利率": [3.0, 4.0],
+            "營收成長率": [5.0, ""],
+            "總負債/總淨值": [7.0, 8.0],
+        }
+    )
+
+
+def _write_tej_csv(tmp_path: Path, frame: pd.DataFrame | None = None) -> Path:
+    path = tmp_path / "licensed-tej.csv"
+    (frame if frame is not None else _tej_rows()).to_csv(
+        path, index=False, encoding="utf-8-sig"
+    )
+    return path
+
+
+def _tej_manifest(tmp_path: Path, frame: pd.DataFrame | None = None) -> dict:
+    return eligibility.build_tej_gap_manifest(
+        _write_tej_csv(tmp_path, frame),
+        exact_symbols=["1592", "2330"],
+        window=("2013-01-01", "2024-01-01"),
+        source_version="TEJ fixture/v1",
+        query_metadata={
+            "method": "operator_export",
+            "consolidated": True,
+            "frequency": "single_quarter",
+        },
+    )
+
+
+def test_tej_bom_header_whitespace_and_dates_are_normalised(tmp_path: Path) -> None:
+    path = _write_tej_csv(tmp_path)
+    assert path.read_bytes().startswith(b"\xef\xbb\xbf")
+
+    frame = eligibility.parse_tej_licensed_csv(
+        path,
+        exact_symbols=["1592", "2330"],
+        window=("2013-01-01", "2024-01-01"),
+    )
+    assert list(frame["company_id"]) == ["1592", "2330"]
+    assert list(frame["period_end_date"]) == ["2019-12-31", "2019-12-31"]
+    assert list(frame["announce_date"]) == ["2020-03-20", "2020-03-19"]
+    assert "公司" in frame.attrs["raw_columns"]
+    assert " 公司 " not in frame.attrs["raw_columns"]
+
+
+def test_tej_duplicate_revision_and_2026_window_fail_closed(tmp_path: Path) -> None:
+    duplicate = pd.concat([_tej_rows(), _tej_rows().iloc[[0]]], ignore_index=True)
+    with pytest.raises(
+        eligibility.Trial28FinancialEligibilityError,
+        match="duplicate TEJ",
+    ):
+        _tej_manifest(tmp_path, duplicate)
+
+    revised = pd.concat(
+        [
+            _tej_rows(),
+            _tej_rows().iloc[[0]].assign(**{" 財報發布日 ": "2020-04-01"}),
+        ],
+        ignore_index=True,
+    )
+    with pytest.raises(
+        eligibility.Trial28FinancialEligibilityError,
+        match="revision_history_unknown",
+    ):
+        _tej_manifest(tmp_path, revised)
+
+    sample_2026 = _tej_rows().assign(年月="6/30/2026", **{" 財報發布日 ": "8/12/2026"})
+    with pytest.raises(
+        eligibility.Trial28FinancialEligibilityError,
+        match="outside the exact query window",
+    ):
+        _tej_manifest(tmp_path, sample_2026)
+
+
+def test_tej_manifest_is_immutable_and_credential_free(tmp_path: Path) -> None:
+    path = _write_tej_csv(tmp_path)
+    manifest = eligibility.build_tej_gap_manifest(
+        path,
+        exact_symbols=["1592", "2330"],
+        window=("2013-01-01", "2024-01-01"),
+        source_version="TEJ fixture/v1",
+        query_metadata={"method": "operator_export"},
+    )
+    assert manifest["raw"]["storage"] == "external_licensed"
+    assert manifest["raw"]["sha256"] == eligibility._file_sha256(path)
+    assert manifest["manifest_sha256"] == eligibility.canonical_sha256(
+        {
+            key: value
+            for key, value in manifest.items()
+            if key != "manifest_sha256"
+        }
+    )
+    with pytest.raises(
+        eligibility.Trial28FinancialEligibilityError,
+        match="credential-shaped",
+    ):
+        eligibility.build_tej_gap_manifest(
+            path,
+            exact_symbols=["1592", "2330"],
+            window=("2013-01-01", "2024-01-01"),
+            source_version="TEJ fixture/v1",
+            query_metadata={"token": "not-allowed"},
+        )
+
+
+def test_tej_staging_and_before_after_reconciliation_are_exact_keyed(
+    tmp_path: Path,
+) -> None:
+    staging = eligibility.stage_tej_gap_bundle(
+        _tej_manifest(tmp_path),
+        applicable_symbols=["1592"],
+    )
+    assert staging.report["allowed_keys"] == [["1592", "2019-12-31"]]
+    assert staging.financial_ratios.loc[0, "revenue_growth"] == 5.0
+
+    after = {
+        "financial_statements": staging.financial_statements.copy(),
+        "financial_ratios": staging.financial_ratios.copy(),
+    }
+    feather = {
+        source: frame.rename(
+            columns={"company_id": "symbol", "period_end_date": "date"}
+        )
+        for source, frame in after.items()
+    }
+    report = eligibility.reconcile_tej_gap_materialization(
+        staging,
+        before={source: pd.DataFrame() for source in eligibility.FINANCIAL_TABLES},
+        database_after=after,
+        feather_after=feather,
+    )
+    assert report["decision"] == "go"
+    assert report["changed_keys"] == [["1592", "2019-12-31"]]
+
+    escaped = {
+        source: pd.concat(
+            [
+                frame,
+                frame.iloc[[0]].assign(
+                    company_id="9999", period_end_date="2019-09-30"
+                ),
+            ],
+            ignore_index=True,
+        )
+        for source, frame in after.items()
+    }
+    with pytest.raises(
+        eligibility.Trial28FinancialEligibilityError,
+        match="outside the manifest",
+    ):
+        eligibility.reconcile_tej_gap_materialization(
+            staging,
+            before={source: pd.DataFrame() for source in eligibility.FINANCIAL_TABLES},
+            database_after=escaped,
+            feather_after=escaped,
+        )

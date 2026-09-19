@@ -6,14 +6,18 @@ call any label, exit, return, portfolio, fitting, scoring, or adjudication code.
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import math
+import numbers
 import os
+import re
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Mapping, Sequence
+from urllib.parse import unquote, urlparse
 
 import pandas as pd
 
@@ -51,6 +55,35 @@ FINANCIAL_RATIO_FIELDS = (
     "debt_to_equity",
 )
 DB_RECONCILIATION_SCHEMA = "invest_ml.trial28_financial_db_reconciliation/v1"
+DIVIDEND_SOURCE_SCHEMA = "invest_ml.trial28_dividend_source_states/v1"
+TEJ_GAP_MANIFEST_SCHEMA = "invest_ml.trial28_tej_gap_bundle/v1"
+TEJ_STAGING_SCHEMA = "invest_ml.trial28_tej_gap_staging/v1"
+TEJ_RECONCILIATION_SCHEMA = "invest_ml.trial28_tej_gap_reconciliation/v1"
+DIVIDEND_STATES = (
+    "positive_events",
+    "attested_zero_events",
+    "missing_source_identity",
+)
+TEJ_STATEMENT_COLUMNS = {"營業收入淨額": "net_revenue"}
+TEJ_RATIO_COLUMNS = {
+    "ROE(A)－稅後": "roe",
+    "稅後淨利率": "net_margin",
+    "營收成長率": "revenue_growth",
+    "總負債/總淨值": "debt_to_equity",
+}
+TEJ_IDENTITY_COLUMNS = {
+    "公司",
+    "年月",
+    "季別",
+    "合併(Y/N)",
+    "單季(Q)/單半年(H)",
+    "財報發布日",
+}
+TEJ_REPORT_CATEGORY_COLUMNS = (
+    "財報類別（1個別2個體3合併）",
+    "財報類別",
+)
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Trial28FinancialEligibilityError(RuntimeError):
@@ -71,6 +104,15 @@ class FinancialDbSnapshot:
 @dataclass(frozen=True)
 class FinancialProjectionReconciliation:
     """Canonical reconciliation plus the periods allowed to count as coverage."""
+
+    report: dict[str, Any]
+    financial_statements: pd.DataFrame
+    financial_ratios: pd.DataFrame
+
+
+@dataclass(frozen=True)
+class TejGapStaging:
+    """Validated projections that remain isolated from DB/materialized files."""
 
     report: dict[str, Any]
     financial_statements: pd.DataFrame
@@ -749,6 +791,968 @@ def audit_db_feather_reconciliation(
         feather_manifest=manifest,
         window=window,
     )
+
+
+def _canonical_symbols(values: Sequence[str], *, field: str) -> list[str]:
+    if isinstance(values, (str, bytes)):
+        raise Trial28FinancialEligibilityError(f"{field} must be a symbol sequence")
+    symbols = [str(value).strip() for value in values]
+    if not symbols or any(not symbol for symbol in symbols):
+        raise Trial28FinancialEligibilityError(f"{field} must not be empty")
+    if len(symbols) != len(set(symbols)):
+        raise Trial28FinancialEligibilityError(f"{field} contains duplicate symbols")
+    return sorted(symbols)
+
+
+def _window_bounds(window: Sequence[str], *, field: str) -> tuple[pd.Timestamp, pd.Timestamp]:
+    if isinstance(window, (str, bytes)) or len(window) != 2:
+        raise Trial28FinancialEligibilityError(f"{field} must be a half-open date window")
+    lo = pd.to_datetime(window[0], utc=True, errors="coerce")
+    hi = pd.to_datetime(window[1], utc=True, errors="coerce")
+    if pd.isna(lo) or pd.isna(hi) or lo >= hi:
+        raise Trial28FinancialEligibilityError(f"{field} is invalid")
+    return pd.Timestamp(lo), pd.Timestamp(hi)
+
+
+def _canonical_cell(value: Any) -> Any:
+    if value is None or pd.isna(value):
+        return None
+    if isinstance(value, (date, datetime, pd.Timestamp)):
+        return pd.Timestamp(value).date().isoformat()
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, numbers.Integral):
+        return int(value)
+    if isinstance(value, numbers.Real):
+        number = float(value)
+        if not math.isfinite(number):
+            return None
+        return 0.0 if number == 0 else number
+    return str(value).strip()
+
+
+def _dividend_frames_by_symbol(
+    symbols: Sequence[str],
+    dividend_events: Mapping[str, pd.DataFrame | None] | pd.DataFrame,
+) -> dict[str, pd.DataFrame | None]:
+    if isinstance(dividend_events, pd.DataFrame):
+        if "symbol" not in dividend_events.columns:
+            raise Trial28FinancialEligibilityError(
+                "dividend event frame is missing symbol"
+            )
+        unexpected = sorted(
+            set(dividend_events["symbol"].dropna().astype(str)) - set(symbols)
+        )
+        if unexpected:
+            raise Trial28FinancialEligibilityError(
+                f"dividend events escaped the exact symbol set: {unexpected}"
+            )
+        return {
+            symbol: dividend_events[
+                dividend_events["symbol"].astype(str).eq(symbol)
+            ].copy()
+            for symbol in symbols
+        }
+    if not isinstance(dividend_events, Mapping):
+        raise Trial28FinancialEligibilityError(
+            "dividend events must be a DataFrame or per-symbol mapping"
+        )
+    unexpected = sorted(set(map(str, dividend_events)) - set(symbols))
+    if unexpected:
+        raise Trial28FinancialEligibilityError(
+            f"dividend events escaped the exact symbol set: {unexpected}"
+        )
+    return {symbol: dividend_events.get(symbol) for symbol in symbols}
+
+
+def build_dividend_source_report(
+    symbols: Sequence[str],
+    dividend_events: Mapping[str, pd.DataFrame | None] | pd.DataFrame,
+    *,
+    source_identities: Mapping[str, Mapping[str, Any]],
+    negative_attestations: Mapping[str, Mapping[str, Any]] | None = None,
+    window: tuple[str, str] = ENRICH_WINDOW,
+) -> dict[str, Any]:
+    """Classify each member without treating an absent file as a zero event.
+
+    A positive event and a zero-event attestation both need a hash-bound source
+    identity.  An empty frame by itself proves nothing and therefore remains
+    ``missing_source_identity``.
+    """
+    members = _canonical_symbols(symbols, field="dividend symbols")
+    lo, hi = _window_bounds(window, field="dividend window")
+    frames = _dividend_frames_by_symbol(members, dividend_events)
+    attestations = negative_attestations or {}
+    unexpected = sorted(
+        (set(map(str, source_identities)) | set(map(str, attestations))) - set(members)
+    )
+    if unexpected:
+        raise Trial28FinancialEligibilityError(
+            f"dividend identities escaped the exact symbol set: {unexpected}"
+        )
+
+    details: dict[str, Any] = {}
+    state_sets = {state: [] for state in DIVIDEND_STATES}
+    for symbol in members:
+        frame = frames[symbol]
+        events: list[dict[str, Any]] = []
+        if frame is not None:
+            if not isinstance(frame, pd.DataFrame):
+                raise Trial28FinancialEligibilityError(
+                    f"dividend events are not a DataFrame: {symbol}"
+                )
+            required = {"symbol", "date", "announce_date"}
+            missing = sorted(required - set(frame.columns))
+            if missing and not frame.empty:
+                raise Trial28FinancialEligibilityError(
+                    f"dividend events are missing required columns for {symbol}: {missing}"
+                )
+            if not missing:
+                normalised = frame.copy()
+                if normalised["symbol"].astype(str).ne(symbol).any():
+                    raise Trial28FinancialEligibilityError(
+                        f"dividend symbol identity mismatch: {symbol}"
+                    )
+                normalised["date"] = pd.to_datetime(
+                    normalised["date"], utc=True, errors="coerce"
+                )
+                normalised["announce_date"] = pd.to_datetime(
+                    normalised["announce_date"], utc=True, errors="coerce"
+                )
+                if normalised[["date", "announce_date"]].isna().any().any():
+                    raise Trial28FinancialEligibilityError(
+                        f"dividend event has an invalid date: {symbol}"
+                    )
+                duplicate = normalised.duplicated(
+                    ["symbol", "date", "announce_date"], keep=False
+                )
+                if duplicate.any():
+                    raise Trial28FinancialEligibilityError(
+                        f"dividend event has a duplicate natural key: {symbol}"
+                    )
+                selected = normalised[
+                    normalised["announce_date"].ge(lo)
+                    & normalised["announce_date"].lt(hi)
+                ]
+                events = sorted(
+                    [
+                        {
+                            str(key): _canonical_cell(value)
+                            for key, value in row.items()
+                        }
+                        for row in selected.to_dict("records")
+                    ],
+                    key=canonical_json_bytes,
+                )
+
+        identity = _normalise_identity(source_identities.get(symbol))
+        attestation_value = attestations.get(symbol)
+        attestation = _normalise_identity(attestation_value)
+        attestation_window = (
+            list(attestation_value.get("window", []))
+            if isinstance(attestation_value, Mapping)
+            else []
+        )
+        attests_zero = bool(
+            isinstance(attestation_value, Mapping)
+            and attestation_value.get("zero_events") is True
+            and attestation_window == list(window)
+            and attestation["status"] == "ready"
+        )
+        if events and attests_zero:
+            raise Trial28FinancialEligibilityError(
+                f"dividend positive events conflict with zero attestation: {symbol}"
+            )
+        if events and identity["status"] == "ready":
+            state = "positive_events"
+            bound_identity = identity
+        elif not events and attests_zero:
+            state = "attested_zero_events"
+            bound_identity = attestation
+        else:
+            state = "missing_source_identity"
+            bound_identity = identity
+        state_sets[state].append(symbol)
+        details[symbol] = {
+            "state": state,
+            "event_count": len(events),
+            "events_sha256": canonical_sha256(events),
+            "source_identity": bound_identity,
+        }
+
+    report: dict[str, Any] = {
+        "schema": DIVIDEND_SOURCE_SCHEMA,
+        "producer": dict(PRODUCER),
+        "holdout_look": False,
+        "window": list(window),
+        "symbols": details,
+        "states": state_sets,
+        "counts": {state: len(names) for state, names in state_sets.items()},
+        "decision": (
+            "go" if not state_sets["missing_source_identity"] else "no_go"
+        ),
+    }
+    report["report_sha256"] = _artifact_sha256(report, "report_sha256")
+    validate_dividend_source_report(report)
+    return report
+
+
+classify_dividend_sources = build_dividend_source_report
+
+
+def validate_dividend_source_report(report: Mapping[str, Any]) -> None:
+    if report.get("schema") != DIVIDEND_SOURCE_SCHEMA:
+        raise Trial28FinancialEligibilityError("dividend source schema mismatch")
+    if report.get("producer") != PRODUCER or report.get("holdout_look") is not False:
+        raise Trial28FinancialEligibilityError("dividend source report is not outcome-blind")
+    digest = report.get("report_sha256")
+    if not _is_sha256(digest) or digest != _artifact_sha256(report, "report_sha256"):
+        raise Trial28FinancialEligibilityError("dividend source report digest mismatch")
+    states = report.get("states")
+    details = report.get("symbols")
+    if not isinstance(states, Mapping) or set(states) != set(DIVIDEND_STATES):
+        raise Trial28FinancialEligibilityError("dividend states are incomplete")
+    if not isinstance(details, Mapping):
+        raise Trial28FinancialEligibilityError("dividend symbol details are missing")
+    flattened: list[str] = []
+    for state in DIVIDEND_STATES:
+        names = states[state]
+        if not isinstance(names, list) or names != sorted(set(names)):
+            raise Trial28FinancialEligibilityError("dividend state set is not canonical")
+        flattened.extend(names)
+        for symbol in names:
+            if details.get(symbol, {}).get("state") != state:
+                raise Trial28FinancialEligibilityError(
+                    f"dividend state detail mismatch: {symbol}"
+                )
+    if len(flattened) != len(set(flattened)) or set(flattened) != set(details):
+        raise Trial28FinancialEligibilityError("dividend state sets do not conserve symbols")
+    expected_counts = {state: len(states[state]) for state in DIVIDEND_STATES}
+    if report.get("counts") != expected_counts:
+        raise Trial28FinancialEligibilityError("dividend state counts mismatch")
+    expected_decision = "go" if not states["missing_source_identity"] else "no_go"
+    if report.get("decision") != expected_decision:
+        raise Trial28FinancialEligibilityError("dividend decision is inconsistent")
+    for symbol, detail in details.items():
+        event_count = detail.get("event_count")
+        if not isinstance(event_count, int) or event_count < 0:
+            raise Trial28FinancialEligibilityError(
+                f"dividend event count is invalid: {symbol}"
+            )
+        if detail.get("state") == "positive_events" and event_count == 0:
+            raise Trial28FinancialEligibilityError(
+                f"positive dividend state has no events: {symbol}"
+            )
+        if detail.get("state") == "attested_zero_events" and event_count != 0:
+            raise Trial28FinancialEligibilityError(
+                f"zero dividend state has events: {symbol}"
+            )
+        if not _is_sha256(detail.get("events_sha256")):
+            raise Trial28FinancialEligibilityError(
+                f"dividend event projection is unbound: {symbol}"
+            )
+        if detail.get("state") != "missing_source_identity":
+            identity = detail.get("source_identity")
+            if (
+                not isinstance(identity, Mapping)
+                or identity.get("status") != "ready"
+                or not identity.get("locator")
+                or not _is_sha256(identity.get("sha256"))
+            ):
+                raise Trial28FinancialEligibilityError(
+                    f"dividend source identity is unbound: {symbol}"
+                )
+            if detail.get("state") == "attested_zero_events" and (
+                identity.get("zero_events") is not True
+                or identity.get("window") != report.get("window")
+            ):
+                raise Trial28FinancialEligibilityError(
+                    f"dividend zero attestation is incomplete: {symbol}"
+                )
+
+
+def audit_dividend_source_files(
+    data_root: str | Path,
+    symbols: Sequence[str],
+    *,
+    negative_attestations: Mapping[str, Mapping[str, Any]] | None = None,
+    window: tuple[str, str] = ENRICH_WINDOW,
+) -> dict[str, Any]:
+    """Read per-symbol feathers while preserving missing-file ambiguity."""
+    members = _canonical_symbols(symbols, field="dividend symbols")
+    root = Path(data_root)
+    frames: dict[str, pd.DataFrame | None] = {}
+    identities: dict[str, dict[str, Any]] = {}
+    for symbol in members:
+        path = root / "dividends" / f"{symbol}.feather"
+        if path.is_file():
+            frames[symbol] = pd.read_feather(path)
+            identities[symbol] = {
+                "locator": str(path),
+                "sha256": _file_sha256(path),
+            }
+        else:
+            frames[symbol] = None
+    return build_dividend_source_report(
+        members,
+        frames,
+        source_identities=identities,
+        negative_attestations=negative_attestations,
+        window=window,
+    )
+
+
+def _parse_tej_date(value: Any, *, field: str, position: int) -> str:
+    if value is None or pd.isna(value):
+        raise Trial28FinancialEligibilityError(
+            f"TEJ row {position} has an invalid {field}"
+        )
+    if isinstance(value, (date, datetime, pd.Timestamp)):
+        return pd.Timestamp(value).date().isoformat()
+    text = str(value).strip().split(" ", 1)[0]
+    for fmt in ("%m/%d/%Y", "%Y/%m/%d", "%Y-%m-%d", "%Y%m%d"):
+        try:
+            return datetime.strptime(text, fmt).date().isoformat()
+        except ValueError:
+            pass
+    raise Trial28FinancialEligibilityError(
+        f"TEJ row {position} has an invalid {field}"
+    )
+
+
+def _tej_number(value: Any) -> float | None:
+    if value is None or pd.isna(value) or str(value).strip() == "":
+        return None
+    text = str(value).strip().replace(",", "")
+    try:
+        number = float(text)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise Trial28FinancialEligibilityError(
+            f"TEJ financial value is not numeric: {value}"
+        ) from exc
+    if not math.isfinite(number):
+        raise Trial28FinancialEligibilityError(
+            f"TEJ financial value is not finite: {value}"
+        )
+    return 0.0 if number == 0 else number
+
+
+def _tej_raw_projection(frame: pd.DataFrame) -> list[dict[str, Any]]:
+    columns = [*TEJ_STATEMENT_COLUMNS, *TEJ_RATIO_COLUMNS]
+    rows = [
+            {
+                "company_id": row["company_id"],
+                "company_name": row["company_name"],
+                "period_end_date": row["period_end_date"],
+                "announce_date": row["announce_date"],
+                "quarter": int(row["quarter"]),
+                **{column: _tej_number(row[column]) for column in columns},
+            }
+            for row in frame.to_dict("records")
+        ]
+    return sorted(
+        rows, key=lambda row: (row["company_id"], row["period_end_date"])
+    )
+
+
+def parse_tej_licensed_csv(
+    path: str | Path,
+    *,
+    exact_symbols: Sequence[str],
+    window: tuple[str, str],
+) -> pd.DataFrame:
+    """Read UTF-8/BOM TEJ bytes and fail closed on identity or PIT conflicts."""
+    raw_path = Path(path).resolve(strict=True)
+    members = _canonical_symbols(exact_symbols, field="TEJ exact symbols")
+    lo, hi = _window_bounds(window, field="TEJ query window")
+    try:
+        with raw_path.open("r", encoding="utf-8-sig", newline="") as handle:
+            raw_header = next(csv.reader(handle))
+    except (OSError, StopIteration, UnicodeDecodeError) as exc:
+        raise Trial28FinancialEligibilityError(f"cannot read TEJ CSV: {exc}") from exc
+    header = [str(column).strip() for column in raw_header]
+    if not header or any(not column for column in header) or len(header) != len(set(header)):
+        raise Trial28FinancialEligibilityError(
+            "TEJ headers are empty or collide after whitespace normalization"
+        )
+    required = TEJ_IDENTITY_COLUMNS | set(TEJ_STATEMENT_COLUMNS) | set(TEJ_RATIO_COLUMNS)
+    missing = sorted(required - set(header))
+    if missing:
+        raise Trial28FinancialEligibilityError(
+            f"TEJ CSV is missing required columns: {missing}"
+        )
+    category_columns = [
+        column for column in TEJ_REPORT_CATEGORY_COLUMNS if column in header
+    ]
+    if len(category_columns) != 1:
+        raise Trial28FinancialEligibilityError(
+            "TEJ CSV must contain exactly one financial report category column"
+        )
+    try:
+        frame = pd.read_csv(
+            raw_path,
+            encoding="utf-8-sig",
+            dtype=object,
+            keep_default_na=False,
+        )
+    except (OSError, UnicodeDecodeError, pd.errors.ParserError) as exc:
+        raise Trial28FinancialEligibilityError(f"cannot parse TEJ CSV: {exc}") from exc
+    if len(frame.columns) != len(header):
+        raise Trial28FinancialEligibilityError("TEJ header width changed while parsing")
+    frame.columns = header
+    if frame.empty:
+        raise Trial28FinancialEligibilityError("TEJ CSV has no data rows")
+
+    normalised: list[dict[str, Any]] = []
+    seen: dict[tuple[str, str], str] = {}
+    category_column = category_columns[0]
+    for position, row in enumerate(frame.to_dict("records"), 1):
+        company = str(row["公司"]).strip()
+        parts = re.split(r"\s+", company, maxsplit=1)
+        symbol = parts[0] if parts else ""
+        name = parts[1].strip() if len(parts) == 2 else ""
+        if not re.fullmatch(r"[0-9A-Z]{4,6}", symbol):
+            raise Trial28FinancialEligibilityError(
+                f"TEJ row {position} has an invalid company id"
+            )
+        if symbol not in set(members):
+            raise Trial28FinancialEligibilityError(
+                f"TEJ row {position} escaped the exact symbol set"
+            )
+        if str(row["合併(Y/N)"]).strip().upper() != "Y":
+            raise Trial28FinancialEligibilityError(
+                f"TEJ row {position} is not consolidated"
+            )
+        if str(row["單季(Q)/單半年(H)"]).strip().upper() != "Q":
+            raise Trial28FinancialEligibilityError(
+                f"TEJ row {position} is not single-quarter"
+            )
+        category = str(row[category_column]).strip()
+        if category not in {"3", "3.0", "合併"} and not category.startswith("3合併"):
+            raise Trial28FinancialEligibilityError(
+                f"TEJ row {position} does not have consolidated report identity"
+            )
+        try:
+            quarter = int(float(str(row["季別"]).strip()))
+        except (TypeError, ValueError) as exc:
+            raise Trial28FinancialEligibilityError(
+                f"TEJ row {position} has an invalid quarter"
+            ) from exc
+        if quarter not in {1, 2, 3, 4}:
+            raise Trial28FinancialEligibilityError(
+                f"TEJ row {position} has an invalid quarter"
+            )
+        period = _parse_tej_date(row["年月"], field="period_end_date", position=position)
+        announce = _parse_tej_date(
+            row["財報發布日"], field="announce_date", position=position
+        )
+        period_ts = pd.Timestamp(period, tz="UTC")
+        announce_ts = pd.Timestamp(announce, tz="UTC")
+        if not lo <= period_ts < hi:
+            raise Trial28FinancialEligibilityError(
+                f"TEJ row {position} is outside the exact query window"
+            )
+        if announce_ts < period_ts:
+            raise Trial28FinancialEligibilityError(
+                f"TEJ row {position} announce_date precedes period_end_date"
+            )
+        key = (symbol, period)
+        if key in seen:
+            if seen[key] != announce:
+                raise Trial28FinancialEligibilityError(
+                    "revision_history_unknown: duplicate period announcements"
+                )
+            raise Trial28FinancialEligibilityError("duplicate TEJ financial natural key")
+        seen[key] = announce
+        normalised.append(
+            {
+                **{str(key): value for key, value in row.items()},
+                "company_id": symbol,
+                "company_name": name,
+                "period_end_date": period,
+                "announce_date": announce,
+                "quarter": quarter,
+            }
+        )
+    observed = sorted({row["company_id"] for row in normalised})
+    if observed != members:
+        raise Trial28FinancialEligibilityError(
+            "TEJ CSV does not cover the manifest exact symbol set"
+        )
+    result = pd.DataFrame(normalised).sort_values(
+        ["company_id", "period_end_date"], kind="stable"
+    ).reset_index(drop=True)
+    result.attrs["raw_columns"] = header
+    return result
+
+
+def _assert_credential_free(value: Any, *, path: str = "request") -> None:
+    secret = re.compile(
+        r"(?:password|passwd|token|secret|cookie|authorization|credential|dsn)",
+        re.IGNORECASE,
+    )
+    if isinstance(value, Mapping):
+        for key, item in value.items():
+            if secret.search(str(key)):
+                raise Trial28FinancialEligibilityError(
+                    f"credential-shaped key is forbidden in {path}: {key}"
+                )
+            _assert_credential_free(item, path=f"{path}.{key}")
+    elif isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
+        for index, item in enumerate(value):
+            _assert_credential_free(item, path=f"{path}[{index}]")
+    elif isinstance(value, str) and re.search(r"\w+://[^/\s:@]+:[^/\s@]+@", value):
+        raise Trial28FinancialEligibilityError(
+            f"credential-shaped URL is forbidden in {path}"
+        )
+
+
+def build_tej_gap_manifest(
+    raw_path: str | Path,
+    *,
+    exact_symbols: Sequence[str],
+    window: tuple[str, str],
+    source_version: str,
+    query_metadata: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Bind one repo-external licensed CSV without copying or mutating it."""
+    path = Path(raw_path).resolve(strict=True)
+    try:
+        path.relative_to(REPO_ROOT.resolve())
+    except ValueError:
+        pass
+    else:
+        raise Trial28FinancialEligibilityError(
+            "licensed TEJ raw file must remain outside the repo"
+        )
+    if not source_version.strip():
+        raise Trial28FinancialEligibilityError("TEJ source version is required")
+    _assert_credential_free(query_metadata)
+    members = _canonical_symbols(exact_symbols, field="TEJ exact symbols")
+    frame = parse_tej_licensed_csv(path, exact_symbols=members, window=window)
+    projection = _tej_raw_projection(frame)
+    manifest: dict[str, Any] = {
+        "schema": TEJ_GAP_MANIFEST_SCHEMA,
+        "producer": dict(PRODUCER),
+        "holdout_look": False,
+        "source": "TEJ licensed financial CSV",
+        "source_version": source_version,
+        "disposition": "gap_only",
+        "redistribution": "licensed",
+        "exact_query": {"symbols": members, "window": list(window)},
+        "request": dict(query_metadata),
+        "raw": {
+            "locator": path.as_uri(),
+            "sha256": _file_sha256(path),
+            "row_count": len(frame),
+            "date_range": [
+                str(frame["period_end_date"].min()),
+                str(frame["period_end_date"].max()),
+            ],
+            "columns": list(frame.attrs["raw_columns"]),
+            "immutable": True,
+            "storage": "external_licensed",
+        },
+        "natural_key": ["company_id", "period_end_date"],
+        "keys": [
+            [row["company_id"], row["period_end_date"]] for row in projection
+        ],
+        "projection_sha256": canonical_sha256(projection),
+    }
+    manifest["manifest_sha256"] = _artifact_sha256(
+        manifest, "manifest_sha256"
+    )
+    validate_tej_gap_manifest(manifest, verify_raw=True)
+    return manifest
+
+
+def _file_uri_path(locator: str) -> Path:
+    parsed = urlparse(locator)
+    if parsed.scheme != "file" or parsed.netloc not in {"", "localhost"}:
+        raise Trial28FinancialEligibilityError("TEJ raw locator is not a local file URI")
+    return Path(unquote(parsed.path)).resolve()
+
+
+def validate_tej_gap_manifest(
+    manifest: Mapping[str, Any], *, verify_raw: bool = False
+) -> None:
+    if manifest.get("schema") != TEJ_GAP_MANIFEST_SCHEMA:
+        raise Trial28FinancialEligibilityError("TEJ gap manifest schema mismatch")
+    if manifest.get("producer") != PRODUCER or manifest.get("holdout_look") is not False:
+        raise Trial28FinancialEligibilityError("TEJ gap manifest is not outcome-blind")
+    if manifest.get("disposition") != "gap_only" or manifest.get(
+        "redistribution"
+    ) != "licensed":
+        raise Trial28FinancialEligibilityError("TEJ bundle is not licensed gap-only")
+    digest = manifest.get("manifest_sha256")
+    if not _is_sha256(digest) or digest != _artifact_sha256(
+        manifest, "manifest_sha256"
+    ):
+        raise Trial28FinancialEligibilityError("TEJ gap manifest digest mismatch")
+    exact = manifest.get("exact_query")
+    if not isinstance(exact, Mapping):
+        raise Trial28FinancialEligibilityError("TEJ exact query is missing")
+    members = _canonical_symbols(exact.get("symbols", []), field="TEJ exact symbols")
+    if exact.get("symbols") != members:
+        raise Trial28FinancialEligibilityError("TEJ exact symbols are not canonical")
+    _window_bounds(exact.get("window", []), field="TEJ query window")
+    request = manifest.get("request")
+    if not isinstance(request, Mapping):
+        raise Trial28FinancialEligibilityError("TEJ request metadata is missing")
+    _assert_credential_free(request)
+    if manifest.get("source") != "TEJ licensed financial CSV" or not isinstance(
+        manifest.get("source_version"), str
+    ) or not manifest["source_version"].strip():
+        raise Trial28FinancialEligibilityError("TEJ source identity is incomplete")
+    if manifest.get("natural_key") != ["company_id", "period_end_date"]:
+        raise Trial28FinancialEligibilityError("TEJ natural key changed")
+    if not _is_sha256(manifest.get("projection_sha256")):
+        raise Trial28FinancialEligibilityError("TEJ projection SHA is missing")
+    raw = manifest.get("raw")
+    if (
+        not isinstance(raw, Mapping)
+        or raw.get("immutable") is not True
+        or raw.get("storage") != "external_licensed"
+        or not _is_sha256(raw.get("sha256"))
+        or not isinstance(raw.get("locator"), str)
+        or not raw["locator"].startswith("file://")
+        or not isinstance(raw.get("row_count"), int)
+        or raw["row_count"] <= 0
+        or not isinstance(raw.get("columns"), list)
+        or len(raw["columns"]) != len(set(raw["columns"]))
+    ):
+        raise Trial28FinancialEligibilityError("TEJ raw identity is incomplete")
+    raw_date_range = raw.get("date_range")
+    if not isinstance(raw_date_range, list) or len(raw_date_range) != 2:
+        raise Trial28FinancialEligibilityError("TEJ raw date range is incomplete")
+    raw_lo = pd.to_datetime(raw_date_range[0], utc=True, errors="coerce")
+    raw_hi = pd.to_datetime(raw_date_range[1], utc=True, errors="coerce")
+    if pd.isna(raw_lo) or pd.isna(raw_hi) or raw_lo > raw_hi:
+        raise Trial28FinancialEligibilityError("TEJ raw date range is invalid")
+    path = _file_uri_path(raw["locator"])
+    try:
+        path.relative_to(REPO_ROOT.resolve())
+    except ValueError:
+        pass
+    else:
+        raise Trial28FinancialEligibilityError(
+            "licensed TEJ raw file must remain outside the repo"
+        )
+    keys = manifest.get("keys")
+    valid_keys = isinstance(keys, list) and all(
+        isinstance(key, list)
+        and len(key) == 2
+        and all(isinstance(item, str) and item for item in key)
+        for key in (keys or [])
+    )
+    if not valid_keys:
+        raise Trial28FinancialEligibilityError("TEJ manifest keys are not canonical")
+    assert isinstance(keys, list)
+    if (
+        keys != sorted(keys)
+        or len(keys) != len({tuple(key) for key in keys})
+        or any(key[0] not in members for key in keys)
+    ):
+        raise Trial28FinancialEligibilityError("TEJ manifest keys are not canonical")
+    if verify_raw:
+        if not path.is_file() or _file_sha256(path) != raw["sha256"]:
+            raise Trial28FinancialEligibilityError("TEJ licensed raw bytes drifted")
+        frame = parse_tej_licensed_csv(
+            path,
+            exact_symbols=members,
+            window=tuple(exact["window"]),
+        )
+        projection = _tej_raw_projection(frame)
+        replay_keys = [
+            [row["company_id"], row["period_end_date"]] for row in projection
+        ]
+        if (
+            len(frame) != raw.get("row_count")
+            or replay_keys != keys
+            or canonical_sha256(projection) != manifest.get("projection_sha256")
+            or list(frame.attrs["raw_columns"]) != raw.get("columns")
+            or [
+                str(frame["period_end_date"].min()),
+                str(frame["period_end_date"].max()),
+            ]
+            != raw_date_range
+        ):
+            raise Trial28FinancialEligibilityError(
+                "TEJ raw projection differs from the immutable manifest"
+            )
+
+
+def write_tej_gap_manifest(manifest: Mapping[str, Any], path: str | Path) -> Path:
+    validate_tej_gap_manifest(manifest, verify_raw=True)
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with target.open("xb") as handle:
+            handle.write(canonical_json_bytes(manifest) + b"\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+    except FileExistsError as exc:
+        raise Trial28FinancialEligibilityError(
+            f"TEJ gap manifest already exists: {target}"
+        ) from exc
+    return target
+
+
+def stage_tej_gap_bundle(
+    manifest: Mapping[str, Any],
+    *,
+    applicable_symbols: Sequence[str],
+    window: tuple[str, str] = ENRICH_WINDOW,
+) -> TejGapStaging:
+    """Create isolated projections; this function performs no materialization."""
+    validate_tej_gap_manifest(manifest, verify_raw=True)
+    exact = manifest["exact_query"]
+    members = _canonical_symbols(applicable_symbols, field="TEJ applicable symbols")
+    if not set(members) <= set(exact["symbols"]):
+        raise Trial28FinancialEligibilityError(
+            "TEJ staging symbols escaped the manifest exact set"
+        )
+    lo, hi = _window_bounds(window, field="TEJ staging window")
+    query_lo, query_hi = _window_bounds(exact["window"], field="TEJ query window")
+    if lo < query_lo or hi > query_hi:
+        raise Trial28FinancialEligibilityError(
+            "TEJ staging window escaped the manifest query window"
+        )
+    path = _file_uri_path(manifest["raw"]["locator"])
+    frame = parse_tej_licensed_csv(
+        path,
+        exact_symbols=exact["symbols"],
+        window=tuple(exact["window"]),
+    )
+    announce = pd.to_datetime(frame["announce_date"], utc=True)
+    selected = frame[
+        frame["company_id"].isin(members) & announce.ge(lo) & announce.lt(hi)
+    ].copy()
+    if selected.empty:
+        raise Trial28FinancialEligibilityError("TEJ staging projection is empty")
+    raw_projection = _tej_raw_projection(selected)
+    statements = pd.DataFrame(
+        [
+            {
+                "company_id": row["company_id"],
+                "period_end_date": row["period_end_date"],
+                "announce_date": row["announce_date"],
+                "quarter": row["quarter"],
+                **{
+                    target: row[source]
+                    for source, target in TEJ_STATEMENT_COLUMNS.items()
+                },
+            }
+            for row in raw_projection
+        ]
+    )
+    ratios = pd.DataFrame(
+        [
+            {
+                "company_id": row["company_id"],
+                "period_end_date": row["period_end_date"],
+                "announce_date": row["announce_date"],
+                "quarter": row["quarter"],
+                **{
+                    target: row[source] for source, target in TEJ_RATIO_COLUMNS.items()
+                },
+            }
+            for row in raw_projection
+        ]
+    )
+    keys = [
+        [row["company_id"], row["period_end_date"]] for row in raw_projection
+    ]
+    report: dict[str, Any] = {
+        "schema": TEJ_STAGING_SCHEMA,
+        "producer": dict(PRODUCER),
+        "holdout_look": False,
+        "manifest_sha256": manifest["manifest_sha256"],
+        "window": list(window),
+        "symbols": members,
+        "allowed_keys": keys,
+        "rows": len(keys),
+        "projections": {
+            "financial_statements": canonical_sha256(
+                _materialization_rows("financial_statements", statements)
+            ),
+            "financial_ratios": canonical_sha256(
+                _materialization_rows("financial_ratios", ratios)
+            ),
+        },
+    }
+    report["report_sha256"] = _artifact_sha256(report, "report_sha256")
+    staging = TejGapStaging(report, statements, ratios)
+    validate_tej_gap_staging(staging)
+    return staging
+
+
+def validate_tej_gap_staging(staging: TejGapStaging) -> None:
+    if not isinstance(staging, TejGapStaging):
+        raise Trial28FinancialEligibilityError("TEJ staging has an invalid shape")
+    report = staging.report
+    if report.get("schema") != TEJ_STAGING_SCHEMA:
+        raise Trial28FinancialEligibilityError("TEJ staging schema mismatch")
+    if report.get("producer") != PRODUCER or report.get("holdout_look") is not False:
+        raise Trial28FinancialEligibilityError("TEJ staging is not outcome-blind")
+    digest = report.get("report_sha256")
+    if not _is_sha256(digest) or digest != _artifact_sha256(report, "report_sha256"):
+        raise Trial28FinancialEligibilityError("TEJ staging report digest mismatch")
+    if not _is_sha256(report.get("manifest_sha256")):
+        raise Trial28FinancialEligibilityError("TEJ staging manifest SHA is missing")
+    members = _canonical_symbols(report.get("symbols", []), field="TEJ staging symbols")
+    if report.get("symbols") != members:
+        raise Trial28FinancialEligibilityError("TEJ staging symbols are not canonical")
+    _window_bounds(report.get("window", []), field="TEJ staging window")
+    allowed = report.get("allowed_keys")
+    if (
+        not isinstance(allowed, list)
+        or not allowed
+        or allowed != sorted(allowed)
+        or not all(
+            isinstance(key, list)
+            and len(key) == 2
+            and key[0] in members
+            and all(isinstance(item, str) and item for item in key)
+            for key in allowed
+        )
+        or len(allowed) != len({tuple(key) for key in allowed})
+        or report.get("rows") != len(allowed)
+    ):
+        raise Trial28FinancialEligibilityError("TEJ staging keys are not canonical")
+    projections = report.get("projections")
+    if not isinstance(projections, Mapping) or set(projections) != set(FINANCIAL_TABLES):
+        raise Trial28FinancialEligibilityError("TEJ staging projections are incomplete")
+    for source in FINANCIAL_TABLES:
+        rows = _materialization_rows(source, getattr(staging, source))
+        keys = [[row["company_id"], row["period_end_date"]] for row in rows]
+        if keys != allowed or canonical_sha256(rows) != projections[source]:
+            raise Trial28FinancialEligibilityError(
+                f"TEJ staging projection identity mismatch: {source}"
+            )
+
+
+def _materialization_rows(source: str, value: Any) -> list[dict[str, Any]]:
+    if source not in FINANCIAL_TABLES:
+        raise Trial28FinancialEligibilityError("unknown TEJ materialization source")
+    if isinstance(value, pd.DataFrame):
+        records = value.to_dict("records")
+    elif isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
+        records = [dict(row) for row in value]
+    else:
+        raise Trial28FinancialEligibilityError(
+            f"{source} materialization projection has an invalid shape"
+        )
+    canonical: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for position, raw in enumerate(records, 1):
+        row = dict(raw)
+        symbol = row.pop("symbol", row.get("company_id", None))
+        row.pop("company_id", None)
+        period = row.pop("date", row.get("period_end_date", None))
+        row.pop("period_end_date", None)
+        symbol_text = "" if symbol is None else str(symbol).strip()
+        period_iso = _date_iso(period)
+        if not symbol_text or period_iso is None:
+            raise Trial28FinancialEligibilityError(
+                f"{source} materialization row {position} has an invalid natural key"
+            )
+        key = (symbol_text, period_iso)
+        if key in seen:
+            raise Trial28FinancialEligibilityError(
+                f"{source} materialization projection has duplicate natural keys"
+            )
+        seen.add(key)
+        value_fields = (
+            tuple(TEJ_STATEMENT_COLUMNS.values())
+            if source == "financial_statements"
+            else tuple(TEJ_RATIO_COLUMNS.values())
+        )
+        projected = {
+            "company_id": symbol_text,
+            "period_end_date": period_iso,
+            "announce_date": _date_iso(row.get("announce_date")),
+            "quarter": _canonical_cell(row.get("quarter")),
+        }
+        projected.update(
+            {field: _canonical_cell(row.get(field)) for field in value_fields}
+        )
+        canonical.append(projected)
+    return sorted(
+        canonical,
+        key=lambda row: (row["company_id"], row["period_end_date"]),
+    )
+
+
+def reconcile_tej_gap_materialization(
+    staging: TejGapStaging,
+    *,
+    before: Mapping[str, Any],
+    database_after: Mapping[str, Any],
+    feather_after: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Prove exact-key mutation and equal DB/feather projections after staging."""
+    validate_tej_gap_staging(staging)
+    allowed = {tuple(key) for key in staging.report.get("allowed_keys", [])}
+    source_reports: dict[str, Any] = {}
+    all_changed: set[tuple[str, str]] = set()
+    for source in FINANCIAL_TABLES:
+        before_rows = _materialization_rows(source, before.get(source, []))
+        db_rows = _materialization_rows(source, database_after.get(source, []))
+        feather_rows = _materialization_rows(source, feather_after.get(source, []))
+        staged_frame = getattr(staging, source)
+        staged_rows = _materialization_rows(source, staged_frame)
+
+        def keyed(rows: list[dict[str, Any]]) -> dict[tuple[str, str], dict[str, Any]]:
+            return {
+                (row["company_id"], row["period_end_date"]): row for row in rows
+            }
+
+        before_map = keyed(before_rows)
+        db_map = keyed(db_rows)
+        feather_map = keyed(feather_rows)
+        staged_map = keyed(staged_rows)
+        if db_map != feather_map:
+            raise Trial28FinancialEligibilityError(
+                f"{source} materialization DB/feather projection mismatch"
+            )
+        if set(staged_map) != allowed:
+            raise Trial28FinancialEligibilityError(
+                f"{source} staging keys differ from the manifest keys"
+            )
+        for key, row in staged_map.items():
+            if db_map.get(key) != row:
+                raise Trial28FinancialEligibilityError(
+                    f"{source} materialization differs from validated staging"
+                )
+        changed = {
+            key
+            for key in set(before_map) | set(db_map)
+            if before_map.get(key) != db_map.get(key)
+        }
+        escaped = changed - allowed
+        if escaped:
+            raise Trial28FinancialEligibilityError(
+                f"{source} materialization changed keys outside the manifest"
+            )
+        all_changed.update(changed)
+        source_reports[source] = {
+            "before_projection_sha256": canonical_sha256(before_rows),
+            "database_after_projection_sha256": canonical_sha256(db_rows),
+            "feather_after_projection_sha256": canonical_sha256(feather_rows),
+            "changed_keys": [list(key) for key in sorted(changed)],
+        }
+    report: dict[str, Any] = {
+        "schema": TEJ_RECONCILIATION_SCHEMA,
+        "producer": dict(PRODUCER),
+        "holdout_look": False,
+        "staging_report_sha256": staging.report["report_sha256"],
+        "sources": source_reports,
+        "changed_keys": [list(key) for key in sorted(all_changed)],
+        "decision": "go",
+    }
+    report["report_sha256"] = _artifact_sha256(report, "report_sha256")
+    return report
 
 
 def _normalise_identity(value: Any) -> dict[str, Any]:
@@ -1502,6 +2506,8 @@ def write_eligibility_artifact(
 __all__ = [
     "DB_RECONCILIATION_SCHEMA",
     "DEPENDENCY_SCHEMA",
+    "DIVIDEND_SOURCE_SCHEMA",
+    "DIVIDEND_STATES",
     "ELIGIBILITY_SCHEMA",
     "ENRICH_WINDOW",
     "FINANCIAL_RATIO_FIELDS",
@@ -1514,24 +2520,42 @@ __all__ = [
     "REQUIRED_DEPENDENCIES",
     "SEGMENTS",
     "TARGET_POPULATION",
+    "TEJ_GAP_MANIFEST_SCHEMA",
+    "TEJ_IDENTITY_COLUMNS",
+    "TEJ_RATIO_COLUMNS",
+    "TEJ_RECONCILIATION_SCHEMA",
+    "TEJ_STAGING_SCHEMA",
+    "TEJ_STATEMENT_COLUMNS",
     "TIER_YEARS",
+    "TejGapStaging",
     "Trial28FinancialEligibilityError",
     "annual_membership_intersection",
     "audit_db_feather_reconciliation",
+    "audit_dividend_source_files",
     "build_annual_candidates",
     "build_dependency_report",
+    "build_dividend_source_report",
     "build_eligibility_artifact",
+    "build_tej_gap_manifest",
     "canonical_json_bytes",
     "canonical_sha256",
+    "classify_dividend_sources",
     "guard_consumer_sets",
     "produce_dependency_report",
     "produce_financial_source_eligible_symbols",
     "read_financial_db_snapshot",
     "read_financial_feather_projection",
+    "parse_tej_licensed_csv",
+    "reconcile_tej_gap_materialization",
     "reconcile_db_feather_projection",
+    "stage_tej_gap_bundle",
     "validate_consumer_sets",
     "validate_dependency_report",
     "validate_deterministic_replay",
+    "validate_dividend_source_report",
     "validate_eligibility_artifact",
+    "validate_tej_gap_manifest",
+    "validate_tej_gap_staging",
     "write_eligibility_artifact",
+    "write_tej_gap_manifest",
 ]
