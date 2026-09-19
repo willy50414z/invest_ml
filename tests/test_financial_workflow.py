@@ -117,6 +117,7 @@ def test_go_writes_traditional_chinese_prereg_and_machine_config(
     assert payload["not_a_formal_verdict"] is True
     assert payload["target_population"] == "TEJ source-covered mid_small"
     assert payload["full_t1_status"] == "no_go_unchanged"
+    assert payload["eligibility_set_sha256"] is None
 
 
 def test_execute_rejects_no_go_before_worktree_or_fit(tmp_path: Path, monkeypatch) -> None:
@@ -245,3 +246,31 @@ def test_go_writes_hash_bound_amendment_and_handoff(
             records_root=tmp_path,
             event_ledger=tmp_path / "events.jsonl",
         )
+
+
+def test_scoped_descriptor_uses_exact_annual_eligibility_set(monkeypatch) -> None:
+    source = {
+        "tier": "mid_small",
+        "rank_lo": 151,
+        "rank_hi": 450,
+        "min_bars": 60,
+        "sources": ["price", "chip"],
+        "ranking_rule": "fixture",
+        "membership": {str(year): ["A", "B"] for year in eligibility.TIER_YEARS},
+        "members_sha256": "f" * 64,
+    }
+    artifact = {
+        "annual_candidates": {
+            str(year): (["A", "B"] if year == 2021 else ["A"])
+            for year in eligibility.TIER_YEARS
+        },
+        "set_sha256": "e" * 64,
+    }
+    monkeypatch.setattr(workflow, "validate_eligibility_artifact", lambda _value: None)
+
+    scoped = workflow._eligibility_scoped_descriptor(source, artifact)
+
+    assert scoped["membership"] == artifact["annual_candidates"]
+    assert scoped["source_members_sha256"] == "f" * 64
+    assert scoped["financial_eligibility_set_sha256"] == artifact["set_sha256"]
+    assert scoped["members_sha256"] != source["members_sha256"]

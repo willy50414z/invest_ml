@@ -44,6 +44,7 @@ from invest_ml.train.trial28_financial_eligibility import (
     Trial28FinancialEligibilityError,
     canonical_json_bytes,
     canonical_sha256,
+    validate_eligibility_artifact,
     validate_readiness_audit,
     validate_readiness_replay,
 )
@@ -100,13 +101,50 @@ def _write_canonical_exclusive(path: Path, value: Mapping[str, Any]) -> None:
         raise FinancialWorkflowError(f"artifact already exists: {path}") from exc
 
 
-def _validate_machine_config(config: Mapping[str, Any]) -> None:
+def _validate_machine_config(
+    config: Mapping[str, Any], *, eligibility_set_sha256: str
+) -> None:
     if config.get("trial_id") != TRIAL_ID or config.get("trial_count") != TRIAL_COUNT:
         raise FinancialWorkflowError("machine config does not identify trial 27 -> 28")
     if config.get("target_population") != TARGET_POPULATION:
         raise FinancialWorkflowError("machine config estimand mismatch")
     if config.get("full_t1_status") != FULL_T1_STATUS:
         raise FinancialWorkflowError("machine config changed full T1 status")
+    if config.get("eligibility_set_sha256") != eligibility_set_sha256:
+        raise FinancialWorkflowError("machine config eligibility set SHA mismatch")
+
+
+def _eligibility_scoped_descriptor(
+    descriptor: Mapping[str, Any], eligibility: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Apply the one frozen annual set to every model/screen consumer."""
+    try:
+        validate_eligibility_artifact(eligibility)
+    except Trial28FinancialEligibilityError as exc:
+        raise FinancialWorkflowError(str(exc)) from exc
+    membership = descriptor.get("membership")
+    candidates = eligibility.get("annual_candidates")
+    if not isinstance(membership, Mapping) or not isinstance(candidates, Mapping):
+        raise FinancialWorkflowError("descriptor/eligibility membership is missing")
+    if set(map(str, membership)) != set(candidates):
+        raise FinancialWorkflowError("eligibility years differ from descriptor")
+    for year, names in candidates.items():
+        source_names = membership.get(year, membership.get(int(year)))
+        if not isinstance(source_names, list) or not set(names) <= set(source_names):
+            raise FinancialWorkflowError(
+                f"eligibility set escaped frozen descriptor membership: {year}"
+            )
+    scoped = dict(descriptor)
+    scoped["membership"] = {
+        str(year): list(candidates[str(year)])
+        for year in sorted(map(int, candidates))
+    }
+    scoped["source_members_sha256"] = descriptor.get("members_sha256")
+    scoped["financial_eligibility_set_sha256"] = eligibility["set_sha256"]
+    scoped["members_sha256"] = canonical_sha256(
+        {key: value for key, value in scoped.items() if key != "members_sha256"}
+    )
+    return scoped
 
 
 def _validate_pre_start_state(
@@ -162,7 +200,9 @@ def _validate_handoff_inputs(
         )
     except Trial28FinancialEligibilityError as exc:
         raise FinancialWorkflowError(str(exc)) from exc
-    _validate_machine_config(config)
+    _validate_machine_config(
+        config, eligibility_set_sha256=str(audit["eligibility_set_sha256"])
+    )
     if config.get("audit_sha256") != sha256_file(readiness_audit_path):
         raise FinancialWorkflowError("machine config readiness audit SHA mismatch")
     expected_full_t1 = dependency.get("full_t1_evidence", {}).get("sha256")
@@ -256,8 +296,15 @@ def write_trial28_amendment_handoff(
             "locators": locators,
         }
         handoff["handoff_sha256"] = _artifact_digest(handoff, "handoff_sha256")
-        _write_canonical_exclusive(amendment_path, amendment)
-        _write_canonical_exclusive(handoff_path, handoff)
+        wrote_amendment = False
+        try:
+            _write_canonical_exclusive(amendment_path, amendment)
+            wrote_amendment = True
+            _write_canonical_exclusive(handoff_path, handoff)
+        except Exception:
+            if wrote_amendment and amendment_path.exists():
+                amendment_path.unlink()
+            raise
     return amendment_path, handoff_path
 
 
@@ -385,6 +432,8 @@ def preregister(
         "not_a_formal_verdict": True,
         "target_population": TARGET_POPULATION,
         "full_t1_status": FULL_T1_STATUS,
+        "eligibility_set_sha256": audit.get("eligibility_set_sha256"),
+        "readiness_artifacts": audit.get("artifacts"),
     }
     markdown = f"""# Trial 28：PIT 財務水準單一候選預註冊
 
@@ -476,9 +525,17 @@ def execute_once(
     if dirty:
         raise FinancialWorkflowError("pre-fit worktree is not clean")
 
-    descriptor = build_descriptor(TIERS["mid_small"], data_root=data_root)
-    identity = frozen_identity(descriptor)
     handoff = validate_trial28_handoff_for_start()
+    eligibility_path = Path(handoff["locators"]["eligibility_artifact"])
+    eligibility = _read_json_object(
+        eligibility_path, label="financial eligibility artifact"
+    )
+    if eligibility.get("set_sha256") != handoff.get("eligibility_set_sha256"):
+        raise FinancialWorkflowError("handoff eligibility set SHA mismatch")
+    descriptor = _eligibility_scoped_descriptor(
+        build_descriptor(TIERS["mid_small"], data_root=data_root), eligibility
+    )
+    identity = frozen_identity(descriptor)
     identity = {
         **identity,
         "trial28_financial_handoff_sha256": handoff["handoff_sha256"],
