@@ -41,6 +41,14 @@ def test_identity_is_fully_frozen_and_has_no_tuning_cli() -> None:
     assert identity["seeds"] == [1, 2, 3, 4, 5]
     assert identity["missing_policy"] == "price_complete_financial_native_nan/v1"
 
+    reproduction = screen.frozen_identity(
+        descriptor, trial_id="financial-levels-trial29-reproduction"
+    )
+    assert reproduction == {
+        **identity,
+        "trial_id": "financial-levels-trial29-reproduction",
+    }
+
     tree = ast.parse(Path(screen.__file__).read_text(encoding="utf-8"))
     assert not any(
         isinstance(node, ast.Call)

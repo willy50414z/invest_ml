@@ -117,3 +117,17 @@
 
 - **WHEN** ledger 與 artifacts 都找不到 T2 cell 結果
 - **THEN** amendment MUST 記為 `superseded_not_executed`，且不得增加 trial count
+
+### Requirement: Trial 29 exactly reproduces the failed Trial 28 candidate
+
+Trial 28 已為 `execution_failed` 且不可重跑。經使用者明確授權後，系統 SHALL 以唯一新 `trial_id=financial-levels-trial29-reproduction` 記 `28 -> 29`。除 trial metadata 與 exposure disclosure 外，候選 identity MUST 與 Trial 28 的 started identity 相同，並沿用同一 handoff、eligibility set、audit/source identity、16 features、參數、seeds 與資料窗口。
+
+#### Scenario: Trial 29 starts legally
+
+- **WHEN** event ledger 只有合法終止為 `execution_failed` 的 Trial 28、Trial 29 尚不存在，且 frozen artifacts 未變
+- **THEN** 系統 MUST append Trial 29 started，並標記 `independent_confirmation=false` 與 `prior_result_exposure=pass_only_branch_reached`
+
+#### Scenario: Reproduction changes the candidate
+
+- **WHEN** 任一資料契約、eligibility、feature、模型參數、seed、窗口或 portfolio 設定與 Trial 28 不同
+- **THEN** 系統 MUST 在 started 與 fit 前 fail closed，不得把變體稱為 Trial 29 reproduction

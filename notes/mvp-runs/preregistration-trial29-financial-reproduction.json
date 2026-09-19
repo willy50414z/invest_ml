@@ -1,0 +1,124 @@
+{
+  "audit_path": "evidence/trial28_financial_eligibility_user_ruling/readiness.json",
+  "audit_sha256": "d59f10349c64b8d87a6af20a23ad52b291f2f98054c720181a01c2c02e3acae0",
+  "burned_screen_window": true,
+  "counts_as_trial": false,
+  "eligibility_set_sha256": "21fb0429b48325d112ad3a06c71739265a981202a41c5a6ce880043b5928cf6a",
+  "full_t1_status": "no_go_unchanged",
+  "identity": {
+    "direction": "long",
+    "enrich_window": [
+      "2013-08-19",
+      "2024-01-01"
+    ],
+    "entry_delay": 1,
+    "execution_policy": "entry_next_bar_first_passage/v2",
+    "feature_spec_id": "579e04399ff5",
+    "fee": 0.005,
+    "label": {
+      "horizon": 20,
+      "sl": 0.05,
+      "tp": 0.1
+    },
+    "missing_policy": "price_complete_financial_native_nan/v1",
+    "model": "lightgbm.LGBMClassifier",
+    "model_params": {
+      "colsample_bytree": 0.8,
+      "learning_rate": 0.05,
+      "min_child_samples": 200,
+      "n_estimators": 300,
+      "n_jobs": -1,
+      "num_leaves": 31,
+      "subsample": 0.8,
+      "subsample_freq": 1,
+      "verbose": -1
+    },
+    "schema": "invest_ml.financial_screen/v1",
+    "screen": {
+      "end": "2023-12-31",
+      "start": "2022-02-01"
+    },
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "select": {
+      "end": "2021-12-31",
+      "start": "2021-01-01"
+    },
+    "slots": 10,
+    "split_policy": "purged_segments/v1",
+    "target": "1{label > 0}",
+    "threshold_q": 0.99,
+    "tier": "mid_small",
+    "train": {
+      "end": "2020-12-31",
+      "start": "2015-01-01"
+    },
+    "trial_id": "financial-levels-trial29-reproduction",
+    "universe": {
+      "members_sha256": "4dfeec094a7834352a765874fbdb4629498c8070b448d5974821282beaf9e359",
+      "membership_counts": {
+        "2015": 300,
+        "2016": 300,
+        "2017": 300,
+        "2018": 300,
+        "2019": 300,
+        "2020": 300,
+        "2021": 300,
+        "2022": 300,
+        "2023": 300
+      },
+      "min_bars": 60,
+      "rank_hi": 450,
+      "rank_lo": 151,
+      "ranking_rule": "mean daily price.value over calendar year (year - 1)",
+      "schema": "invest_ml.pit_liquidity_universe/v1",
+      "sources": [
+        "price",
+        "chip"
+      ],
+      "tier": "mid_small"
+    }
+  },
+  "not_a_formal_verdict": true,
+  "readiness_artifacts": {
+    "dependency_report": {
+      "schema": "invest_ml.trial28_dependency_report/v1",
+      "sha256": "40f1dd5e3b1337b47ad71e1f591a2f494f80cbde0dd25aa39bd20991f6cad8e8"
+    },
+    "dividend_source_report": {
+      "schema": "invest_ml.trial28_dividend_source_states/v2",
+      "sha256": "793f9c4a43f151ebe19f561a52ae87855d1a72eca30301b6f650e1637e9af3c1"
+    },
+    "eligibility_artifact": {
+      "schema": "financial_source_eligible_symbols/v1",
+      "sha256": "dd1460f2efd05bad9166d40afdb67c04e44c7f66048c0a6a3c4c1c316883cab6"
+    },
+    "financial_reconciliation": {
+      "schema": "invest_ml.trial28_financial_db_reconciliation/v1",
+      "sha256": "1953d8fd32b206bd3ec37b4f3b529b31581c2afe2b65628f3299f83d0a8ef3b1"
+    }
+  },
+  "reproduction": {
+    "incident_sha256": "e3952e743f005029d20e3c8df8a9925055953107f67dafd46ddec09467f1f8d5",
+    "independent_confirmation": false,
+    "of_trial_count": "27 -> 28",
+    "of_trial_id": "financial-levels-trial28",
+    "original_machine_config_sha256": "1fa49bf3ddc460f6e5804be0fda7aa12ae13827a1544aa6ee102189048110cca",
+    "prior_result_exposure": "pass_only_branch_reached"
+  },
+  "schema": "invest_ml.financial_preregistration/v1",
+  "success_gates": {
+    "expectancy": "> 0",
+    "max_drawdown_magnitude": "< 0.30",
+    "net_total_return": "> 0.20",
+    "win_rate": "> 0.40"
+  },
+  "target_population": "TEJ source-covered mid_small",
+  "trial_count": "28 -> 29",
+  "trial_id": "financial-levels-trial29-reproduction"
+}

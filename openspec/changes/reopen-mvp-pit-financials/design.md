@@ -117,6 +117,12 @@ Apply 依序完成：
 
 四條件通過後，先在 staging 建立 `notes/mvp-artifacts/financial-levels-trial28/`：五個以 LightGBM text format 匯出的 model、ensemble q99 threshold、feature spec、machine config、data/source/universe manifests，以及列出每一檔 sha256 的 bundle manifest。bundle manifest 必須反向綁定 `trial_id` 與不含 bundle locator 的 decision payload sha256；完成逐檔 hash 與 ensemble score 重放後，先 commit bundle。最後才 append `completed + screen_pass_not_verdict + true`，event 必須帶 bundle path、manifest sha256 與 bundle commit sha，形成可驗的雙向引用。不得使用 pickle，也不得只留下可重新訓練的 recipe。bundle build、hash、replay 或 commit 任一步失敗，都 append `execution_failed + not_evaluated + null`，不得留下 completed。bundle 只凍結未來 T3-v2 可評估的 candidate，不是正式 booking；screen fail 或 execution failed 不得宣稱已凍結 candidate。
 
+### 9. Trial 29 是已揭露 exposure 的精確 successor
+
+Trial 28 已留下合法且不可改寫的 `started -> execution_failed`；控制流只證明曾進入 pass-only branch，數值 payload 與模型 bytes 均未耐久化。使用者於 2026-09-19 明確授權 Trial 29。Trial 29 必須使用新 `trial_id=financial-levels-trial29-reproduction`、計數 `28 -> 29` 與獨立 bundle 路徑；started 前必須機械驗證唯一 predecessor 正是 `financial-levels-trial28`、終態為 `execution_failed`，且事故 artifact SHA 未變。
+
+除 trial metadata 與 reproduction disclosure 外，Trial 29 的 candidate identity 必須與 Trial 28 started identity 完全一致。原 handoff、eligibility set、audit/source hashes 與 machine config 持續作為資料契約；不得趁重現加入資料表、feature、參數或模型。所有 event 與 preregistration 必須標記 `independent_confirmation=false` 及 `prior_result_exposure=pass_only_branch_reached`。
+
 ## Risks / Trade-offs
 
 - [2022–2023 是已燒 screen window] → 結果只作內圈策略篩選；成功也不得稱 clean hold-out 或正式 verdict。

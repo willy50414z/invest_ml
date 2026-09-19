@@ -317,6 +317,7 @@ def validate_trial28_handoff_for_start(
     records_root: Path = RECORDS_ROOT,
     event_ledger: Path = EVENT_LEDGER,
     fit_marker_paths: tuple[Path, ...] = (),
+    require_trial28_pristine: bool = True,
 ) -> dict[str, Any]:
     """Recheck the immutable handoff under the ledger lock before started/fit."""
     handoff = _read_json_object(handoff_path, label="Trial 28 handoff")
@@ -352,11 +353,12 @@ def validate_trial28_handoff_for_start(
     ):
         raise FinancialWorkflowError("Trial 28 handoff locator set is invalid")
     with _locked(event_ledger):
-        _validate_pre_start_state(
-            records_root=records_root,
-            event_ledger=event_ledger,
-            fit_marker_paths=fit_marker_paths,
-        )
+        if require_trial28_pristine:
+            _validate_pre_start_state(
+                records_root=records_root,
+                event_ledger=event_ledger,
+                fit_marker_paths=fit_marker_paths,
+            )
         audit, _config = _validate_handoff_inputs(
             readiness_audit_path=Path(locators["readiness_audit"]),
             dependency_report_path=Path(locators["dependency_report"]),

@@ -124,3 +124,38 @@ def test_staging_is_published_only_after_explicit_finalize(tmp_path: Path) -> No
     final = bundle.finalize_bundle(staging, repo_root=tmp_path)
     assert final == tmp_path / bundle.BUNDLE_RELATIVE
     bundle.verify_bundle(final)
+
+
+def test_trial29_bundle_uses_an_isolated_identity_and_path(tmp_path: Path) -> None:
+    trial_id = "financial-levels-trial29-reproduction"
+    relative = Path("notes/mvp-artifacts") / trial_id
+    models = [[seed / 10, (seed + 1) / 10] for seed in range(1, 6)]
+
+    staging, manifest = bundle.build_bundle(
+        repo_root=tmp_path,
+        models=models,
+        threshold=0.91,
+        feature_spec={"features": ["x"], "shift": 1},
+        config={"seeds": [1, 2, 3, 4, 5]},
+        data_manifest={"sha256": "data"},
+        source_manifest={"sha256": "source"},
+        universe_manifest={"sha256": "universe"},
+        decision_payload={"decision": "screen_pass_not_verdict"},
+        model_writer=_writer,
+        publish=False,
+        trial_id=trial_id,
+        bundle_relative=relative,
+    )
+
+    assert staging.name.startswith(f".{trial_id}-")
+    assert manifest["trial_id"] == trial_id
+    with pytest.raises(bundle.FinancialBundleError, match="identity mismatch"):
+        bundle.verify_bundle(staging)
+    bundle.verify_bundle(staging, trial_id=trial_id)
+    final = bundle.finalize_bundle(
+        staging,
+        repo_root=tmp_path,
+        trial_id=trial_id,
+        bundle_relative=relative,
+    )
+    assert final == tmp_path / relative

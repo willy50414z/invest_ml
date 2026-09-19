@@ -58,3 +58,10 @@
 - [ ] 8.6 驗證 pass bundle 可逐檔核對 hash 且能重放同一 ensemble score，先 git commit bundle，再 append `completed + screen_pass_not_verdict + true`，event 帶 bundle path、manifest sha256 與 commit sha。bundle build/hash/replay/commit 任一步失敗則 append `execution_failed + not_evaluated + null`；不得 completed 或宣稱候選已凍結。
 - [ ] 8.7 更新對應 `notes/**/results.md`、run index，並同步 `task.md`、`docs/01`、`docs/02`、`docs/03`、`docs/04`、`docs/05`、`docs/06`、`docs/07`、`docs/README.md`；已解問題直接移除，未解問題只以 docs/07 與 README TODO 為權威。
 - [ ] 8.8 重跑 research pytest、OpenSpec/status validation、run-index consistency、UTF-8 無 BOM/既有行尾檢查與 git diff review，確認沒有正式 adjudication/FDR 寫入、large portfolio 或未預註冊變體。
+
+## 9. Trial 28 事故後的 Trial 29 精確重現
+
+- [x] 9.1 新增 Trial 29 successor ledger guard、獨立 bundle 路徑與 regression tests；只允許 terminal `execution_failed` Trial 28 接續 `28 -> 29`，並保留 prior-result exposure disclosure。
+- [x] 9.2 以原 Trial 28 handoff／audit／eligibility／machine config 建立 Trial 29 繁中預註冊，驗證除 trial metadata 外 candidate identity 完全相同，並建立乾淨 pre-fit checkpoint。
+- [ ] 9.3 只執行一次 Trial 29；失敗即 append `execution_failed`，四條件未全過即 append `screen_fail`，全過則先 hash/replay/commit Trial 29 bundle 再 append `screen_pass_not_verdict`。
+- [ ] 9.4 更新 results、run index 與專案文件，重跑全套 pytest、OpenSpec strict validation、UTF-8/BOM 與 git diff 檢查。

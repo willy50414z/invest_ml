@@ -69,15 +69,17 @@ def build_bundle(
     decision_payload: Mapping[str, Any],
     model_writer: Callable[[Any, Path], None] = _save_model,
     publish: bool = True,
+    trial_id: str = TRIAL_ID,
+    bundle_relative: Path = BUNDLE_RELATIVE,
 ) -> tuple[Path, dict[str, Any]]:
     """Build in staging and publish only after every declared file is hashed."""
     if len(models) != len(SEEDS):
         raise FinancialBundleError(f"expected {len(SEEDS)} models, got {len(models)}")
-    final = repo_root / BUNDLE_RELATIVE
+    final = repo_root / bundle_relative
     if final.exists():
         raise FinancialBundleError(f"bundle path already exists: {final}")
     final.parent.mkdir(parents=True, exist_ok=True)
-    staging = Path(tempfile.mkdtemp(prefix=".financial-levels-trial28-", dir=final.parent))
+    staging = Path(tempfile.mkdtemp(prefix=f".{trial_id}-", dir=final.parent))
     try:
         for seed, model in zip(SEEDS, models):
             model_writer(model, staging / f"model-seed{seed}.txt")
@@ -97,7 +99,7 @@ def build_bundle(
             "schema": MANIFEST_SCHEMA,
             "candidate_freeze_only": True,
             "not_a_formal_verdict": True,
-            "trial_id": TRIAL_ID,
+            "trial_id": trial_id,
             "decision_payload_sha256": json_sha256(decision_payload),
             "files": files,
         }
@@ -110,24 +112,30 @@ def build_bundle(
     return (final if publish else staging), manifest
 
 
-def finalize_bundle(staging: Path, *, repo_root: Path) -> Path:
+def finalize_bundle(
+    staging: Path,
+    *,
+    repo_root: Path,
+    trial_id: str = TRIAL_ID,
+    bundle_relative: Path = BUNDLE_RELATIVE,
+) -> Path:
     """Publish a verified staging bundle after score replay succeeds."""
-    final = repo_root / BUNDLE_RELATIVE
+    final = repo_root / bundle_relative
     if final.exists():
         raise FinancialBundleError(f"bundle path already exists: {final}")
-    if not staging.name.startswith(".financial-levels-trial28-"):
+    if not staging.name.startswith(f".{trial_id}-"):
         raise FinancialBundleError("refusing to publish an unexpected staging path")
-    verify_bundle(staging)
+    verify_bundle(staging, trial_id=trial_id)
     os.replace(staging, final)
     return final
 
 
-def verify_bundle(path: Path) -> dict[str, Any]:
+def verify_bundle(path: Path, *, trial_id: str = TRIAL_ID) -> dict[str, Any]:
     manifest_path = path / "bundle-manifest.json"
     if not manifest_path.is_file():
         raise FinancialBundleError("bundle manifest is missing")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("schema") != MANIFEST_SCHEMA or manifest.get("trial_id") != TRIAL_ID:
+    if manifest.get("schema") != MANIFEST_SCHEMA or manifest.get("trial_id") != trial_id:
         raise FinancialBundleError("bundle manifest identity mismatch")
     expected = manifest.get("files")
     if not isinstance(expected, dict):
@@ -147,9 +155,10 @@ def replay_bundle(
     expected_score: np.ndarray,
     *,
     loader: Callable[[Path], Any] | None = None,
+    trial_id: str = TRIAL_ID,
 ) -> None:
     """Load five text models and require identical ensemble predictions."""
-    verify_bundle(path)
+    verify_bundle(path, trial_id=trial_id)
     if loader is None:
         from lightgbm import Booster
 
@@ -164,9 +173,11 @@ def replay_bundle(
         raise FinancialBundleError("replayed ensemble score differs from the run")
 
 
-def commit_bundle(repo_root: Path, path: Path) -> str:
+def commit_bundle(
+    repo_root: Path, path: Path, *, trial_id: str = TRIAL_ID
+) -> str:
     """Commit only the verified candidate bundle, then return its commit SHA."""
-    verify_bundle(path)
+    verify_bundle(path, trial_id=trial_id)
     relative = path.relative_to(repo_root)
     add = subprocess.run(
         ("git", "add", "--", str(relative)), cwd=repo_root, capture_output=True, text=True
@@ -174,7 +185,7 @@ def commit_bundle(repo_root: Path, path: Path) -> str:
     if add.returncode:
         raise FinancialBundleError(add.stderr.strip() or "git add failed")
     commit = subprocess.run(
-        ("git", "commit", "-m", "freeze financial levels trial 28 candidate", "--", str(relative)),
+        ("git", "commit", "-m", f"freeze {trial_id} candidate", "--", str(relative)),
         cwd=repo_root,
         capture_output=True,
         text=True,

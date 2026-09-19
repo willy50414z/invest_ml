@@ -78,12 +78,14 @@ class FinancialScreenError(RuntimeError):
     """The frozen screen cannot be executed without changing its identity."""
 
 
-def frozen_identity(descriptor: Mapping[str, Any]) -> dict[str, Any]:
+def frozen_identity(
+    descriptor: Mapping[str, Any], *, trial_id: str = TRIAL_ID
+) -> dict[str, Any]:
     if descriptor.get("tier") != TIER:
         raise FinancialScreenError(f"expected {TIER} descriptor")
     return {
         "schema": SCHEMA,
-        "trial_id": TRIAL_ID,
+        "trial_id": trial_id,
         "tier": TIER,
         "direction": DIRECTION,
         "enrich_window": list(ENRICH_WINDOW),
@@ -174,10 +176,13 @@ class FinancialContext:
 
 
 def prepare_context(
-    descriptor: Mapping[str, Any], *, data_root: str | Path | None = None
+    descriptor: Mapping[str, Any],
+    *,
+    data_root: str | Path | None = None,
+    trial_id: str = TRIAL_ID,
 ) -> FinancialContext:
     """Build/enrich/label once, then fit exactly five models on shared rows."""
-    identity = frozen_identity(descriptor)
+    identity = frozen_identity(descriptor, trial_id=trial_id)
     members = union_members(descriptor)
     if not members:
         raise FinancialScreenError("descriptor has no members")

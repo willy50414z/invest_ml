@@ -15,6 +15,7 @@
 - 明確停止舊 T2 六格序列與其四道 select gate 作為下一輪執行路徑；保留原檔為歷史預註冊，不回寫、不刪除，另以 amendment 指向本 change。
 - 本 change 不建立 T3-v2、FDR、audit face 或未來 hold-out gate。只有內圈四條件成功後，才另案處理 prospective T3-v2；現行 T3 legacy window 仍不得產生 clean verdict。
 - 若內圈四條件成功，先將五個 LightGBM model 以文字格式連同 ensemble threshold、feature/config/data/source/universe manifest 與逐檔 sha256 存入 git-tracked durable path，完成 hash、重放驗證與 commit 後才 append completed event；這只凍結候選，不構成 booking 或正式 verdict。
+- Trial 28 實際已在通過 pass-only 控制流後因 bundle 路徑 bug 記為 `execution_failed`。經使用者明確授權，新增 Trial 29 作相同候選的事故後精確重現：固定原資料／eligibility／16 features／模型參數／seeds 與四條件，記 `28 -> 29`，並永久揭露它已看過 Trial 28 的 `pass_only_branch_reached`，不得稱為獨立確認。
 
 ## Capabilities
 

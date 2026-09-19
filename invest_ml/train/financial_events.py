@@ -17,6 +17,7 @@ TRIAL_NUMBER = 28
 TRIAL_COUNT = "27 -> 28"
 PREDECESSOR_SCHEMA = "invest_ml.rank_target/v1"
 PREDECESSOR_COUNT = "26 -> 27"
+TRIAL28_INCIDENT_SCHEMA = "invest_ml.financial_screen_incident/v1"
 
 
 class FinancialEventError(RuntimeError):
@@ -129,7 +130,12 @@ def verify_predecessor(records_root: Path, events: list[Mapping[str, Any]]) -> N
         transition = _parse_transition(record.get("trial_count"))
         if record.get("schema") == PREDECESSOR_SCHEMA and record.get("trial_count") == PREDECESSOR_COUNT:
             predecessors.append(path)
-        if transition and transition[1] > 27 and bool(record.get("counts_as_trial", True)):
+        if (
+            transition
+            and transition[1] > 27
+            and record.get("schema") != TRIAL28_INCIDENT_SCHEMA
+            and bool(record.get("counts_as_trial", True))
+        ):
             later.append((path, transition))
     if len(predecessors) != 1:
         raise FinancialEventError(
@@ -145,6 +151,60 @@ def verify_predecessor(records_root: Path, events: list[Mapping[str, Any]]) -> N
         raise FinancialEventError(
             "financial trial 28 already has an event; refusing a second started event"
         )
+
+
+def verify_trial29_predecessor(
+    records_root: Path,
+    events: list[Mapping[str, Any]],
+    *,
+    trial_id: str,
+    trial_count: str,
+) -> None:
+    """Require the single failed Trial 28 before an authorised Trial 29."""
+    predecessors: list[Path] = []
+    later: list[tuple[Path, tuple[int, int]]] = []
+    for path in sorted(records_root.glob("*.json")):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        transition = _parse_transition(record.get("trial_count"))
+        if (
+            record.get("schema") == PREDECESSOR_SCHEMA
+            and record.get("trial_count") == PREDECESSOR_COUNT
+        ):
+            predecessors.append(path)
+        if (
+            transition
+            and transition[1] > 27
+            and record.get("schema") != TRIAL28_INCIDENT_SCHEMA
+            and bool(record.get("counts_as_trial", True))
+        ):
+            later.append((path, transition))
+    if len(predecessors) != 1:
+        raise FinancialEventError(
+            f"expected one rank_target/v1 predecessor 26 -> 27, found {len(predecessors)}"
+        )
+    if later:
+        raise FinancialEventError(f"found standalone spending records after trial 27: {later}")
+    projected = project_events(events)
+    if any(row["status"] == "invalid" for row in projected):
+        raise FinancialEventError("event ledger contains invalid trial groups")
+    if any(event.get("trial_id") == trial_id for event in events):
+        raise FinancialEventError("Trial 29 already has an event")
+    if len(projected) != 1:
+        raise FinancialEventError("Trial 29 requires exactly one prior financial trial")
+    prior = projected[0]
+    if (
+        prior.get("trial_id") != "financial-levels-trial28"
+        or prior.get("trial_count") != "27 -> 28"
+        or prior.get("run_status") != "execution_failed"
+    ):
+        raise FinancialEventError(
+            "Trial 29 requires terminal execution_failed Trial 28 as predecessor"
+        )
+    if trial_id != "financial-levels-trial29-reproduction" or trial_count != "28 -> 29":
+        raise FinancialEventError("Trial 29 successor identity is invalid")
 
 
 @contextmanager
@@ -207,6 +267,26 @@ def append_started(
         _append(path, event)
 
 
+def append_trial29_started(
+    event: Mapping[str, Any],
+    *,
+    records_root: Path,
+    path: Path = EVENT_LEDGER,
+) -> None:
+    """Atomically claim the explicitly authorised 28 -> 29 reproduction."""
+    with _locked(path):
+        current = read_events(path)
+        verify_trial29_predecessor(
+            records_root,
+            current,
+            trial_id=str(event.get("trial_id", "")),
+            trial_count=str(event.get("trial_count", "")),
+        )
+        if event.get("run_status") != "started":
+            raise FinancialEventError("Trial 29 event must start with started")
+        _append(path, event)
+
+
 def append_terminal(event: Mapping[str, Any], *, path: Path = EVENT_LEDGER) -> None:
     with _locked(path):
         current = read_events(path)
@@ -230,8 +310,10 @@ __all__ = [
     "TRIAL_COUNT",
     "TRIAL_NUMBER",
     "append_started",
+    "append_trial29_started",
     "append_terminal",
     "project_events",
     "read_events",
     "verify_predecessor",
+    "verify_trial29_predecessor",
 ]

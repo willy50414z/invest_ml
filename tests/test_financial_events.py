@@ -112,3 +112,64 @@ def test_zero_trade_completed_failure_is_legal() -> None:
     failed["decision"] = "screen_fail"
     failed["basic_strategy_success"] = False
     events._validate_event(failed)
+
+
+def test_trial29_requires_failed_trial28_and_claims_28_to_29(tmp_path: Path) -> None:
+    records = tmp_path / "records"
+    ledger = tmp_path / "events.jsonl"
+    _legacy(records)
+    (records / "trial28-incident.json").write_text(
+        json.dumps(
+            {
+                "schema": events.TRIAL28_INCIDENT_SCHEMA,
+                "trial_count": "27 -> 28",
+                "trial_id": "financial-levels-trial28",
+            }
+        ),
+        encoding="utf-8",
+    )
+    trial28_started = _event("started")
+    trial28_failed = _event("execution_failed")
+    ledger.write_text(
+        "\n".join(json.dumps(row) for row in (trial28_started, trial28_failed)) + "\n",
+        encoding="utf-8",
+    )
+    trial29 = _event(
+        "started", trial_id="financial-levels-trial29-reproduction"
+    )
+    trial29["trial_count"] = "28 -> 29"
+
+    events.append_trial29_started(trial29, records_root=records, path=ledger)
+
+    assert [row["trial_id"] for row in events.project_events(events.read_events(ledger))] == [
+        "financial-levels-trial28",
+        "financial-levels-trial29-reproduction",
+    ]
+
+
+def test_trial29_rejects_completed_trial28_or_duplicate_start(tmp_path: Path) -> None:
+    records = tmp_path / "records"
+    ledger = tmp_path / "events.jsonl"
+    _legacy(records)
+    ledger.write_text(
+        "\n".join(json.dumps(row) for row in (_event("started"), _event("completed")))
+        + "\n",
+        encoding="utf-8",
+    )
+    trial29 = _event(
+        "started", trial_id="financial-levels-trial29-reproduction"
+    )
+    trial29["trial_count"] = "28 -> 29"
+    with pytest.raises(events.FinancialEventError, match="execution_failed"):
+        events.append_trial29_started(trial29, records_root=records, path=ledger)
+
+    ledger.write_text(
+        "\n".join(
+            json.dumps(row)
+            for row in (_event("started"), _event("execution_failed"), trial29)
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(events.FinancialEventError, match="already has an event"):
+        events.append_trial29_started(trial29, records_root=records, path=ledger)
