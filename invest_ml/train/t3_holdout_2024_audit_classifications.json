@@ -56,7 +56,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "05c871ab88147bbce323bb1d4e7eaa2fda9449e581d1cf9286084d4769eab9f3",
+      "file_sha256": "44e75766c49ab8a6c51b5f97d296053f69d894dac2854a236082f73b66c48554",
       "path": "docs/02-資料源與資料現況.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260910Z after the T1-v2 source reconciliation update: the only same-line pre/post pair is chip source availability (2008-01-02 through the 2026 inventory date), not a selection or load interval. Re-attested 20260911Z after documenting the source-bundle contract: the added dates are the historical T1 readiness window and the closure authoring date; they do not load or select on the T3 hold-out. Re-attested 20260918Z after documenting the archive-stable evidence root: the new text contains no date token and changes only the storage locator contract, not a selection or load interval. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。",
       "verdict": "clean"
@@ -73,7 +73,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "66a8f22c7c7f8f93cb09125a23485c34881cb1379a93f8df9aacbc57065dbd7d",
+      "file_sha256": "c9d0e1aba281861502fa29fb3e4506c99063cb9d5dbaccdf50194ff708cca242",
       "path": "docs/04-特徵.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。",
       "verdict": "clean"
@@ -81,7 +81,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "110bb431e8171a5c3fdd903b4e20b51d4ca6c5847b097dfe0ce605d6643db336",
+      "file_sha256": "21f7719f6224d635814873197a6420c005d567824b562cbb9193a85c23ce8798",
       "path": "docs/05-模型.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260910Z after documenting T1-v2: pre-window dates describe T1 training/history and post-window dates are research status or authoring dates; executable code windows remain separately audited. Re-attested 20260911Z after recording source closure: the added dates describe the historical T1 train window and the closure date, not T3 selection or loading. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。20260919Z T3-v2 apply 更新只記錄 frozen Trial29 baseline 與 outcome-free consumer contract；沒有載入 2024+ outcome 或新增 selection/load interval。20260920Z successor attempt 2 完成 engineering parity；文件只記錄既有 frozen Trial29 metrics 與 no-refit/no-trial 邊界，未讀取 prospective outcome。",
       "verdict": "clean"
@@ -516,7 +516,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "synthetic_fixture",
-      "line_no": 44,
+      "line_no": 63,
       "line_sha256": "af7d118fe67b95bc6e4a048a8e59e54fe209088b17a052d98cdb26745233ca20",
       "path": "tests/test_artifact_durability.py",
       "reason": "This exact reviewed line is synthetic test data or an assertion and does not load repository market data.",
@@ -865,7 +865,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 76,
+      "line_no": 77,
       "line_sha256": "ac2cb6727e44ca5789b9f739090705bf456da08b82dca0be3f0c02d4ad99fff8",
       "path": "task.md",
       "reason": "Director bookkeeping row recording the accepted T3 gate conclusion and the audit-derived earliest clean start. It documents the machine-derived boundary and does not use the hold-out for model, feature, threshold or direction selection.",
@@ -874,7 +874,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 94,
+      "line_no": 95,
       "line_sha256": "a5bb98537bfcdcc86f506bc9bb0363db348f7807a242e3fb5d29d263a01e448f",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -883,7 +883,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 103,
+      "line_no": 104,
       "line_sha256": "7b46fda885fc090b7413e707e71cb0706845fa5d95d845acc6f633b7706bab2d",
       "path": "task.md",
       "reason": "Director bookkeeping row in the todo table. It restates the ruled hold-out window (2024-04-01~2026-07-27) and the audit contract that T3 must satisfy before adjudicating. Documents the contract; not a record of using the hold-out for model, feature, threshold or direction selection.",
@@ -892,7 +892,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 685,
+      "line_no": 686,
       "line_sha256": "a208e2494575fcecbfa82168447ed3d935c9d73f17484164ddd5774bb8379a68",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -901,7 +901,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 708,
+      "line_no": 709,
       "line_sha256": "03e17d7e2d973e589882b09a07b769c91a4b99f3330230c2b088ba0b325cce10",
       "path": "task.md",
       "reason": "This task inventory records broker-source coverage availability rather than hold-out use.",
@@ -910,7 +910,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 711,
+      "line_no": 712,
       "line_sha256": "031cc9ca70db26fe9a96a13247544cd6e9ad485b2cb69d3aa586b8fbb2673351",
       "path": "task.md",
       "reason": "This task inventory records a broker loader coverage audit rather than hold-out use.",
@@ -919,7 +919,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 79,
+      "line_no": 80,
       "line_sha256": "9f29e42dd65fecab866d7806532cbc07d910bdc5dcbb7b35459bbff483e661c6",
       "path": "task.md",
       "reason": "Director bookkeeping row recording the R1a audit outcome: it restates the audited window, the three driver load windows found in violation, and the derived max_touched_date/earliest_clean_start. It documents the audit result and therefore mirrors the contract; it is not itself a record of using the hold-out for selection.",
@@ -1108,7 +1108,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "data_availability",
-      "line_no": 82,
+      "line_no": 83,
       "line_sha256": "59f9f9bd46deb6f1dca2e939caed3f86a47e29f462af5aba10d24780997f71a7",
       "path": "task.md",
       "reason": "Director bookkeeping row for R1a-3a-2, rewritten on 2026-09-02 when the item was closed (commit e84c5d3). Its in-window dates are (a) the ruled hold-out window itself, restated as the contract T3 must satisfy, and (b) an external consumption endpoint read out of the invest_lab report for the xs_momentum registry row, which the 2026-09-01 cross-market ruling already covers. It documents the audit outcome; it is not a selection, load, or training window for this repo.",
@@ -2205,7 +2205,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "5cf97b442f9b700f99ffafdeac684ec3b359691c87b6839b64445e73827a1821",
+      "file_sha256": "65a9e70c0096e5650ba0cc679944ef376eea20a640d314bfcc81a9719a0d9705",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z、20260911Z 與 Trial29 更新均只記錄歷史研究、資料準備或測試狀態。20260920Z T3-v2 與 successor attempt 2 更新只記錄 burned 2022–2023 engineering parity、執行契約與結果；未讀取 prospective outcome，沒有新增 2024+ selection/load interval。",
       "verdict": "clean"
@@ -2213,7 +2213,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "1c7d8eeb7ce9f9cd00e546dc83867657563ea619f86af298a027279ed21ac433",
+      "file_sha256": "c33fba770c61900aaf669dad210997a5d82525ed01fe5aa9431402c37600e74c",
       "path": "docs/07-缺料與阻塞問題.md",
       "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點；沒有 selection 或 load interval 跨越候選 hold-out。20260920Z 已移除完成的 successor attempt 2 blocker；其結果未讀取 prospective outcome，沒有新增 2024+ selection/load interval。",
       "verdict": "clean"
@@ -2221,7 +2221,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "23c0d8d864d15d556827049312cc17c5226240e40016d2212e45e36899bb8f11",
+      "file_sha256": "6c3dd60ff768193c16c01e06ea819da89ebbff42a2048e49133be11e821de389",
       "path": "docs/README.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. 20260920Z 已從 TODO 移除完成的 successor attempt 2；沒有新增 T3 selection/load interval。",
       "verdict": "clean"
@@ -2483,7 +2483,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "ec8dcace5506458467378710189acc43f8610329287284280614f29a64d89e8c",
+      "file_sha256": "6ea5cde9c44ba40167f5c954ad8bb7018a36b12b7227acddf59757c73779b2e7",
       "path": "task.md",
       "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是記帳／撰寫日或資料涵蓋端點；不是跨窗 selection/load interval。20260920Z successor attempt 2 結果只記錄既有 frozen Trial29 engineering parity，明文未讀取 prospective outcome；既有 in-range 具結未改變語義。",
       "verdict": "clean"
@@ -2736,7 +2736,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "cd14d82e1bf91cf409bcc0a2c94fcb36c20e77220fdfd06a31b15a7308e84d34",
+      "file_sha256": "3a4013943621dede9ce295eafcdd31e5e2a71dc89b572847f61159d13cd15dbc",
       "path": "notes/t3-v2/results.md",
       "reason": "20260920Z 人工複核：窗前日期只描述已燒掉的 2022–2023 engineering parity，窗後日期是結果撰寫日；文件明載未讀 prospective outcome，沒有宣告或載入跨越 2024+ legacy T3 hold-out 的 selection/load interval。",
       "verdict": "clean"
@@ -2793,6 +2793,33 @@
       "line_sha256": "8435123f8a99fbb42b1781635a6c147d4b815cdd304b8f066599db69b0ab6bbc",
       "path": "tests/test_t3_v2_producer.py",
       "reason": "合成 future-row invariance 測試 fixture；用來證明未來資料不改變較早 decision，並非實際 selection/load interval。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "synthetic_fixture",
+      "line_no": 64,
+      "line_sha256": "a47848dc095ef0d6696e17dc4e9f160f1f93f3d05efcbba72cf95058807e218e",
+      "path": "tests/test_t3_v2_cutover.py",
+      "reason": "合成 calendar arithmetic 測試註解，用來釘住月末運算，不是 production selection/load interval。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "synthetic_fixture",
+      "line_no": 66,
+      "line_sha256": "8d48537fdbb5b27af6fc34683c9c56976aa4a2f1ea1b6da6dced4bdcbdc101a3",
+      "path": "tests/test_t3_v2_cutover.py",
+      "reason": "合成帶 timezone 的 reservation timestamp，僅測月末 boundary 推導，不讀市場資料或 outcome。",
+      "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "synthetic_fixture",
+      "line_no": 68,
+      "line_sha256": "69efe34eaed4106e039bba72358082f06caccf074bf6c36358fca08450624232",
+      "path": "tests/test_t3_v2_cutover.py",
+      "reason": "合成 calendar boundary 斷言，不是實際 future window、selection 或 outcome access。",
       "verdict": "clean"
     }
   ],

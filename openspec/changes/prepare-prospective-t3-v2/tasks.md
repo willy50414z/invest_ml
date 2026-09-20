@@ -38,7 +38,7 @@
 - [x] 6.1 先寫append-only state與reservation tests，鎖定合法準備轉移、唯一lineage/serial、idempotent exact-match reconciliation、duplicate writer與跳級拒絕。
 - [x] 6.2 以registry transaction預約Trial29 `prospective-t3-v2/v1` stable family serial，保存prior denominator exact-set；實際日期、事故或重跑不得建立新family。
 - [x] 6.3 實作calendar-only window derivation：從burned screen機械算出具有完整20-bar follow-up的正式TWSE session數N，start boundary為reservation committed UTC date次日加一calendar month，start取其後第一session，end為第N session，另要求20-session tail。
-- [ ] 6.4 產生唯一cutover seal，綁candidate/remote storage/judge/producer/calendar/family reservation/code commits與window rule；commit並remote read-back後append `sealed -> waiting_for_future_holdout`。
+- [x] 6.4 產生唯一cutover seal，綁candidate/remote storage/judge/producer/calendar/family reservation/code commits與window rule；commit並remote read-back後append `sealed -> waiting_for_future_holdout`。
 - [x] 6.5 測試cutover只能推導一次；calendar尚未公布時保留rule/N而非猜end，decision window或tail未滿時永遠不得進outcome access。
 
 ## 7. 未來 execution fail-closed 契約
@@ -50,7 +50,7 @@
 
 ## 8. 驗收、稽核與文件
 
-- [ ] 8.1 重跑invest_ml全套pytest、跨repojudge contract suite、producer outcome-blind boundary、parity、storage/registry fake integration、OpenSpec strict validation、run-index consistency與git diff review。
-- [ ] 8.2 更新`docs/01`、`docs/02`、`docs/03`、`docs/04`、`docs/05`、`docs/06`、`task.md`與`notes/t3-v2/`；未解外部dependency/A-2/cutover狀態只在`docs/07`與`docs/README.md` TODO維護，已解項目直接移除。
+- [x] 8.1 重跑invest_ml全套pytest、跨repojudge contract suite、producer outcome-blind boundary、parity、storage/registry fake integration、OpenSpec strict validation、run-index consistency與git diff review。
+- [x] 8.2 更新`docs/01`、`docs/02`、`docs/03`、`docs/04`、`docs/05`、`docs/06`、`task.md`與`notes/t3-v2/`；未解外部dependency/A-2/cutover狀態只在`docs/07`與`docs/README.md` TODO維護，已解項目直接移除。
 - [x] 8.3 重新發布T3 legacy holdout audit inventory，確認本change沒有把H-1、legacy trials/reports/artifacts/registry改成clean；notes/code windows不得留下unclassified candidate。
-- [ ] 8.4 驗證所有新增/修改text為UTF-8無BOM並保留既有line endings，確認repo與candidate seal clean committed、remote exact-set可讀回，最後狀態只能是具名blocker或`waiting_for_future_holdout`，不得宣稱已完成正式T3-v2 verdict。
+- [x] 8.4 驗證所有新增/修改text為UTF-8無BOM並保留既有line endings，確認repo與candidate seal clean committed、remote exact-set可讀回，最後狀態只能是具名blocker或`waiting_for_future_holdout`，不得宣稱已完成正式T3-v2 verdict。

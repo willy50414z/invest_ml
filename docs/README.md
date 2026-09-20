@@ -4,7 +4,7 @@
 > 索引全部。權威流水帳仍在 [`../notes/`](../notes/)，本文件集負責**橫向彙整 + 對照程式碼實況**。
 >
 > 快速上手另見 [`../README.md`](../README.md)；架構與硬約束見 [`../CLAUDE.md`](../CLAUDE.md)。
-> 最後整理：2026-09-19。
+> 最後整理：2026-09-20。
 
 ## 一句話
 
@@ -39,7 +39,7 @@
 | **多 agent 開發工作流** | [`../tools/orchestrator/README.md`](../tools/orchestrator/README.md) | LangGraph 擁有流程、CAO 擁有 agent；把生死線與帳本紀律從 prompt 自律變成機器 gate。**開發工具，不是研究內容**，故不進 01–07 編號體系 |
 | **FinMind/FinLab 資料源參考** | [`../notes/data-sources/finmind-finlab-reference.md`](../notes/data-sources/finmind-finlab-reference.md) | 補資料時免再翻官網 |
 
-## 目前狀態速覽（2026-08-27）
+## 目前狀態速覽（2026-09-20）
 
 - **唯一 booked verdict**：`lgbm_pc_modreg_v3`（price+chip 監督式），holdout p=0.00010、net@0.5%≈+0.26%。S-3 後語義改為「1 筆已花 alpha 的 booked slot、`not_credible`、clean pass = 0」；不退 alpha、不改 `fdr_eligible`/`booked`/merged-BH 分母。
 - **B1/B2/B3 全未 book**：挖出真訊號（accel、short 淨技巧 p=0.0001 且正交），但都卡 flat 0.5% 經濟關。
@@ -59,6 +59,7 @@
 - **P5/L-2 T1 readiness gate（2026-08-28／2026-08-30 更新）**：正式規格在 [`../notes/t1-readiness-spec.md`](../notes/t1-readiness-spec.md)，可執行門檻在 `invest_ml.train.coverage_gate`。`coverage_table()` 不再恆 `ok=true`，`manifest` 改為 informational，`all_ok` 只聚合 gate tables；`enrich_window` validator 會擋下 `hi` 邊界錯誤與 `lo` 暖身不足。L-2 已把 `lending` 與 `broker` 零活動日和真缺列分開；2026-08-29 裁決後，holding cadence-aware enrich alignment 已啟用但只消費已分類 gap（monthly/weekly/holiday/outage），`unclassified` 與最後一筆 release 後仍 flat 14D fail-closed。2026-08-30 broker coverage 路徑已套用 `BROKER_KNOWN_ABSENT`，26 檔結構性缺口列入 `coverage.excluded_known_absent` 而非 violation。全宇宙 audit 仍 `ok=false`（39 個 unclassified gap、3 檔缺 holding feather `1523/1716/1757`）；T1 workflow 現在只有在其他 gate 全綠且 live holding residual 與 `t1-holding-residual-20260829-v1` exact-set match 時才可寫 `readiness_outcome="qualified_pass"`，`coverage.ok`/`all_ok` 仍維持 false。本輪把 manifest 的 universe 鎖定粒度改為 `name`＋`member_count`＋`members_sha256`，`combined_sha256` 僅作 provenance，並新增 `freeze_residual_manifest.py` 與 live/fixture 測試確保重凍 residual 一變就 fail closed。
 - **T1-full／T1-v2（2026-09-11）**：v1 唯一 canonical 300 檔 run 已於 20260909Z fail closed，CLI 已退休且不可重跑。v2 已新增 frozen-300 temporal applicability、186 筆 evidence-bound remediation、per-symbol/per-feature eligibility warm-up、雙 inventory source closure，以及 preflight/canonical 分離入口。generation `131ccb39f65a973e` 因沒有合格 external bundle 為 **NO-GO**：remediation 61、applicability 62，`holdout_look=false`、未 materialize／fit／寫 ledger，trial count 仍為 27。詳見 [07 T1-V2-2](./07-缺料與阻塞問題.md)。
 - **Trial 29 財務候選（2026-09-19）**：Trial-28-specific readiness 固定 861 retained／70 structural-zero excluded；Trial 28 因 bundle path bug 終止後，Trial 29 以同一 16-feature candidate 精確重現。四條件全部通過：勝率 48.58%、期望值 +1.39%、累積淨報酬 +29.17%、最大回撤 11.87%；bundle 已凍結於 commit `406fb02`。結果是 `screen_pass_not_verdict`，不是獨立確認或正式裁決；2023 只有 10 筆交易且近乎打平。詳見 [Trial 29 結果](../notes/mvp-runs/20260919Z-trial29-financial-reproduction-results.md)。
+- **Prospective T3-v2（2026-09-20）**：successor judge v2 byte parity通過後，candidate 17-object與cutover 4-object均完成MinIO逐檔讀回；registry stable family預約serial 1。Cutover固定boundary `2026-10-21`、N=447、tail=20，狀態為`waiting_for_future_holdout`。尚無prospective outcome、p-value或正式verdict，Trial count仍為29；legacy H-1不變。詳見 [cutover結果](../notes/t3-v2/20260920Z-prospective-cutover-results.md)。
 - **T1 step 1 all-source universe 重凍（2026-08-29）**：`universe/tw_long_tb_v1.json` 已用 `manifest_sources=ALL_SOURCES`＋`manifest_global_files=GLOBAL_FILES` 重凍；membership 仍是 U1 的 300 檔（`members_sha256=4827d34d…`），新 `combined_sha256=ac6353ab3b42…`。`load_universe(..., verify_data=True)` 對真實 feather 通過，R-1（revenue 等 bytes 不在指紋內）已關閉；同日 `t1_smoke` 入口與 training 不 raise，但 `all_ok=false` 仍由 L-2 holding coverage 擋住。
 - **P6 T2 trial matrix 預註冊（2026-08-27）**：[`../notes/t2-preregistration.md`](../notes/t2-preregistration.md)
   與 [`../notes/t2-preregistration.matrix.json`](../notes/t2-preregistration.matrix.json) 已在未看到任何 T2
@@ -82,7 +83,7 @@
 |---|------|-----------|------|
 | 1 | **S-3 收尾**：director 覆核後對真實 `runs/trials.jsonl` 執行 `annotate_s3_findings.py --apply`，並另授權 invest_lab registry credibility mirror | invest_ml 側程式 gate 與 dry-run/payload 已備好；歷史 ledger 加註與 registry 鏡射仍需人控 apply，不得由本輪 worker 直接改真實帳本或跨 repo DB | [07 §一 S-3](./07-缺料與阻塞問題.md)、[review](../notes/reviews/2026-08-27-生死線-booked-verdict.md) |
 | 2 | **M-1**：`book()` 不重驗 verdict 記的 `model_sha256` 與現地 artifact 是否相符 | artifact.json 在裁決後被改動時，verdict 會指向一個已不存在的 identity 而 `book()` 不會發現；P2 只在測試層擋住這個情境 | [07 §一 M-1](./07-缺料與阻塞問題.md) |
-| 3 | **artifact uploader dependency 未完成**：2026-09-10 重驗 9090 health 與 9091 console 均為 HTTP 200，但 invest_ml venv 的 `import minio` 仍失敗，執行行程也仍須載入 `V3_ARTIFACT_UPLOAD`／`MINIO_*` | listener 已恢復；新 verdict 前仍需只補 `minio` dependency 並依既有 SOP 載入 invest_lab env，不改本次 T1-v2 outcome | [07 §一 A-2](./07-缺料與阻塞問題.md) |
+| 3 | **T3-v2 等待未來 holdout**：stable family serial 1 與 cutover 已封存；boundary `2026-10-21`、N=447、tail=20，目前未來日曆不足 | 只能等待正式 TWSE sessions 自然累積；完整前禁止 outcome access，完整後另立 execution change | [07 T3-V2-WAIT](./07-缺料與阻塞問題.md)、[cutover 結果](../notes/t3-v2/20260920Z-prospective-cutover-results.md) |
 | 4 | **8b 已結案 → 改列營運風險**：`/data` md0 仍 raid1 degraded `[2/1]` 單碟運作，DB 與 43.7GB 備份在同一陣列 | 不是待執行的 repo 開發工作；要不要補碟重建屬使用者決定 | [`../task.md`](../task.md) §8b |
 | 5 | **FinMind freshness 待查**：lending/holding/short_suspension 現有 DB snapshot 已 materialize 成 feather，但 repo 內查不到 freshness SLA 或每日更新 manifest | 避免把「DB↔feather 相符」誤判為「一定無缺料」；需由 director/使用者裁示是否建立持續回補節奏 | [07 FinMind freshness](./07-缺料與阻塞問題.md)、[02](./02-資料源與資料現況.md) |
 | 6 | **L-2 holding cadence blocker**：2026-08-29 codex 二次裁決落地——`1311` 排除分母、9 筆 outage-cluster gap symbol-scoped whitelist；cadence-aware enrich join 已啟用但只延展已分類 gap；全宇宙 audit 仍 `ok=false`（`unclassified=39`、缺 feather 3 檔 `1523/1716/1757`）。本輪已把 qualified-pass manifest 鎖到 membership fingerprint，並用 freezer 釘住 residual 不變才可重凍 | 正式 T1 coverage 仍被 holding 擋住；剩餘 42 筆 violations 已逐項裁定原因，且 `1523/1716/1757` 與 39 筆 unclassified gap 仍 fail-closed；若要再收斂需要 TDCC/FinMind 外部文件等本 repo 查不到的證據 | [07 §一 L-2](./07-缺料與阻塞問題.md)、[`../notes/l2-holding覆蓋缺口查因.md`](../notes/l2-holding覆蓋缺口查因.md)、[裁決](../notes/reviews/2026-08-29-l2-holding-cadence-full-universe-ruling.md) |

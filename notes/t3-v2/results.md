@@ -2,7 +2,17 @@
 
 最後更新：2026-09-20
 
-## 結論
+## 最新狀態
+
+下方 `candidate_identity_mismatch` 是 judge v1 的永久歷史結果，沒有被改判。Project owner 另行授權的
+successor attempt 2 已用 judge v2 通過 byte-exact engineering parity；同一 frozen Trial 29 candidate
+隨後完成 prospective preparation，現停在 `waiting_for_future_holdout`。Stable reservation為 serial 1，
+boundary=`2026-10-21`、`N=447`、tail=20；尚無完整未來 session calendar，因此未讀 outcome、未執行
+正式 judge或booking。最新 machine evidence見
+[`../../evidence/t3-v2-prospective/`](../../evidence/t3-v2-prospective/)，摘要見
+[`20260920Z-prospective-cutover-results.md`](./20260920Z-prospective-cutover-results.md)。
+
+## judge v1 歷史結論
 
 Trial 29 的 prospective T3-v2 preparation 已在 burned parity gate 終止，終態為
 `candidate_identity_mismatch`。這不是資料缺口；新增或補抓資料無法解除。依事前章程，目前 candidate
