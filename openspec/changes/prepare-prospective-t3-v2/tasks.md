@@ -36,7 +36,7 @@
 ## 6. Family reservation 與 prospective cutover seal
 
 - [x] 6.1 先寫append-only state與reservation tests，鎖定合法準備轉移、唯一lineage/serial、idempotent exact-match reconciliation、duplicate writer與跳級拒絕。
-- [ ] 6.2 以registry transaction預約Trial29 `prospective-t3-v2/v1` stable family serial，保存prior denominator exact-set；實際日期、事故或重跑不得建立新family。
+- [x] 6.2 以registry transaction預約Trial29 `prospective-t3-v2/v1` stable family serial，保存prior denominator exact-set；實際日期、事故或重跑不得建立新family。
 - [x] 6.3 實作calendar-only window derivation：從burned screen機械算出具有完整20-bar follow-up的正式TWSE session數N，start boundary為reservation committed UTC date次日加一calendar month，start取其後第一session，end為第N session，另要求20-session tail。
 - [ ] 6.4 產生唯一cutover seal，綁candidate/remote storage/judge/producer/calendar/family reservation/code commits與window rule；commit並remote read-back後append `sealed -> waiting_for_future_holdout`。
 - [x] 6.5 測試cutover只能推導一次；calendar尚未公布時保留rule/N而非猜end，decision window或tail未滿時永遠不得進outcome access。
