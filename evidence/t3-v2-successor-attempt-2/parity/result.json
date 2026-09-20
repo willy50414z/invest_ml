@@ -1,0 +1,63 @@
+{
+  "attempt_id": "trial29-successor-parity-attempt-2",
+  "authorization_sha256": "870bcf996f0fb1ca6a8c1f9a296747572a870ac6cea8949972f4b80e0b83fcbb",
+  "candidate_sha256": "c193cf78cd40dbcf8e88b46fcd2924294f42b8233ed94f6998c318086a4b80da",
+  "comparisons": {
+    "daily_equity": true,
+    "raw_metrics": true,
+    "trade_count": true,
+    "trade_ledger": true
+  },
+  "confirmation": false,
+  "counts_as_trial": false,
+  "engineering_oracle_only": true,
+  "files": {
+    "judge-equity.json": "1f5a201e4c36e50b4b3b92d2b75c2987e1cd778a50e6bae95783b6ff51aae3ba",
+    "judge-metrics.json": "7842ff3d6968851902ca66fd1ea5ad9fffe63aa9969ca227c6e6e718e1f0cf5f",
+    "judge-trades.json": "6f4769c184d26223c69f7b2f02ed8184140209a678d468307b9086816d7a9ed9",
+    "request.json": "52ae81f841ab9794bba894fbea0ef13c1c33126c99ce5fcc477206174511ecd3"
+  },
+  "formal_verdict": false,
+  "identity_sha256": "823ad1cd548d71387b907183774f5c3d8ac2820ac796b7de1cdb7b9e35aefb24",
+  "infrastructure_side_effects": false,
+  "judge": {
+    "api": "adjudicate_external_portfolio_v2",
+    "commit": "e7daef9c08901e851b32c80fd87c98b356713c9d",
+    "runtime_dependencies": {
+      "numpy": "2.5.1",
+      "pandas": "3.0.5",
+      "python": "3.12.3"
+    },
+    "schema_version": "invest_lab.external_portfolio_judge/v2"
+  },
+  "legacy": {
+    "daily_equity_sha256": "1f5a201e4c36e50b4b3b92d2b75c2987e1cd778a50e6bae95783b6ff51aae3ba",
+    "raw_metrics": {
+      "expectancy": 0.013868144003286407,
+      "max_drawdown_magnitude": 0.1186676128008749,
+      "net_total_return": 0.291706934868887,
+      "win_rate": 0.4858490566037736
+    },
+    "raw_metrics_sha256": "7842ff3d6968851902ca66fd1ea5ad9fffe63aa9969ca227c6e6e718e1f0cf5f",
+    "trade_count": 212,
+    "trade_ledger_sha256": "6f4769c184d26223c69f7b2f02ed8184140209a678d468307b9086816d7a9ed9"
+  },
+  "precall_sha256": "b684f7828091bf96afd310c3c2ab9792ec9026d871fb37d7c55952efa29a188d",
+  "prospective_outcome_accessed": false,
+  "refit_performed": false,
+  "replay": {
+    "daily_equity_sha256": "1f5a201e4c36e50b4b3b92d2b75c2987e1cd778a50e6bae95783b6ff51aae3ba",
+    "raw_metrics": {
+      "expectancy": 0.013868144003286407,
+      "max_drawdown_magnitude": 0.1186676128008749,
+      "net_total_return": 0.291706934868887,
+      "win_rate": 0.4858490566037736
+    },
+    "raw_metrics_sha256": "7842ff3d6968851902ca66fd1ea5ad9fffe63aa9969ca227c6e6e718e1f0cf5f",
+    "trade_count": 212,
+    "trade_ledger_sha256": "6f4769c184d26223c69f7b2f02ed8184140209a678d468307b9086816d7a9ed9"
+  },
+  "schema": "invest_ml.t3_v2_successor_attempt_parity/v1",
+  "sha256": "36b13f2b803d0a965770c7734f4e7961940866b76c954b2fe66fcb97f922afce",
+  "status": "parity_passed"
+}

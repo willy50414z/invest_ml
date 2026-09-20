@@ -13,11 +13,11 @@
 ## 3. 唯一一次 attempt-2 parity
 
 - [x] 3.1 跑focused/full tests、invest_lab v1/v2 contract suite與OpenSpec strict validation，commit clean pre-call checkpoint並重新驗兩repo clean及dependency pin。
-- [ ] 3.2 從clean checkpoint執行唯一一次attempt-2 driver，只呼叫`adjudicate_external_portfolio_v2`一次，發布canonical trades/equity/metrics/result或具名terminal。
-- [ ] 3.3 驗證212 trades與legacy golden逐byte gate、state/result exact-set、`counts_as_trial=false`、trial count 29且無prospective outcome、storage、reservation或cutover side effect。
+- [x] 3.2 從clean checkpoint執行唯一一次attempt-2 driver，只呼叫`adjudicate_external_portfolio_v2`一次，發布canonical trades/equity/metrics/result或具名terminal。
+- [x] 3.3 驗證212 trades與legacy golden逐byte gate、state/result exact-set、`counts_as_trial=false`、trial count 29且無prospective outcome、storage、reservation或cutover side effect。
 
 ## 4. 結果、稽核與交付
 
-- [ ] 4.1 更新`notes/t3-v2-successor-attempt-2/results.md`、相關`docs/`、`docs/README.md`與`task.md`；只陳述engineering parity，不升格正式績效。
-- [ ] 4.2 重發legacy T3 holdout audit，要求`artifact_valid=true`、`unclassified_count=0`且trials/reports/artifacts/registry仍維持`unverifiable`。
-- [ ] 4.3 跑完整驗收、UTF-8無BOM與diff檢查，commit result evidence；最終只能是`parity_passed`或具名terminal，不得自動進入infrastructure preparation。
+- [x] 4.1 更新`notes/t3-v2-successor-attempt-2/results.md`、相關`docs/`、`docs/README.md`與`task.md`；只陳述engineering parity，不升格正式績效。
+- [x] 4.2 重發legacy T3 holdout audit，要求`artifact_valid=true`、`unclassified_count=0`且trials/reports/artifacts/registry仍維持`unverifiable`。
+- [x] 4.3 跑完整驗收、UTF-8無BOM與diff檢查，commit result evidence；最終只能是`parity_passed`或具名terminal，不得自動進入infrastructure preparation。

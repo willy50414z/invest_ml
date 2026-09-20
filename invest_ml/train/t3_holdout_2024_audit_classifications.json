@@ -81,9 +81,9 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "33668d91b70d6b505904d9eaaa0e2bc8bc763f4de63477f2ee084dc7a096a4ca",
+      "file_sha256": "110bb431e8171a5c3fdd903b4e20b51d4ca6c5847b097dfe0ce605d6643db336",
       "path": "docs/05-模型.md",
-      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260910Z after documenting T1-v2: pre-window dates describe T1 training/history and post-window dates are research status or authoring dates; executable code windows remain separately audited. Re-attested 20260911Z after recording source closure: the added dates describe the historical T1 train window and the closure date, not T3 selection or loading. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。20260919Z T3-v2 apply 更新只記錄 frozen Trial29 baseline 與 outcome-free consumer contract；沒有載入 2024+ outcome 或新增 selection/load interval。20260920Z successor attempt 2 更新只增加獨立執行身分與 no-refit/no-trial 邊界，尚未讀取 prospective outcome。",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260910Z after documenting T1-v2: pre-window dates describe T1 training/history and post-window dates are research status or authoring dates; executable code windows remain separately audited. Re-attested 20260911Z after recording source closure: the added dates describe the historical T1 train window and the closure date, not T3 selection or loading. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。20260919Z T3-v2 apply 更新只記錄 frozen Trial29 baseline 與 outcome-free consumer contract；沒有載入 2024+ outcome 或新增 selection/load interval。20260920Z successor attempt 2 完成 engineering parity；文件只記錄既有 frozen Trial29 metrics 與 no-refit/no-trial 邊界，未讀取 prospective outcome。",
       "verdict": "clean"
     },
     {
@@ -2205,25 +2205,25 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "b70de4eb1400d0f13c26d9a1d6de2bee0d9a05d1254ea0c48ef63b3283a148eb",
+      "file_sha256": "5cf97b442f9b700f99ffafdeac684ec3b359691c87b6839b64445e73827a1821",
       "path": "docs/06-測試與裁決摘要.md",
-      "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z、20260911Z 與 Trial29 更新均只記錄歷史研究、資料準備或測試狀態。20260920Z T3-v2 與 successor attempt 2 更新只記錄 burned 2022–2023 engineering parity、執行契約與 terminal blocker；尚未讀取 prospective outcome，沒有新增 2024+ selection/load interval。",
+      "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z、20260911Z 與 Trial29 更新均只記錄歷史研究、資料準備或測試狀態。20260920Z T3-v2 與 successor attempt 2 更新只記錄 burned 2022–2023 engineering parity、執行契約與結果；未讀取 prospective outcome，沒有新增 2024+ selection/load interval。",
       "verdict": "clean"
     },
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "943c9b998cc483938cc5443d487bcc6bd6f4b57dc482767bd1fb1ac0a8b8b6c2",
+      "file_sha256": "1c7d8eeb7ce9f9cd00e546dc83867657563ea619f86af298a027279ed21ac433",
       "path": "docs/07-缺料與阻塞問題.md",
-      "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點；沒有 selection 或 load interval 跨越候選 hold-out。20260920Z T3-v2 與 successor attempt 2 更新只記錄 burned 2022–2023 engineering parity、執行契約與具名 terminal blocker；尚未讀取 prospective outcome，沒有新增 2024+ selection/load interval。",
+      "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點；沒有 selection 或 load interval 跨越候選 hold-out。20260920Z 已移除完成的 successor attempt 2 blocker；其結果未讀取 prospective outcome，沒有新增 2024+ selection/load interval。",
       "verdict": "clean"
     },
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "6bd80bbc0a83afd8113cdc785f5d1ccec5275dc7d48c2837eb545f41a65a91de",
+      "file_sha256": "23c0d8d864d15d556827049312cc17c5226240e40016d2212e45e36899bb8f11",
       "path": "docs/README.md",
-      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. 20260920Z T3-v2 與 successor attempt 2 更新只記錄 burned 2022–2023 engineering parity、執行契約與 terminal blocker；尚未讀取 prospective outcome，沒有新增 T3 selection/load interval。",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. 20260920Z 已從 TODO 移除完成的 successor attempt 2；沒有新增 T3 selection/load interval。",
       "verdict": "clean"
     },
     {
@@ -2483,9 +2483,9 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "a1cb1e5936a6b748fea8b28dbaec7206d624c777144a4dafb352c35329b4243f",
+      "file_sha256": "ec8dcace5506458467378710189acc43f8610329287284280614f29a64d89e8c",
       "path": "task.md",
-      "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是記帳／撰寫日或資料涵蓋端點；不是跨窗 selection/load interval。20260920Z T3-v2 與 successor attempt 2 狀態只記錄 burned 2022–2023 engineering parity、執行契約與 terminal blocker，明文尚未讀取 prospective outcome；既有 in-range 具結未改變語義。",
+      "reason": "檔案層跨窗候選：窗前日期是歷史 train/select 設定與資料涵蓋端點，窗後日期是記帳／撰寫日或資料涵蓋端點；不是跨窗 selection/load interval。20260920Z successor attempt 2 結果只記錄既有 frozen Trial29 engineering parity，明文未讀取 prospective outcome；既有 in-range 具結未改變語義。",
       "verdict": "clean"
     },
     {

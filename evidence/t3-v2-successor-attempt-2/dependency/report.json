@@ -1,0 +1,18 @@
+{
+  "checks": {
+    "contract_tests_present": true,
+    "openspec_tasks_complete": true,
+    "pinned_clean_commit": true,
+    "v1_immutable": true,
+    "v2_api_schema": true,
+    "version_bound_registry": true
+  },
+  "expected_commit": "e7daef9c08901e851b32c80fd87c98b356713c9d",
+  "fallback_v1_permitted": false,
+  "invest_lab_commit": "e7daef9c08901e851b32c80fd87c98b356713c9d",
+  "missing_capabilities": [],
+  "prospective_outcome_accessed": false,
+  "schema": "invest_ml.t3_v2_successor_judge_dependency/v1",
+  "sha256": "7afeb14ebd51a4141b10d551be001afccca6e45d589d8295d2da14ca3416e3fe",
+  "status": "ready"
+}

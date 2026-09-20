@@ -1,0 +1,51 @@
+{
+  "candidate_seal_sha256": "c193cf78cd40dbcf8e88b46fcd2924294f42b8233ed94f6998c318086a4b80da",
+  "judge": {
+    "api": "adjudicate_external_portfolio_v2",
+    "commit": "e7daef9c08901e851b32c80fd87c98b356713c9d",
+    "schema_version": "invest_lab.external_portfolio_judge/v2"
+  },
+  "market_data": {
+    "schema": "invest_lab.external_portfolio_market_data/v2",
+    "sha256": "179c3c5b48a6cac4ab65cdd0e280bc79475ed522dbf55a43c3b3a03fd7828426",
+    "source_fingerprint": "6fde067646e9ff847e8ff7b6f9cb21f5254b3bd35527b84e219cdca4e3874dd9",
+    "universe_fingerprint": "1fee77d73dedfc7209e01ab5c95716d172b9c44361061e86a1b898a0e0d77f58"
+  },
+  "null": {
+    "B": 10000,
+    "alternative": "greater",
+    "method": "within_day_rank_preserving_portfolio_replay/v2",
+    "seed": 29,
+    "statistic": "net_total_return"
+  },
+  "offered_payload": {
+    "row_count": 1025,
+    "schema": "invest_ml.t3_v2_offered_scores/v2",
+    "sha256": "7be4479f9e8a394b65b28cb2cf23a06dbda05cd74190f3f48903e2aab2d5e3a6"
+  },
+  "portfolio_policy": {
+    "arithmetic_identity": "legacy_byte_order/v1",
+    "direction": "long",
+    "entry": "next_tradeable_bar_close",
+    "event_order": "exit_mark_entry",
+    "exit_settlement": "first_passage_bar_close",
+    "horizon_bars": 20,
+    "incomplete_tail": "do_not_open",
+    "initial_equity": 1.0,
+    "mark_to_market": "daily_close",
+    "missing_exit_price": "flat_exit_at_entry_price",
+    "missing_mark_price": "carry_entry_price",
+    "position_uniqueness": "one_per_symbol",
+    "round_trip_fee": 0.005,
+    "same_bar_resolution": "stop_first",
+    "sizing": "min(equity_div_10,cash)",
+    "slots": 10,
+    "stop_loss": 0.05,
+    "take_profit": 0.1,
+    "tie_break": [
+      "score_desc",
+      "symbol_asc"
+    ]
+  },
+  "schema": "invest_ml.external_portfolio_judge_request/v2"
+}

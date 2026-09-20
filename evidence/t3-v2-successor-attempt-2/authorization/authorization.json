@@ -1,0 +1,17 @@
+{
+  "attempt1_incident_sha256": "c9676cd9c094aeb753a275583b961cc3aea3479cf9c2d1dfce2934433cc00f98",
+  "attempt_id": "trial29-successor-parity-attempt-2",
+  "authorization_date": "2026-09-20",
+  "authorization_statement": "授權建立新的 successor parity attempt",
+  "authorized_by": "project_owner",
+  "schema": "invest_ml.t3_v2_successor_attempt_authorization/v1",
+  "scope": {
+    "counts_as_trial": false,
+    "engineering_oracle_only": true,
+    "infrastructure_side_effects_permitted": false,
+    "judge_calls": 1,
+    "prospective_outcome_permitted": false,
+    "refit_permitted": false
+  },
+  "sha256": "870bcf996f0fb1ca6a8c1f9a296747572a870ac6cea8949972f4b80e0b83fcbb"
+}

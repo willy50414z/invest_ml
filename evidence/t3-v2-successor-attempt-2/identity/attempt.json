@@ -1,0 +1,31 @@
+{
+  "attempt1": {
+    "incident_sha256": "c9676cd9c094aeb753a275583b961cc3aea3479cf9c2d1dfce2934433cc00f98",
+    "physical_file_sha256": {
+      "dependency/report.json": "65623a249b7a9ab67c0a9ceba9be1f6fd7eb4065c25205ca093ceffe8b30364c",
+      "identity/candidate.json": "011eb6a0cfdc250192276f492620c0357e98df08c764039593be66a525387448",
+      "incident/incident.json": "29f22a8e579bff21fd0df65ffa2b71e8d1140f97f574b4e9baedafe69634d49c",
+      "state.jsonl": "794a036a90190f4a19241ddff8f1ada4d35aea59c83035b34f19a9fe32a8f9ed"
+    },
+    "seal_commit": "9c469892fd1ff23b989bfaa0e185d53cc81aba4a",
+    "terminal_event_sha256": "5a07f1ffbee7ce3af185272dca2167d95de5a0b2b43905e8049a2ff08261c622"
+  },
+  "attempt_id": "trial29-successor-parity-attempt-2",
+  "attempt_number": 2,
+  "authorization_sha256": "870bcf996f0fb1ca6a8c1f9a296747572a870ac6cea8949972f4b80e0b83fcbb",
+  "candidate_sha256": "c193cf78cd40dbcf8e88b46fcd2924294f42b8233ed94f6998c318086a4b80da",
+  "confirmation": false,
+  "counts_as_trial": false,
+  "engineering_oracle_only": true,
+  "judge": {
+    "api": "adjudicate_external_portfolio_v2",
+    "arithmetic_identity": "legacy_byte_order/v1",
+    "commit": "e7daef9c08901e851b32c80fd87c98b356713c9d",
+    "schema": "invest_lab.external_portfolio_judge/v2"
+  },
+  "producer_commit": "bf55ee7f4833de8273b6f19c6c7a4db97f96bd67",
+  "prospective_outcome_accessed": false,
+  "refit_performed": false,
+  "schema": "invest_ml.t3_v2_successor_parity_attempt/v1",
+  "sha256": "823ad1cd548d71387b907183774f5c3d8ac2820ac796b7de1cdb7b9e35aefb24"
+}
