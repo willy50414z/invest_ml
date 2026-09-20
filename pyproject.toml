@@ -41,6 +41,12 @@ rl = [
 booking = [
     "psycopg[binary]>=3.1",
 ]
+# Verdict artifact durability only.  Keep the S3 client independent from the
+# invest_lab LangGraph development stack so research workers do not inherit
+# orchestration or HTTP-client dependencies.
+storage = [
+    "minio>=7.2,<8",
+]
 # Operator-only writer for invest_ml's own listing_master schema.  This stays
 # separate from booking because it has a distinct authorization boundary.
 db = [

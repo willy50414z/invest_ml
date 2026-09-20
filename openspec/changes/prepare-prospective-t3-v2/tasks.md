@@ -27,26 +27,26 @@
 
 ## 5. A-2 storage 與 registry preflight
 
-- [ ] 5.1 新增只含MinIO client的`storage` optional extra與dependency-boundary tests；不得安裝`invest-lab[langgraph]`或把langgraph/httpx加入research runtime。
-- [ ] 5.2 實作credential-redacted preflight，分別驗9090、9091、lazy import、env存在性、bucket access與disposable put/stat/read-back SHA/cleanup；測試listener 200但client/env缺失仍NO-GO。
-- [ ] 5.3 加固artifact upload：拒絕symlink與undeclared files，逐檔remote exact-set/size/read-back hash attestation；只收到uploader回傳dict不得判GO。
-- [ ] 5.4 驗證registry連線、stable family lineage prior exact-set、無NULL/conflicting prior與reservation能力；輸出不含DB URL/credential的machine-readable preflight。
+- [x] 5.1 新增只含MinIO client的`storage` optional extra與dependency-boundary tests；不得安裝`invest-lab[langgraph]`或把langgraph/httpx加入research runtime。
+- [x] 5.2 實作credential-redacted preflight，分別驗9090、9091、lazy import、env存在性、bucket access與disposable put/stat/read-back SHA/cleanup；測試listener 200但client/env缺失仍NO-GO。
+- [x] 5.3 加固artifact upload：拒絕symlink與undeclared files，逐檔remote exact-set/size/read-back hash attestation；只收到uploader回傳dict不得判GO。
+- [x] 5.4 驗證registry連線、stable family lineage prior exact-set、無NULL/conflicting prior與reservation能力；輸出不含DB URL/credential的machine-readable preflight。
 - [ ] 5.5 只有5.1～5.4全過才上傳candidate artifact並remote read-back；將bucket/prefix/object hashes綁回local seal staging。任一失敗寫blocker，不得family reservation或cutover。
 
 ## 6. Family reservation 與 prospective cutover seal
 
-- [ ] 6.1 先寫append-only state與reservation tests，鎖定合法準備轉移、唯一lineage/serial、idempotent exact-match reconciliation、duplicate writer與跳級拒絕。
+- [x] 6.1 先寫append-only state與reservation tests，鎖定合法準備轉移、唯一lineage/serial、idempotent exact-match reconciliation、duplicate writer與跳級拒絕。
 - [ ] 6.2 以registry transaction預約Trial29 `prospective-t3-v2/v1` stable family serial，保存prior denominator exact-set；實際日期、事故或重跑不得建立新family。
-- [ ] 6.3 實作calendar-only window derivation：從burned screen機械算出具有完整20-bar follow-up的正式TWSE session數N，start boundary為reservation committed UTC date次日加一calendar month，start取其後第一session，end為第N session，另要求20-session tail。
+- [x] 6.3 實作calendar-only window derivation：從burned screen機械算出具有完整20-bar follow-up的正式TWSE session數N，start boundary為reservation committed UTC date次日加一calendar month，start取其後第一session，end為第N session，另要求20-session tail。
 - [ ] 6.4 產生唯一cutover seal，綁candidate/remote storage/judge/producer/calendar/family reservation/code commits與window rule；commit並remote read-back後append `sealed -> waiting_for_future_holdout`。
-- [ ] 6.5 測試cutover只能推導一次；calendar尚未公布時保留rule/N而非猜end，decision window或tail未滿時永遠不得進outcome access。
+- [x] 6.5 測試cutover只能推導一次；calendar尚未公布時保留rule/N而非猜end，decision window或tail未滿時永遠不得進outcome access。
 
 ## 7. 未來 execution fail-closed 契約
 
-- [ ] 7.1 建立未來獨立execution change的machine handoff schema，固定`ready -> outcome_access_started -> adjudicated_unbooked -> booked_pass|booked_fail`、一次judge、B=10,000、sealed seed、one-sided portfolio net-total-return statistic與四個basic gates。
-- [ ] 7.2 加入tests證明economic success與formal FDR分欄、所有pass/fail都占用reservation；zero signal、source/PIT缺口、family conflict與outcome access後例外不得換窗/seed/model或自動重跑。
-- [ ] 7.3 加入hash-identical I/O reconciliation tests：已落盤payload只可重試相同bytes的upload/booking，不得重新執行judge或產生第二個p-value。
-- [ ] 7.4 driver在本change必須硬停於`waiting_for_future_holdout`；任何正式execution CLI/flag都拒絕並指向未來change。
+- [x] 7.1 建立未來獨立execution change的machine handoff schema，固定`ready -> outcome_access_started -> adjudicated_unbooked -> booked_pass|booked_fail`、一次judge、B=10,000、sealed seed、one-sided portfolio net-total-return statistic與四個basic gates。
+- [x] 7.2 加入tests證明economic success與formal FDR分欄、所有pass/fail都占用reservation；zero signal、source/PIT缺口、family conflict與outcome access後例外不得換窗/seed/model或自動重跑。
+- [x] 7.3 加入hash-identical I/O reconciliation tests：已落盤payload只可重試相同bytes的upload/booking，不得重新執行judge或產生第二個p-value。
+- [x] 7.4 driver在本change必須硬停於`waiting_for_future_holdout`；任何正式execution CLI/flag都拒絕並指向未來change。
 
 ## 8. 驗收、稽核與文件
 

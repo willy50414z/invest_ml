@@ -86,6 +86,16 @@ def test_langgraph_is_not_a_runtime_dependency() -> None:
     assert any("langgraph" in dep for dep in extras["orchestration"])
 
 
+def test_storage_extra_contains_only_the_minio_client() -> None:
+    pyproject = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    extras = pyproject["project"]["optional-dependencies"]
+    storage = extras["storage"]
+    assert len(storage) == 1
+    assert storage[0].lower().startswith("minio")
+    forbidden = {"langgraph", "httpx", "psycopg", "invest-lab"}
+    assert not any(token in storage[0].lower() for token in forbidden)
+
+
 def test_orchestrator_is_not_inside_the_packaged_tree() -> None:
     # `[tool.setuptools.packages.find] include = ["invest_ml*"]` — a directory
     # named invest_ml_orchestrator WOULD be packaged.  tools/ is not.

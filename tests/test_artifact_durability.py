@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -18,6 +20,7 @@ from invest_ml.adjudicate.provenance import (
 class FakeMinioClient:
     def __init__(self) -> None:
         self.uploads: list[tuple[str, str, bytes]] = []
+        self.objects: dict[tuple[str, str], bytes] = {}
 
     def bucket_exists(self, bucket: str) -> bool:
         return True
@@ -26,7 +29,23 @@ class FakeMinioClient:
         raise AssertionError("test bucket should already exist")
 
     def fput_object(self, bucket: str, object_name: str, file_path: str) -> None:
-        self.uploads.append((bucket, object_name, Path(file_path).read_bytes()))
+        payload = Path(file_path).read_bytes()
+        self.uploads.append((bucket, object_name, payload))
+        self.objects[(bucket, object_name)] = payload
+
+    def list_objects(self, bucket: str, *, prefix: str, recursive: bool):
+        assert recursive is True
+        return [
+            SimpleNamespace(object_name=key)
+            for object_bucket, key in sorted(self.objects)
+            if object_bucket == bucket and key.startswith(prefix)
+        ]
+
+    def stat_object(self, bucket: str, key: str):
+        return SimpleNamespace(size=len(self.objects[(bucket, key)]))
+
+    def get_object(self, bucket: str, key: str):
+        return io.BytesIO(self.objects[(bucket, key)])
 
 
 def _manifest(artifact_path: Path) -> AdjudicationManifest:
@@ -110,6 +129,7 @@ def test_upload_directory_includes_policy_scaler_holdout_mask(
     assert {obj["key"] for obj in storage["objects"]} <= set(
         storage["raw_upload_manifest"]["objects"]
     )
+    assert storage["remote_attestation"]["read_back_verified"] is True
     assert {"policy.bin", "scaler.json", "holdout_mask.json"} <= {
         key.split("/", 1)[1]
         for _bucket, key, _payload in client.uploads
@@ -141,3 +161,16 @@ def test_upload_requested_but_not_configured_raises(tmp_path, monkeypatch) -> No
 
     with pytest.raises(ReproducibilityError, match="artifact storage is not configured"):
         upload_manifest(_manifest(artifact_json), artifact_json)
+
+
+def test_upload_rejects_symlink_in_artifact_tree(tmp_path, monkeypatch) -> None:
+    artifact_dir = _artifact_dir(tmp_path)
+    (artifact_dir / "linked.bin").symlink_to(artifact_dir / "policy.bin")
+    _enable_upload(monkeypatch)
+
+    with pytest.raises(ReproducibilityError, match="refuses symlinks"):
+        upload_manifest(
+            _manifest(artifact_dir / "artifact.json"),
+            artifact_dir,
+            client=FakeMinioClient(),
+        )

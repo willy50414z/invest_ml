@@ -154,6 +154,10 @@ def _upload_source_dir(model_artifact_path: str | Path | None) -> Path | None:
     if model_artifact_path is None:
         return None
     src = Path(model_artifact_path)
+    if src.is_symlink():
+        raise ReproducibilityError(
+            "upload=True refuses a symlink model_artifact_path"
+        )
     if src.is_dir():
         return src
     if src.is_file():
@@ -164,6 +168,11 @@ def _upload_source_dir(model_artifact_path: str | Path | None) -> Path | None:
 
 
 def _copy_dir_contents(src_dir: Path, dst_dir: Path) -> None:
+    for child in src_dir.rglob("*"):
+        if child.is_symlink():
+            raise ReproducibilityError(
+                "upload=True refuses symlinks in the artifact tree"
+            )
     for child in src_dir.iterdir():
         target = dst_dir / child.name
         if child.is_dir():
@@ -172,7 +181,7 @@ def _copy_dir_contents(src_dir: Path, dst_dir: Path) -> None:
             shutil.copy2(child, target)
 
 
-def _local_upload_objects(run_dir: Path, run_id: str) -> list[dict[str, str]]:
+def _local_upload_objects(run_dir: Path, run_id: str) -> list[dict[str, Any]]:
     objects: list[dict[str, str]] = []
     for path in sorted(
         p
@@ -185,6 +194,7 @@ def _local_upload_objects(run_dir: Path, run_id: str) -> list[dict[str, str]]:
                 "path": rel,
                 "key": f"{run_id}/{rel}",
                 "sha256": sha256_file(path),
+                "size": path.stat().st_size,
             }
         )
     return objects
@@ -355,13 +365,22 @@ def upload_manifest(
     promoted to :class:`ReproducibilityError`.
     """
     try:
-        from research_workflow_v3.artifact_uploader import upload_run_artifacts
+        from research_workflow_v3.artifact_uploader import (
+            _make_client,
+            load_uploader_config,
+            upload_run_artifacts,
+        )
     except ImportError as exc:  # minio / uploader not installed
         raise ReproducibilityError(
             "upload=True but the invest_lab artifact uploader is unavailable "
-            f"({exc}); install invest-lab[langgraph] (provides minio) or set "
+            f"({exc}); install invest-ml[storage] or set "
             "upload=False"
         ) from exc
+
+    if client is None:
+        config = load_uploader_config()
+        if config is not None:
+            client = _make_client(config)
 
     run_id = f"{manifest.signal_id or 'signal'}-{manifest.manifest_hash()[:12]}"
     src_dir = _upload_source_dir(model_artifact_path)
@@ -395,6 +414,34 @@ def upload_manifest(
             "upload=True returned an incomplete artifact upload manifest; "
             f"missing uploaded keys: {missing}"
         )
+    if client is None:
+        raise ReproducibilityError(
+            "upload=True cannot attest remote bytes without a storage client"
+        )
+    from invest_ml.train.t3_v2_infrastructure import attest_remote_exact_set
+
+    upload_manifest_payload = json.dumps(
+        result, ensure_ascii=False, indent=2
+    ).encode("utf-8")
+    expected_remote = {
+        obj["path"]: {"sha256": obj["sha256"], "size": obj["size"]}
+        for obj in objects
+    }
+    expected_remote["artifact_upload.json"] = {
+        "sha256": hashlib.sha256(upload_manifest_payload).hexdigest(),
+        "size": len(upload_manifest_payload),
+    }
+    try:
+        remote_attestation = attest_remote_exact_set(
+            client,
+            bucket=result["bucket"],
+            prefix=result["prefix"],
+            declared=expected_remote,
+        )
+    except Exception as exc:
+        raise ReproducibilityError(
+            "upload=True remote exact-set/read-back attestation failed"
+        ) from exc
     return {
         "bucket": result.get("bucket"),
         "prefix": result.get("prefix"),
@@ -403,5 +450,6 @@ def upload_manifest(
         "object_count": len(objects),
         "objects": objects,
         "uploaded_at": result.get("uploaded_at"),
+        "remote_attestation": remote_attestation,
         "raw_upload_manifest": result,
     }
