@@ -158,6 +158,36 @@ def test_formal_execution_flag_is_hard_stopped() -> None:
         parity.main(["--formal-execution"])
 
 
+def test_golden_json_restores_sealed_producer_column_order() -> None:
+    frame = parity.pd.DataFrame(parity.load_golden()["offered"], columns=parity.ROW_COLUMNS)
+    assert tuple(frame.columns) == parity.ROW_COLUMNS
+    parity.judge_offered_frame(frame)
+
+
+def test_started_without_result_records_terminal_ambiguous_incident(
+    monkeypatch, tmp_path: Path,
+) -> None:
+    state = tmp_path / "state.jsonl"
+    incident_dir = tmp_path / "incident"
+    result_dir = tmp_path / "parity"
+    candidate_sha = "a" * 64
+    successor.append_state(
+        state, "identity_sealed", candidate_sha256=candidate_sha, evidence={}
+    )
+    successor.append_state(
+        state, "parity_started", candidate_sha256=candidate_sha, evidence={}
+    )
+    monkeypatch.setattr(parity, "STATE_PATH", state)
+    monkeypatch.setattr(parity, "INCIDENT_DIR", incident_dir)
+    monkeypatch.setattr(parity, "PARITY_DIR", result_dir)
+    incident = parity.record_prejudge_ambiguous_incident()
+    assert incident["blocker_code"] == "parity_execution_ambiguous"
+    assert incident["result_absent"] is True
+    assert incident["judge_call_unproven_by_durable_counter"] is True
+    assert successor.read_state(state)[-1]["state"] == "parity_execution_ambiguous"
+    assert (incident_dir / "incident.json").is_file()
+
+
 def test_published_parity_reconciles_without_judge(monkeypatch, tmp_path: Path) -> None:
     result = {
         "schema": parity.PARITY_SCHEMA,

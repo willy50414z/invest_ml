@@ -29,6 +29,7 @@ from invest_ml.train.t3_v2_parity import (
     _load_panel,
     judge_offered_frame,
 )
+from invest_ml.train.t3_v2_producer import ROW_COLUMNS
 from invest_ml.train.t3_v2_successor import (
     PREDECESSOR_DIR,
     SUCCESSOR_DIR,
@@ -52,6 +53,7 @@ PARITY_DIR = SUCCESSOR_DIR / "parity"
 IDENTITY_DIR = SUCCESSOR_DIR / "identity"
 STATE_PATH = SUCCESSOR_DIR / "state.jsonl"
 DEPENDENCY_DIR = SUCCESSOR_DIR / "dependency"
+INCIDENT_DIR = SUCCESSOR_DIR / "incident"
 
 
 def _load_json(path: Path) -> Any:
@@ -180,7 +182,9 @@ def run_once(*, data_root: str | Path | None = None) -> dict[str, Any]:
         )
 
         descriptor, panel = _load_panel(data_root)
-        offered_frame = pd.DataFrame(golden["offered"])
+        # Golden JSON is serialized with sorted object keys; restore the sealed
+        # producer column order before applying its closed-schema validator.
+        offered_frame = pd.DataFrame(golden["offered"], columns=ROW_COLUMNS)
         source_values = set(offered_frame["source_sha256"])
         universe_values = set(offered_frame["universe_sha256"])
         if len(source_values) != 1 or len(universe_values) != 1:
@@ -343,6 +347,70 @@ def build_blocker(result: Mapping[str, Any]) -> dict[str, Any]:
     }
     blocker["sha256"] = hashlib.sha256(_canonical_bytes(blocker)).hexdigest()
     return blocker
+
+
+def record_prejudge_ambiguous_incident() -> dict[str, Any]:
+    """Terminally record the 2026-09-20 started-without-result attempt."""
+    with SuccessorCoordinatorLock():
+        events = read_state(STATE_PATH)
+        if not events or events[-1]["state"] != "parity_started":
+            raise T3V2SuccessorError("incident requires terminal parity_started state")
+        if (PARITY_DIR / "result.json").exists():
+            raise T3V2SuccessorError("incident cannot replace an existing parity result")
+        state_before = hashlib.sha256(STATE_PATH.read_bytes()).hexdigest()
+        incident: dict[str, Any] = {
+            "schema": "invest_ml.t3_v2_successor_execution_incident/v1",
+            "status": "blocked",
+            "terminal": True,
+            "blocker_code": "parity_execution_ambiguous",
+            "failed_execution_commit": "e3280cc7ffa76ab417e54cf4284abfcbc7bba142",
+            "candidate_sha256": events[-1]["candidate_sha256"],
+            "state_before_sha256": state_before,
+            "result_absent": True,
+            "judge_call_unproven_by_durable_counter": True,
+            "observed_exception": {
+                "type": "invest_ml.train.t3_v2_producer.T3V2ProducerError",
+                "message": "offered payload columns mismatch",
+                "frames": [
+                    {
+                        "path": "invest_ml/train/t3_v2_successor_parity.py",
+                        "line": 190,
+                        "function": "run_once",
+                    },
+                    {
+                        "path": "invest_ml/train/t3_v2_producer.py",
+                        "line": 255,
+                        "function": "judge_offered_frame",
+                    },
+                    {
+                        "path": "invest_ml/train/t3_v2_producer.py",
+                        "line": 240,
+                        "function": "validate_offered_scores",
+                    },
+                ],
+            },
+            "consultant_ruling": (
+                "parity_started is the preregistered irreversible boundary; "
+                "do not add a post-hoc recovery exception"
+            ),
+            "prohibited_actions": [
+                "judge_replay", "storage_upload", "family_reservation", "prospective_cutover",
+            ],
+            "next_action": (
+                "create a separately preregistered attempt identity with explicit authorization; "
+                "do not overwrite or resume this attempt"
+            ),
+            "prospective_outcome_accessed": False,
+        }
+        incident["sha256"] = hashlib.sha256(_canonical_bytes(incident)).hexdigest()
+        publish_exact_set(INCIDENT_DIR, {"incident.json": incident})
+        append_state(
+            STATE_PATH,
+            "parity_execution_ambiguous",
+            candidate_sha256=events[-1]["candidate_sha256"],
+            evidence={"incident_sha256": incident["sha256"]},
+        )
+        return incident
 
 
 def main(argv: list[str] | None = None) -> int:

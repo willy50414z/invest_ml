@@ -1,0 +1,106 @@
+{
+  "counts_as_trial": false,
+  "family_contract": {
+    "base_research_lineage": "trial29::prospective-t3-v2",
+    "candidate_version": "successor-v2",
+    "judge_version_resets_denominator": false
+  },
+  "judge": {
+    "api": "adjudicate_external_portfolio_v2",
+    "arithmetic_identity": "legacy_byte_order/v1",
+    "commit": "e7daef9c08901e851b32c80fd87c98b356713c9d",
+    "null_method": "within_day_rank_preserving_portfolio_replay/v2",
+    "schema": "invest_lab.external_portfolio_judge/v2"
+  },
+  "ml_identity": {
+    "bundle_commit": "406fb029c0b4b357df5105004c858a4aada85825",
+    "bundle_manifest_sha256": "c0c8ca1008794878494414c7c04d5734098518b03104fe4e8b49872741e9792b",
+    "composite_policy_sha256": "d2faf8ad632c94767518e5b926ae103720559b9cffb2a6b8e0a1071b1a7b194a",
+    "eligibility_set_sha256": "21fb0429b48325d112ad3a06c71739265a981202a41c5a6ce880043b5928cf6a",
+    "feature_order": [
+      "ret_1",
+      "ret_5",
+      "ret_20",
+      "bias_20",
+      "bias_60",
+      "rsi_14",
+      "atr_pct_14",
+      "macd_hist_norm",
+      "bull_struct",
+      "bear_struct",
+      "broke_prev_high",
+      "fund_roe",
+      "fund_net_margin",
+      "fund_revenue_growth",
+      "fund_debt_to_equity",
+      "div_cash_yield"
+    ],
+    "missing_policy": "price_complete_financial_native_nan/v1",
+    "model_order": [
+      "model-seed1.txt",
+      "model-seed2.txt",
+      "model-seed3.txt",
+      "model-seed4.txt",
+      "model-seed5.txt"
+    ],
+    "model_sha256": {
+      "model-seed1.txt": "fe0e37baff2223e51aa256b64360e55503975adb099c692aa56bb87a686c7ba9",
+      "model-seed2.txt": "6c98c2b6a6eb559e6aa4c7ecf5b9cb9a43c00b11aba8a710674df55118e8f18a",
+      "model-seed3.txt": "4306e1c7f9bbc98cd1e29bae4e9ec62412de240c3647ff1f98cc5bc92f0845bb",
+      "model-seed4.txt": "ef72a76aa9ae750213057363ce89c1f010e57277bacf642f99f7da6935de8091",
+      "model-seed5.txt": "b2f7e95f6cfd2850066f562294ab06d5ae385779c9843bedf1bcfe015fdb7340"
+    },
+    "portfolio_policy": {
+      "arithmetic_identity": "legacy_byte_order/v1",
+      "direction": "long",
+      "entry": "next_tradeable_bar_close",
+      "event_order": "exit_mark_entry",
+      "exit_settlement": "first_passage_bar_close",
+      "horizon_bars": 20,
+      "incomplete_tail": "do_not_open",
+      "initial_equity": 1.0,
+      "mark_to_market": "daily_close",
+      "missing_exit_price": "flat_exit_at_entry_price",
+      "missing_mark_price": "carry_entry_price",
+      "position_uniqueness": "one_per_symbol",
+      "round_trip_fee": 0.005,
+      "same_bar_resolution": "stop_first",
+      "sizing": "min(equity_div_10,cash)",
+      "slots": 10,
+      "stop_loss": 0.05,
+      "take_profit": 0.1,
+      "tie_break": [
+        "score_desc",
+        "symbol_asc"
+      ]
+    },
+    "predecessor_candidate_sha256": "969037d7b6af932df9b0af58137d97d7db20a7ad0d7c5a84504494655c959e04",
+    "threshold": 0.4984018225671295,
+    "universe_members_sha256": "1fee77d73dedfc7209e01ab5c95716d172b9c44361061e86a1b898a0e0d77f58"
+  },
+  "predecessor_terminal": {
+    "blocker_payload_sha256": "15c0f5d3c8075d631f78429eb0bc251f59cf62ee71e7f3f379982901dd2e2420",
+    "commit": "e034b223d68ee32718c8e26e7f75efb3c7900e7c",
+    "physical_file_sha256": {
+      "blocker.json": "add9e9a6efb15d2ce7a0798cf17f84e9d4bdbeca42e06db4381d8bf359ade6e7",
+      "judge-equity.json": "618a3b2ee4aee058c53be23fe07e5581de68f5ea0c551bbd06926abe21b7a3f2",
+      "judge-trades.json": "36dea06592641551d08a9825f42b01dcb2cc2a1068f7deff54576e5948e5bd7c",
+      "legacy-equity.json": "1f5a201e4c36e50b4b3b92d2b75c2987e1cd778a50e6bae95783b6ff51aae3ba",
+      "legacy-trades.json": "6f4769c184d26223c69f7b2f02ed8184140209a678d468307b9086816d7a9ed9",
+      "offered-scores.json": "f9ec5cb15199b2d9136e27253f3600c3965a88082782abe5ec48352a71e35cb6",
+      "result.json": "4f167f532b44a6f5f863c5d9713c10335981406735251528a87fc178184b1044"
+    },
+    "result_payload_sha256": "22c1f2526cc0270cb2b563ac14ab8d64357dfed9dda706e9e3bfa46006fe5213"
+  },
+  "producer": {
+    "commit": "e3280cc7ffa76ab417e54cf4284abfcbc7bba142",
+    "outcome_free": true,
+    "schema": "invest_ml.t3_v2_successor_producer/v1"
+  },
+  "prospective_outcome_accessed": false,
+  "refit_performed": false,
+  "schema": "invest_ml.t3_v2_trial29_successor/v2",
+  "sha256": "c193cf78cd40dbcf8e88b46fcd2924294f42b8233ed94f6998c318086a4b80da",
+  "trial_id": "financial-levels-trial29-reproduction",
+  "trial_number": 29
+}

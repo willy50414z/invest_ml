@@ -420,7 +420,9 @@ def publish_exact_set(root: Path, files: Mapping[str, Any]) -> dict[str, str]:
 _TRANSITIONS = {
     None: {"identity_sealed"},
     "identity_sealed": {"parity_started"},
-    "parity_started": {"parity_passed", "candidate_identity_mismatch"},
+    "parity_started": {
+        "parity_passed", "candidate_identity_mismatch", "parity_execution_ambiguous",
+    },
     "parity_passed": {"infrastructure_preflight_started"},
     "infrastructure_preflight_started": {"blocked", "infrastructure_ready"},
     "infrastructure_ready": {"reserved"},

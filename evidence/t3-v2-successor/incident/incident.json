@@ -1,0 +1,42 @@
+{
+  "blocker_code": "parity_execution_ambiguous",
+  "candidate_sha256": "c193cf78cd40dbcf8e88b46fcd2924294f42b8233ed94f6998c318086a4b80da",
+  "consultant_ruling": "parity_started is the preregistered irreversible boundary; do not add a post-hoc recovery exception",
+  "failed_execution_commit": "e3280cc7ffa76ab417e54cf4284abfcbc7bba142",
+  "judge_call_unproven_by_durable_counter": true,
+  "next_action": "create a separately preregistered attempt identity with explicit authorization; do not overwrite or resume this attempt",
+  "observed_exception": {
+    "frames": [
+      {
+        "function": "run_once",
+        "line": 190,
+        "path": "invest_ml/train/t3_v2_successor_parity.py"
+      },
+      {
+        "function": "judge_offered_frame",
+        "line": 255,
+        "path": "invest_ml/train/t3_v2_producer.py"
+      },
+      {
+        "function": "validate_offered_scores",
+        "line": 240,
+        "path": "invest_ml/train/t3_v2_producer.py"
+      }
+    ],
+    "message": "offered payload columns mismatch",
+    "type": "invest_ml.train.t3_v2_producer.T3V2ProducerError"
+  },
+  "prohibited_actions": [
+    "judge_replay",
+    "storage_upload",
+    "family_reservation",
+    "prospective_cutover"
+  ],
+  "prospective_outcome_accessed": false,
+  "result_absent": true,
+  "schema": "invest_ml.t3_v2_successor_execution_incident/v1",
+  "sha256": "c9676cd9c094aeb753a275583b961cc3aea3479cf9c2d1dfce2934433cc00f98",
+  "state_before_sha256": "0cf3d9be2b6d694869cc277d28a28f3bdbf62803556267814392e565d8205653",
+  "status": "blocked",
+  "terminal": true
+}

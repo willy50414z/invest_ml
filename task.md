@@ -1,6 +1,6 @@
 # invest_ml 後續執行計畫（task.md）
 
-> 最後整理：**2026-09-20**（Trial 29 burned parity 已依預註冊規則終止；目前 candidate 不得 cutover）。
+> 最後整理：**2026-09-20**（byte-stable judge v2 已完成；successor parity attempt 已依預註冊終止，不得原地重放）。
 > **現在的主線是 MVP 初篩**（見待辦總表 `MVP` 一列），不是 T3。原本「先讓 T3 能開、再找題目」的順序
 > 已於 2026-09-03 反轉為「**先找到值得裁決的題目，再回頭補可靠性**」——因為 codex 裁決＋director 驗證
 > 已證明現行 T3 的「六面皆 clean」gate **不可能被滿足**（`T3-A`），而 MVP 顯示現有訊號**9 試 0 過**。
@@ -15,6 +15,7 @@
 > **20260919Z Trial 28 事故／Trial 29 完成**：Trial 28 保留 `started -> execution_failed` 與 `pass_only_branch_reached`；Trial 29 以新身份精確重現同一候選，四條件全過並凍結 bundle，試模數 28→29。結果是 `screen_pass_not_verdict`，明載非獨立確認；勝率 48.58%、期望值 +1.39%、累積淨報酬 +29.17%、最大回撤 11.87%。證據見 [`notes/mvp-runs/20260919Z-trial29-financial-reproduction-results.md`](./notes/mvp-runs/20260919Z-trial29-financial-reproduction-results.md)。
 > **20260919Z prospective T3-v2 提案完成**：OpenSpec `prepare-prospective-t3-v2` 已達 apply-ready，固定只準備candidate seal、outcome-free offered scores、remote durability、family reservation與machine-derived future window；不在本change執行outcome。顧問裁決現行pooled matched-N無法裁決10-slot portfolio，須先由`invest_lab`另案提供portfolio-aware judge並通過212-trade parity，否則fail closed。
 > **20260920Z prospective T3-v2 terminal**：`invest_lab@28b0905` portfolio judge dependency 已落地並通過 preflight。唯一一次 burned parity 產生 1,025 offered rows；legacy／judge 都是 212 trades，symbol／entry／exit／gross／net 全同，但 notional、daily equity 與 raw metrics 有 `1e-16` 級浮點 bytes 差異，未達事前鎖定的 byte-identical gate，故自動追加 `candidate_identity_mismatch` terminal blocker。未 refit、未讀 prospective outcome、未建立 storage／reservation／cutover；這不是缺資料，且禁止就地加容差追平。
+> **20260920Z successor judge v2 incident**：`invest_lab@e7daef9` 已提供 byte-stable v2。Successor identity 完全沿用 Trial 29，未 refit、不計新 trial；第一次 parity attempt 在 append `parity_started` 後，因 frozen golden JSON 欄位順序未恢復成 sealed schema，於 judge 呼叫前停止。沒有 durable call counter 可證明可安全重放，故依章程追加 `parity_execution_ambiguous` terminal。沒有 result、新績效、prospective outcome、storage／reservation／cutover；唯一後續是取得明確授權後另立 preregistered attempt identity。
 > 狀態：🔴 阻塞下游｜🟠 需人裁示｜🟡 可做、不阻塞｜⏳ 等外部資料收斂
 > **結果只留最近 5 筆**：第 6 筆起刪掉該項的結果段落，總表那一行保留 commit sha 與
 > `notes/workflow-runs/<run-id>.md` 連結；完整理由本來就在 commit message 裡，不必在此重述。

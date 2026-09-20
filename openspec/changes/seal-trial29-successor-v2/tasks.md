@@ -20,6 +20,10 @@
 - [ ] 3.4 嚴格比較212 trades、每筆交易欄位、daily equity與四個raw metrics bytes；全部相同才append唯一`parity_passed`，任一不同自動append successor `candidate_identity_mismatch`並停止。
 - [x] 3.5 驗證相同candidate已有pass/terminal時只作hash reconciliation、不得再次呼叫judge或建立新identity。
 
+> 2026-09-20 執行註記：本 attempt 在 `parity_started` 後、judge 呼叫前因 offered columns order
+> mismatch 失敗；沒有 durable call counter 可證明可安全重放，已依預註冊追加 terminal
+> `parity_execution_ambiguous`。3.3／3.4 與其後 4～6 節不得在本 identity 繼續。
+
 ## 4. Parity通過後的storage與registry preflight
 
 - [ ] 4.1 新增只含MinIO client的`storage` optional extra與dependency-boundary tests，不安裝`invest-lab[langgraph]`或污染research runtime。
@@ -46,6 +50,10 @@
 ## 7. 驗收、稽核與文件
 
 - [ ] 7.1 跑invest_ml完整pytest、invest_lab v1/v2 contract suite、successor outcome-blind boundary、parity、storage/registry fake integration、run-index consistency與OpenSpec strict validation。
-- [ ] 7.2 更新`docs/01`～`docs/07`、`docs/README.md`、`task.md`與`notes/t3-v2-successor/`；唯一未解blocker只在`docs/07`與README TODO維護，已解項目移除。
-- [ ] 7.3 重新發布legacy T3 holdout audit inventory，要求`unclassified_count=0`，並確認H-1的legacy trials/reports/artifacts/registry未被改成clean。
+- [x] 7.2 更新`docs/01`～`docs/07`、`docs/README.md`、`task.md`與`notes/t3-v2-successor/`；唯一未解blocker只在`docs/07`與README TODO維護，已解項目移除。
+- [x] 7.3 重新發布legacy T3 holdout audit inventory，要求`unclassified_count=0`，並確認H-1的legacy trials/reports/artifacts/registry未被改成clean。
 - [ ] 7.4 驗證所有text為UTF-8無BOM、兩repo worktree與candidate seal clean committed、remote exact-set可讀回；最終只能是具名blocker或`waiting_for_future_holdout`，不得宣稱正式T3-v2 verdict。
+
+> 驗收註記：invest_ml 完整 suite `1439 passed`；invest_lab portfolio v1/v2＋ledger contract
+> `31 passed, 1 skipped`；successor focused `22 passed`；OpenSpec strict validation 通過。7.1 的
+> storage/registry integration 與 7.4 的 remote exact-set 因 terminal stop 未執行，因此兩項不冒充完成。
