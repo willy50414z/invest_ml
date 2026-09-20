@@ -1,7 +1,8 @@
 # prospective-t3-v2-seal Specification
 
 ## Purpose
-TBD - created by archiving change prepare-prospective-t3-v2. Update Purpose after archive.
+規範 T3-v2 prospective candidate、family reservation 與 calendar-only cutover seal，將新證據與 legacy T3
+隔離，並在未來 decision window 與 outcome tail 完整前禁止 outcome access 與正式裁決。
 ## Requirements
 ### Requirement: T3-v2 必須與 legacy T3 證據隔離
 系統 SHALL 為 T3-v2 使用新的 evidence namespace、schema 與 append-only state ledger，並保留 legacy T3 audit、window、H-1 `unverifiable` 結論及原始檔案不變。新 namespace 不得以移除歷史檔、縮小 audit scope、人工 clean classification 或改 gate 的方式繼承 clean 狀態。

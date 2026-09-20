@@ -1,7 +1,8 @@
 # financial-candidate-signal-replay Specification
 
 ## Purpose
-TBD - created by archiving change prepare-prospective-t3-v2. Update Purpose after archive.
+規範 Trial 29 frozen ensemble 的 outcome-free PIT 重放、未來 universe membership 與 canonical offered-score
+payload，使正式候選可在不 refit、不重選 threshold、不讀未來報酬的前提下精確重現。
 ## Requirements
 ### Requirement: Ensemble loader 必須精確重放 frozen policy
 系統 SHALL 依 Trial 29 manifest順序載入五個 LightGBM text models，對固定 16-column matrix取 probability arithmetic mean，並使用 frozen numeric threshold `0.4984018225671295`。不得以單一seed、median、vote、重新估 threshold或新模型取代。

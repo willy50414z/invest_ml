@@ -22,7 +22,12 @@
 
 > 2026-09-20 執行註記：本 attempt 在 `parity_started` 後、judge 呼叫前因 offered columns order
 > mismatch 失敗；沒有 durable call counter 可證明可安全重放，已依預註冊追加 terminal
-> `parity_execution_ambiguous`。3.3／3.4 與其後 4～6 節不得在本 identity 繼續。
+> `parity_execution_ambiguous`。3.3／3.4 與其後 4～6 節不得在本 identity 繼續，也不得以後繼成果
+> 追溯勾選。獨立後繼
+> [`run-trial29-successor-parity-attempt-2`](../2026-09-20-run-trial29-successor-parity-attempt-2/tasks.md)
+> 與 [`prepare-prospective-t3-v2`](../2026-09-20-prepare-prospective-t3-v2/tasks.md)
+> 已分別完成 parity 與 prospective preparation；本 change 保留 18 個 `[ ]` 並以
+> `terminal-superseded incomplete archive` 結案。
 
 ## 4. Parity通過後的storage與registry preflight
 

@@ -1,7 +1,8 @@
 # durable-external-adjudication Specification
 
 ## Purpose
-TBD - created by archiving change prepare-prospective-t3-v2. Update Purpose after archive.
+規範 T3-v2 使用外部 portfolio-aware judge、遠端 artifact 耐久性、統計 family 預約與正式裁決的
+fail-closed 邊界，確保經濟條件與 FDR verdict 分開記錄，且 outcome access 後不得重跑。
 ## Requirements
 ### Requirement: Portfolio-aware judge 是正式裁決的必要外部依賴
 正式T3-v2 SHALL 只使用invest_lab提供、版本與commit已封存的portfolio-aware pure adjudication API。該API MUST 同時對observed與null重放first-passage exit、10 slots、cash、position uniqueness、sizing與calendar equity；現有independent-event pooled API不得標記`fdr_eligible=true`。

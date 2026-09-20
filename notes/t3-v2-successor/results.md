@@ -37,3 +37,15 @@ eligibility、missing policy 或 portfolio policy；`counts_as_trial=false`、`r
 
 機器證據位於 [`../../evidence/t3-v2-successor/`](../../evidence/t3-v2-successor/)。若要繼續，唯一合法
 動作是先取得明確授權，再建立「不同且事前註冊」的新 attempt identity；不得覆寫或 resume 本次 identity。
+
+## 後繼與封存
+
+使用者已另行授權 attempt 2；它在獨立 namespace 完成 byte-exact parity，詳見
+[`run-trial29-successor-parity-attempt-2`](../../openspec/changes/archive/2026-09-20-run-trial29-successor-parity-attempt-2/proposal.md)。
+其後的 remote durability、family reservation 與 cutover seal 由另一個獨立 change
+[`prepare-prospective-t3-v2`](../../openspec/changes/archive/2026-09-20-prepare-prospective-t3-v2/proposal.md)
+完成，狀態為 `waiting_for_future_holdout`。
+
+這些後繼結果不改變本 attempt 的 terminal：本 identity 沒有 parity result、storage upload、family
+reservation 或 cutover。原 OpenSpec change 保留 18 個未完成 task，以
+`terminal-superseded incomplete archive` 保存，不同步其過時 delta specs。

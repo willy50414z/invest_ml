@@ -1,5 +1,12 @@
 ## Why
 
+> **Status：`terminal-superseded`。** 本 change 的原 identity 已終止為
+> `parity_execution_ambiguous`，18 個未執行項目永久保留為未完成，不得續跑或追溯勾選。
+> 後繼工作分別由
+> [`run-trial29-successor-parity-attempt-2`](../2026-09-20-run-trial29-successor-parity-attempt-2/proposal.md)
+> 與 [`prepare-prospective-t3-v2`](../2026-09-20-prepare-prospective-t3-v2/proposal.md) 以不同 identity／namespace
+> 完成；後繼成功不構成本 change 完成。
+
 Trial 29 frozen ensemble 已在 2022–2023 burned screen 通過四個基礎條件，且 portfolio judge v1 重現相同 212 筆交易；目前 terminal blocker 只來自不同浮點運算順序造成的 byte mismatch。模型、資料與 features 不需要重做，但既有 `prepare-prospective-t3-v2` candidate 已依法終止，不能原地放寬或重開，因此需要新的 successor candidate identity，綁定獨立的 byte-stable judge v2。
 
 ## What Changes

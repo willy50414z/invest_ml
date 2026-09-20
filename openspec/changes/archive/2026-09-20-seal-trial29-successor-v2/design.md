@@ -82,3 +82,13 @@ v2 family reservation或cutover一旦committed不得rollback；cutover前未發�
 ## Open Questions
 
 無。資料、features、模型與threshold全部沿用；本change只處理版本化的可重現性與prospective seal。
+
+## Closure Note（2026-09-20）
+
+本 change 的 identity 已永久終止為 `parity_execution_ambiguous`，不得再執行 parity、storage、reservation
+或 cutover。後續由獨立 identity 的
+[`run-trial29-successor-parity-attempt-2`](../2026-09-20-run-trial29-successor-parity-attempt-2/design.md)
+完成 byte-exact engineering parity，再由
+[`prepare-prospective-t3-v2`](../2026-09-20-prepare-prospective-t3-v2/design.md)
+承接 remote durability、family reservation 與 cutover seal。兩個後繼 namespace 的成果不得回填成本 change
+曾執行其未完成 tasks；本 change 以 `terminal-superseded incomplete archive` 保存歷史。

@@ -1,7 +1,8 @@
 # trial29-successor-attempt2-parity Specification
 
 ## Purpose
-TBD - created by archiving change run-trial29-successor-parity-attempt-2. Update Purpose after archive.
+規範經明確授權的 Trial 29 successor parity attempt 2，以獨立 identity 對 frozen candidate 與 judge v2
+執行至多一次 byte-exact engineering replay，且不增加試模數、不改研究候選或觸發 prospective 副作用。
 ## Requirements
 ### Requirement: Attempt 2 必須由明確授權與舊 terminal 共同定義
 系統 SHALL 建立獨立 attempt identity，綁定使用者明確授權、attempt 1 candidate／incident／terminal state hashes、
