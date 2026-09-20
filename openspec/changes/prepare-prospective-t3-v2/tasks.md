@@ -31,7 +31,7 @@
 - [x] 5.2 實作credential-redacted preflight，分別驗9090、9091、lazy import、env存在性、bucket access與disposable put/stat/read-back SHA/cleanup；測試listener 200但client/env缺失仍NO-GO。
 - [x] 5.3 加固artifact upload：拒絕symlink與undeclared files，逐檔remote exact-set/size/read-back hash attestation；只收到uploader回傳dict不得判GO。
 - [x] 5.4 驗證registry連線、stable family lineage prior exact-set、無NULL/conflicting prior與reservation能力；輸出不含DB URL/credential的machine-readable preflight。
-- [ ] 5.5 只有5.1～5.4全過才上傳candidate artifact並remote read-back；將bucket/prefix/object hashes綁回local seal staging。任一失敗寫blocker，不得family reservation或cutover。
+- [x] 5.5 只有5.1～5.4全過才上傳candidate artifact並remote read-back；將bucket/prefix/object hashes綁回local seal staging。任一失敗寫blocker，不得family reservation或cutover。
 
 ## 6. Family reservation 與 prospective cutover seal
 
