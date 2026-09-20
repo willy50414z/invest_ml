@@ -1,24 +1,24 @@
 ## 1. 前序terminal與judge v2 dependency
 
-- [ ] 1.1 以程式驗證Trial29 bundle commit `406fb02`、trial count 29、原candidate SHA、v1 result SHA、terminal blocker SHA與commit `e034b22` exact-set；任一漂移在新artifact前fail closed。
-- [ ] 1.2 定義judge v2 closed consumer contract，鎖定API/schema/policy/arithmetic/null/runtime identity、diagnostic/FDR語義與base research lineage；保留v1 constants只供歷史驗證。
-- [ ] 1.3 驗證`invest_lab/add-byte-stable-portfolio-judge-v2`已完整landed、targeted/full tests通過且worktree clean；pin exact commit，缺任一能力自動發布`invest_lab_byte_stable_judge_v2_unavailable`並停止。
-- [ ] 1.4 建立successor單一coordinator lock與append-only state，禁止多worktree同時執行parity、reservation或seal。
+- [x] 1.1 以程式驗證Trial29 bundle commit `406fb02`、trial count 29、原candidate SHA、v1 result SHA、terminal blocker SHA與commit `e034b22` exact-set；任一漂移在新artifact前fail closed。
+- [x] 1.2 定義judge v2 closed consumer contract，鎖定API/schema/policy/arithmetic/null/runtime identity、diagnostic/FDR語義與base research lineage；保留v1 constants只供歷史驗證。
+- [x] 1.3 驗證`invest_lab/add-byte-stable-portfolio-judge-v2`已完整landed、targeted/full tests通過且worktree clean；pin exact commit，缺任一能力自動發布`invest_lab_byte_stable_judge_v2_unavailable`並停止。
+- [x] 1.4 建立successor單一coordinator lock與append-only state，禁止多worktree同時執行parity、reservation或seal。
 
 ## 2. Successor candidate identity
 
-- [ ] 2.1 先寫mutation-sensitive tests，鎖定五模型bytes/order、16-feature order、threshold、native-NaN、eligibility/membership與portfolio policy完全沿用，且`counts_as_trial=false`、`refit_performed=false`。
-- [ ] 2.2 實作successor bundle loader與candidate schema，root hash新增predecessor terminal hashes、judge v2 commit/schema與producer identity，但不得修改或複製成不同ML executable bytes。
-- [ ] 2.3 實作`evidence/t3-v2-successor/`exact-set/no-clobber publisher，拒絕symlink、path escape、missing、undeclared、duplicate與任何寫入舊v1 namespace的操作。
-- [ ] 2.4 定義`base_research_lineage=trial29::prospective-t3-v2`與candidate version分離契約，測試v1/v2 alias不得重設FDR denominator或另發serial。
+- [x] 2.1 先寫mutation-sensitive tests，鎖定五模型bytes/order、16-feature order、threshold、native-NaN、eligibility/membership與portfolio policy完全沿用，且`counts_as_trial=false`、`refit_performed=false`。
+- [x] 2.2 實作successor bundle loader與candidate schema，root hash新增predecessor terminal hashes、judge v2 commit/schema與producer identity，但不得修改或複製成不同ML executable bytes。
+- [x] 2.3 實作`evidence/t3-v2-successor/`exact-set/no-clobber publisher，拒絕symlink、path escape、missing、undeclared、duplicate與任何寫入舊v1 namespace的操作。
+- [x] 2.4 定義`base_research_lineage=trial29::prospective-t3-v2`與candidate version分離契約，測試v1/v2 alias不得重設FDR denominator或另發serial。
 
 ## 3. 唯一一次successor burned parity
 
-- [ ] 3.1 事前建立繁中successor parity charter與clean checkpoint，明載只允許judge v2單一路徑、byte-exact、零tolerance、不計trial/confirmation且失敗即terminal。
-- [ ] 3.2 實作golden loader，驗證commit `e034b22`中的offered scores、legacy trades/equity、raw metrics、v1 result/blocker逐檔hash；不得重跑fit、q99或替代legacy oracle。
+- [x] 3.1 事前建立繁中successor parity charter與clean checkpoint，明載只允許judge v2單一路徑、byte-exact、零tolerance、不計trial/confirmation且失敗即terminal。
+- [x] 3.2 實作golden loader，驗證commit `e034b22`中的offered scores、legacy trades/equity、raw metrics、v1 result/blocker逐檔hash；不得重跑fit、q99或替代legacy oracle。
 - [ ] 3.3 以相同frozen source/universe/calendar重建market payload，只呼叫commit-pinned judge v2 diagnostic path一次；保存canonical request、trade/equity/metrics與逐檔hash。
 - [ ] 3.4 嚴格比較212 trades、每筆交易欄位、daily equity與四個raw metrics bytes；全部相同才append唯一`parity_passed`，任一不同自動append successor `candidate_identity_mismatch`並停止。
-- [ ] 3.5 驗證相同candidate已有pass/terminal時只作hash reconciliation、不得再次呼叫judge或建立新identity。
+- [x] 3.5 驗證相同candidate已有pass/terminal時只作hash reconciliation、不得再次呼叫judge或建立新identity。
 
 ## 4. Parity通過後的storage與registry preflight
 

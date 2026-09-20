@@ -253,11 +253,13 @@ def validate_baseline(value: Mapping[str, Any]) -> None:
         raise T3V2PreparationError("baseline must remain read-only and outcome-free")
 
 
-def _committed_files(root: Path, suffix: str) -> Iterable[tuple[str, str]]:
-    names = _git(root, "ls-tree", "-r", "--name-only", "HEAD").decode("utf-8").splitlines()
+def _committed_files(
+    root: Path, suffix: str, *, ref: str = "HEAD",
+) -> Iterable[tuple[str, str]]:
+    names = _git(root, "ls-tree", "-r", "--name-only", ref).decode("utf-8").splitlines()
     for name in sorted(value for value in names if value.endswith(suffix)):
         try:
-            payload = _git(root, "show", f"HEAD:{name}").decode("utf-8")
+            payload = _git(root, "show", f"{ref}:{name}").decode("utf-8")
         except UnicodeDecodeError:
             continue
         yield name, payload
@@ -273,9 +275,17 @@ def inspect_invest_lab_dependency(
     if not (root / ".git").exists():
         raise T3V2PreparationError("invest_lab root is not a git checkout")
     head = _git(root, "rev-parse", "HEAD").decode("ascii").strip()
+    inspect_commit = head
+    if expected_commit is not None:
+        ancestor = subprocess.run(
+            ("git", "merge-base", "--is-ancestor", expected_commit, head),
+            cwd=root, capture_output=True, check=False,
+        )
+        if ancestor.returncode == 0:
+            inspect_commit = expected_commit
     found_symbols: set[str] = set()
     source_text: list[str] = []
-    for name, text in _committed_files(root, ".py"):
+    for name, text in _committed_files(root, ".py", ref=inspect_commit):
         try:
             tree = ast.parse(text, filename=name)
         except SyntaxError:
@@ -287,7 +297,7 @@ def inspect_invest_lab_dependency(
     combined_source = "\n".join(source_text)
 
     openspec_text = "\n".join(
-        text for name, text in _committed_files(root, ".md")
+        text for name, text in _committed_files(root, ".md", ref=inspect_commit)
         if name.startswith("openspec/")
     )
     has_independent_change = (
@@ -305,13 +315,13 @@ def inspect_invest_lab_dependency(
         }
     )
     checks["independent_openspec_change"] = has_independent_change
-    checks["pinned_commit"] = expected_commit is None or head == expected_commit
+    checks["pinned_commit"] = expected_commit is None or inspect_commit == expected_commit
     missing = sorted(name for name, ok in checks.items() if not ok)
     report: dict[str, Any] = {
         "schema": DEPENDENCY_REPORT_SCHEMA,
         "status": "ready" if not missing else "blocked",
         "dependency": "invest_lab",
-        "invest_lab_commit": head,
+        "invest_lab_commit": inspect_commit,
         "expected_invest_lab_commit": expected_commit,
         "checks": dict(sorted(checks.items())),
         "missing_capabilities": missing,

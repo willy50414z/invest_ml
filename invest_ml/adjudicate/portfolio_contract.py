@@ -44,6 +44,22 @@ PORTFOLIO_POLICY: dict[str, Any] = {
     "incomplete_tail": "do_not_open",
 }
 
+# Judge v2 is a separate executable identity.  The unsuffixed v1 constants
+# above remain frozen because committed terminal evidence imports them.
+V2_REQUEST_SCHEMA = "invest_ml.external_portfolio_judge_request/v2"
+V2_RESPONSE_SCHEMA = "invest_ml.external_portfolio_judge_response/v2"
+V2_OFFERED_PAYLOAD_SCHEMA = "invest_ml.t3_v2_offered_scores/v2"
+V2_MARKET_DATA_SCHEMA = "invest_lab.external_portfolio_market_data/v2"
+V2_JUDGE_SCHEMA = "invest_lab.external_portfolio_judge/v2"
+V2_JUDGE_API = "adjudicate_external_portfolio_v2"
+V2_PINNED_JUDGE_COMMIT = "e7daef9c08901e851b32c80fd87c98b356713c9d"
+V2_NULL_METHOD = "within_day_rank_preserving_portfolio_replay/v2"
+BASE_RESEARCH_LINEAGE = "trial29::prospective-t3-v2"
+V2_PORTFOLIO_POLICY: dict[str, Any] = {
+    **PORTFOLIO_POLICY,
+    "arithmetic_identity": "legacy_byte_order/v1",
+}
+
 
 class PortfolioContractError(RuntimeError):
     """The external portfolio request or response violates the sealed schema."""
@@ -163,6 +179,67 @@ def validate_request(request: Mapping[str, Any]) -> None:
         raise PortfolioContractError("judge commit differs from the pinned T3-v2 judge")
 
 
+def validate_v2_request(request: Mapping[str, Any]) -> None:
+    """Validate the closed byte-stable judge v2 request contract."""
+    root = _exact_keys(
+        request,
+        {
+            "schema", "candidate_seal_sha256", "offered_payload", "market_data",
+            "portfolio_policy", "null", "judge",
+        },
+        "request",
+    )
+    if root["schema"] != V2_REQUEST_SCHEMA:
+        raise PortfolioContractError("v2 request schema mismatch")
+    _sha256(root["candidate_seal_sha256"], "candidate_seal_sha256")
+    offered = _exact_keys(
+        root["offered_payload"], {"schema", "sha256", "row_count"},
+        "offered_payload",
+    )
+    if offered["schema"] != V2_OFFERED_PAYLOAD_SCHEMA:
+        raise PortfolioContractError("v2 offered payload schema mismatch")
+    _sha256(offered["sha256"], "offered_payload.sha256")
+    if (
+        isinstance(offered["row_count"], bool)
+        or not isinstance(offered["row_count"], int)
+        or offered["row_count"] < 0
+    ):
+        raise PortfolioContractError("offered_payload.row_count must be non-negative")
+    market = _exact_keys(
+        root["market_data"],
+        {"schema", "sha256", "source_fingerprint", "universe_fingerprint"},
+        "market_data",
+    )
+    if market["schema"] != V2_MARKET_DATA_SCHEMA:
+        raise PortfolioContractError("v2 market data schema mismatch")
+    for key in ("sha256", "source_fingerprint", "universe_fingerprint"):
+        _sha256(market[key], f"market_data.{key}")
+    if root["portfolio_policy"] != V2_PORTFOLIO_POLICY:
+        raise PortfolioContractError("v2 portfolio policy differs from Trial 29")
+    null = _exact_keys(
+        root["null"], {"method", "B", "seed", "alternative", "statistic"},
+        "null",
+    )
+    if (
+        null["method"] != V2_NULL_METHOD
+        or null["B"] != 10_000
+        or null["alternative"] != "greater"
+        or null["statistic"] != STATISTIC
+        or isinstance(null["seed"], bool)
+        or not isinstance(null["seed"], int)
+    ):
+        raise PortfolioContractError("v2 null contract mismatch")
+    judge = _exact_keys(
+        root["judge"], {"api", "schema_version", "commit"}, "judge"
+    )
+    if (
+        judge["api"] != V2_JUDGE_API
+        or judge["schema_version"] != V2_JUDGE_SCHEMA
+        or judge["commit"] != V2_PINNED_JUDGE_COMMIT
+    ):
+        raise PortfolioContractError("v2 judge identity mismatch")
+
+
 def validate_response(
     response: Mapping[str, Any], request: Mapping[str, Any], *, allow_diagnostic: bool = False
 ) -> None:
@@ -265,6 +342,7 @@ def validate_response(
 
 
 __all__ = [
+    "BASE_RESEARCH_LINEAGE",
     "JUDGE_API",
     "JUDGE_SCHEMA",
     "MARKET_DATA_SCHEMA",
@@ -279,4 +357,14 @@ __all__ = [
     "canonical_sha256",
     "validate_request",
     "validate_response",
+    "validate_v2_request",
+    "V2_JUDGE_API",
+    "V2_JUDGE_SCHEMA",
+    "V2_MARKET_DATA_SCHEMA",
+    "V2_NULL_METHOD",
+    "V2_OFFERED_PAYLOAD_SCHEMA",
+    "V2_PINNED_JUDGE_COMMIT",
+    "V2_PORTFOLIO_POLICY",
+    "V2_REQUEST_SCHEMA",
+    "V2_RESPONSE_SCHEMA",
 ]
