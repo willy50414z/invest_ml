@@ -1,5 +1,13 @@
 ## Why
 
+> **Status：`terminal-superseded incomplete`。** 原執行鏈在 T1 7.3 因非 holding-only coverage
+> violations 與 boundary warm-up 失敗而 NO-GO，7.4 與原 8.1～8.8 永久不續跑且不得追溯勾選。
+> 後續經獨立 scope／owner ruling 改走 TEJ source-covered mid_small 861-symbol eligibility；Trial 28
+> 終止為 `execution_failed`，明確授權的 Trial 29 exact reproduction 則完成四條件 screen pass 與 bundle
+> freeze。後續 prospective preparation 已由
+> [`prepare-prospective-t3-v2`](../2026-09-20-prepare-prospective-t3-v2/proposal.md) 完成並停在
+> `waiting_for_future_holdout`；上述後繼成果不構成原 7.4／8.x 完成。
+
 現行 MVP 研究線在既有 price／chip／sector 資訊集上已於 trial 27 停止；回查程式後也確認目前 portfolio runner 實際使用的是 `default_feature_spec()` 的 11 個 price 特徵。repo 內已有尚未進入這條組合篩選線的 PIT 財報、財務比率與股利公告資料，可作為真正不同的資訊來源重開一次封閉實驗。同時，既有 MVP `GATES` 與使用者現在指定的基礎成功定義不一致，若不先統一，後續結果仍會被多層 gate 與舊預註冊誤判。
 
 ## What Changes

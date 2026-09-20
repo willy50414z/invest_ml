@@ -48,6 +48,11 @@
 - [x] 7.3 若 T1 只有已知 holding exact residual，繼續本輪；若出現 financial/PIT、fingerprint、leakage、未知 holding identity 或其它未知 residual，立即寫 blocking artifact 並停止。canonical run 後禁止自行修正、重新詮釋或自動重跑；只有首次 canonical run 前由 tests 揭露的 implementation bug 可修。**20260909Z 實際走阻塞分支**：holding 21 檔／42 筆 exact residual 雖完全吻合，但 coverage 另有 financial/PIT 等非 holding-only violations，且 boundary warm-up 30/30 未通過；`readiness_outcome=null`、ledger 未追加，證據見 `notes/t1-runs/20260909Z-t1-full-blocking.json`。依契約停止，7.4 與第 8 節均未執行。
 - [ ] 7.4 重驗 `127.0.0.1:9090/minio/health/live` 與 `127.0.0.1:9091/` 回 HTTP 200，另驗 venv `minio` import；將 listener 已恢復與 uploader client 尚缺分開記錄。A-2 不得被誤標全解，也不阻塞 T1／inner screen。
 
+> **Terminal closure：** 7.4 在本 identity 因 7.3 NO-GO 未執行，不得追溯勾選。A-2 後來由獨立的
+> [`prepare-prospective-t3-v2`](../2026-09-20-prepare-prospective-t3-v2/tasks.md) 完成真實 preflight；
+> 2026-09-20 本次整理另恢復既有 `langfuse-minio-1` 後實測 9090／9091 HTTP 200、venv
+> `minio=7.2.20`，但兩者都不構成本 task 完成。
+
 ## 8. Audit、條件式預註冊、單次執行與文件同步
 
 - [ ] 8.1 執行一次 outcome-blind audit 並留存兩 tier artifact；若 NO-GO，自動寫 `data_feasibility_fail` 並跳至 8.7，不產生 candidate preregistration、不詢問 fallback。
@@ -58,6 +63,12 @@
 - [ ] 8.6 驗證 pass bundle 可逐檔核對 hash 且能重放同一 ensemble score，先 git commit bundle，再 append `completed + screen_pass_not_verdict + true`，event 帶 bundle path、manifest sha256 與 commit sha。bundle build/hash/replay/commit 任一步失敗則 append `execution_failed + not_evaluated + null`；不得 completed 或宣稱候選已凍結。
 - [ ] 8.7 更新對應 `notes/**/results.md`、run index，並同步 `task.md`、`docs/01`、`docs/02`、`docs/03`、`docs/04`、`docs/05`、`docs/06`、`docs/07`、`docs/README.md`；已解問題直接移除，未解問題只以 docs/07 與 README TODO 為權威。
 - [ ] 8.8 重跑 research pytest、OpenSpec/status validation、run-index consistency、UTF-8 無 BOM/既有行尾檢查與 git diff review，確認沒有正式 adjudication/FDR 寫入、large portfolio 或未預註冊變體。
+
+> **Superseded branch：** 原 8.1～8.8 以前述 full-T1 lane 通過與 two-tier audit 為前提，實際未執行。
+> 後來的 861-symbol eligibility、Trial 28 與 Trial 29 是另行授權的替代路徑，證據見
+> [`Trial 28 incident`](../../../../notes/mvp-runs/20260919Z-trial28-execution-results.md) 與
+> [`Trial 29 result`](../../../../notes/mvp-runs/20260919Z-trial29-financial-reproduction-results.md)；
+> 不得用這些後繼成果追溯勾選本節。
 
 ## 9. Trial 28 事故後的 Trial 29 精確重現
 

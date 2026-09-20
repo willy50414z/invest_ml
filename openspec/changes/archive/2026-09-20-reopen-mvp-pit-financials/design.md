@@ -144,3 +144,15 @@ Trial 28 已留下合法且不可改寫的 `started -> execution_failed`；控�
 ## Open Questions
 
 無。會改變實驗 identity 或發現 PIT leakage 時，依使用者指示交 consultant 裁定，不在 apply 中臨時改參數。
+
+## Closure Note（2026-09-20）
+
+原 lane 已在 T1 7.3 進入 NO-GO 終態，故 7.4 與原 8.1～8.8 永久不續跑。後來的
+Trial-28-specific eligibility、owner ruling、Trial 28 事故與 Trial 29 exact reproduction 使用不同且明確授權的
+scope／identity；Trial 29 的 pass 與 bundle freeze 保存在
+[`20260919Z-trial29-financial-reproduction-results.md`](../../../../notes/mvp-runs/20260919Z-trial29-financial-reproduction-results.md)。
+Prospective storage、reservation 與 cutover 則由獨立的
+[`prepare-prospective-t3-v2`](../2026-09-20-prepare-prospective-t3-v2/design.md) 負責。
+
+因此本 change 保留 9 個未完成 task，以 `terminal-superseded incomplete archive` 保存；其 delta specs
+混有舊 T1／two-tier／Trial 28 identity，不同步主規格。後繼成功不得回填成原路徑已執行。
