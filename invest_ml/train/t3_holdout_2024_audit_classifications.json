@@ -2205,7 +2205,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "9ea8b652f0867cb61f7440eafe6403b0e6443bf6965f71a893791a6432cc790f",
+      "file_sha256": "a31955072b91f522d81693722226b930497e86aa73daab5898c519c54a9a28c1",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z、20260911Z 與 Trial29 更新均只記錄歷史研究、資料準備或測試狀態。20260920Z T3-v2 與 successor attempt 2 更新只記錄 burned 2022–2023 engineering parity、執行契約與結果；未讀取 prospective outcome，沒有新增 2024+ selection/load interval。20260921Z 僅補上 prospective 執行測試與 readiness 狀態及1494項完整測試結果；正式 outcome、p-value 與 booking 仍不存在。",
       "verdict": "clean"
@@ -2213,7 +2213,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "71740a4d085f3ad3224467fb3a172f63de38273d9ec4d283ee24596539299a03",
+      "file_sha256": "68034997938c456b150a239c2f3fcd20f6266d71c2faa635ca2ccc98da7b3861",
       "path": "docs/07-缺料與阻塞問題.md",
       "reason": "檔案層跨窗候選：窗前日期是各未解問題記載的歷史區間與資料端點，窗後日期是 2026-08/09 的記帳日，以及借券/集保 DB max(date) 2026-07-31 與禁空預告性區間日 2026-09-30 兩個資料涵蓋端點；沒有 selection 或 load interval 跨越候選 hold-out。20260920Z 已移除完成的 successor attempt 2 blocker；其結果未讀取 prospective outcome，沒有新增 2024+ selection/load interval。20260921Z 只記錄 future calendar 尚未成熟的外部時間阻塞；沒有讀取或選擇 holdout outcome。",
       "verdict": "clean"
@@ -2221,7 +2221,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "2cce28b75eacbd013d804b47d888d60b4a85cccb5c8b92181cfa87d55dd54764",
+      "file_sha256": "2f922125bb50389bf30f84a97b82c2e3d85b2bdc5c1e1d5e6bf55da2f8eb37c4",
       "path": "docs/README.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. 20260920Z 已從 TODO 移除完成的 successor attempt 2；沒有新增 T3 selection/load interval。20260921Z 新增 prospective T3-v2 future-calendar 等待事項；只是索引同步，沒有 outcome access。",
       "verdict": "clean"
@@ -2229,10 +2229,10 @@
     {
       "candidate_type": "spanning_candidate",
       "path": "tests/test_holdout_audit.py",
-      "file_sha256": "534ffff18524c67ee8a8e303d88c7cffd9fc309b57ee352837c62e0496c0d6c7",
+      "file_sha256": "49fc5798d4e6f7a08f0e28bd9eb6d62ef6cb5cbe3add95b02701d0007d8aacfa",
       "category": "no_spanning_interval",
       "verdict": "clean",
-      "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。20260910Z 因加入 T1-v1 closed-shape 測試而重驗：新增日期皆為 scanner unit fixtures；實際 window-shaped literals 仍逐行以 synthetic_fixture 分類，沒有 production selection/load interval。"
+      "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。20260921Z 加入 Trial 30 exact-scope membership-source schema 與 report violation expectation；新增內容不宣告 production selection/load interval，實際 window-shaped literals 仍逐行以 synthetic_fixture 分類。"
     },
     {
       "candidate_type": "in_range_token",
@@ -2950,7 +2950,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "spanning_selection_interval",
-      "file_sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+      "file_sha256": "d3f4294f1e4fd93888cabb6f0ca43c9a448d7ac5caefd92a94d801e2248b7848",
       "path": "invest_ml/train/trial30_historical_oot.py",
       "reason": "Production driver intentionally builds, scores and simulates a warm-up-through-end interval spanning the full legacy holdout; this is planned consumption, not documentation.",
       "verdict": "violation"
@@ -2967,10 +2967,27 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "c9fbea953cc599f5eec6aa84fb750338af91e4906760f9c2d52635a460b2e284",
+      "file_sha256": "313e0e7781c3e103968395b31663489eafa9afb7e95c9fcd68e90a3fbf0c5856",
       "path": "tests/test_trial30_historical_oot.py",
       "reason": "The before/after dates belong to independent synthetic fixtures for preregistration drift, year membership and PIT metadata; no repository data is loaded across that span.",
       "verdict": "clean"
+    },
+    {
+      "candidate_type": "in_range_token",
+      "category": "selection_decision",
+      "line_no": 29,
+      "line_sha256": "a0cb828946839722bd85387d383639aa12f5f7773708fd3016af3579941d0a00",
+      "path": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
+      "reason": "Terminal result records that Trial 30 actually consumed this legacy outcome interval before its execution failure.",
+      "verdict": "violation"
+    },
+    {
+      "candidate_type": "spanning_candidate",
+      "category": "spanning_selection_interval",
+      "file_sha256": "f6a4b46ee254bd060038919c1f52518aca6cebaaad17585348fbec2637a43733",
+      "path": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
+      "reason": "The dated terminal report binds the consumed legacy interval to the later execution record; it is direct consumption evidence, not a clean documentary exemption.",
+      "verdict": "violation"
     }
   ],
   "schema": "invest_ml.t3_holdout_audit_classifications/v1"

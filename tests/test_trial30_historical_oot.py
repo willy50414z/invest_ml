@@ -139,7 +139,7 @@ def test_full_followup_and_next_bar_exclude_right_edge() -> None:
     )
     shifted = t30._shift_entries_one_bar(entries, panel)
     closes = panel["close"].unstack("symbol")
-    eligible = t30.eligible_for_full_followup(shifted, closes, 20)
+    eligible = t30._full_followup_mask(shifted, closes)
     assert list(shifted.index.get_level_values("date")) == [dates[11], dates[22]]
     assert eligible.tolist() == [True, False]
 

@@ -53,8 +53,8 @@
 
 ## 8. 唯一正式historical OOT執行
 
-- [ ] 8.1 從clean committed repo執行outcome-blind preflight，保存ready report與T3-v2 before manifest；若NO-GO則只修outcome access前問題並重新驗證。
-- [ ] 8.2 執行唯一一次Trial 30 coordinator；一旦`outcome_access_started`形成，無論PASS、FAIL或例外均不得重跑。
-- [ ] 8.3 驗證immutable package、terminal ledger、raw metrics、四個gate、funnel與T3-v2 after manifest；若package已形成只允許hash-identical read-back，不重新simulation。
-- [ ] 8.4 新增具日期結果紀錄並更新`notes/mvp-runs/results.md`（若存在）、`docs/06`、`docs/07`既有H-1與`docs/README.md`；明載證據限制且不宣稱T3/FDR/實盤核准。
-- [ ] 8.5 outcome access後重凍legacy audit為window已消費的真實狀態，重跑完整pytest、strict validation、hash/exact-set與UTF-8檢查，commit terminal evidence及文件後封存change。
+- [x] 8.1 從clean committed repo執行outcome-blind preflight，保存ready report與T3-v2 before manifest；若NO-GO則只修outcome access前問題並重新驗證。
+- [x] 8.2 執行唯一一次Trial 30 coordinator；一旦`outcome_access_started`形成，無論PASS、FAIL或例外均不得重跑。
+- [x] 8.3 驗證immutable package、terminal ledger、raw metrics、四個gate、funnel與T3-v2 after manifest；本次在simulation前進入`execution_failed`，故驗證為package／metrics／gate／funnel皆未形成，terminal failure與T3-v2 byte-identical證據完整，且禁止重跑。
+- [x] 8.4 新增具日期結果紀錄並更新`notes/mvp-runs/results.md`（若存在）、`docs/06`、`docs/07`既有H-1與`docs/README.md`；明載證據限制且不宣稱T3/FDR/實盤核准。
+- [x] 8.5 outcome access後重凍legacy audit為window已消費的真實狀態，重跑完整pytest、strict validation、hash/exact-set與UTF-8檢查，commit terminal evidence及文件後封存change。

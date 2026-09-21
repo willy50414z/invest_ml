@@ -1553,7 +1553,7 @@ def test_working_tree_scan_records_trial30_planned_consumption() -> None:
     assert scan["status"] == "violation"
     assert {name: face["status"] for name, face in scan["faces"].items()} == {
         "trials": "unverifiable",
-        "reports": "unverifiable",
+        "reports": "violation",
         "notes": "violation",
         "code_windows": "violation",
         "artifacts": "unverifiable",
@@ -2038,7 +2038,7 @@ def test_committed_holdout_audit_is_fresh_but_not_clean() -> None:
     assert failed_checks == []
     assert resolution.face_statuses == {
         "trials": "unverifiable",
-        "reports": "unverifiable",
+        "reports": "violation",
         "notes": "violation",
         "code_windows": "violation",
         "artifacts": "unverifiable",
@@ -3975,3 +3975,40 @@ def test_cross_market_selection_basis_rejects_schema_mutations(mutation: str) ->
 
     assert key is None
     assert error == "cross-market selection-use basis schema is invalid"
+
+
+def test_trial30_membership_sources_are_closed_non_temporal_metadata() -> None:
+    findings: list[H.RangeFinding] = []
+    H._usage_windows(
+        {"membership": {"rule": {"sources": ["price", "chip"]}}},
+        findings=findings,
+        schema_scope="runs/trial30-historical-oot/preflight.json",
+    )
+
+    hit = next(
+        finding
+        for finding in findings
+        if finding.display_locator == "membership.rule.sources"
+    )
+    assert hit.kind == "mechanical_non_temporal"
+    assert hit.schema_match is not None
+    assert hit.schema_match.rule_id == "trial30_membership_sources"
+    assert hit.schema_match.valid is True
+
+
+def test_trial30_membership_sources_reject_identity_drift() -> None:
+    findings: list[H.RangeFinding] = []
+    H._usage_windows(
+        {"membership": {"rule": {"sources": ["price", "sector"]}}},
+        findings=findings,
+        schema_scope="runs/trial30-historical-oot/preflight.json",
+    )
+
+    hit = next(
+        finding
+        for finding in findings
+        if finding.display_locator == "membership.rule.sources"
+    )
+    assert hit.kind == "unresolved"
+    assert hit.schema_match is not None
+    assert hit.schema_match.reason == "value_outside_trial30_membership_source_enum"

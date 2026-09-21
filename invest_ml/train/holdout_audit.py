@@ -753,6 +753,13 @@ _MECHANICAL_NON_TEMPORAL_SCHEMAS: dict[
             ("key", "columns"),
         ): "run_artifact_feature_columns",
     },
+    ("runs", "trial30-historical-oot", "preflight.json"): {
+        (
+            ("key", "membership"),
+            ("key", "rule"),
+            ("key", "sources"),
+        ): "trial30_membership_sources",
+    },
     (
         "runs",
         "t1_smoke",
@@ -1561,6 +1568,9 @@ def _mechanical_non_temporal_match(
                     for item in value
                 ):
                     reason = "element_not_snake_token"
+            elif rule_id == "trial30_membership_sources":
+                if value != ["price", "chip"]:
+                    reason = "value_outside_trial30_membership_source_enum"
             elif rule_id == "tw_symbol_list":
                 if not (
                     isinstance(value, (list, tuple))

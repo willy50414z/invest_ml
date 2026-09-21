@@ -1,0 +1,12 @@
+{
+  "automatic_retry_permitted": false,
+  "legacy_window_consumed": true,
+  "raw_metrics_available": false,
+  "reason": "ValueError: output array is read-only",
+  "result_package_present": false,
+  "schema": "invest_ml.trial30_terminal_failure/v1",
+  "sha256": "7d7509eeac5fecfe2ca8713f2abef17c285e6be92979051685cbfdf3813f66e8",
+  "t3_v2_byte_identical": true,
+  "terminal_event_sha256": "a71174478dcb576def97e23ed60a3327f866269dd42361f1238647a64f4b199a",
+  "trial_id": "financial-levels-trial30-historical-oot"
+}

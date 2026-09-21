@@ -783,6 +783,13 @@ def _membership_mask(index: pd.MultiIndex, memberships: Mapping[int, Sequence[st
     )
 
 
+def _full_followup_mask(entries: pd.DataFrame, closes: pd.DataFrame) -> np.ndarray:
+    """Return a writable conjunction mask (pandas may expose read-only arrays)."""
+    complete = entries["exit_offset"].notna().to_numpy(dtype=bool, copy=True)
+    complete &= eligible_for_full_followup(entries, closes, LABEL["horizon"])
+    return complete
+
+
 def _rank_diagnostics(offered: pd.DataFrame, closes: pd.DataFrame, threshold: float) -> dict[str, Any]:
     if offered.empty:
         return {"daily_spearman": None, "effective_days": 0, "U_offered": None}
@@ -872,11 +879,9 @@ def _prepare_evaluation(
         (close_dates >= pd.Timestamp(EVALUATION_START, tz="UTC"))
         & (close_dates <= pd.Timestamp(EVALUATION_END, tz="UTC"))
     ]
-    valid_all = shifted_all["exit_offset"].notna().to_numpy()
-    valid_all &= eligible_for_full_followup(shifted_all, closes, LABEL["horizon"])
+    valid_all = _full_followup_mask(shifted_all, closes)
     full_all = shifted_all[valid_all]
-    valid_signals = shifted_signals["exit_offset"].notna().to_numpy()
-    valid_signals &= eligible_for_full_followup(shifted_signals, closes, LABEL["horizon"])
+    valid_signals = _full_followup_mask(shifted_signals, closes)
     full_signals = shifted_signals[valid_signals]
     full_count = len(full_signals)
     offered = full_all[_membership_mask(full_all.index, memberships)]
@@ -1130,7 +1135,6 @@ def export_terminal_evidence(
     events = read_events(paths["ledger"])
     if len(events) != 3 or events[-1]["state"] not in TERMINAL_STATES:
         raise Trial30Error("terminal Trial 30 ledger required before export")
-    _verify_package(paths["package"])
     destination = repo_root.resolve() / TRACKED_EVIDENCE_RELATIVE
     if destination.exists():
         raise Trial30Error("tracked Trial 30 evidence already exists")
@@ -1139,11 +1143,34 @@ def export_terminal_evidence(
         tempfile.mkdtemp(prefix=".trial30-export-", dir=destination.parent)
     )
     try:
-        shutil.copytree(paths["package"], staging / "result-package")
-        shutil.copy2(paths["ledger"], staging / "events.jsonl")
-        shutil.copy2(paths["preflight"], staging / "preflight.json")
-        shutil.copy2(paths["t3_before"], staging / "t3-v2-before.json")
-        _fsync_directory(staging / "result-package")
+        _write_exact(staging / "events.jsonl", paths["ledger"].read_bytes())
+        _write_exact(staging / "preflight.json", paths["preflight"].read_bytes())
+        _write_exact(staging / "t3-v2-before.json", paths["t3_before"].read_bytes())
+        if events[-1]["state"] == "execution_failed":
+            if paths["package"].exists():
+                raise Trial30Error("execution_failed evidence must not invent a result package")
+            after = _tree_manifest(repo_root.resolve() / PROSPECTIVE_RELATIVE)
+            before = _json_object(paths["t3_before"])
+            if after != before:
+                raise Trial30Error("T3-v2 exact-set changed before failure evidence export")
+            failure = {
+                "schema": "invest_ml.trial30_terminal_failure/v1",
+                "trial_id": TRIAL_ID,
+                "terminal_event_sha256": events[-1]["event_sha256"],
+                "reason": events[-1]["details"].get("reason"),
+                "legacy_window_consumed": True,
+                "automatic_retry_permitted": False,
+                "result_package_present": False,
+                "raw_metrics_available": False,
+                "t3_v2_byte_identical": True,
+            }
+            failure["sha256"] = _payload_sha(failure)
+            _write_exact(staging / "t3-v2-after.json", _canonical_bytes(after))
+            _write_exact(staging / "terminal-failure.json", _canonical_bytes(failure))
+        else:
+            _verify_package(paths["package"])
+            shutil.copytree(paths["package"], staging / "result-package")
+            _fsync_directory(staging / "result-package")
         _fsync_directory(staging)
         os.rename(staging, destination)
         _fsync_directory(destination.parent)

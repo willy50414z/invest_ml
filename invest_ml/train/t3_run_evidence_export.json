@@ -20338,6 +20338,119 @@
       "declaration_invalid": false
     },
     {
+      "path": "runs/trial30-historical-oot/events.jsonl",
+      "face": "reports",
+      "sha256": "5e0fe6b4464980ecaba5e871c551cc3e01a2e7d5a191f8262bad6598ab87e1d9",
+      "size": 1829,
+      "recorded_mtime": 1789968061.036806,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial30-historical-oot/preflight.json",
+      "face": "reports",
+      "sha256": "b61ab95ddb5fccdee24321f367f493d362ed9d9a15c6055464e8b0739ddf5b8c",
+      "size": 281845,
+      "recorded_mtime": 1789967952.4329624,
+      "storage": "derived",
+      "declarations": [],
+      "declaration_invalid": false,
+      "derived": {
+        "records": [
+          {
+            "locator": "runs/trial30-historical-oot/preflight.json#producer_identity",
+            "status": "clean",
+            "classification": "producer_identity",
+            "violation_details": [],
+            "unverifiable_details": [],
+            "evidence": {
+              "producer_identity": "identity_absent",
+              "producer_identity_reason": "no_declaration",
+              "verdict": "identity_absent",
+              "reason": "no_declaration",
+              "producer_identity_declarations": [],
+              "excluded_identifier_fields": [],
+              "identifier_rule": "family_token_is_not_range_evidence"
+            }
+          },
+          {
+            "locator": "runs/trial30-historical-oot/preflight.json",
+            "status": "violation",
+            "classification": "run_report_metadata",
+            "violation_details": [
+              {
+                "field": "source.window",
+                "recorded_range": [
+                  "2024-04-01",
+                  "2026-07-27"
+                ],
+                "overlap": [
+                  "2024-04-01",
+                  "2026-07-27"
+                ]
+              }
+            ],
+            "unverifiable_details": [
+              "unconsumed report date candidate in candidate hold-out: source.calendar.first=2024-04-01",
+              "unconsumed report date candidate in candidate hold-out: source.calendar.last=2026-07-27"
+            ],
+            "evidence": {
+              "ranges_checked": [
+                "source.window"
+              ],
+              "date_candidate_count": 4,
+              "unconsumed_date_candidates": [
+                {
+                  "locator": "source.calendar.first",
+                  "token": "2024-04-01",
+                  "reason": "unconsumed report date candidate in candidate hold-out"
+                },
+                {
+                  "locator": "source.calendar.last",
+                  "token": "2026-07-27",
+                  "reason": "unconsumed report date candidate in candidate hold-out"
+                }
+              ]
+            }
+          },
+          {
+            "locator": "runs/trial30-historical-oot/preflight.json:membership.rule.sources",
+            "status": "clean",
+            "classification": "mechanical_non_temporal",
+            "violation_details": [],
+            "unverifiable_details": [],
+            "evidence": {
+              "path": "runs/trial30-historical-oot/preflight.json",
+              "typed_locator": "[[\"key\",\"membership\"],[\"key\",\"rule\"],[\"key\",\"sources\"]]",
+              "locator": "membership.rule.sources",
+              "digest": "f0457dc15be811fbb13b02d9713f8f2e3219c46814a94fb33615a9acc5d05273",
+              "schema_rule": "trial30_membership_sources",
+              "schema_basis": null,
+              "schema_scope": "runs/trial30-historical-oot/preflight.json",
+              "schema_typed_path": "[[\"key\",\"membership\"],[\"key\",\"rule\"],[\"key\",\"sources\"]]"
+            }
+          }
+        ],
+        "candidates": [],
+        "date_token_histogram": {
+          "2024-04-01": 2,
+          "2026-07-27": 2
+        },
+        "date_candidate_count": 4
+      }
+    },
+    {
+      "path": "runs/trial30-historical-oot/t3-v2-before.json",
+      "face": "reports",
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "size": 1678,
+      "recorded_mtime": 1789967952.4369624,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
       "path": "runs/trials.jsonl",
       "face": "trials",
       "sha256": "a0174a9c963e0ea443aff84d0b7fa94ad3bae00c9a95e718b8105c6d4fb16a67",
@@ -20385,6 +20498,6 @@
       "committer_epoch": 1788947235
     }
   ],
-  "generation_id": "7aae7eac5dc0576f",
-  "sha256": "8d0f998582ad1452775bb9ae1729723d93f3ebf7e6ae7ab1ff0239b70b51e304"
+  "generation_id": "2c0b8a613a1c962d",
+  "sha256": "a7f890801a7834c9be34ebf63568da41b65e36198d5acb7bd86bd357454174fa"
 }

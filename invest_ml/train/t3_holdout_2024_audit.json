@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-21T05:04:59.319546+00:00",
-  "git_head": "8815d064c8463a32e27d8ad6bc892e44e771654c",
+  "generated_at": "2026-09-21T06:13:02.018305+00:00",
+  "git_head": "f34de7872220de56d88ffcf4c6189d9f00290539",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -308,173 +308,185 @@
     {
       "path": "docs/06-測試與裁決摘要.md",
       "face": "code_windows",
-      "sha256": "9ea8b652f0867cb61f7440eafe6403b0e6443bf6965f71a893791a6432cc790f",
+      "sha256": "a31955072b91f522d81693722226b930497e86aa73daab5898c519c54a9a28c1",
       "error": null
     },
     {
       "path": "docs/07-缺料與阻塞問題.md",
       "face": "code_windows",
-      "sha256": "71740a4d085f3ad3224467fb3a172f63de38273d9ec4d283ee24596539299a03",
+      "sha256": "68034997938c456b150a239c2f3fcd20f6266d71c2faa635ca2ccc98da7b3861",
       "error": null
     },
     {
       "path": "docs/README.md",
       "face": "code_windows",
-      "sha256": "2cce28b75eacbd013d804b47d888d60b4a85cccb5c8b92181cfa87d55dd54764",
+      "sha256": "2f922125bb50389bf30f84a97b82c2e3d85b2bdc5c1e1d5e6bf55da2f8eb37c4",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/backups/trials-before-t1-20260909Z.jsonl",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/backups/trials-before-t1-20260909Z.jsonl",
       "face": "reports",
       "sha256": "a0174a9c963e0ea443aff84d0b7fa94ad3bae00c9a95e718b8105c6d4fb16a67",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/holding_cadence_audit/20260829T152338Z/baseline_universe_24c4774_parent.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/holding_cadence_audit/20260829T152338Z/baseline_universe_24c4774_parent.json",
       "face": "reports",
       "sha256": "5f8d696b4a3164dceab72886f8c7f1188e5a89efa6e25028e90577b1aebc6537",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/rev_surprise_v0/holdout_accel_k100.log",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/rev_surprise_v0/holdout_accel_k100.log",
       "face": "reports",
       "sha256": "0260b23e319b9775515e2fc73ca22b8277351f5629a05f50d62b6c0abd20d7c3",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/rev_surprise_v0/m4_hybrid_select.log",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/rev_surprise_v0/m4_hybrid_select.log",
       "face": "reports",
       "sha256": "dbf4b935aa6e95571fadde1991c46b15dffd2090bce62ad955dc9fa1c42d6598",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/rev_surprise_v0/select_sweep.csv",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/rev_surprise_v0/select_sweep.csv",
       "face": "reports",
       "sha256": "b491589d3809abe5cabd4fe2dedfc6d3e6dbee8049d0a086aa18a8f0692df8fa",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/rev_surprise_v0/select_sweep.log",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/rev_surprise_v0/select_sweep.log",
       "face": "reports",
       "sha256": "a13f1d19f6801630655d885078dfd7d4a7496b5eca56e7a55c3a6a62f09a2c72",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/rev_surprise_v0/select_sweep_m3.csv",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/rev_surprise_v0/select_sweep_m3.csv",
       "face": "reports",
       "sha256": "e217ce1fe92354ba2487aaea46100832545ba4f89f64faff564d4358329d2607",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/rev_surprise_v0/select_sweep_m3.log",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/rev_surprise_v0/select_sweep_m3.log",
       "face": "reports",
       "sha256": "30586127acdf02c837f985cd66d7e39120526c6dfb9dde43395d79eed0e26d24",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/rl_maskppo_v0/artifact.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/rl_maskppo_v0/artifact.json",
       "face": "reports",
       "sha256": "d50345fdfc5a17cfdaa892317f43dd1deb1b785f9bd0fe0a6705309ffeed760e",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/rl_maskppo_v0/freeze_info.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/rl_maskppo_v0/freeze_info.json",
       "face": "reports",
       "sha256": "e8e9fa7ccdfbff6170750b32f09e6141d69054c1b0309211b8f6ef52fdbf0c6b",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/rl_maskppo_v0/scaler.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/rl_maskppo_v0/scaler.json",
       "face": "reports",
       "sha256": "54b6570632407dd029efc3c3bfc20a0270ad1847c8a73651d5d395f1ffd60522",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/rl_maskppo_v1/artifact.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/rl_maskppo_v1/artifact.json",
       "face": "reports",
       "sha256": "4aab24cc2f7b543027958519c8d9c6aa0bf02fdc32d06c3b3a621fe57edfb800",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/rl_maskppo_v1/freeze_info.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/rl_maskppo_v1/freeze_info.json",
       "face": "reports",
       "sha256": "2145e5bcaa7d97acbcd07a06d5276a1ff185341a09f776ce890eac0d3702b934",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/rl_maskppo_v1/scaler.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/rl_maskppo_v1/scaler.json",
       "face": "reports",
       "sha256": "54b6570632407dd029efc3c3bfc20a0270ad1847c8a73651d5d395f1ffd60522",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/s3-registry-mirror-payload.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/s3-registry-mirror-payload.json",
       "face": "reports",
       "sha256": "abb8f3b09bf2cfd1d55cb4c3207f66a6096af5cbb970e24beeaca67a1d171b4b",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/short_pc_v0_select.log",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/short_pc_v0_select.log",
       "face": "reports",
       "sha256": "cf0ce3eb18a62a900177073e78c03390fa857777121fda3d23ac54bb3261b7ab",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/20260825T094608Z/report.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/t1_smoke/20260825T094608Z/report.json",
       "face": "reports",
       "sha256": "7a360e6853976ec35143186162a1de278875cae3c917a4d6b19e2a5fdc9a692a",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/20260825T094742Z/report.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/t1_smoke/20260825T094742Z/report.json",
       "face": "reports",
       "sha256": "c43817444c4e598b085f352e2fa3f37f3ba9018209c15ca50721257f5fbaa0a1",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/20260825T094916Z/report.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/t1_smoke/20260825T094916Z/report.json",
       "face": "reports",
       "sha256": "834fe741914c9215a05d1742ad0d2f98342cbb46e848fea0b141c9196b64abf4",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/20260825T102010Z/report.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/t1_smoke/20260825T102010Z/report.json",
       "face": "reports",
       "sha256": "840db8a05035f84b33237b07428a83285b1915346871fe4e1398f67f0e8a7d75",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/20260829T041146Z/report.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/t1_smoke/20260829T041146Z/report.json",
       "face": "reports",
       "sha256": "e51c678ecafd4398da4242b6718e20c3a4b8699b64acebc42756a3a18e5aa514",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/coverage-check/report.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/t1_smoke/coverage-check/report.json",
       "face": "reports",
       "sha256": "840db8a05035f84b33237b07428a83285b1915346871fe4e1398f67f0e8a7d75",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/determinism-check/report.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/t1_smoke/determinism-check/report.json",
       "face": "reports",
       "sha256": "834fe741914c9215a05d1742ad0d2f98342cbb46e848fea0b141c9196b64abf4",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/p5-coverage-check/report.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/t1_smoke/p5-coverage-check/report.json",
       "face": "reports",
       "sha256": "1182e14c313d75615ca4e8aa2984a645f7b44451b4f679ea9a08ad35cb4b5aed",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/t1_smoke/p5b-coverage-check/report.json",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/t1_smoke/p5b-coverage-check/report.json",
       "face": "reports",
       "sha256": "acddcecabc877bb176341f05259a792c31e57c21a90241fc68ea468a04dbc7e4",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/7aae7eac5dc0576f/runs/trials.jsonl",
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/trial30-historical-oot/events.jsonl",
+      "face": "reports",
+      "sha256": "5e0fe6b4464980ecaba5e871c551cc3e01a2e7d5a191f8262bad6598ab87e1d9",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/trial30-historical-oot/t3-v2-before.json",
+      "face": "reports",
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/2c0b8a613a1c962d/runs/trials.jsonl",
       "face": "trials",
       "sha256": "a0174a9c963e0ea443aff84d0b7fa94ad3bae00c9a95e718b8105c6d4fb16a67",
       "error": null
@@ -776,7 +788,7 @@
     {
       "path": "invest_ml/train/holdout_audit.py",
       "face": "code_windows",
-      "sha256": "866b3cdf7c7c485b27be9e74006dcc71687605b251fe49cd6238aa0b79b081a2",
+      "sha256": "8308426ac08f88f9b4fce0766b399fb61e25bb42694a64e3b326dba22c93b24b",
       "error": null
     },
     {
@@ -938,7 +950,7 @@
     {
       "path": "invest_ml/train/t3_run_evidence_export.json",
       "face": "reports",
-      "sha256": "b701e92612d22475d0b4f9753bd1f259d093fa3ab68afe06f9ae3e047b41107c",
+      "sha256": "dc634ef61b95e23d59d3c38f61ef48bf3c4e3103aa2c7f5f5a52d3375e1172bd",
       "error": null
     },
     {
@@ -1052,7 +1064,7 @@
     {
       "path": "invest_ml/train/trial30_historical_oot.py",
       "face": "code_windows",
-      "sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+      "sha256": "d3f4294f1e4fd93888cabb6f0ca43c9a448d7ac5caefd92a94d801e2248b7848",
       "error": null
     },
     {
@@ -1509,6 +1521,12 @@
       "path": "notes/mvp-runs/20260919Z-trial29-financial-reproduction-results.md",
       "face": "notes",
       "sha256": "45844f86e5ba89c53e9c4096d92f3cafd6e4194a4f94764ff6fedc29832bb890",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
+      "face": "notes",
+      "sha256": "f6a4b46ee254bd060038919c1f52518aca6cebaaad17585348fbec2637a43733",
       "error": null
     },
     {
@@ -2322,6 +2340,24 @@
       "error": null
     },
     {
+      "path": "runs/trial30-historical-oot/events.jsonl",
+      "face": "reports",
+      "sha256": "5e0fe6b4464980ecaba5e871c551cc3e01a2e7d5a191f8262bad6598ab87e1d9",
+      "error": null
+    },
+    {
+      "path": "runs/trial30-historical-oot/preflight.json",
+      "face": "reports",
+      "sha256": "b61ab95ddb5fccdee24321f367f493d362ed9d9a15c6055464e8b0739ddf5b8c",
+      "error": null
+    },
+    {
+      "path": "runs/trial30-historical-oot/t3-v2-before.json",
+      "face": "reports",
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "error": null
+    },
+    {
       "path": "runs/trials.jsonl",
       "face": "trials",
       "sha256": "a0174a9c963e0ea443aff84d0b7fa94ad3bae00c9a95e718b8105c6d4fb16a67",
@@ -2474,7 +2510,7 @@
     {
       "path": "tests/test_holdout_audit.py",
       "face": "code_windows",
-      "sha256": "534ffff18524c67ee8a8e303d88c7cffd9fc309b57ee352837c62e0496c0d6c7",
+      "sha256": "49fc5798d4e6f7a08f0e28bd9eb6d62ef6cb5cbe3add95b02701d0007d8aacfa",
       "error": null
     },
     {
@@ -2576,7 +2612,7 @@
     {
       "path": "tests/test_run_evidence_export.py",
       "face": "code_windows",
-      "sha256": "b60e7d3feaea49e57c45a30ec95fc622cf0ff4d783c35c18ae425de7fd7ceb79",
+      "sha256": "85c3767f085f48b759b7708e14fcd2f2f962c42881c3058445ba2f904424ea5e",
       "error": null
     },
     {
@@ -2768,7 +2804,7 @@
     {
       "path": "tests/test_trial30_historical_oot.py",
       "face": "code_windows",
-      "sha256": "c9fbea953cc599f5eec6aa84fb750338af91e4906760f9c2d52635a460b2e284",
+      "sha256": "313e0e7781c3e103968395b31663489eafa9afb7e95c9fcd68e90a3fbf0c5856",
       "error": null
     },
     {
@@ -2808,7 +2844,7 @@
       "error": null
     }
   ],
-  "classifications_sha256": "0466e88f1c0fa4147bdcb321ae21a747679ec885c97bec03bd15f79c09ab0377",
+  "classifications_sha256": "1909869dcd2bf1e9d02eaa15656e7ace8241773fc553f2280a6522c6043c7c43",
   "classifications_valid": true,
   "spanning_candidate_count": 63,
   "unclassified_count": 0,
@@ -3130,7 +3166,7 @@
       ]
     },
     "reports": {
-      "status": "unverifiable",
+      "status": "violation",
       "files": [
         "runs/backups/trials-before-t1-20260909Z.jsonl",
         "runs/holding_cadence_audit/20260828T145613Z/report.json",
@@ -3162,19 +3198,129 @@
         "runs/t1_smoke/coverage-check/report.json",
         "runs/t1_smoke/determinism-check/report.json",
         "runs/t1_smoke/p5-coverage-check/report.json",
-        "runs/t1_smoke/p5b-coverage-check/report.json"
+        "runs/t1_smoke/p5b-coverage-check/report.json",
+        "runs/trial30-historical-oot/events.jsonl",
+        "runs/trial30-historical-oot/preflight.json",
+        "runs/trial30-historical-oot/t3-v2-before.json"
       ],
-      "record_count": 1326,
+      "record_count": 1333,
       "counts_are_independent": true,
       "counts": {
-        "violation": 0,
-        "unverifiable": 20,
-        "clean": 1306,
-        "mechanical_non_temporal": 336,
+        "violation": 2,
+        "unverifiable": 21,
+        "clean": 1311,
+        "mechanical_non_temporal": 337,
         "mechanical_container": 908
       },
-      "violation_hits": [],
+      "violation_hits": [
+        {
+          "locator": "runs/trial30-historical-oot/events.jsonl",
+          "status": "violation",
+          "classification": "run_report_text_metadata",
+          "violation_details": [
+            {
+              "field": "line[2].window",
+              "recorded_range": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "overlap": [
+                "2024-04-01",
+                "2026-07-27"
+              ]
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "line[2].window"
+            ],
+            "date_candidate_count": 5,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial30-historical-oot/preflight.json",
+          "status": "violation",
+          "classification": "run_report_metadata",
+          "violation_details": [
+            {
+              "field": "source.window",
+              "recorded_range": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "overlap": [
+                "2024-04-01",
+                "2026-07-27"
+              ]
+            }
+          ],
+          "unverifiable_details": [
+            "unconsumed report date candidate in candidate hold-out: source.calendar.first=2024-04-01",
+            "unconsumed report date candidate in candidate hold-out: source.calendar.last=2026-07-27"
+          ],
+          "evidence": {
+            "ranges_checked": [
+              "source.window"
+            ],
+            "date_candidate_count": 4,
+            "unconsumed_date_candidates": [
+              {
+                "locator": "source.calendar.first",
+                "token": "2024-04-01",
+                "reason": "unconsumed report date candidate in candidate hold-out"
+              },
+              {
+                "locator": "source.calendar.last",
+                "token": "2026-07-27",
+                "reason": "unconsumed report date candidate in candidate hold-out"
+              }
+            ]
+          }
+        }
+      ],
       "unverifiable_hits": [
+        {
+          "locator": "runs/trial30-historical-oot/preflight.json",
+          "status": "violation",
+          "classification": "run_report_metadata",
+          "violation_details": [
+            {
+              "field": "source.window",
+              "recorded_range": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "overlap": [
+                "2024-04-01",
+                "2026-07-27"
+              ]
+            }
+          ],
+          "unverifiable_details": [
+            "unconsumed report date candidate in candidate hold-out: source.calendar.first=2024-04-01",
+            "unconsumed report date candidate in candidate hold-out: source.calendar.last=2026-07-27"
+          ],
+          "evidence": {
+            "ranges_checked": [
+              "source.window"
+            ],
+            "date_candidate_count": 4,
+            "unconsumed_date_candidates": [
+              {
+                "locator": "source.calendar.first",
+                "token": "2024-04-01",
+                "reason": "unconsumed report date candidate in candidate hold-out"
+              },
+              {
+                "locator": "source.calendar.last",
+                "token": "2026-07-27",
+                "reason": "unconsumed report date candidate in candidate hold-out"
+              }
+            ]
+          }
+        },
         {
           "locator": "runs/backups/trials-before-t1-20260909Z.jsonl:line[13].holdout",
           "status": "unverifiable",
@@ -28818,6 +28964,83 @@
           }
         },
         {
+          "locator": "runs/trial30-historical-oot/events.jsonl#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial30-historical-oot/preflight.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial30-historical-oot/preflight.json:membership.rule.sources",
+          "status": "clean",
+          "classification": "mechanical_non_temporal",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "path": "runs/trial30-historical-oot/preflight.json",
+            "typed_locator": "[[\"key\",\"membership\"],[\"key\",\"rule\"],[\"key\",\"sources\"]]",
+            "locator": "membership.rule.sources",
+            "digest": "f0457dc15be811fbb13b02d9713f8f2e3219c46814a94fb33615a9acc5d05273",
+            "schema_rule": "trial30_membership_sources",
+            "schema_basis": null,
+            "schema_scope": "runs/trial30-historical-oot/preflight.json",
+            "schema_typed_path": "[[\"key\",\"membership\"],[\"key\",\"rule\"],[\"key\",\"sources\"]]"
+          }
+        },
+        {
+          "locator": "runs/trial30-historical-oot/t3-v2-before.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial30-historical-oot/t3-v2-before.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
           "locator": "runs/rl_maskppo_v0/policy.zip",
           "status": "clean",
           "classification": "binary_asset",
@@ -28848,8 +29071,79 @@
           }
         }
       ],
-      "findings": [],
+      "findings": [
+        {
+          "locator": "runs/trial30-historical-oot/events.jsonl",
+          "status": "violation",
+          "classification": "run_report_text_metadata",
+          "violation_details": [
+            {
+              "field": "line[2].window",
+              "recorded_range": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "overlap": [
+                "2024-04-01",
+                "2026-07-27"
+              ]
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "line[2].window"
+            ],
+            "date_candidate_count": 5,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial30-historical-oot/preflight.json",
+          "status": "violation",
+          "classification": "run_report_metadata",
+          "violation_details": [
+            {
+              "field": "source.window",
+              "recorded_range": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "overlap": [
+                "2024-04-01",
+                "2026-07-27"
+              ]
+            }
+          ],
+          "unverifiable_details": [
+            "unconsumed report date candidate in candidate hold-out: source.calendar.first=2024-04-01",
+            "unconsumed report date candidate in candidate hold-out: source.calendar.last=2026-07-27"
+          ],
+          "evidence": {
+            "ranges_checked": [
+              "source.window"
+            ],
+            "date_candidate_count": 4,
+            "unconsumed_date_candidates": [
+              {
+                "locator": "source.calendar.first",
+                "token": "2024-04-01",
+                "reason": "unconsumed report date candidate in candidate hold-out"
+              },
+              {
+                "locator": "source.calendar.last",
+                "token": "2026-07-27",
+                "reason": "unconsumed report date candidate in candidate hold-out"
+              }
+            ]
+          }
+        }
+      ],
       "remediation": [
+        {
+          "severity": "blocking",
+          "action": "Do not adjudicate T3 on this hold-out; preserve each overlap and seek a new ruling."
+        },
         {
           "severity": "blocking",
           "action": "Restore readable, structured evidence before relying on this face."
@@ -28934,6 +29228,7 @@
         "notes/mvp-runs/20260919Z-trial28-financial-eligibility-results.md",
         "notes/mvp-runs/20260919Z-trial28-owner-ruling-readiness-results.md",
         "notes/mvp-runs/20260919Z-trial29-financial-reproduction-results.md",
+        "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
         "notes/mvp-runs/README.md",
         "notes/mvp-runs/financial-screen-events.jsonl",
         "notes/mvp-runs/financial-screen-events.jsonl.lock",
@@ -29039,15 +29334,75 @@
         "notes/特徵盤點與RL資料集設計.md",
         "notes/資料稽核報表.md"
       ],
-      "record_count": 95,
+      "record_count": 97,
       "counts_are_independent": true,
       "counts": {
-        "violation": 2,
-        "unverifiable": 0,
+        "violation": 3,
+        "unverifiable": 1,
         "clean": 93,
         "mechanical_non_temporal": 0
       },
       "violation_hits": [
+        {
+          "locator": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md:29",
+          "status": "violation",
+          "classification": "selection_decision",
+          "violation_details": [
+            {
+              "candidate_type": "in_range_token",
+              "path": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
+              "line_no": 29,
+              "line_sha256": "a0cb828946839722bd85387d383639aa12f5f7773708fd3016af3579941d0a00",
+              "dates": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "line": "Outcome access 已使 `2024-04-01～2026-07-27` 成為",
+              "category": "selection_decision",
+              "verdict": "violation",
+              "reason": "Terminal result records that Trial 30 actually consumed this legacy outcome interval before its execution failure.",
+              "window": {
+                "declared": [
+                  "2024-04-01",
+                  "2026-07-27"
+                ],
+                "semantics": "half-open [lo, hi)",
+                "actual_last_date": "2026-07-26",
+                "holdout_overlap": [
+                  "2024-04-01",
+                  "2026-07-26"
+                ]
+              }
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
+            "line_no": 29,
+            "line_sha256": "a0cb828946839722bd85387d383639aa12f5f7773708fd3016af3579941d0a00",
+            "dates": [
+              "2024-04-01",
+              "2026-07-27"
+            ],
+            "line": "Outcome access 已使 `2024-04-01～2026-07-27` 成為",
+            "category": "selection_decision",
+            "verdict": "violation",
+            "reason": "Terminal result records that Trial 30 actually consumed this legacy outcome interval before its execution failure.",
+            "window": {
+              "declared": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
+          }
+        },
         {
           "locator": "notes/mvp-runs/preregistration-trial30-historical-oot.md:7",
           "status": "violation",
@@ -29147,7 +29502,25 @@
           }
         }
       ],
-      "unverifiable_hits": [],
+      "unverifiable_hits": [
+        {
+          "locator": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
+          "status": "unverifiable",
+          "classification": "classification_stale",
+          "violation_details": [],
+          "unverifiable_details": [
+            "classification key no longer matches a discovered candidate"
+          ],
+          "evidence": {
+            "classification_key": [
+              "spanning_candidate",
+              "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
+              "f6a4b46ee254bd060038919c1f52518aca6cebaaad17585348fbec2637a43733"
+            ],
+            "reason": "The dated terminal report binds the consumed legacy interval to the later execution record; it is direct consumption evidence, not a clean documentary exemption."
+          }
+        }
+      ],
       "clean_hits": [
         {
           "locator": "notes/asset/2459_5-9.png",
@@ -31505,6 +31878,66 @@
       ],
       "findings": [
         {
+          "locator": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md:29",
+          "status": "violation",
+          "classification": "selection_decision",
+          "violation_details": [
+            {
+              "candidate_type": "in_range_token",
+              "path": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
+              "line_no": 29,
+              "line_sha256": "a0cb828946839722bd85387d383639aa12f5f7773708fd3016af3579941d0a00",
+              "dates": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "line": "Outcome access 已使 `2024-04-01～2026-07-27` 成為",
+              "category": "selection_decision",
+              "verdict": "violation",
+              "reason": "Terminal result records that Trial 30 actually consumed this legacy outcome interval before its execution failure.",
+              "window": {
+                "declared": [
+                  "2024-04-01",
+                  "2026-07-27"
+                ],
+                "semantics": "half-open [lo, hi)",
+                "actual_last_date": "2026-07-26",
+                "holdout_overlap": [
+                  "2024-04-01",
+                  "2026-07-26"
+                ]
+              }
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
+            "line_no": 29,
+            "line_sha256": "a0cb828946839722bd85387d383639aa12f5f7773708fd3016af3579941d0a00",
+            "dates": [
+              "2024-04-01",
+              "2026-07-27"
+            ],
+            "line": "Outcome access 已使 `2024-04-01～2026-07-27` 成為",
+            "category": "selection_decision",
+            "verdict": "violation",
+            "reason": "Terminal result records that Trial 30 actually consumed this legacy outcome interval before its execution failure.",
+            "window": {
+              "declared": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
+          }
+        },
+        {
           "locator": "notes/mvp-runs/preregistration-trial30-historical-oot.md:7",
           "status": "violation",
           "classification": "selection_decision",
@@ -31607,6 +32040,10 @@
         {
           "severity": "blocking",
           "action": "Do not adjudicate T3 on this hold-out; preserve each overlap and seek a new ruling."
+        },
+        {
+          "severity": "blocking",
+          "action": "Restore readable, structured evidence before relying on this face."
         }
       ]
     },
@@ -31881,7 +32318,7 @@
             {
               "candidate_type": "spanning_candidate",
               "path": "invest_ml/train/trial30_historical_oot.py",
-              "file_sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+              "file_sha256": "d3f4294f1e4fd93888cabb6f0ca43c9a448d7ac5caefd92a94d801e2248b7848",
               "before_dates": [
                 "2022-11-17",
                 "2023-10-01"
@@ -31898,7 +32335,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "invest_ml/train/trial30_historical_oot.py",
-            "file_sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+            "file_sha256": "d3f4294f1e4fd93888cabb6f0ca43c9a448d7ac5caefd92a94d801e2248b7848",
             "before_dates": [
               "2022-11-17",
               "2023-10-01"
@@ -35211,7 +35648,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/06-測試與裁決摘要.md",
-            "file_sha256": "9ea8b652f0867cb61f7440eafe6403b0e6443bf6965f71a893791a6432cc790f",
+            "file_sha256": "a31955072b91f522d81693722226b930497e86aa73daab5898c519c54a9a28c1",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
@@ -35253,7 +35690,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/07-缺料與阻塞問題.md",
-            "file_sha256": "71740a4d085f3ad3224467fb3a172f63de38273d9ec4d283ee24596539299a03",
+            "file_sha256": "68034997938c456b150a239c2f3fcd20f6266d71c2faa635ca2ccc98da7b3861",
             "before_dates": [
               "2010-01-29",
               "2014-06-01",
@@ -35303,7 +35740,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/README.md",
-            "file_sha256": "2cce28b75eacbd013d804b47d888d60b4a85cccb5c8b92181cfa87d55dd54764",
+            "file_sha256": "2f922125bb50389bf30f84a97b82c2e3d85b2bdc5c1e1d5e6bf55da2f8eb37c4",
             "before_dates": [
               "2021-06-30"
             ],
@@ -35746,7 +36183,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "tests/test_holdout_audit.py",
-            "file_sha256": "534ffff18524c67ee8a8e303d88c7cffd9fc309b57ee352837c62e0496c0d6c7",
+            "file_sha256": "49fc5798d4e6f7a08f0e28bd9eb6d62ef6cb5cbe3add95b02701d0007d8aacfa",
             "before_dates": [
               "2014-06-01",
               "2015-01-01",
@@ -35775,7 +36212,7 @@
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
-            "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。20260910Z 因加入 T1-v1 closed-shape 測試而重驗：新增日期皆為 scanner unit fixtures；實際 window-shaped literals 仍逐行以 synthetic_fixture 分類，沒有 production selection/load interval。"
+            "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。20260921Z 加入 Trial 30 exact-scope membership-source schema 與 report violation expectation；新增內容不宣告 production selection/load interval，實際 window-shaped literals 仍逐行以 synthetic_fixture 分類。"
           }
         },
         {
@@ -35907,7 +36344,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "tests/test_trial30_historical_oot.py",
-            "file_sha256": "c9fbea953cc599f5eec6aa84fb750338af91e4906760f9c2d52635a460b2e284",
+            "file_sha256": "313e0e7781c3e103968395b31663489eafa9afb7e95c9fcd68e90a3fbf0c5856",
             "before_dates": [
               "2024-03-30",
               "2024-03-31"
@@ -36088,7 +36525,7 @@
             {
               "candidate_type": "spanning_candidate",
               "path": "invest_ml/train/trial30_historical_oot.py",
-              "file_sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+              "file_sha256": "d3f4294f1e4fd93888cabb6f0ca43c9a448d7ac5caefd92a94d801e2248b7848",
               "before_dates": [
                 "2022-11-17",
                 "2023-10-01"
@@ -36105,7 +36542,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "invest_ml/train/trial30_historical_oot.py",
-            "file_sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+            "file_sha256": "d3f4294f1e4fd93888cabb6f0ca43c9a448d7ac5caefd92a94d801e2248b7848",
             "before_dates": [
               "2022-11-17",
               "2023-10-01"
@@ -39189,8 +39626,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 code_scope 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "value_type": "namespaced_identifier_list",
             "namespace": "code_scope",
+            "value_type": "namespaced_identifier_list",
             "value_semantics": "程式身分 gate 的套件範圍"
           }
         },
@@ -39215,8 +39652,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 registry_table 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "value_type": "namespaced_identifier_list",
             "namespace": "registry_table",
+            "value_type": "namespaced_identifier_list",
             "value_semantics": "registry 匯出包含的資料表名稱集合"
           }
         },
@@ -39504,8 +39941,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 data_source 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "value_type": "namespaced_identifier_list",
             "namespace": "data_source",
+            "value_type": "namespaced_identifier_list",
             "value_semantics": "研究宇宙需要的資料來源名稱集合"
           }
         },
@@ -39538,8 +39975,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -39571,8 +40008,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -39604,8 +40041,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -39637,8 +40074,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -39670,8 +40107,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -39703,8 +40140,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -39736,8 +40173,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -39769,8 +40206,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -39802,8 +40239,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -39835,8 +40272,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -39868,8 +40305,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -39901,8 +40338,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -39934,8 +40371,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -39967,8 +40404,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -40000,8 +40437,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -40033,8 +40470,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -40066,8 +40503,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -40099,8 +40536,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -40132,8 +40569,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -40165,8 +40602,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -40198,8 +40635,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -40231,8 +40668,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
-            "decision_window_ref": "applies_to.panel_window"
+            "decision_window_ref": "applies_to.panel_window",
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
           }
         },
         {
@@ -40273,11 +40710,15 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "market_exchange": "binance",
-            "evaluated_through": "2024-06-30",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
             "market_pairs_count": 224,
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "market_exchange": "binance",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
             "required_market_data": [
               "OHLCV"
             ],
@@ -40294,11 +40735,7 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8"
+            "evaluated_through": "2024-06-30"
           }
         },
         {
@@ -40339,11 +40776,15 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "market_exchange": "binance",
-            "evaluated_through": "2024-06-30",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
             "market_pairs_count": 224,
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "market_exchange": "binance",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
             "required_market_data": [
               "OHLCV"
             ],
@@ -40360,11 +40801,7 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8"
+            "evaluated_through": "2024-06-30"
           }
         },
         {
@@ -40405,11 +40842,15 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "market_exchange": "binance",
-            "evaluated_through": "2024-06-30",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
             "market_pairs_count": 224,
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "market_exchange": "binance",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
             "required_market_data": [
               "OHLCV"
             ],
@@ -40426,11 +40867,7 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8"
+            "evaluated_through": "2024-06-30"
           }
         }
       ],
@@ -40479,6 +40916,135 @@
   "status": "violation",
   "ok": false,
   "findings": [
+    {
+      "face": "reports",
+      "locator": "runs/trial30-historical-oot/events.jsonl",
+      "status": "violation",
+      "classification": "run_report_text_metadata",
+      "violation_details": [
+        {
+          "field": "line[2].window",
+          "recorded_range": [
+            "2024-04-01",
+            "2026-07-27"
+          ],
+          "overlap": [
+            "2024-04-01",
+            "2026-07-27"
+          ]
+        }
+      ],
+      "unverifiable_details": [],
+      "evidence": {
+        "ranges_checked": [
+          "line[2].window"
+        ],
+        "date_candidate_count": 5,
+        "unconsumed_date_candidates": []
+      }
+    },
+    {
+      "face": "reports",
+      "locator": "runs/trial30-historical-oot/preflight.json",
+      "status": "violation",
+      "classification": "run_report_metadata",
+      "violation_details": [
+        {
+          "field": "source.window",
+          "recorded_range": [
+            "2024-04-01",
+            "2026-07-27"
+          ],
+          "overlap": [
+            "2024-04-01",
+            "2026-07-27"
+          ]
+        }
+      ],
+      "unverifiable_details": [
+        "unconsumed report date candidate in candidate hold-out: source.calendar.first=2024-04-01",
+        "unconsumed report date candidate in candidate hold-out: source.calendar.last=2026-07-27"
+      ],
+      "evidence": {
+        "ranges_checked": [
+          "source.window"
+        ],
+        "date_candidate_count": 4,
+        "unconsumed_date_candidates": [
+          {
+            "locator": "source.calendar.first",
+            "token": "2024-04-01",
+            "reason": "unconsumed report date candidate in candidate hold-out"
+          },
+          {
+            "locator": "source.calendar.last",
+            "token": "2026-07-27",
+            "reason": "unconsumed report date candidate in candidate hold-out"
+          }
+        ]
+      }
+    },
+    {
+      "face": "notes",
+      "locator": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md:29",
+      "status": "violation",
+      "classification": "selection_decision",
+      "violation_details": [
+        {
+          "candidate_type": "in_range_token",
+          "path": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
+          "line_no": 29,
+          "line_sha256": "a0cb828946839722bd85387d383639aa12f5f7773708fd3016af3579941d0a00",
+          "dates": [
+            "2024-04-01",
+            "2026-07-27"
+          ],
+          "line": "Outcome access 已使 `2024-04-01～2026-07-27` 成為",
+          "category": "selection_decision",
+          "verdict": "violation",
+          "reason": "Terminal result records that Trial 30 actually consumed this legacy outcome interval before its execution failure.",
+          "window": {
+            "declared": [
+              "2024-04-01",
+              "2026-07-27"
+            ],
+            "semantics": "half-open [lo, hi)",
+            "actual_last_date": "2026-07-26",
+            "holdout_overlap": [
+              "2024-04-01",
+              "2026-07-26"
+            ]
+          }
+        }
+      ],
+      "unverifiable_details": [],
+      "evidence": {
+        "candidate_type": "in_range_token",
+        "path": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
+        "line_no": 29,
+        "line_sha256": "a0cb828946839722bd85387d383639aa12f5f7773708fd3016af3579941d0a00",
+        "dates": [
+          "2024-04-01",
+          "2026-07-27"
+        ],
+        "line": "Outcome access 已使 `2024-04-01～2026-07-27` 成為",
+        "category": "selection_decision",
+        "verdict": "violation",
+        "reason": "Terminal result records that Trial 30 actually consumed this legacy outcome interval before its execution failure.",
+        "window": {
+          "declared": [
+            "2024-04-01",
+            "2026-07-27"
+          ],
+          "semantics": "half-open [lo, hi)",
+          "actual_last_date": "2026-07-26",
+          "holdout_overlap": [
+            "2024-04-01",
+            "2026-07-26"
+          ]
+        }
+      }
+    },
     {
       "face": "notes",
       "locator": "notes/mvp-runs/preregistration-trial30-historical-oot.md:7",
@@ -40658,7 +41224,7 @@
         {
           "candidate_type": "spanning_candidate",
           "path": "invest_ml/train/trial30_historical_oot.py",
-          "file_sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+          "file_sha256": "d3f4294f1e4fd93888cabb6f0ca43c9a448d7ac5caefd92a94d801e2248b7848",
           "before_dates": [
             "2022-11-17",
             "2023-10-01"
@@ -40675,7 +41241,7 @@
       "evidence": {
         "candidate_type": "spanning_candidate",
         "path": "invest_ml/train/trial30_historical_oot.py",
-        "file_sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+        "file_sha256": "d3f4294f1e4fd93888cabb6f0ca43c9a448d7ac5caefd92a94d801e2248b7848",
         "before_dates": [
           "2022-11-17",
           "2023-10-01"
@@ -40703,12 +41269,22 @@
     {
       "face": "reports",
       "severity": "blocking",
+      "action": "Do not adjudicate T3 on this hold-out; preserve each overlap and seek a new ruling."
+    },
+    {
+      "face": "reports",
+      "severity": "blocking",
       "action": "Restore readable, structured evidence before relying on this face."
     },
     {
       "face": "notes",
       "severity": "blocking",
       "action": "Do not adjudicate T3 on this hold-out; preserve each overlap and seek a new ruling."
+    },
+    {
+      "face": "notes",
+      "severity": "blocking",
+      "action": "Restore readable, structured evidence before relying on this face."
     },
     {
       "face": "code_windows",
@@ -40831,5 +41407,5 @@
       }
     ]
   },
-  "sha256": "cf16917f6561dd88ad036bb06f3ebb652f144b354ea53fec76abdc85f582feb0"
+  "sha256": "417d2f927fddf34a92561f4e0faf2b99982eeef7900d85a8bf8fdc018bbf33dc"
 }
