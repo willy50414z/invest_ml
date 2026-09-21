@@ -60,7 +60,10 @@ SOURCE_RECONCILIATION_PATH = (
 )
 HOLDING_RESIDUAL_PATH = REPO_ROOT / "invest_ml/train/t1_holding_residual_manifest.json"
 TRIAL_LEDGER_PATH = REPO_ROOT / "runs/trials.jsonl"
-PARENT_CHANGE_ROOT = REPO_ROOT / "openspec/changes/reopen-mvp-pit-financials"
+PARENT_CHANGE_ROOT = (
+    REPO_ROOT
+    / "openspec/changes/archive/2026-09-20-reopen-mvp-pit-financials"
+)
 
 EXPECTED_REMEDIATION_BLOCKERS = 61
 EXPECTED_APPLICABILITY_BLOCKERS = 62

@@ -1,6 +1,6 @@
 # T3-v2 執行結果
 
-最後更新：2026-09-20
+最後更新：2026-09-21
 
 ## 最新狀態
 
@@ -11,6 +11,11 @@ boundary=`2026-10-21`、`N=447`、tail=20；尚無完整未來 session calendar�
 正式 judge或booking。最新 machine evidence見
 [`../../evidence/t3-v2-prospective/`](../../evidence/t3-v2-prospective/)，摘要見
 [`20260920Z-prospective-cutover-results.md`](./20260920Z-prospective-cutover-results.md)。
+
+2026-09-21 已完成future execution implementation：官方date-only calendar、future membership、
+outcome isolation、exactly-once judge、immutable verdict與reconciliation均已有程式及synthetic測試。真實狀態
+仍是`waiting_for_future_holdout`，沒有正式outcome、p-value或booking；詳見
+[`20260921Z-execution-implementation-readiness.md`](./20260921Z-execution-implementation-readiness.md)。
 
 ## judge v1 歷史結論
 

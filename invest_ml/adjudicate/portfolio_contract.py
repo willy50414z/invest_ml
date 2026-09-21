@@ -240,6 +240,185 @@ def validate_v2_request(request: Mapping[str, Any]) -> None:
         raise PortfolioContractError("v2 judge identity mismatch")
 
 
+def basic_strategy_gates(metrics: Mapping[str, Any]) -> dict[str, bool]:
+    """Evaluate the four economic conditions from unrounded finite values."""
+    values = _exact_keys(
+        metrics,
+        {"win_rate", "expectancy", "net_total_return", "max_drawdown_magnitude"},
+        "raw_metrics",
+    )
+    numbers = {key: _finite(value, f"raw_metrics.{key}") for key, value in values.items()}
+    return {
+        "win_rate": numbers["win_rate"] > 0.40,
+        "expectancy": numbers["expectancy"] > 0.0,
+        "net_total_return": numbers["net_total_return"] > 0.20,
+        "max_drawdown_magnitude": numbers["max_drawdown_magnitude"] < 0.30,
+    }
+
+
+def validate_v2_raw_result(
+    result: Mapping[str, Any], request: Mapping[str, Any]
+) -> dict[str, bool]:
+    """Validate the complete, bookable judge-v2 result without importing invest_lab."""
+    validate_v2_request(request)
+    root = _exact_keys(
+        result,
+        {
+            "schema", "status", "request_sha256", "judge", "execution",
+            "input_hashes", "observed", "null", "statistics", "economic",
+            "evidence", "result_sha256",
+        },
+        "v2 raw result",
+    )
+    if root["schema"] != V2_JUDGE_SCHEMA or root["status"] != "unbooked":
+        raise PortfolioContractError("v2 raw result identity mismatch")
+    if root["request_sha256"] != canonical_sha256(request):
+        raise PortfolioContractError("v2 raw result does not bind the request")
+    judge = _exact_keys(
+        root["judge"],
+        {"api", "schema_version", "commit", "runtime_dependencies"},
+        "v2 raw result judge",
+    )
+    if {
+        "api": judge["api"],
+        "schema_version": judge["schema_version"],
+        "commit": judge["commit"],
+    } != request["judge"]:
+        raise PortfolioContractError("v2 raw result judge differs from request")
+    dependencies = _exact_keys(
+        judge["runtime_dependencies"], {"python", "numpy", "pandas"},
+        "v2 runtime dependencies",
+    )
+    if not all(isinstance(value, str) and value for value in dependencies.values()):
+        raise PortfolioContractError("v2 runtime dependency values are invalid")
+    if root["execution"] != {"diagnostic_only": False, "fdr_eligible": True}:
+        raise PortfolioContractError("v2 raw result is not formally bookable")
+
+    inputs = _exact_keys(
+        root["input_hashes"],
+        {"candidate_seal_sha256", "offered_payload_sha256", "market_data_sha256"},
+        "v2 input hashes",
+    )
+    expected_inputs = {
+        "candidate_seal_sha256": request["candidate_seal_sha256"],
+        "offered_payload_sha256": request["offered_payload"]["sha256"],
+        "market_data_sha256": request["market_data"]["sha256"],
+    }
+    if dict(inputs) != expected_inputs:
+        raise PortfolioContractError("v2 raw result input hashes differ from request")
+
+    observed = _exact_keys(
+        root["observed"],
+        {"trade_count", "trade_ledger_sha256", "daily_equity_sha256", "raw_metrics", "diagnostics"},
+        "v2 observed",
+    )
+    if (
+        isinstance(observed["trade_count"], bool)
+        or not isinstance(observed["trade_count"], int)
+        or observed["trade_count"] < 0
+    ):
+        raise PortfolioContractError("v2 observed trade_count is invalid")
+    _sha256(observed["trade_ledger_sha256"], "trade_ledger_sha256")
+    _sha256(observed["daily_equity_sha256"], "daily_equity_sha256")
+    gates = basic_strategy_gates(observed["raw_metrics"])
+    if not isinstance(observed["diagnostics"], Mapping):
+        raise PortfolioContractError("v2 observed diagnostics must be an object")
+
+    null = _exact_keys(
+        root["null"],
+        {
+            "method", "B", "requested_B", "seed", "alternative", "statistic",
+            "iterations_sha256", "mean", "std",
+        },
+        "v2 result null",
+    )
+    if any(null[key] != request["null"][key] for key in (
+        "method", "B", "seed", "alternative", "statistic"
+    )) or null["requested_B"] != request["null"]["B"]:
+        raise PortfolioContractError("v2 raw result null differs from request")
+    _sha256(null["iterations_sha256"], "iterations_sha256")
+    _finite(null["mean"], "null.mean")
+    std = _finite(null["std"], "null.std")
+    if std < 0:
+        raise PortfolioContractError("null.std must be non-negative")
+
+    statistics = _exact_keys(root["statistics"], {"p_value"}, "v2 statistics")
+    p_value = _finite(statistics["p_value"], "statistics.p_value")
+    if not 0.0 <= p_value <= 1.0:
+        raise PortfolioContractError("statistics.p_value must be in [0, 1]")
+    economic = _exact_keys(
+        root["economic"], {"basic_strategy_success"}, "v2 economic"
+    )
+    if economic["basic_strategy_success"] is not all(gates.values()):
+        raise PortfolioContractError("v2 economic verdict differs from raw metrics")
+
+    evidence = _exact_keys(
+        root["evidence"], {"trade_ledger", "daily_equity", "null_iterations"},
+        "v2 evidence",
+    )
+    if canonical_sha256(evidence["trade_ledger"]) != observed["trade_ledger_sha256"]:
+        raise PortfolioContractError("trade ledger evidence hash mismatch")
+    if canonical_sha256(evidence["daily_equity"]) != observed["daily_equity_sha256"]:
+        raise PortfolioContractError("daily equity evidence hash mismatch")
+    if canonical_sha256(evidence["null_iterations"]) != null["iterations_sha256"]:
+        raise PortfolioContractError("null iteration evidence hash mismatch")
+    if len(evidence["null_iterations"]) != request["null"]["B"]:
+        raise PortfolioContractError("null iteration evidence count mismatch")
+
+    unsigned = dict(root)
+    digest = unsigned.pop("result_sha256")
+    _sha256(digest, "result_sha256")
+    if digest != canonical_sha256(unsigned):
+        raise PortfolioContractError("v2 raw result SHA-256 mismatch")
+    return gates
+
+
+def validate_v2_booking_response(
+    response: Mapping[str, Any],
+    result: Mapping[str, Any],
+    request: Mapping[str, Any],
+) -> None:
+    """Validate the registry response while keeping economic and FDR facts separate."""
+    gates = validate_v2_raw_result(result, request)
+    root = _exact_keys(
+        response,
+        {"schema", "request_sha256", "judge", "execution", "observed", "null", "statistics", "formal"},
+        "v2 booking response",
+    )
+    if root["schema"] != V2_RESPONSE_SCHEMA:
+        raise PortfolioContractError("v2 booking response schema mismatch")
+    for key in ("request_sha256", "judge", "execution", "statistics"):
+        if root[key] != result[key]:
+            raise PortfolioContractError(f"booking response differs from raw result at {key}")
+    expected_observed = {
+        key: result["observed"][key]
+        for key in ("trade_count", "trade_ledger_sha256", "daily_equity_sha256", "raw_metrics")
+    }
+    if root["observed"] != expected_observed:
+        raise PortfolioContractError("booking response observed evidence mismatch")
+    expected_null = {
+        key: result["null"][key]
+        for key in ("method", "B", "seed", "alternative", "statistic", "iterations_sha256")
+    }
+    if root["null"] != expected_null:
+        raise PortfolioContractError("booking response null evidence mismatch")
+    formal = _exact_keys(
+        root["formal"],
+        {"basic_strategy_success", "online_fdr", "booking_status", "promotion"},
+        "v2 formal verdict",
+    )
+    basic = all(gates.values())
+    if formal["basic_strategy_success"] is not basic:
+        raise PortfolioContractError("booking basic verdict differs from raw metrics")
+    if formal["online_fdr"] not in {"pass", "fail"}:
+        raise PortfolioContractError("booking online_fdr is invalid")
+    expected_status = f"booked_{formal['online_fdr']}"
+    if formal["booking_status"] != expected_status:
+        raise PortfolioContractError("booking status differs from online_fdr")
+    if formal["promotion"] is not (basic and formal["online_fdr"] == "pass"):
+        raise PortfolioContractError("booking promotion improperly combines verdicts")
+
+
 def validate_response(
     response: Mapping[str, Any], request: Mapping[str, Any], *, allow_diagnostic: bool = False
 ) -> None:
@@ -354,9 +533,12 @@ __all__ = [
     "REQUEST_SCHEMA",
     "RESPONSE_SCHEMA",
     "STATISTIC",
+    "basic_strategy_gates",
     "canonical_sha256",
     "validate_request",
     "validate_response",
+    "validate_v2_booking_response",
+    "validate_v2_raw_result",
     "validate_v2_request",
     "V2_JUDGE_API",
     "V2_JUDGE_SCHEMA",
