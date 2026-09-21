@@ -1,0 +1,136 @@
+{
+  "candidate": {
+    "bundle_commit": "406fb029c0b4b357df5105004c858a4aada85825",
+    "bundle_manifest_sha256": "c0c8ca1008794878494414c7c04d5734098518b03104fe4e8b49872741e9792b",
+    "bundle_path": "notes/mvp-artifacts/financial-levels-trial29-reproduction",
+    "candidate_seal_sha256": "0d78e28f514e1a5db597d1033be1f9b64adb2665e50dfbdad1a4b3b64be2dd27",
+    "ensemble": "five_model_arithmetic_mean",
+    "model_files": [
+      "model-seed1.txt",
+      "model-seed2.txt",
+      "model-seed3.txt",
+      "model-seed4.txt",
+      "model-seed5.txt"
+    ],
+    "refit_permitted": false,
+    "source_trial_id": "financial-levels-trial29-reproduction",
+    "threshold": 0.4984018225671295,
+    "threshold_recalculation_permitted": false
+  },
+  "evaluation_kind": "historical_oot",
+  "evidence": {
+    "audit_status_at_preregistration": "unverifiable",
+    "legacy_window_consumed_after_start": true,
+    "not_a_formal_verdict": true,
+    "online_fdr_used": false,
+    "p_value_computed": false,
+    "promotion_eligible": false,
+    "prospective_t3_v2_mutation_permitted": false
+  },
+  "execution": {
+    "automatic_retry_permitted_after_outcome_access": false,
+    "clean_committed_worktree_required": true,
+    "formal_run_limit": 1,
+    "required_states": [
+      "preregistered",
+      "outcome_access_started",
+      "completed_pass|completed_fail|execution_failed"
+    ]
+  },
+  "features": {
+    "financial_pit_rule": "announce_date_lte_decision_time",
+    "label_is_model_input": false,
+    "missing_policy": "price_complete_financial_native_nan/v1",
+    "order": [
+      "ret_1",
+      "ret_5",
+      "ret_20",
+      "bias_20",
+      "bias_60",
+      "rsi_14",
+      "atr_pct_14",
+      "macd_hist_norm",
+      "bull_struct",
+      "bear_struct",
+      "broke_prev_high",
+      "fund_roe",
+      "fund_net_margin",
+      "fund_revenue_growth",
+      "fund_debt_to_equity",
+      "div_cash_yield"
+    ],
+    "shift": 1
+  },
+  "gates": {
+    "expectancy": {
+      "operator": ">",
+      "value": 0.0
+    },
+    "max_drawdown_magnitude": {
+      "operator": "<",
+      "value": 0.3
+    },
+    "net_total_return": {
+      "operator": ">",
+      "value": 0.2
+    },
+    "only_decision_inputs": true,
+    "win_rate": {
+      "operator": ">",
+      "value": 0.4
+    }
+  },
+  "package_exact_set": [
+    "daily-equity.csv",
+    "diagnostics.json",
+    "funnel.json",
+    "gate-evaluation.json",
+    "manifest.json",
+    "membership.json",
+    "offered-scores.csv",
+    "preregistration.json",
+    "raw-metrics.json",
+    "result.json",
+    "source-identity.json",
+    "t3-v2-after.json",
+    "t3-v2-before.json",
+    "trade-ledger.csv"
+  ],
+  "portfolio": {
+    "direction": "long",
+    "entry_delay": 1,
+    "entry_policy": "next_tradeable_bar",
+    "full_followup_required": true,
+    "horizon_sessions": 20,
+    "round_trip_fee": 0.005,
+    "slots": 10,
+    "stop_loss": 0.05,
+    "stress_round_trip_fee": 0.01,
+    "take_profit": 0.1
+  },
+  "schema": "invest_ml.trial30_preregistration/v1",
+  "self_sha256": "4165cbb7151b329b76965835e6ec43fe75da06abb22abe53ff3d554967b2d856",
+  "trial_count": "29 -> 30",
+  "trial_id": "financial-levels-trial30-historical-oot",
+  "universe": {
+    "backfill_permitted": false,
+    "eligibility_set_sha256": "21fb0429b48325d112ad3a06c71739265a981202a41c5a6ce880043b5928cf6a",
+    "min_bars": 60,
+    "rank_hi": 450,
+    "rank_lo": 151,
+    "ranking_rule": "mean daily price.value over calendar year (year - 1)",
+    "ranking_sources": [
+      "price",
+      "chip"
+    ],
+    "tier": "mid_small"
+  },
+  "window": {
+    "bounds": "inclusive_decision_dates",
+    "end": "2026-07-27",
+    "panel_end_exclusive": "2026-07-28",
+    "pit_source_warmup_start": "2022-11-17",
+    "start": "2024-04-01",
+    "warmup_start": "2023-10-01"
+  }
+}

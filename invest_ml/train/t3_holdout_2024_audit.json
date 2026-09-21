@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-21T02:20:50.139393+00:00",
-  "git_head": "140674d0a4d78c852016133ed6d5c381b9b92334",
+  "generated_at": "2026-09-21T05:04:59.319546+00:00",
+  "git_head": "8815d064c8463a32e27d8ad6bc892e44e771654c",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -278,49 +278,49 @@
     {
       "path": "docs/01-提案與邊界.md",
       "face": "code_windows",
-      "sha256": "645fc351fc88a7531407635bbca0b288c9f80d9aa8bc74f8a5818326da84c889",
+      "sha256": "78b9bb0aa1fc2c3f1b741099fd13fd5e1e2c784623192e19692df0fb1786eeac",
       "error": null
     },
     {
       "path": "docs/02-資料源與資料現況.md",
       "face": "code_windows",
-      "sha256": "f141c27ba452d8f86b83dd2b58cea139cc124a64ff3ace603fded29313dc0db2",
+      "sha256": "ba9be9690646f76bcc88e88daffa02bc404518ace8da34334e6f4a24c2221f63",
       "error": null
     },
     {
       "path": "docs/03-指標.md",
       "face": "code_windows",
-      "sha256": "a2843d3a8ddf38e27e572593173286369477fc86d1942ab443a7ee5d9d5431c9",
+      "sha256": "195fa771541f96581794407011acc38dd6cfebea1cf632ef6f67d9c5e9f4a033",
       "error": null
     },
     {
       "path": "docs/04-特徵.md",
       "face": "code_windows",
-      "sha256": "c13fe047fff92925ffa45b6f366fbdcc5be596c7e38e710821ff13c78ed98d01",
+      "sha256": "2b846d7b05b77131a1b436eb00241cae26c4cdfdf727fb6779a6c8bcc300b981",
       "error": null
     },
     {
       "path": "docs/05-模型.md",
       "face": "code_windows",
-      "sha256": "6bbd99cbc8ae1556d89674e599770feb661e68f09505f69b27b5252b3dcfc560",
+      "sha256": "ce0e0fd934f88a31a55055b1fb1c77b295c7685972ed01a04e971db5941da763",
       "error": null
     },
     {
       "path": "docs/06-測試與裁決摘要.md",
       "face": "code_windows",
-      "sha256": "53adc85fdb4463bf8977c87e319547fc4af633f1dcf54c7ad160c2b580e30403",
+      "sha256": "9ea8b652f0867cb61f7440eafe6403b0e6443bf6965f71a893791a6432cc790f",
       "error": null
     },
     {
       "path": "docs/07-缺料與阻塞問題.md",
       "face": "code_windows",
-      "sha256": "52ac7a82f9a1ad6f9131f2cf66d11da0dca18045cbbdde2d16e2e7046d96c2ce",
+      "sha256": "71740a4d085f3ad3224467fb3a172f63de38273d9ec4d283ee24596539299a03",
       "error": null
     },
     {
       "path": "docs/README.md",
       "face": "code_windows",
-      "sha256": "2f922125bb50389bf30f84a97b82c2e3d85b2bdc5c1e1d5e6bf55da2f8eb37c4",
+      "sha256": "2cce28b75eacbd013d804b47d888d60b4a85cccb5c8b92181cfa87d55dd54764",
       "error": null
     },
     {
@@ -1050,6 +1050,12 @@
       "error": null
     },
     {
+      "path": "invest_ml/train/trial30_historical_oot.py",
+      "face": "code_windows",
+      "sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+      "error": null
+    },
+    {
       "path": "invest_ml/train/universe_input.py",
       "face": "code_windows",
       "sha256": "bab47a3a017f7dc7262cec6557525a86d86a715fc05c720a1fc7303fdb96f52d",
@@ -1575,6 +1581,18 @@
       "path": "notes/mvp-runs/preregistration-trial29-financial-reproduction.md",
       "face": "notes",
       "sha256": "62f67f71a0ffa90ab500302cfad90f5618d8d165b6ee7814bce03edff0c5d1fd",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/preregistration-trial30-historical-oot.json",
+      "face": "notes",
+      "sha256": "433540fe8e331d88eec3fd6f00b58533814c53b2ad6d6c89ed1010382606cc37",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/preregistration-trial30-historical-oot.md",
+      "face": "notes",
+      "sha256": "d6ebbdae09a9b8b6df364cadd3430522c3b039c16f7ed9c531198fc1b8c2159a",
       "error": null
     },
     {
@@ -2456,7 +2474,7 @@
     {
       "path": "tests/test_holdout_audit.py",
       "face": "code_windows",
-      "sha256": "6e75e49baa64f82e48130831887ea27ddce040dc6008b1c3558a634b3f946274",
+      "sha256": "534ffff18524c67ee8a8e303d88c7cffd9fc309b57ee352837c62e0496c0d6c7",
       "error": null
     },
     {
@@ -2748,6 +2766,12 @@
       "error": null
     },
     {
+      "path": "tests/test_trial30_historical_oot.py",
+      "face": "code_windows",
+      "sha256": "c9fbea953cc599f5eec6aa84fb750338af91e4906760f9c2d52635a460b2e284",
+      "error": null
+    },
+    {
       "path": "tests/test_trial_ledger.py",
       "face": "code_windows",
       "sha256": "193afe4ca4668c2edb6b3eb3d36ebc97da02d4267db8c251158c5bb1161b8c35",
@@ -2784,9 +2808,9 @@
       "error": null
     }
   ],
-  "classifications_sha256": "6d7477762fc9ffd1b5d9538f550ef36752f8d24c3184de6ca7967acae4e55d9d",
+  "classifications_sha256": "0466e88f1c0fa4147bdcb321ae21a747679ec885c97bec03bd15f79c09ab0377",
   "classifications_valid": true,
-  "spanning_candidate_count": 60,
+  "spanning_candidate_count": 63,
   "unclassified_count": 0,
   "faces": {
     "trials": {
@@ -28833,7 +28857,7 @@
       ]
     },
     "notes": {
-      "status": "clean",
+      "status": "violation",
       "files": [
         "notes/asset/2459_5-9.png",
         "notes/asset/2459_5-9_2.png",
@@ -28922,6 +28946,8 @@
         "notes/mvp-runs/preregistration-trial28-financial-levels.md",
         "notes/mvp-runs/preregistration-trial29-financial-reproduction.json",
         "notes/mvp-runs/preregistration-trial29-financial-reproduction.md",
+        "notes/mvp-runs/preregistration-trial30-historical-oot.json",
+        "notes/mvp-runs/preregistration-trial30-historical-oot.md",
         "notes/mvp-runs/trial28-financial-eligibility-handoff.json",
         "notes/p3-籌碼欄位揭露時點.md",
         "notes/q6-下市股terminal-outcome.md",
@@ -29013,15 +29039,114 @@
         "notes/特徵盤點與RL資料集設計.md",
         "notes/資料稽核報表.md"
       ],
-      "record_count": 91,
+      "record_count": 95,
       "counts_are_independent": true,
       "counts": {
-        "violation": 0,
+        "violation": 2,
         "unverifiable": 0,
-        "clean": 91,
+        "clean": 93,
         "mechanical_non_temporal": 0
       },
-      "violation_hits": [],
+      "violation_hits": [
+        {
+          "locator": "notes/mvp-runs/preregistration-trial30-historical-oot.md:7",
+          "status": "violation",
+          "classification": "selection_decision",
+          "violation_details": [
+            {
+              "candidate_type": "in_range_token",
+              "path": "notes/mvp-runs/preregistration-trial30-historical-oot.md",
+              "line_no": 7,
+              "line_sha256": "be65fb2ac6eee75235c8fcd28121749067f3de3cf42d8c46c3194d8c517d12e2",
+              "dates": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "line": "`2024-04-01～2026-07-27` 是否仍同時通過四個基礎經濟條件。正式執行直接驗證並載入 committed",
+              "category": "selection_decision",
+              "verdict": "violation",
+              "reason": "Trial 30 explicitly preregisters this legacy interval for one model evaluation; planned consumption disqualifies clean certification even before outcome access.",
+              "window": {
+                "declared": [
+                  "2024-04-01",
+                  "2026-07-27"
+                ],
+                "semantics": "half-open [lo, hi)",
+                "actual_last_date": "2026-07-26",
+                "holdout_overlap": [
+                  "2024-04-01",
+                  "2026-07-26"
+                ]
+              }
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/mvp-runs/preregistration-trial30-historical-oot.md",
+            "line_no": 7,
+            "line_sha256": "be65fb2ac6eee75235c8fcd28121749067f3de3cf42d8c46c3194d8c517d12e2",
+            "dates": [
+              "2024-04-01",
+              "2026-07-27"
+            ],
+            "line": "`2024-04-01～2026-07-27` 是否仍同時通過四個基礎經濟條件。正式執行直接驗證並載入 committed",
+            "category": "selection_decision",
+            "verdict": "violation",
+            "reason": "Trial 30 explicitly preregisters this legacy interval for one model evaluation; planned consumption disqualifies clean certification even before outcome access.",
+            "window": {
+              "declared": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/mvp-runs/preregistration-trial30-historical-oot.json",
+          "status": "violation",
+          "classification": "spanning_selection_interval",
+          "violation_details": [
+            {
+              "candidate_type": "spanning_candidate",
+              "path": "notes/mvp-runs/preregistration-trial30-historical-oot.json",
+              "file_sha256": "433540fe8e331d88eec3fd6f00b58533814c53b2ad6d6c89ed1010382606cc37",
+              "before_dates": [
+                "2022-11-17",
+                "2023-10-01"
+              ],
+              "after_dates": [
+                "2026-07-28"
+              ],
+              "category": "spanning_selection_interval",
+              "verdict": "violation",
+              "reason": "The closed machine preregistration binds a warm-up-through-evaluation interval that spans and intentionally consumes the legacy holdout."
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "spanning_candidate",
+            "path": "notes/mvp-runs/preregistration-trial30-historical-oot.json",
+            "file_sha256": "433540fe8e331d88eec3fd6f00b58533814c53b2ad6d6c89ed1010382606cc37",
+            "before_dates": [
+              "2022-11-17",
+              "2023-10-01"
+            ],
+            "after_dates": [
+              "2026-07-28"
+            ],
+            "category": "spanning_selection_interval",
+            "verdict": "violation",
+            "reason": "The closed machine preregistration binds a warm-up-through-evaluation interval that spans and intentionally consumes the legacy holdout."
+          }
+        }
+      ],
       "unverifiable_hits": [],
       "clean_hits": [
         {
@@ -29450,6 +29575,46 @@
             "category": "doc_mirror_of_code_constant",
             "verdict": "clean",
             "reason": "步驟 ② 的預註冊文件，複述現行 hold-out 的邊界常數，用途是**宣告該段不被碰觸**（② 只用已燒掉的舊 hold-out 2022-02-01~2023-12-31 作為延長 embargo）。它沒有拿 hold-out 做模型、特徵、門檻或方向的選擇，是機器推導常數的文件鏡射。 本行為同一宣告的迄界（markdown 折行所致）。"
+          }
+        },
+        {
+          "locator": "notes/mvp-runs/preregistration-trial30-historical-oot.json:130",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/mvp-runs/preregistration-trial30-historical-oot.json",
+            "line_no": 130,
+            "line_sha256": "6cafc358d2c4aa3ab5ba603ca0d51560e0e829100a9d138c2d822f490105bd55",
+            "dates": [
+              "2026-07-27"
+            ],
+            "line": "    \"end\": \"2026-07-27\",",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Machine preregistration mirrors the frozen Trial 30 end constant; the paired spanning candidate separately records the planned selection interval as a violation."
+          }
+        },
+        {
+          "locator": "notes/mvp-runs/preregistration-trial30-historical-oot.json:133",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/mvp-runs/preregistration-trial30-historical-oot.json",
+            "line_no": 133,
+            "line_sha256": "bda171bc6dbe5b46abbcf8643c0feb81c2c16198fe96c1e1f4df0a32a6a568fe",
+            "dates": [
+              "2024-04-01"
+            ],
+            "line": "    \"start\": \"2024-04-01\",",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Machine preregistration mirrors the frozen Trial 30 start constant; the paired spanning candidate separately records the planned selection interval as a violation."
           }
         },
         {
@@ -31338,11 +31503,115 @@
           }
         }
       ],
-      "findings": [],
-      "remediation": []
+      "findings": [
+        {
+          "locator": "notes/mvp-runs/preregistration-trial30-historical-oot.md:7",
+          "status": "violation",
+          "classification": "selection_decision",
+          "violation_details": [
+            {
+              "candidate_type": "in_range_token",
+              "path": "notes/mvp-runs/preregistration-trial30-historical-oot.md",
+              "line_no": 7,
+              "line_sha256": "be65fb2ac6eee75235c8fcd28121749067f3de3cf42d8c46c3194d8c517d12e2",
+              "dates": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "line": "`2024-04-01～2026-07-27` 是否仍同時通過四個基礎經濟條件。正式執行直接驗證並載入 committed",
+              "category": "selection_decision",
+              "verdict": "violation",
+              "reason": "Trial 30 explicitly preregisters this legacy interval for one model evaluation; planned consumption disqualifies clean certification even before outcome access.",
+              "window": {
+                "declared": [
+                  "2024-04-01",
+                  "2026-07-27"
+                ],
+                "semantics": "half-open [lo, hi)",
+                "actual_last_date": "2026-07-26",
+                "holdout_overlap": [
+                  "2024-04-01",
+                  "2026-07-26"
+                ]
+              }
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "notes/mvp-runs/preregistration-trial30-historical-oot.md",
+            "line_no": 7,
+            "line_sha256": "be65fb2ac6eee75235c8fcd28121749067f3de3cf42d8c46c3194d8c517d12e2",
+            "dates": [
+              "2024-04-01",
+              "2026-07-27"
+            ],
+            "line": "`2024-04-01～2026-07-27` 是否仍同時通過四個基礎經濟條件。正式執行直接驗證並載入 committed",
+            "category": "selection_decision",
+            "verdict": "violation",
+            "reason": "Trial 30 explicitly preregisters this legacy interval for one model evaluation; planned consumption disqualifies clean certification even before outcome access.",
+            "window": {
+              "declared": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
+          }
+        },
+        {
+          "locator": "notes/mvp-runs/preregistration-trial30-historical-oot.json",
+          "status": "violation",
+          "classification": "spanning_selection_interval",
+          "violation_details": [
+            {
+              "candidate_type": "spanning_candidate",
+              "path": "notes/mvp-runs/preregistration-trial30-historical-oot.json",
+              "file_sha256": "433540fe8e331d88eec3fd6f00b58533814c53b2ad6d6c89ed1010382606cc37",
+              "before_dates": [
+                "2022-11-17",
+                "2023-10-01"
+              ],
+              "after_dates": [
+                "2026-07-28"
+              ],
+              "category": "spanning_selection_interval",
+              "verdict": "violation",
+              "reason": "The closed machine preregistration binds a warm-up-through-evaluation interval that spans and intentionally consumes the legacy holdout."
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "spanning_candidate",
+            "path": "notes/mvp-runs/preregistration-trial30-historical-oot.json",
+            "file_sha256": "433540fe8e331d88eec3fd6f00b58533814c53b2ad6d6c89ed1010382606cc37",
+            "before_dates": [
+              "2022-11-17",
+              "2023-10-01"
+            ],
+            "after_dates": [
+              "2026-07-28"
+            ],
+            "category": "spanning_selection_interval",
+            "verdict": "violation",
+            "reason": "The closed machine preregistration binds a warm-up-through-evaluation interval that spans and intentionally consumes the legacy holdout."
+          }
+        }
+      ],
+      "remediation": [
+        {
+          "severity": "blocking",
+          "action": "Do not adjudicate T3 on this hold-out; preserve each overlap and seek a new ruling."
+        }
+      ]
     },
     "code_windows": {
-      "status": "clean",
+      "status": "violation",
       "files": [
         "AGENTS.md",
         "CLAUDE.md",
@@ -31445,6 +31714,7 @@
         "invest_ml/train/trial27_rank_target.py",
         "invest_ml/train/trial28_financial_eligibility.py",
         "invest_ml/train/trial29_financial_reproduction.py",
+        "invest_ml/train/trial30_historical_oot.py",
         "invest_ml/train/universe_input.py",
         "task.md",
         "tests/test_adjudicate_smoke.py",
@@ -31519,21 +31789,129 @@
         "tests/test_trial27_rank_target.py",
         "tests/test_trial28_financial_eligibility.py",
         "tests/test_trial29_financial_reproduction.py",
+        "tests/test_trial30_historical_oot.py",
         "tests/test_trial_ledger.py",
         "tests/test_tw_stock_loader.py",
         "tests/test_universe.py",
         "tests/test_universe_entrypoints.py",
         "tests/test_warmup.py"
       ],
-      "record_count": 138,
+      "record_count": 151,
       "counts_are_independent": true,
       "counts": {
-        "violation": 0,
+        "violation": 3,
         "unverifiable": 0,
-        "clean": 138,
+        "clean": 148,
         "mechanical_non_temporal": 0
       },
-      "violation_hits": [],
+      "violation_hits": [
+        {
+          "locator": "invest_ml/train/trial30_historical_oot.py:80",
+          "status": "violation",
+          "classification": "selection_decision",
+          "violation_details": [
+            {
+              "candidate_type": "in_range_token",
+              "path": "invest_ml/train/trial30_historical_oot.py",
+              "line_no": 80,
+              "line_sha256": "b13af7f5a7ea3a8a16d950f04be97ad988ab5192802ff54753aad8dfe36103a5",
+              "dates": [
+                "2024-04-01"
+              ],
+              "line": "EVALUATION_START = \"2024-04-01\"",
+              "category": "selection_decision",
+              "verdict": "violation",
+              "reason": "Production constant fixes the start of the Trial 30 selection and evaluation interval on the legacy holdout."
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "invest_ml/train/trial30_historical_oot.py",
+            "line_no": 80,
+            "line_sha256": "b13af7f5a7ea3a8a16d950f04be97ad988ab5192802ff54753aad8dfe36103a5",
+            "dates": [
+              "2024-04-01"
+            ],
+            "line": "EVALUATION_START = \"2024-04-01\"",
+            "category": "selection_decision",
+            "verdict": "violation",
+            "reason": "Production constant fixes the start of the Trial 30 selection and evaluation interval on the legacy holdout."
+          }
+        },
+        {
+          "locator": "invest_ml/train/trial30_historical_oot.py:81",
+          "status": "violation",
+          "classification": "selection_decision",
+          "violation_details": [
+            {
+              "candidate_type": "in_range_token",
+              "path": "invest_ml/train/trial30_historical_oot.py",
+              "line_no": 81,
+              "line_sha256": "8695b0321c39d891df1c3eb75c8c6bf792a183d4ba5e2e949878049c562e2901",
+              "dates": [
+                "2026-07-27"
+              ],
+              "line": "EVALUATION_END = \"2026-07-27\"",
+              "category": "selection_decision",
+              "verdict": "violation",
+              "reason": "Production constant fixes the end of the Trial 30 selection and evaluation interval on the legacy holdout."
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "invest_ml/train/trial30_historical_oot.py",
+            "line_no": 81,
+            "line_sha256": "8695b0321c39d891df1c3eb75c8c6bf792a183d4ba5e2e949878049c562e2901",
+            "dates": [
+              "2026-07-27"
+            ],
+            "line": "EVALUATION_END = \"2026-07-27\"",
+            "category": "selection_decision",
+            "verdict": "violation",
+            "reason": "Production constant fixes the end of the Trial 30 selection and evaluation interval on the legacy holdout."
+          }
+        },
+        {
+          "locator": "invest_ml/train/trial30_historical_oot.py",
+          "status": "violation",
+          "classification": "spanning_selection_interval",
+          "violation_details": [
+            {
+              "candidate_type": "spanning_candidate",
+              "path": "invest_ml/train/trial30_historical_oot.py",
+              "file_sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+              "before_dates": [
+                "2022-11-17",
+                "2023-10-01"
+              ],
+              "after_dates": [
+                "2026-07-28"
+              ],
+              "category": "spanning_selection_interval",
+              "verdict": "violation",
+              "reason": "Production driver intentionally builds, scores and simulates a warm-up-through-end interval spanning the full legacy holdout; this is planned consumption, not documentation."
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "spanning_candidate",
+            "path": "invest_ml/train/trial30_historical_oot.py",
+            "file_sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+            "before_dates": [
+              "2022-11-17",
+              "2023-10-01"
+            ],
+            "after_dates": [
+              "2026-07-28"
+            ],
+            "category": "spanning_selection_interval",
+            "verdict": "violation",
+            "reason": "Production driver intentionally builds, scores and simulates a warm-up-through-end interval spanning the full legacy holdout; this is planned consumption, not documentation."
+          }
+        }
+      ],
       "unverifiable_hits": [],
       "clean_hits": [
         {
@@ -31623,6 +32001,39 @@
           }
         },
         {
+          "locator": "docs/01-提案與邊界.md:171",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "docs/01-提案與邊界.md",
+            "line_no": 171,
+            "line_sha256": "74aed4506b277ad2a86850e3c83e6bb1a69c2a59d1784567204dc889da761ea4",
+            "dates": [
+              "2024-04-01",
+              "2026-07-27"
+            ],
+            "line": "Trial 30 固定以 Trial 29 committed bundle 的五個 model bytes，在 `2024-04-01～2026-07-27` 做一次",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Documentation mirrors the separately classified Trial 30 production interval and does not itself load data.",
+            "window": {
+              "declared": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
+          }
+        },
+        {
           "locator": "docs/01-提案與邊界.md:87",
           "status": "clean",
           "classification": "document_authoring_date",
@@ -31643,6 +32054,38 @@
           }
         },
         {
+          "locator": "docs/02-資料源與資料現況.md:298",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "docs/02-資料源與資料現況.md",
+            "line_no": 298,
+            "line_sha256": "2f632afdf71fc776614e341775ea034f492a4ccc1289ec3747552aa66d9d3f4d",
+            "dates": [
+              "2026-07-27"
+            ],
+            "line": "access 後才建立 `2023-10-01～2026-07-27` price panel、PIT enrich、label 與報酬；PIT source 另從",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Documentation mirrors the Trial 30 panel boundary; executable production use is classified separately.",
+            "window": {
+              "declared": [
+                "2023-10-01",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
+          }
+        },
+        {
           "locator": "docs/02-資料源與資料現況.md:40",
           "status": "clean",
           "classification": "data_availability",
@@ -31660,6 +32103,59 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "This row reports price-source coverage availability rather than hold-out use."
+          }
+        },
+        {
+          "locator": "docs/04-特徵.md:157",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "docs/04-特徵.md",
+            "line_no": 157,
+            "line_sha256": "8150823e5392032e07750ddfddc36614d6d3d630e17589aa66c60ed16d77f49e",
+            "dates": [
+              "2026-07-27"
+            ],
+            "line": "`2026-07-27` 而沒有完整 20-session follow-up 的 offer 事前排除，不縮短 horizon 或補 terminal fill。",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Documentation mirrors the fixed right boundary and full-followup rule; it is not a loader."
+          }
+        },
+        {
+          "locator": "docs/06-測試與裁決摘要.md:1023",
+          "status": "clean",
+          "classification": "doc_mirror_of_code_constant",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "docs/06-測試與裁決摘要.md",
+            "line_no": 1023,
+            "line_sha256": "ba26c53cdb73cc6df4a2b00c01e5e009bf2f43f799d263a9893a3600f9f553b4",
+            "dates": [
+              "2024-04-01",
+              "2026-07-27"
+            ],
+            "line": "承諾消費 legacy `2024-04-01～2026-07-27`，因此 holdout audit 必須把 planned data-load/use 如實列為",
+            "category": "doc_mirror_of_code_constant",
+            "verdict": "clean",
+            "reason": "Documentation truthfully mirrors the planned consumption already classified as a production violation.",
+            "window": {
+              "declared": [
+                "2024-04-01",
+                "2026-07-27"
+              ],
+              "semantics": "half-open [lo, hi)",
+              "actual_last_date": "2026-07-26",
+              "holdout_overlap": [
+                "2024-04-01",
+                "2026-07-26"
+              ]
+            }
           }
         },
         {
@@ -34369,6 +34865,106 @@
           }
         },
         {
+          "locator": "tests/test_trial30_historical_oot.py:118",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_trial30_historical_oot.py",
+            "line_no": 118,
+            "line_sha256": "801328bd1f6ab719c4210cbcc6d444166acb05c05b7ecb400280c0c4f2d14fe0",
+            "dates": [
+              "2024-12-31"
+            ],
+            "line": "            (pd.Timestamp(\"2024-12-31\", tz=\"UTC\"), \"A\"),",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "Synthetic two-year membership fixture; it does not read repository market data or outcomes."
+          }
+        },
+        {
+          "locator": "tests/test_trial30_historical_oot.py:119",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_trial30_historical_oot.py",
+            "line_no": 119,
+            "line_sha256": "e96c48201b82126d7c98678e91d33ef95af5918b90b33b7ce86385fa464e199c",
+            "dates": [
+              "2025-01-02"
+            ],
+            "line": "            (pd.Timestamp(\"2025-01-02\", tz=\"UTC\"), \"A\"),",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "Synthetic year-boundary membership fixture; it does not read repository market data or outcomes."
+          }
+        },
+        {
+          "locator": "tests/test_trial30_historical_oot.py:120",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_trial30_historical_oot.py",
+            "line_no": 120,
+            "line_sha256": "4c048d38558cd117d23a5d73b3789d94120ba84b18e5f4795b9b66f59f74c122",
+            "dates": [
+              "2025-01-02"
+            ],
+            "line": "            (pd.Timestamp(\"2025-01-02\", tz=\"UTC\"), \"B\"),",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "Synthetic year-boundary membership fixture; it does not read repository market data or outcomes."
+          }
+        },
+        {
+          "locator": "tests/test_trial30_historical_oot.py:129",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_trial30_historical_oot.py",
+            "line_no": 129,
+            "line_sha256": "2976b26afb2bc42f904037338d8a0c8c55922c703624d13ff330ab44d1f8831e",
+            "dates": [
+              "2026-06-01"
+            ],
+            "line": "    dates = pd.date_range(\"2026-06-01\", periods=42, freq=\"B\", tz=\"UTC\")",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "Synthetic business-day sequence for next-bar and full-followup boundary testing; no repository source is opened."
+          }
+        },
+        {
+          "locator": "tests/test_trial30_historical_oot.py:245",
+          "status": "clean",
+          "classification": "synthetic_fixture",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "tests/test_trial30_historical_oot.py",
+            "line_no": 245,
+            "line_sha256": "dfb81a3f2b7acacf10e2903895aabc4b4bfbc3fbee6b02c8de5f027ebe110af1",
+            "dates": [
+              "2024-04-01"
+            ],
+            "line": "        {\"date\": pd.to_datetime([\"2024-04-01\"], utc=True), \"value\": [1.0]}",
+            "category": "synthetic_fixture",
+            "verdict": "clean",
+            "reason": "Synthetic one-row Feather metadata fixture for PIT announce-clock validation; it never opens repository market data or outcomes."
+          }
+        },
+        {
           "locator": "tests/test_trial_ledger.py:141",
           "status": "clean",
           "classification": "synthetic_fixture",
@@ -34517,13 +35113,15 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/02-資料源與資料現況.md",
-            "file_sha256": "f141c27ba452d8f86b83dd2b58cea139cc124a64ff3ace603fded29313dc0db2",
+            "file_sha256": "ba9be9690646f76bcc88e88daffa02bc404518ace8da34334e6f4a24c2221f63",
             "before_dates": [
               "2008-01-02",
               "2013-08-19",
               "2020-11-24",
               "2021-06-30",
               "2022-01-26",
+              "2022-11-17",
+              "2023-10-01",
               "2024-01-01"
             ],
             "after_dates": [
@@ -34553,10 +35151,12 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/04-特徵.md",
-            "file_sha256": "c13fe047fff92925ffa45b6f366fbdcc5be596c7e38e710821ff13c78ed98d01",
+            "file_sha256": "2b846d7b05b77131a1b436eb00241cae26c4cdfdf727fb6779a6c8bcc300b981",
             "before_dates": [
               "2016-02-03",
-              "2016-02-19"
+              "2016-02-19",
+              "2022-11-17",
+              "2023-10-01"
             ],
             "after_dates": [
               "2026-08-21",
@@ -34580,7 +35180,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/05-模型.md",
-            "file_sha256": "6bbd99cbc8ae1556d89674e599770feb661e68f09505f69b27b5252b3dcfc560",
+            "file_sha256": "ce0e0fd934f88a31a55055b1fb1c77b295c7685972ed01a04e971db5941da763",
             "before_dates": [
               "2014-06-01",
               "2015-01-01",
@@ -34611,7 +35211,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/06-測試與裁決摘要.md",
-            "file_sha256": "53adc85fdb4463bf8977c87e319547fc4af633f1dcf54c7ad160c2b580e30403",
+            "file_sha256": "9ea8b652f0867cb61f7440eafe6403b0e6443bf6965f71a893791a6432cc790f",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
@@ -34653,7 +35253,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/07-缺料與阻塞問題.md",
-            "file_sha256": "52ac7a82f9a1ad6f9131f2cf66d11da0dca18045cbbdde2d16e2e7046d96c2ce",
+            "file_sha256": "71740a4d085f3ad3224467fb3a172f63de38273d9ec4d283ee24596539299a03",
             "before_dates": [
               "2010-01-29",
               "2014-06-01",
@@ -34703,7 +35303,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/README.md",
-            "file_sha256": "2f922125bb50389bf30f84a97b82c2e3d85b2bdc5c1e1d5e6bf55da2f8eb37c4",
+            "file_sha256": "2cce28b75eacbd013d804b47d888d60b4a85cccb5c8b92181cfa87d55dd54764",
             "before_dates": [
               "2021-06-30"
             ],
@@ -35146,7 +35746,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "tests/test_holdout_audit.py",
-            "file_sha256": "6e75e49baa64f82e48130831887ea27ddce040dc6008b1c3558a634b3f946274",
+            "file_sha256": "534ffff18524c67ee8a8e303d88c7cffd9fc309b57ee352837c62e0496c0d6c7",
             "before_dates": [
               "2014-06-01",
               "2015-01-01",
@@ -35299,6 +35899,28 @@
           }
         },
         {
+          "locator": "tests/test_trial30_historical_oot.py",
+          "status": "clean",
+          "classification": "no_spanning_interval",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "spanning_candidate",
+            "path": "tests/test_trial30_historical_oot.py",
+            "file_sha256": "c9fbea953cc599f5eec6aa84fb750338af91e4906760f9c2d52635a460b2e284",
+            "before_dates": [
+              "2024-03-30",
+              "2024-03-31"
+            ],
+            "after_dates": [
+              "2026-07-28"
+            ],
+            "category": "no_spanning_interval",
+            "verdict": "clean",
+            "reason": "The before/after dates belong to independent synthetic fixtures for preregistration drift, year membership and PIT metadata; no repository data is loaded across that span."
+          }
+        },
+        {
           "locator": "tests/test_trial_ledger.py",
           "status": "clean",
           "classification": "no_spanning_interval",
@@ -35389,8 +36011,120 @@
           }
         }
       ],
-      "findings": [],
-      "remediation": []
+      "findings": [
+        {
+          "locator": "invest_ml/train/trial30_historical_oot.py:80",
+          "status": "violation",
+          "classification": "selection_decision",
+          "violation_details": [
+            {
+              "candidate_type": "in_range_token",
+              "path": "invest_ml/train/trial30_historical_oot.py",
+              "line_no": 80,
+              "line_sha256": "b13af7f5a7ea3a8a16d950f04be97ad988ab5192802ff54753aad8dfe36103a5",
+              "dates": [
+                "2024-04-01"
+              ],
+              "line": "EVALUATION_START = \"2024-04-01\"",
+              "category": "selection_decision",
+              "verdict": "violation",
+              "reason": "Production constant fixes the start of the Trial 30 selection and evaluation interval on the legacy holdout."
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "invest_ml/train/trial30_historical_oot.py",
+            "line_no": 80,
+            "line_sha256": "b13af7f5a7ea3a8a16d950f04be97ad988ab5192802ff54753aad8dfe36103a5",
+            "dates": [
+              "2024-04-01"
+            ],
+            "line": "EVALUATION_START = \"2024-04-01\"",
+            "category": "selection_decision",
+            "verdict": "violation",
+            "reason": "Production constant fixes the start of the Trial 30 selection and evaluation interval on the legacy holdout."
+          }
+        },
+        {
+          "locator": "invest_ml/train/trial30_historical_oot.py:81",
+          "status": "violation",
+          "classification": "selection_decision",
+          "violation_details": [
+            {
+              "candidate_type": "in_range_token",
+              "path": "invest_ml/train/trial30_historical_oot.py",
+              "line_no": 81,
+              "line_sha256": "8695b0321c39d891df1c3eb75c8c6bf792a183d4ba5e2e949878049c562e2901",
+              "dates": [
+                "2026-07-27"
+              ],
+              "line": "EVALUATION_END = \"2026-07-27\"",
+              "category": "selection_decision",
+              "verdict": "violation",
+              "reason": "Production constant fixes the end of the Trial 30 selection and evaluation interval on the legacy holdout."
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "in_range_token",
+            "path": "invest_ml/train/trial30_historical_oot.py",
+            "line_no": 81,
+            "line_sha256": "8695b0321c39d891df1c3eb75c8c6bf792a183d4ba5e2e949878049c562e2901",
+            "dates": [
+              "2026-07-27"
+            ],
+            "line": "EVALUATION_END = \"2026-07-27\"",
+            "category": "selection_decision",
+            "verdict": "violation",
+            "reason": "Production constant fixes the end of the Trial 30 selection and evaluation interval on the legacy holdout."
+          }
+        },
+        {
+          "locator": "invest_ml/train/trial30_historical_oot.py",
+          "status": "violation",
+          "classification": "spanning_selection_interval",
+          "violation_details": [
+            {
+              "candidate_type": "spanning_candidate",
+              "path": "invest_ml/train/trial30_historical_oot.py",
+              "file_sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+              "before_dates": [
+                "2022-11-17",
+                "2023-10-01"
+              ],
+              "after_dates": [
+                "2026-07-28"
+              ],
+              "category": "spanning_selection_interval",
+              "verdict": "violation",
+              "reason": "Production driver intentionally builds, scores and simulates a warm-up-through-end interval spanning the full legacy holdout; this is planned consumption, not documentation."
+            }
+          ],
+          "unverifiable_details": [],
+          "evidence": {
+            "candidate_type": "spanning_candidate",
+            "path": "invest_ml/train/trial30_historical_oot.py",
+            "file_sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+            "before_dates": [
+              "2022-11-17",
+              "2023-10-01"
+            ],
+            "after_dates": [
+              "2026-07-28"
+            ],
+            "category": "spanning_selection_interval",
+            "verdict": "violation",
+            "reason": "Production driver intentionally builds, scores and simulates a warm-up-through-end interval spanning the full legacy holdout; this is planned consumption, not documentation."
+          }
+        }
+      ],
+      "remediation": [
+        {
+          "severity": "blocking",
+          "action": "Do not adjudicate T3 on this hold-out; preserve each overlap and seek a new ruling."
+        }
+      ]
     },
     "artifacts": {
       "status": "unverifiable",
@@ -38804,8 +39538,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -38837,8 +39571,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -38870,8 +39604,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -38903,8 +39637,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -38936,8 +39670,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -38969,8 +39703,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39002,8 +39736,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39035,8 +39769,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39068,8 +39802,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39101,8 +39835,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39134,8 +39868,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39167,8 +39901,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39200,8 +39934,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39233,8 +39967,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39266,8 +40000,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39299,8 +40033,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39332,8 +40066,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39365,8 +40099,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39398,8 +40132,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39431,8 +40165,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39464,8 +40198,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39497,8 +40231,8 @@
             "category": "data_availability",
             "verdict": "clean",
             "reason": "此欄是 FinMind 價格資料覆蓋跨度，不是模型決策窗；真正決策窗 applies_to.panel_window 在 hold-out 前結束。",
-            "decision_window_ref": "applies_to.panel_window",
-            "producer": "invest_ml.train.freeze_lending_zero_activity_audit"
+            "producer": "invest_ml.train.freeze_lending_zero_activity_audit",
+            "decision_window_ref": "applies_to.panel_window"
           }
         },
         {
@@ -39539,10 +40273,14 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
             "market_exchange": "binance",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "evaluated_through": "2024-06-30",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "market_pairs_count": 224,
+            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "required_market_data": [
+              "OHLCV"
+            ],
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -39556,15 +40294,11 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "required_market_data": [
-              "OHLCV"
-            ],
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
             "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "evaluated_through": "2024-06-30",
-            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "market_pairs_count": 224,
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md"
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8"
           }
         },
         {
@@ -39605,10 +40339,14 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
             "market_exchange": "binance",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "evaluated_through": "2024-06-30",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "market_pairs_count": 224,
+            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "required_market_data": [
+              "OHLCV"
+            ],
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -39622,15 +40360,11 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "required_market_data": [
-              "OHLCV"
-            ],
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
             "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "evaluated_through": "2024-06-30",
-            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "market_pairs_count": 224,
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md"
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8"
           }
         },
         {
@@ -39671,10 +40405,14 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
             "market_exchange": "binance",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "evaluated_through": "2024-06-30",
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "market_pairs_count": 224,
+            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "required_market_data": [
+              "OHLCV"
+            ],
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -39688,15 +40426,11 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "required_market_data": [
-              "OHLCV"
-            ],
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
             "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "evaluated_through": "2024-06-30",
-            "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "market_pairs_count": 224,
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md"
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8"
           }
         }
       ],
@@ -39742,9 +40476,219 @@
       ]
     }
   },
-  "status": "unverifiable",
+  "status": "violation",
   "ok": false,
-  "findings": [],
+  "findings": [
+    {
+      "face": "notes",
+      "locator": "notes/mvp-runs/preregistration-trial30-historical-oot.md:7",
+      "status": "violation",
+      "classification": "selection_decision",
+      "violation_details": [
+        {
+          "candidate_type": "in_range_token",
+          "path": "notes/mvp-runs/preregistration-trial30-historical-oot.md",
+          "line_no": 7,
+          "line_sha256": "be65fb2ac6eee75235c8fcd28121749067f3de3cf42d8c46c3194d8c517d12e2",
+          "dates": [
+            "2024-04-01",
+            "2026-07-27"
+          ],
+          "line": "`2024-04-01～2026-07-27` 是否仍同時通過四個基礎經濟條件。正式執行直接驗證並載入 committed",
+          "category": "selection_decision",
+          "verdict": "violation",
+          "reason": "Trial 30 explicitly preregisters this legacy interval for one model evaluation; planned consumption disqualifies clean certification even before outcome access.",
+          "window": {
+            "declared": [
+              "2024-04-01",
+              "2026-07-27"
+            ],
+            "semantics": "half-open [lo, hi)",
+            "actual_last_date": "2026-07-26",
+            "holdout_overlap": [
+              "2024-04-01",
+              "2026-07-26"
+            ]
+          }
+        }
+      ],
+      "unverifiable_details": [],
+      "evidence": {
+        "candidate_type": "in_range_token",
+        "path": "notes/mvp-runs/preregistration-trial30-historical-oot.md",
+        "line_no": 7,
+        "line_sha256": "be65fb2ac6eee75235c8fcd28121749067f3de3cf42d8c46c3194d8c517d12e2",
+        "dates": [
+          "2024-04-01",
+          "2026-07-27"
+        ],
+        "line": "`2024-04-01～2026-07-27` 是否仍同時通過四個基礎經濟條件。正式執行直接驗證並載入 committed",
+        "category": "selection_decision",
+        "verdict": "violation",
+        "reason": "Trial 30 explicitly preregisters this legacy interval for one model evaluation; planned consumption disqualifies clean certification even before outcome access.",
+        "window": {
+          "declared": [
+            "2024-04-01",
+            "2026-07-27"
+          ],
+          "semantics": "half-open [lo, hi)",
+          "actual_last_date": "2026-07-26",
+          "holdout_overlap": [
+            "2024-04-01",
+            "2026-07-26"
+          ]
+        }
+      }
+    },
+    {
+      "face": "notes",
+      "locator": "notes/mvp-runs/preregistration-trial30-historical-oot.json",
+      "status": "violation",
+      "classification": "spanning_selection_interval",
+      "violation_details": [
+        {
+          "candidate_type": "spanning_candidate",
+          "path": "notes/mvp-runs/preregistration-trial30-historical-oot.json",
+          "file_sha256": "433540fe8e331d88eec3fd6f00b58533814c53b2ad6d6c89ed1010382606cc37",
+          "before_dates": [
+            "2022-11-17",
+            "2023-10-01"
+          ],
+          "after_dates": [
+            "2026-07-28"
+          ],
+          "category": "spanning_selection_interval",
+          "verdict": "violation",
+          "reason": "The closed machine preregistration binds a warm-up-through-evaluation interval that spans and intentionally consumes the legacy holdout."
+        }
+      ],
+      "unverifiable_details": [],
+      "evidence": {
+        "candidate_type": "spanning_candidate",
+        "path": "notes/mvp-runs/preregistration-trial30-historical-oot.json",
+        "file_sha256": "433540fe8e331d88eec3fd6f00b58533814c53b2ad6d6c89ed1010382606cc37",
+        "before_dates": [
+          "2022-11-17",
+          "2023-10-01"
+        ],
+        "after_dates": [
+          "2026-07-28"
+        ],
+        "category": "spanning_selection_interval",
+        "verdict": "violation",
+        "reason": "The closed machine preregistration binds a warm-up-through-evaluation interval that spans and intentionally consumes the legacy holdout."
+      }
+    },
+    {
+      "face": "code_windows",
+      "locator": "invest_ml/train/trial30_historical_oot.py:80",
+      "status": "violation",
+      "classification": "selection_decision",
+      "violation_details": [
+        {
+          "candidate_type": "in_range_token",
+          "path": "invest_ml/train/trial30_historical_oot.py",
+          "line_no": 80,
+          "line_sha256": "b13af7f5a7ea3a8a16d950f04be97ad988ab5192802ff54753aad8dfe36103a5",
+          "dates": [
+            "2024-04-01"
+          ],
+          "line": "EVALUATION_START = \"2024-04-01\"",
+          "category": "selection_decision",
+          "verdict": "violation",
+          "reason": "Production constant fixes the start of the Trial 30 selection and evaluation interval on the legacy holdout."
+        }
+      ],
+      "unverifiable_details": [],
+      "evidence": {
+        "candidate_type": "in_range_token",
+        "path": "invest_ml/train/trial30_historical_oot.py",
+        "line_no": 80,
+        "line_sha256": "b13af7f5a7ea3a8a16d950f04be97ad988ab5192802ff54753aad8dfe36103a5",
+        "dates": [
+          "2024-04-01"
+        ],
+        "line": "EVALUATION_START = \"2024-04-01\"",
+        "category": "selection_decision",
+        "verdict": "violation",
+        "reason": "Production constant fixes the start of the Trial 30 selection and evaluation interval on the legacy holdout."
+      }
+    },
+    {
+      "face": "code_windows",
+      "locator": "invest_ml/train/trial30_historical_oot.py:81",
+      "status": "violation",
+      "classification": "selection_decision",
+      "violation_details": [
+        {
+          "candidate_type": "in_range_token",
+          "path": "invest_ml/train/trial30_historical_oot.py",
+          "line_no": 81,
+          "line_sha256": "8695b0321c39d891df1c3eb75c8c6bf792a183d4ba5e2e949878049c562e2901",
+          "dates": [
+            "2026-07-27"
+          ],
+          "line": "EVALUATION_END = \"2026-07-27\"",
+          "category": "selection_decision",
+          "verdict": "violation",
+          "reason": "Production constant fixes the end of the Trial 30 selection and evaluation interval on the legacy holdout."
+        }
+      ],
+      "unverifiable_details": [],
+      "evidence": {
+        "candidate_type": "in_range_token",
+        "path": "invest_ml/train/trial30_historical_oot.py",
+        "line_no": 81,
+        "line_sha256": "8695b0321c39d891df1c3eb75c8c6bf792a183d4ba5e2e949878049c562e2901",
+        "dates": [
+          "2026-07-27"
+        ],
+        "line": "EVALUATION_END = \"2026-07-27\"",
+        "category": "selection_decision",
+        "verdict": "violation",
+        "reason": "Production constant fixes the end of the Trial 30 selection and evaluation interval on the legacy holdout."
+      }
+    },
+    {
+      "face": "code_windows",
+      "locator": "invest_ml/train/trial30_historical_oot.py",
+      "status": "violation",
+      "classification": "spanning_selection_interval",
+      "violation_details": [
+        {
+          "candidate_type": "spanning_candidate",
+          "path": "invest_ml/train/trial30_historical_oot.py",
+          "file_sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+          "before_dates": [
+            "2022-11-17",
+            "2023-10-01"
+          ],
+          "after_dates": [
+            "2026-07-28"
+          ],
+          "category": "spanning_selection_interval",
+          "verdict": "violation",
+          "reason": "Production driver intentionally builds, scores and simulates a warm-up-through-end interval spanning the full legacy holdout; this is planned consumption, not documentation."
+        }
+      ],
+      "unverifiable_details": [],
+      "evidence": {
+        "candidate_type": "spanning_candidate",
+        "path": "invest_ml/train/trial30_historical_oot.py",
+        "file_sha256": "8d744c21ff2e3052bc2bf521eddb6bd3719719218fdb62e4d584f0fa28cc4ff6",
+        "before_dates": [
+          "2022-11-17",
+          "2023-10-01"
+        ],
+        "after_dates": [
+          "2026-07-28"
+        ],
+        "category": "spanning_selection_interval",
+        "verdict": "violation",
+        "reason": "Production driver intentionally builds, scores and simulates a warm-up-through-end interval spanning the full legacy holdout; this is planned consumption, not documentation."
+      }
+    }
+  ],
   "remediation": [
     {
       "face": "trials",
@@ -39760,6 +40704,16 @@
       "face": "reports",
       "severity": "blocking",
       "action": "Restore readable, structured evidence before relying on this face."
+    },
+    {
+      "face": "notes",
+      "severity": "blocking",
+      "action": "Do not adjudicate T3 on this hold-out; preserve each overlap and seek a new ruling."
+    },
+    {
+      "face": "code_windows",
+      "severity": "blocking",
+      "action": "Do not adjudicate T3 on this hold-out; preserve each overlap and seek a new ruling."
     },
     {
       "face": "artifacts",
@@ -39877,5 +40831,5 @@
       }
     ]
   },
-  "sha256": "6a390f8a341c6b33c6672aef24c55a810aacb3d08f550ac79dc88722fea8fb75"
+  "sha256": "cf16917f6561dd88ad036bb06f3ebb652f144b354ea53fec76abdc85f582feb0"
 }

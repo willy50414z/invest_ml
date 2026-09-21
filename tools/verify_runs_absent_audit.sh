@@ -65,8 +65,11 @@ import json, sys
 lines=[line for line in sys.stdin.read().splitlines() if line.startswith("{")]
 if not lines: raise SystemExit(1)
 p=json.loads(lines[-1])
+faces=p.get("face_statuses", {})
 ok=(p.get("artifact_valid") is True and p.get("reason")=="audit_not_clean"
-    and p.get("status")=="unverifiable" and p.get("ok") is False
+    and p.get("status")=="violation" and p.get("ok") is False
+    and faces.get("notes")=="violation"
+    and faces.get("code_windows")=="violation"
     and p.get("failed_checks")==[])
 raise SystemExit(0 if ok else 1)
 '

@@ -1541,8 +1541,8 @@ def test_stale_classification_is_unverifiable(tmp_path: Path) -> None:
     )
 
 
-def test_working_tree_scan_is_clean_on_code_windows_but_still_not_ok() -> None:
-    """The moved window clears code use, while P16/reports/registry keep T3 closed.
+def test_working_tree_scan_records_trial30_planned_consumption() -> None:
+    """Trial 30 truthfully consumes the legacy window while T3-v2 stays separate.
 
     This deliberately scans the working tree rather than the committed artifact.
     The final ``--check`` gates artifact freshness and window binding after refreeze.
@@ -1550,12 +1550,12 @@ def test_working_tree_scan_is_clean_on_code_windows_but_still_not_ok() -> None:
     scan = scan_repository(Path(__file__).resolve().parents[1], expected_holdout=EXPECTED)
 
     assert scan["ok"] is False
-    assert scan["status"] == "unverifiable"
+    assert scan["status"] == "violation"
     assert {name: face["status"] for name, face in scan["faces"].items()} == {
         "trials": "unverifiable",
         "reports": "unverifiable",
-        "notes": "clean",
-        "code_windows": "clean",
+        "notes": "violation",
+        "code_windows": "violation",
         "artifacts": "unverifiable",
         "registry": "unverifiable",
     }
@@ -2039,12 +2039,12 @@ def test_committed_holdout_audit_is_fresh_but_not_clean() -> None:
     assert resolution.face_statuses == {
         "trials": "unverifiable",
         "reports": "unverifiable",
-        "notes": "clean",
-        "code_windows": "clean",
+        "notes": "violation",
+        "code_windows": "violation",
         "artifacts": "unverifiable",
         "registry": "unverifiable",
     }
-    assert resolution.status == "unverifiable"
+    assert resolution.status == "violation"
     assert resolution.ok is False
 
 
