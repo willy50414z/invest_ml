@@ -12,6 +12,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import stat
@@ -72,6 +73,9 @@ _RANGE_LITERAL_RE = re.compile(
 _DATE_LIKE_KEY_RE = re.compile(
     r"(?i)^(?:date|time|datetime|timestamp|as_of|start|end|from|to|at|evaluated_on)$"
     r"|_(?:date|datetime|timestamp|as_of|start|end|at)$"
+)
+_AWARE_RFC3339_RE = re.compile(
+    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})\Z"
 )
 _DATE_LIKE_YMD_RE = re.compile(
     r"(?<!\d)\d{4}(?P<separator>[-/.])\d{1,2}(?P=separator)\d{1,2}(?!\d)"
@@ -160,6 +164,16 @@ AUDIT_DEFINITION: dict[str, Any] = {
             "Exclude only values in the closed status enum at "
             "boundary_warmup.rows[].coverage_status_at_select_start. Valid paired dates remain "
             "intervals; all other unpaired or malformed values fail closed as report_window candidates."
+        ),
+        "closed_structured_jsonl": (
+            "Only runs/trial31-financial-dynamics/events.jsonl is decoded as strict one-object-per-line "
+            "JSON so its nested start/end window remains explicit evidence; every other JSONL report "
+            "keeps the legacy text treatment."
+        ),
+        "closed_csv_interval_pairs": (
+            "Only runs/trial31-financial-dynamics/result-package/trade-ledger.csv binds entry_date "
+            "and exit_date as a per-row interval. Missing, duplicate, malformed, or reversed endpoints "
+            "fail closed as report_window candidates."
         ),
         "binary_files": (
             "Unicode decoding failures become hash-bound binary_asset candidates. JSON and I/O errors "
@@ -760,6 +774,36 @@ _MECHANICAL_NON_TEMPORAL_SCHEMAS: dict[
             ("key", "sources"),
         ): "trial30_membership_sources",
     },
+    ("runs", "trial31-financial-dynamics", "preflight.json"): {
+        (
+            ("key", "descriptor"),
+            ("key", "sources"),
+        ): "trial31_universe_sources",
+        (
+            ("key", "identity"),
+            ("key", "universe"),
+            ("key", "sources"),
+        ): "trial31_universe_sources",
+    },
+    (
+        "runs",
+        "trial31-financial-dynamics",
+        "result-package",
+        "identity.json",
+    ): {
+        (
+            ("key", "universe"),
+            ("key", "sources"),
+        ): "trial31_universe_sources",
+    },
+    (
+        "runs",
+        "trial31-financial-dynamics",
+        "result-package",
+        "universe-manifest.json",
+    ): {
+        (("key", "sources"),): "trial31_universe_sources",
+    },
     (
         "runs",
         "t1_smoke",
@@ -853,6 +897,29 @@ REPORT_STATUS_ENUM_PATHS = {
         ("key", "coverage_status_at_select_start"),
     ): frozenset({"available", "mixed", "source_not_started"}),
 }
+_STRUCTURED_JSONL_REPORT_SCOPES = frozenset(
+    {"runs/trial31-financial-dynamics/events.jsonl"}
+)
+_CSV_INTERVAL_PAIR_SCHEMAS = {
+    "runs/trial31-financial-dynamics/result-package/trade-ledger.csv": (
+        "symbol",
+        "entry_date",
+        "exit_date",
+        "gross_return",
+        "net_return",
+        "notional",
+    ),
+}
+_TRIAL31_EVENT_SCHEMA = "invest_ml.trial31_event/v1"
+_TRIAL31_EVENT_STATES = frozenset(
+    {
+        "preregistered",
+        "outcome_access_started",
+        "completed_pass",
+        "completed_fail",
+        "execution_failed",
+    }
+)
 _NON_TEMPORAL_IDENTIFIER_NAMESPACES = {
     "code_scope": frozenset({"invest_ml", "tests"}),
     "registry_table": frozenset({"test_batches", "test_results"}),
@@ -1571,6 +1638,9 @@ def _mechanical_non_temporal_match(
             elif rule_id == "trial30_membership_sources":
                 if value != ["price", "chip"]:
                     reason = "value_outside_trial30_membership_source_enum"
+            elif rule_id == "trial31_universe_sources":
+                if value != ["price", "chip"]:
+                    reason = "value_outside_trial31_universe_source_enum"
             elif rule_id == "tw_symbol_list":
                 if not (
                     isinstance(value, (list, tuple))
@@ -2217,6 +2287,79 @@ def _parsed_text_interval(
     return None, locator
 
 
+def _aware_rfc3339(value: Any) -> datetime | None:
+    """Parse one timezone-aware RFC3339 timestamp without accepting date-only values."""
+    if not isinstance(value, str) or _AWARE_RFC3339_RE.fullmatch(value) is None:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None
+
+
+def _trial31_event_rows(text: str) -> list[tuple[int, dict[str, Any]]]:
+    """Decode and validate the exact Trial 31 append-only event-log shape."""
+    rows: list[tuple[int, dict[str, Any]]] = []
+    for line_number, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        row = _json_loads_strict(line)
+        if not isinstance(row, dict):
+            raise ValueError(f"line {line_number} is not an object")
+        required = {
+            "created_at",
+            "details",
+            "event_sha256",
+            "previous_event_sha256",
+            "schema",
+            "state",
+            "trial_count",
+            "trial_id",
+        }
+        if not required <= set(row):
+            raise ValueError(f"line {line_number} omits required event fields")
+        if row.get("schema") != _TRIAL31_EVENT_SCHEMA:
+            raise ValueError(f"line {line_number} has an unexpected event schema")
+        if row.get("state") not in _TRIAL31_EVENT_STATES:
+            raise ValueError(f"line {line_number} has an unexpected event state")
+        if row.get("trial_count") != "30 -> 31" or row.get("trial_id") != "financial-dynamics-trial31":
+            raise ValueError(f"line {line_number} has an unexpected trial identity")
+        if _aware_rfc3339(row.get("created_at")) is None:
+            raise ValueError(f"line {line_number} has an invalid created_at")
+        if not isinstance(row.get("details"), dict):
+            raise ValueError(f"line {line_number} details is not an object")
+        event_sha = row.get("event_sha256")
+        previous_sha = row.get("previous_event_sha256")
+        if (
+            not isinstance(event_sha, str)
+            or _SHA256_RE.fullmatch(event_sha) is None
+            or (
+                previous_sha is not None
+                and (
+                    not isinstance(previous_sha, str)
+                    or _SHA256_RE.fullmatch(previous_sha) is None
+                )
+            )
+        ):
+            raise ValueError(f"line {line_number} has an invalid hash-chain field")
+        if row["state"] == "outcome_access_started":
+            screen = row["details"].get("screen")
+            if not isinstance(screen, dict) or set(screen) != {"start", "end"}:
+                raise ValueError(f"line {line_number} has an invalid screen window")
+        rows.append((line_number, row))
+    if not rows:
+        raise ValueError("closed JSONL report has no event rows")
+    return rows
+
+
+def _finite_number(value: str) -> bool:
+    try:
+        return math.isfinite(float(value))
+    except (TypeError, ValueError):
+        return False
+
+
 def _csv_usage_windows(
     text: str,
     *,
@@ -2231,6 +2374,89 @@ def _csv_usage_windows(
         return None
     if not rows:
         return None
+    closed_header = _CSV_INTERVAL_PAIR_SCHEMAS.get(schema_scope or "")
+    if closed_header is not None:
+        start_name, end_name = closed_header[1:3]
+        pair_locator = f"{start_name}/{end_name}"
+        if tuple(rows[0]) != closed_header:
+            locator = f"line[1].{pair_locator}"
+            value = {
+                "headers": rows[0],
+                "expected_headers": list(closed_header),
+            }
+            if report_window_candidates is not None:
+                _append_report_window_candidate(
+                    report_window_candidates,
+                    locator=locator,
+                    value=value,
+                )
+                disposition = "legacy_report_candidate"
+            else:
+                disposition = "legacy_malformed"
+            _emit_finding(
+                findings,
+                path=(("line", "1"), ("pair", pair_locator), ("position", "header")),
+                value=value,
+                disposition=disposition,
+                kind="unresolved",
+                schema_scope=schema_scope,
+            )
+            return [], [locator] if report_window_candidates is None else []
+
+        start_column, end_column = 1, 2
+        intervals: list[tuple[str, tuple[date, date]]] = []
+        malformed: list[str] = []
+        data_rows = rows[1:] or [[]]
+        for line_number, row in enumerate(data_rows, 2):
+            locator = f"line[{line_number}].{pair_locator}"
+            start_value = row[start_column] if start_column < len(row) else ""
+            end_value = row[end_column] if end_column < len(row) else ""
+            value = {
+                "row": row,
+                start_name: start_value,
+                end_name: end_value,
+            }
+            start_at, end_at = _aware_rfc3339(start_value), _aware_rfc3339(end_value)
+            row_valid = (
+                len(row) == len(closed_header)
+                and re.fullmatch(r"[0-9]{4}", row[0]) is not None
+                and all(_finite_number(row[index]) for index in (3, 4, 5))
+            )
+            interval = (
+                (start_at.date(), end_at.date())
+                if row_valid
+                and start_at is not None
+                and end_at is not None
+                and start_at <= end_at
+                else None
+            )
+            if interval is not None:
+                intervals.append((locator, interval))
+                disposition = "legacy_interval"
+            elif report_window_candidates is not None:
+                _append_report_window_candidate(
+                    report_window_candidates,
+                    locator=locator,
+                    value=value,
+                )
+                disposition = "legacy_report_candidate"
+            else:
+                malformed.append(locator)
+                disposition = "legacy_malformed"
+            _emit_finding(
+                findings,
+                path=(
+                    ("line", str(line_number)),
+                    ("pair", pair_locator),
+                    ("position", f"{start_column}:{end_column}"),
+                ),
+                value=value,
+                disposition=disposition,
+                kind="interval" if interval is not None else "unresolved",
+                interval=interval,
+                schema_scope=schema_scope,
+            )
+        return intervals, malformed
     fields: list[tuple[int, str]] = []
     for index, header in enumerate(rows[0]):
         normalized = header.strip().lower().replace("-", "_")
@@ -3106,10 +3332,16 @@ def _scan_run_reports(
                 )
             )
             continue
-        structured = path.suffix.lower() == ".json"
+        structured_jsonl = locator in _STRUCTURED_JSONL_REPORT_SCOPES
+        jsonl_rows: list[tuple[int, dict[str, Any]]] | None = None
+        structured = path.suffix.lower() == ".json" or structured_jsonl
         if structured:
             try:
-                payload: Any = _json_loads_strict(text)
+                if structured_jsonl:
+                    jsonl_rows = _trial31_event_rows(text)
+                    payload = {"events": [row for _, row in jsonl_rows]}
+                else:
+                    payload = _json_loads_strict(text)
             except DuplicateJSONKeyError as exc:
                 records.append(
                     _record(
@@ -3125,6 +3357,15 @@ def _scan_run_reports(
                         locator,
                         classification="report_unreadable",
                         unverifiable_details=[f"report parse failed: {type(exc).__name__}"],
+                    )
+                )
+                continue
+            except ValueError as exc:
+                records.append(
+                    _record(
+                        locator,
+                        classification="report_unreadable",
+                        unverifiable_details=[f"report parse failed: {exc}"],
                     )
                 )
                 continue
@@ -3146,8 +3387,23 @@ def _scan_run_reports(
         raw_report_candidates: list[dict[str, Any]] = []
         report_findings: list[RangeFinding] = []
         try:
-            intervals, malformed = (
-                _usage_windows(
+            if jsonl_rows is not None:
+                intervals = []
+                malformed = []
+                for line_number, row in jsonl_rows:
+                    row_intervals, row_malformed = _usage_windows(
+                        row,
+                        path=(("line", str(line_number)),),
+                        holdout=holdout,
+                        consume_date_like_points=True,
+                        report_window_candidates=raw_report_candidates,
+                        findings=report_findings,
+                        schema_scope=locator,
+                    )
+                    intervals.extend(row_intervals)
+                    malformed.extend(row_malformed)
+            elif structured:
+                intervals, malformed = _usage_windows(
                     payload,
                     holdout=holdout,
                     consume_date_like_points=True,
@@ -3155,15 +3411,14 @@ def _scan_run_reports(
                     findings=report_findings,
                     schema_scope=locator,
                 )
-                if structured
-                else _text_usage_windows(
+            else:
+                intervals, malformed = _text_usage_windows(
                     text,
                     csv_mode=path.suffix.lower() == ".csv",
                     report_window_candidates=raw_report_candidates,
                     findings=report_findings,
                     schema_scope=locator,
                 )
-            )
         except RangeFindingIdentityError as exc:
             records.append(
                 _record(
@@ -3206,11 +3461,19 @@ def _scan_run_reports(
                 )
             candidate["_key"] = _classification_key(candidate)
             classified_candidates.append(candidate)
-        candidates = (
-            _report_date_candidates(payload)
-            if structured
-            else _text_report_date_candidates(text)
-        )
+        if jsonl_rows is not None:
+            candidates = [
+                candidate
+                for line_number, row in jsonl_rows
+                for candidate in _report_date_candidates(
+                    row,
+                    path=(("line", str(line_number)),),
+                )
+            ]
+        elif structured:
+            candidates = _report_date_candidates(payload)
+        else:
+            candidates = _text_report_date_candidates(text)
         candidate_details, candidate_evidence = _unconsumed_report_candidate_details(
             candidates,
             intervals,
@@ -3237,7 +3500,7 @@ def _scan_run_reports(
                 locator,
                 classification=(
                     "run_report_metadata"
-                    if path.suffix.lower() == ".json"
+                    if structured
                     else "run_report_text_metadata"
                 ),
                 violation_details=overlaps,

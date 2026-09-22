@@ -1,0 +1,13 @@
+{
+  "basic_strategy_success": true,
+  "decision": "screen_pass_not_verdict",
+  "independent_confirmation": false,
+  "not_a_formal_verdict": true,
+  "online_fdr_used": false,
+  "p_value": null,
+  "promotion_eligible": false,
+  "schema": "invest_ml.trial31_result/v1",
+  "terminal_state": "completed_pass",
+  "trial_count": "30 -> 31",
+  "trial_id": "financial-dynamics-trial31"
+}

@@ -1,0 +1,92 @@
+{
+  "closed_exact_set": true,
+  "files": {
+    "daily-equity.csv": {
+      "sha256": "19542f4d335e4765a850687e64d39b9c5437a953e31e521f12b75b041bff7f26",
+      "size": 20940
+    },
+    "data-manifest.json": {
+      "sha256": "7656899e0397fa633c3767ee6717be136600d523aecff9c01a6c0e56bc86b3f4",
+      "size": 137
+    },
+    "diagnostics.json": {
+      "sha256": "1224a5a0e5ac96bc37fbdb454161cffc50e0bcddc602a936a71d1867a8af6e94",
+      "size": 1078
+    },
+    "feature-spec.json": {
+      "sha256": "1881008145b2233148573e288abd8500fb31ea917033254898a434a6dc138a24",
+      "size": 680
+    },
+    "gate-evaluation.json": {
+      "sha256": "05a083e1ac8ae2b5b9765656d0a2490e081d75af103544d449c0697c522b6940",
+      "size": 537
+    },
+    "identity.json": {
+      "sha256": "7c29caf553c41525bb077d1a840f8f4e406534cb73a21cb027d8368f8112e758",
+      "size": 2598
+    },
+    "model-seed1.txt": {
+      "sha256": "1555aa38481a666027b84171051dcb923e3826a1cc44951b0b1a234b87d27503",
+      "size": 1069315
+    },
+    "model-seed2.txt": {
+      "sha256": "6a2d8f9945607fc64d52c44502def85012ad25d60f2b9dc6b75f380fe2fe6082",
+      "size": 1069200
+    },
+    "model-seed3.txt": {
+      "sha256": "61d250698ada8eb478c07107a76e0ecfc0d0d6f8065964501226132b0dc08a3b",
+      "size": 1069321
+    },
+    "model-seed4.txt": {
+      "sha256": "590a73ef3edbce37d36c83901d8b2da3869b2f2a932112e2c2665f93098ec9bb",
+      "size": 1069394
+    },
+    "model-seed5.txt": {
+      "sha256": "92724293a17ab8b2e575a2a9b3e720a7ef317c508d00755183c58b91fce77260",
+      "size": 1069127
+    },
+    "preregistration.json": {
+      "sha256": "5fbea9a231c65133eaf90de9e83b37e668a29531761538f5765882541f60b933",
+      "size": 4781
+    },
+    "raw-metrics.json": {
+      "sha256": "a0a0d116e084325255f7a4dd00292c6b3db0edc6c91e688287744682c4411ada",
+      "size": 165
+    },
+    "result.json": {
+      "sha256": "b0809a84b0054e55ef9124d5222960f24eaafe0591058e6485f61ef30356bf0f",
+      "size": 379
+    },
+    "source-audit.json": {
+      "sha256": "50547e33b08422f1450714f51ad12a4a067371d2a97025bc97df701f9d1bf914",
+      "size": 5147
+    },
+    "t3-v2-after.json": {
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "size": 1678
+    },
+    "t3-v2-before.json": {
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "size": 1678
+    },
+    "threshold.json": {
+      "sha256": "6dad3e847fc88996a24e8cfa26eff31edc587072fbed23a485942126e1df53e1",
+      "size": 47
+    },
+    "trade-ledger.csv": {
+      "sha256": "9f1a41d97d4110b92b5898e7b51deecfabd86721512e46b99881172e20dadb49",
+      "size": 23497
+    },
+    "trial29-comparison.json": {
+      "sha256": "6a4266107f24b4ba8b15cb9a10a859295cc26348df5f47081e6396e991ba899c",
+      "size": 619
+    },
+    "universe-manifest.json": {
+      "sha256": "70c10942f72e5342426ecd911951aeabde963679ed8a21dd072463f3047d5a38",
+      "size": 36384
+    }
+  },
+  "manifest_sha256": "4dafe79cd61cd7d7e2a9e90a020314e0bf9cea49f1ec7bc1fa3a16cb99ad6659",
+  "schema": "invest_ml.trial31_result_package/v1",
+  "trial_id": "financial-dynamics-trial31"
+}

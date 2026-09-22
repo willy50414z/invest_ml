@@ -1,0 +1,114 @@
+{
+  "direction": "long",
+  "eligibility_set_sha256": "21fb0429b48325d112ad3a06c71739265a981202a41c5a6ce880043b5928cf6a",
+  "enrich_window": [
+    "2013-08-19",
+    "2024-01-01"
+  ],
+  "entry_delay": 1,
+  "execution_policy": "entry_next_bar_first_passage/v2",
+  "feature_spec_id": "a86d0fdb6e6e",
+  "features": [
+    "ret_1",
+    "ret_5",
+    "ret_20",
+    "bias_20",
+    "bias_60",
+    "rsi_14",
+    "atr_pct_14",
+    "macd_hist_norm",
+    "bull_struct",
+    "bear_struct",
+    "broke_prev_high",
+    "fund_roe",
+    "fund_net_margin",
+    "fund_revenue_growth",
+    "fund_debt_to_equity",
+    "div_cash_yield",
+    "fund_roa",
+    "fund_gross_margin",
+    "fund_operating_margin",
+    "fund_op_income_growth",
+    "fund_net_income_growth",
+    "fund_cash_flow_ratio",
+    "fund_debt_ratio",
+    "fund_interest_coverage",
+    "fund_roe_qoq_delta",
+    "fund_gross_margin_qoq_delta",
+    "fund_operating_margin_qoq_delta",
+    "fund_debt_ratio_qoq_delta"
+  ],
+  "fee": 0.005,
+  "independent_confirmation": false,
+  "label": {
+    "horizon": 20,
+    "sl": 0.05,
+    "tp": 0.1
+  },
+  "missing_policy": "price_complete_financial_native_nan_nonfinite_to_nan/v1",
+  "model": "lightgbm.LGBMClassifier",
+  "model_params": {
+    "colsample_bytree": 0.8,
+    "learning_rate": 0.05,
+    "min_child_samples": 200,
+    "n_estimators": 300,
+    "n_jobs": -1,
+    "num_leaves": 31,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "verbose": -1
+  },
+  "not_a_formal_verdict": true,
+  "promotion_eligible": false,
+  "schema": "invest_ml.financial_dynamics_screen/v1",
+  "screen": {
+    "end": "2023-12-31",
+    "start": "2022-02-01"
+  },
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "select": {
+    "end": "2021-12-31",
+    "start": "2021-01-01"
+  },
+  "slots": 10,
+  "split_policy": "purged_segments/v1",
+  "target": "1{label > 0}",
+  "threshold_q": 0.99,
+  "tier": "mid_small",
+  "train": {
+    "end": "2020-12-31",
+    "start": "2015-01-01"
+  },
+  "trial_count": "30 -> 31",
+  "trial_id": "financial-dynamics-trial31",
+  "universe": {
+    "members_sha256": "1fee77d73dedfc7209e01ab5c95716d172b9c44361061e86a1b898a0e0d77f58",
+    "membership_counts": {
+      "2015": 272,
+      "2016": 273,
+      "2017": 282,
+      "2018": 280,
+      "2019": 279,
+      "2020": 284,
+      "2021": 287,
+      "2022": 294,
+      "2023": 295
+    },
+    "min_bars": 60,
+    "rank_hi": 450,
+    "rank_lo": 151,
+    "ranking_rule": "mean daily price.value over calendar year (year - 1)",
+    "schema": "invest_ml.pit_liquidity_universe/v1",
+    "sources": [
+      "price",
+      "chip"
+    ],
+    "tier": "mid_small"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "U_offered": 0.4911510442446451,
+  "by_year": {
+    "2022": {
+      "bars": {
+        "end": "2023-02-09",
+        "start": "2022-02-07"
+      },
+      "cagr": 0.297203,
+      "entries": 922,
+      "expectancy": 0.015673,
+      "final_equity": 1.298822,
+      "max_drawdown": -0.139785,
+      "max_drawdown_magnitude": 0.139785,
+      "net_total_return": 0.298822,
+      "trades": 190,
+      "win_rate": 0.510526
+    },
+    "2023": {
+      "bars": {
+        "end": "2023-12-29",
+        "start": "2023-01-03"
+      },
+      "cagr": -0.006804,
+      "entries": 30,
+      "expectancy": -0.007178,
+      "final_equity": 0.993294,
+      "max_drawdown": -0.023059,
+      "max_drawdown_magnitude": 0.023059,
+      "net_total_return": -0.006706,
+      "trades": 9,
+      "win_rate": 0.333333
+    }
+  },
+  "cagr": 0.14435383892352438,
+  "cannot_change_decision": true,
+  "daily_spearman": 0.01606109104034856,
+  "diagnostic_only": true,
+  "effective_days": 118,
+  "fill_ratio": 0.20903361344537816,
+  "stress_cagr": 0.08703070082757214,
+  "stress_fee": 0.01,
+  "trade_count": 199
+}

@@ -30,7 +30,7 @@ Prospective T3-v2 的 boundary 是 `2026-10-21`。`boundary` 不是績效門檻�
 | Trial 29 | 勝率 48.5849%、期望值 +1.3868%、累積淨報酬 +29.1707%、最大回撤 11.8668%；四條件全過 | 目前唯一可行的開發候選 | 不是獨立確認、不是 booked verdict |
 | Trial 30 | `execution_failed`，沒有 trade ledger 或績效 | 證明 historical OOT 執行路徑曾啟動並暴露工程錯誤 | 不能沿用 Trial 29 數字，也不能把它算成策略通過或失敗 |
 | T3-v2 | 候選與 boundary 已封存，等待 467 個正式 sessions | 是 Trial 29 的合法 prospective 出口 | 不能提前讀 outcome、縮窗、換模型或重設 family |
-| Trial 31 | 本文件撰寫時尚未執行；OpenSpec 計畫已建立 | 可立即驗證新的財務動態假說 | 即使 screen 通過，在新 future hold-out 前仍不是正式確認 |
+| Trial 31 | 勝率 50.2513%、期望值 +1.4640%、累積淨報酬 +29.0112%、最大回撤 13.9785%；四條件全過 | 新財務動態候選通過開發性 screen | burned-window 結果，不是獨立確認或 booked verdict |
 
 Trial 29 的主要限制是 2023 年只有 10 筆交易，全年淨報酬約 +0.09%，而 q99 內 daily Spearman 只有 +0.00635；因此其整體 +29.17% 幾乎由 2022 貢獻，跨年度穩健性仍弱。
 
@@ -82,8 +82,9 @@ DB／Feather 已確認有 40 個財報數值欄與 26 個財務比率欄，兩�
 
 2022–2023 已被既有研究反覆觀察，因此 Trial 31 的結果只能回答「這個封閉假說在既有開發窗是否值得保留」，不能回答「未來是否確定有效」。
 
-## 下一步
+## 完成狀態與下一步
 
-直接 apply [`train-trial31-pit-fundamental-dynamics`](../../openspec/changes/train-trial31-pit-fundamental-dynamics/proposal.md)：先完成 outcome-blind 欄位／PIT audit；若契約通過就不中斷地完成預註冊、測試、唯一正式 run、績效 package 與文件同步。若 audit 發現必要欄位或 PIT 契約問題，才以單一 blocker 停止。
-
-Trial 29 的 prospective T3-v2 同時維持等待，不被 Trial 31 修改。
+Outcome-blind audit 已 GO，唯一正式 run 已完成 `screen_pass_not_verdict`；完整數值與限制見
+[`20260922Z-trial31-financial-dynamics-results.md`](./20260922Z-trial31-financial-dynamics-results.md)。
+不再以相同舊窗調整或重跑 Trial 31。Trial 29 的 prospective T3-v2 同時維持等待，且本次執行前後
+root SHA 完全相同；Trial 31 若要取得正式確認，也必須另立未來 hold-out。

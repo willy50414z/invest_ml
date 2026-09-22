@@ -348,10 +348,9 @@ def test_real_report_shape_first_findings_are_all_reconciled() -> None:
         row["classification"] == "shape_first_candidates_unreconciled"
         for row in reports["unverifiable_hits"]
     )
-    # The refreshed generation adds the T1-v1 report, its backup surface, and
-    # Trial 30's exact-scope membership-source declaration. Keep the count exact
-    # so a future producer-shape drift remains visible.
-    assert reports["counts"]["mechanical_non_temporal"] == 337
+    # Trial 31 adds four exact-scope price/chip source declarations. Keep the
+    # count exact so a future producer-shape drift remains visible.
+    assert reports["counts"]["mechanical_non_temporal"] == 341
     assert reports["counts"]["mechanical_container"] == 908
 
 

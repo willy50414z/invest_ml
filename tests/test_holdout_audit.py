@@ -4012,3 +4012,282 @@ def test_trial30_membership_sources_reject_identity_drift() -> None:
     assert hit.kind == "unresolved"
     assert hit.schema_match is not None
     assert hit.schema_match.reason == "value_outside_trial30_membership_source_enum"
+
+
+def _trial31_event_row() -> dict[str, Any]:
+    return {
+        "created_at": "2026-09-22T16:46:23Z",
+        "details": {
+            "screen": {"start": "2022-02-01", "end": "2023-12-31"}
+        },
+        "event_sha256": "a" * 64,
+        "previous_event_sha256": None,
+        "schema": "invest_ml.trial31_event/v1",
+        "state": "outcome_access_started",
+        "trial_count": "30 -> 31",
+        "trial_id": "financial-dynamics-trial31",
+    }
+
+
+def _scan_one_report(
+    tmp_path: Path,
+    logical: str,
+    text: str,
+) -> list[dict[str, Any]]:
+    path = tmp_path / "source"
+    _write(path, text)
+    _, records, _ = H._scan_run_reports(
+        tmp_path,
+        (HOLDOUT_START, HOLDOUT_END),
+        lambda source: source.read_text(encoding="utf-8"),
+        paths=[(logical, path, {"recorded_mtime": path.stat().st_mtime})],
+    )
+    return records
+
+
+def test_trial31_event_jsonl_uses_exact_scope_structured_parser(tmp_path: Path) -> None:
+    logical = "runs/trial31-financial-dynamics/events.jsonl"
+    records = _scan_one_report(
+        tmp_path,
+        logical,
+        json.dumps(_trial31_event_row()) + "\n",
+    )
+
+    assert not any(
+        row["classification"] == "shape_first_candidates_unreconciled"
+        for row in records
+    )
+    report = next(row for row in records if row["locator"] == logical)
+    assert report["violation_details"] == []
+    assert "line[1].details.screen.start/end" in report["evidence"]["ranges_checked"]
+
+
+def test_trial31_event_jsonl_overlap_is_a_violation(tmp_path: Path) -> None:
+    row = _trial31_event_row()
+    row["details"]["screen"] = {
+        "start": HOLDOUT_START.isoformat(),
+        "end": (HOLDOUT_START + timedelta(days=1)).isoformat(),
+    }
+    records = _scan_one_report(
+        tmp_path,
+        "runs/trial31-financial-dynamics/events.jsonl",
+        json.dumps(row) + "\n",
+    )
+
+    report = next(row for row in records if row["classification"] == "run_report_metadata")
+    assert report["status"] == "violation"
+    assert report["violation_details"][0]["field"] == "line[1].details.screen.start/end"
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        {"schema": "invest_ml.unknown/v1"},
+        {"state": "unknown"},
+        {"created_at": "2026-09-22T16:46:23"},
+        {"details": {}},
+    ],
+)
+def test_trial31_event_jsonl_schema_drift_fails_closed(
+    tmp_path: Path,
+    mutation: dict[str, Any],
+) -> None:
+    row = _trial31_event_row()
+    row.update(mutation)
+    records = _scan_one_report(
+        tmp_path,
+        "runs/trial31-financial-dynamics/events.jsonl",
+        json.dumps(row) + "\n",
+    )
+
+    assert records[0]["classification"] == "report_unreadable"
+    assert records[0]["status"] == "unverifiable"
+
+
+def test_trial31_event_jsonl_duplicate_key_fails_closed(tmp_path: Path) -> None:
+    text = json.dumps(_trial31_event_row()).replace(
+        '"schema": "invest_ml.trial31_event/v1"',
+        '"schema": "invest_ml.trial31_event/v1", "schema": "invest_ml.trial31_event/v1"',
+    )
+    records = _scan_one_report(
+        tmp_path,
+        "runs/trial31-financial-dynamics/events.jsonl",
+        text + "\n",
+    )
+
+    assert records[0]["classification"] == "report_duplicate_json_key"
+    assert records[0]["status"] == "unverifiable"
+
+
+def test_trial31_event_jsonl_unknown_date_text_remains_unreconciled(
+    tmp_path: Path,
+) -> None:
+    row = _trial31_event_row()
+    row["unknown"] = "2022-01-01 through 2027-01-01"
+    records = _scan_one_report(
+        tmp_path,
+        "runs/trial31-financial-dynamics/events.jsonl",
+        json.dumps(row) + "\n",
+    )
+
+    assert any(
+        record["classification"] == "shape_first_candidates_unreconciled"
+        for record in records
+    )
+
+
+def test_trial31_event_content_at_unknown_scope_gets_no_clearance(tmp_path: Path) -> None:
+    records = _scan_one_report(
+        tmp_path,
+        "runs/other/events.jsonl",
+        json.dumps(_trial31_event_row()) + "\n",
+    )
+
+    assert any(
+        record["classification"] == "shape_first_candidates_unreconciled"
+        for record in records
+    )
+
+
+def test_trial31_trade_ledger_binds_entry_and_exit_as_closed_intervals() -> None:
+    text = (
+        "symbol,entry_date,exit_date,gross_return,net_return,notional\n"
+        "2330,2022-02-08T00:00:00+00:00,2022-02-14T00:00:00+00:00,0.1,0.095,0.1\n"
+        "2317,2023-01-03T00:00:00+00:00,2023-01-20T00:00:00+00:00,-0.1,-0.105,0.1\n"
+    )
+    findings: list[H.RangeFinding] = []
+    candidates: list[dict[str, Any]] = []
+
+    intervals, malformed = H._text_usage_windows(
+        text,
+        csv_mode=True,
+        report_window_candidates=candidates,
+        findings=findings,
+        schema_scope=(
+            "runs/trial31-financial-dynamics/result-package/trade-ledger.csv"
+        ),
+    )
+
+    assert malformed == []
+    assert candidates == []
+    assert intervals == [
+        ("line[2].entry_date/exit_date", (date(2022, 2, 8), date(2022, 2, 14))),
+        ("line[3].entry_date/exit_date", (date(2023, 1, 3), date(2023, 1, 20))),
+    ]
+    assert all(finding.kind == "interval" for finding in findings)
+    assert all(finding.legacy_disposition == "legacy_interval" for finding in findings)
+
+
+def test_trial31_trade_ledger_overlap_is_visible() -> None:
+    start = f"{HOLDOUT_START.isoformat()}T00:00:00+00:00"
+    end = f"{(HOLDOUT_START + timedelta(days=1)).isoformat()}T00:00:00+00:00"
+    text = (
+        "symbol,entry_date,exit_date,gross_return,net_return,notional\n"
+        f"2330,{start},{end},0.1,0.095,0.1\n"
+    )
+
+    intervals, malformed = H._text_usage_windows(
+        text,
+        csv_mode=True,
+        schema_scope=(
+            "runs/trial31-financial-dynamics/result-package/trade-ledger.csv"
+        ),
+    )
+
+    assert malformed == []
+    assert H._overlaps(intervals[0][1], (HOLDOUT_START, HOLDOUT_END))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "symbol,entry_date,gross_return,net_return,notional\n2330,2022-02-08T00:00:00Z,0.1,0.095,0.1\n",
+        "symbol,entry_date,entry_date,exit_date,gross_return,net_return,notional\n2330,2022-02-08T00:00:00Z,2022-02-09T00:00:00Z,2022-02-14T00:00:00Z,0.1,0.095,0.1\n",
+        "symbol,entry_date,exit_date,gross_return,net_return,notional,extra_date\n2330,2022-02-08T00:00:00Z,2022-02-14T00:00:00Z,0.1,0.095,0.1,2027-01-01\n",
+        "symbol,entry_date,exit_date,gross_return,net_return,notional\n2330,2022-02-08T00:00:00Z,2022-02-14T00:00:00Z,0.1,0.095,0.1,extra\n",
+        "symbol,entry_date,exit_date,gross_return,net_return,notional\n2330,2022-02-14T00:00:00Z,2022-02-08T00:00:00Z,0.1,0.095,0.1\n",
+        "symbol,entry_date,exit_date,gross_return,net_return,notional\n2330,2022-02-08T00:00:00,2022-02-14T00:00:00,0.1,0.095,0.1\n",
+    ],
+)
+def test_trial31_trade_ledger_schema_drift_fails_closed(text: str) -> None:
+    findings: list[H.RangeFinding] = []
+    candidates: list[dict[str, Any]] = []
+
+    intervals, malformed = H._text_usage_windows(
+        text,
+        csv_mode=True,
+        report_window_candidates=candidates,
+        findings=findings,
+        schema_scope=(
+            "runs/trial31-financial-dynamics/result-package/trade-ledger.csv"
+        ),
+    )
+
+    assert intervals == []
+    assert malformed == []
+    assert len(candidates) == 1
+    assert len(findings) == 1
+    assert findings[0].kind == "unresolved"
+    assert findings[0].legacy_disposition == "legacy_report_candidate"
+
+
+@pytest.mark.parametrize(
+    ("scope", "payload", "locators"),
+    [
+        (
+            "runs/trial31-financial-dynamics/preflight.json",
+            {
+                "descriptor": {"sources": ["price", "chip"]},
+                "identity": {"universe": {"sources": ["price", "chip"]}},
+            },
+            {"descriptor.sources", "identity.universe.sources"},
+        ),
+        (
+            "runs/trial31-financial-dynamics/result-package/identity.json",
+            {"universe": {"sources": ["price", "chip"]}},
+            {"universe.sources"},
+        ),
+        (
+            "runs/trial31-financial-dynamics/result-package/universe-manifest.json",
+            {"sources": ["price", "chip"]},
+            {"sources"},
+        ),
+    ],
+)
+def test_trial31_closed_source_lists_are_mechanical_non_temporal(
+    scope: str,
+    payload: dict[str, Any],
+    locators: set[str],
+) -> None:
+    findings: list[H.RangeFinding] = []
+
+    H._usage_windows(payload, findings=findings, schema_scope=scope)
+
+    matched = [finding for finding in findings if finding.display_locator in locators]
+    assert {finding.display_locator for finding in matched} == locators
+    assert all(finding.kind == "mechanical_non_temporal" for finding in matched)
+    assert all(
+        finding.schema_match is not None
+        and finding.schema_match.rule_id == "trial31_universe_sources"
+        for finding in matched
+    )
+
+
+def test_trial31_closed_source_list_mutation_fails_closed() -> None:
+    findings: list[H.RangeFinding] = []
+
+    H._usage_windows(
+        {"universe": {"sources": ["price", "broker"]}},
+        findings=findings,
+        schema_scope=(
+            "runs/trial31-financial-dynamics/result-package/identity.json"
+        ),
+    )
+
+    finding = next(row for row in findings if row.display_locator == "universe.sources")
+    assert finding.kind == "unresolved"
+    assert finding.schema_match is not None
+    assert (
+        finding.schema_match.reason
+        == "value_outside_trial31_universe_source_enum"
+    )

@@ -81,9 +81,9 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "ce0e0fd934f88a31a55055b1fb1c77b295c7685972ed01a04e971db5941da763",
+      "file_sha256": "5fa1bc4ebe1ec2038fc6d44bd3e2fb11c00175b3d493a74d5d269b8aac590267",
       "path": "docs/05-模型.md",
-      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260910Z after documenting T1-v2: pre-window dates describe T1 training/history and post-window dates are research status or authoring dates; executable code windows remain separately audited. Re-attested 20260911Z after recording source closure: the added dates describe the historical T1 train window and the closure date, not T3 selection or loading. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。20260919Z T3-v2 apply 更新只記錄 frozen Trial29 baseline 與 outcome-free consumer contract；沒有載入 2024+ outcome 或新增 selection/load interval。20260920Z successor attempt 2 完成 engineering parity；文件只記錄既有 frozen Trial29 metrics 與 no-refit/no-trial 邊界，未讀取 prospective outcome。20260921Z 新增正式執行狀態機與 fail-closed 契約說明；未啟動 future outcome access，也未新增模型選擇自由度。",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260910Z after documenting T1-v2: pre-window dates describe T1 training/history and post-window dates are research status or authoring dates; executable code windows remain separately audited. Re-attested 20260911Z after recording source closure: the added dates describe the historical T1 train window and the closure date, not T3 selection or loading. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。20260919Z T3-v2 apply 更新只記錄 frozen Trial29 baseline 與 outcome-free consumer contract；沒有載入 2024+ outcome 或新增 selection/load interval。20260920Z successor attempt 2 完成 engineering parity；文件只記錄既有 frozen Trial29 metrics 與 no-refit/no-trial 邊界，未讀取 prospective outcome。20260921Z 新增正式執行狀態機與 fail-closed 契約說明；未啟動 future outcome access，也未新增模型選擇自由度。20260922Z 新增 Trial 31 已預註冊的 burned diagnostic 結果；沒有把它升格成 legacy holdout 確認，亦沒有新增跨窗資料載入。",
       "verdict": "clean"
     },
     {
@@ -2205,9 +2205,9 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "533a03dc66b4cf554c301b08f33f645e92597371e2e4ce2eb9c5b2a8a42facfb",
+      "file_sha256": "79c11338331bb9cd75fffadbc98e562540f107eaaac14465ecce5c4ee06f40ed",
       "path": "docs/06-測試與裁決摘要.md",
-      "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z、20260911Z 與 Trial29 更新均只記錄歷史研究、資料準備或測試狀態。20260920Z T3-v2 與 successor attempt 2 更新只記錄 burned 2022–2023 engineering parity、執行契約與結果；未讀取 prospective outcome，沒有新增 2024+ selection/load interval。20260921Z 僅補上 prospective 執行測試與 readiness 狀態及1494項完整測試結果；正式 outcome、p-value 與 booking 仍不存在。20260922Z 只新增 Trial 31 outcome-blind audit 與模型計畫索引；Trial 30 legacy 消費仍保留 violation，沒有被重解釋為 clean。",
+      "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z、20260911Z 與 Trial29 更新均只記錄歷史研究、資料準備或測試狀態。20260920Z T3-v2 與 successor attempt 2 更新只記錄 burned 2022–2023 engineering parity、執行契約與結果；未讀取 prospective outcome，沒有新增 2024+ selection/load interval。20260921Z 僅補上 prospective 執行測試與 readiness 狀態及1494項完整測試結果；正式 outcome、p-value 與 booking 仍不存在。20260922Z 補上 Trial 31 outcome-blind audit、模型計畫、burned diagnostic 終態與 exact-scope run-evidence 對帳；Trial 30 legacy 消費仍保留 violation，Trial 31 明載不可 booking，沒有被重解釋為 clean。",
       "verdict": "clean"
     },
     {
@@ -2229,10 +2229,10 @@
     {
       "candidate_type": "spanning_candidate",
       "path": "tests/test_holdout_audit.py",
-      "file_sha256": "49fc5798d4e6f7a08f0e28bd9eb6d62ef6cb5cbe3add95b02701d0007d8aacfa",
+      "file_sha256": "5184825b09cf8fc854139ad255da24b888c7af334a14a680e5518723bc6eab9a",
       "category": "no_spanning_interval",
       "verdict": "clean",
-      "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。20260921Z 加入 Trial 30 exact-scope membership-source schema 與 report violation expectation；新增內容不宣告 production selection/load interval，實際 window-shaped literals 仍逐行以 synthetic_fixture 分類。"
+      "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。20260921Z 加入 Trial 30 exact-scope membership-source schema 與 report violation expectation；新增內容不宣告 production selection/load interval，實際 window-shaped literals 仍逐行以 synthetic_fixture 分類。20260923Z 加入 Trial 31 exact-scope JSONL／CSV／source-list parser 的正負 fixture；所有日期只驗證 audit overlap 與 fail-closed 行為，不是新的研究 selection/load interval。"
     },
     {
       "candidate_type": "in_range_token",
@@ -2992,9 +2992,9 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "02671363ddd600c4dc3a4b7123b97726497243bb70d930431ed5e7be9ac30dc7",
+      "file_sha256": "a51311c182b6acb199d953c4b3be596c0bb411d4e70280890957b8351a8fd2d6",
       "path": "notes/mvp-runs/20260922Z-model-status-and-trial31-plan.md",
-      "reason": "檔案的窗前日期是 Trial 29/31 的 train、select 與 burned diagnostic screen；窗後日期是研究撰寫日、已完成的 feature-source A/B 日期與 prospective T3-v2 boundary。人工複核後沒有單一 selection/load interval 跨越 legacy holdout，Trial 30 的實際消費仍由獨立 violation 證據保留。",
+      "reason": "檔案的窗前日期是 Trial 29/31 的 train、select 與 burned diagnostic screen；窗後日期是研究撰寫日、已完成的 feature-source A/B 日期與 prospective T3-v2 boundary。人工複核後沒有單一 selection/load interval 跨越 legacy holdout，Trial 30 的實際消費仍由獨立 violation 證據保留。更新 Trial 31 completed_pass 只記錄事前封閉的 burned screen，沒有使用 legacy holdout 作選模或確認。",
       "verdict": "clean"
     },
     {

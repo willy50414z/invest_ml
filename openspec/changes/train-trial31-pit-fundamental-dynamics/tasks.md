@@ -27,12 +27,12 @@
 
 - [x] 4.1 執行 Trial 31 targeted tests 與完整研究 `pytest`，修正失敗並確認既有 Trial 29／Trial 30／T3-v2 測試不回歸。
 - [x] 4.2 在未讀 outcome 的狀態執行正式 audit；若為 `no_go`，發布唯一 blocker、更新文件並停止，不增加 trial count。
-- [ ] 4.3 若 audit 為 `go`，commit 所有 producer、測試、preregistration 與 audit bytes，確認工作樹乾淨後不中斷地執行唯一 Trial 31 run。
-- [ ] 4.4 驗證 terminal package、ledger hash chain、Trial 29 frozen artifact 與 T3-v2 before/after identity；不得為改善績效重跑或修改設定。
+- [x] 4.3 若 audit 為 `go`，commit 所有 producer、測試、preregistration 與 audit bytes，確認工作樹乾淨後不中斷地執行唯一 Trial 31 run。
+- [x] 4.4 驗證 terminal package、ledger hash chain、Trial 29 frozen artifact 與 T3-v2 before/after identity；不得為改善績效重跑或修改設定。
 
 ## 5. 文件與交付
 
 - [x] 5.1 建立繁體中文模型狀態摘要，說明約 2028 的 boundary、Trial 29/30 證據等級、已測過的新來源與 Trial 31 欄位計畫。
 - [x] 5.2 同步 `docs/02-資料源與資料現況.md` 與 `docs/04-特徵.md` 的 12 欄來源、PIT/delta 與 missing policy。
-- [ ] 5.3 同步 `docs/05-模型.md`、`docs/06-測試與裁決摘要.md` 與 `notes/mvp-runs/` 的 Trial 31 終態、四條件數值、限制、artifact 路徑與下一個合法動作。
-- [ ] 5.4 若形成新的未解資料／執行 blocker，更新唯一權威 `docs/07-缺料與阻塞問題.md` 與 `docs/README.md` TODO；若沒有 blocker，不新增待辦。
+- [x] 5.3 同步 `docs/05-模型.md`、`docs/06-測試與裁決摘要.md` 與 `notes/mvp-runs/` 的 Trial 31 終態、四條件數值、限制、artifact 路徑與下一個合法動作。
+- [x] 5.4 若形成新的未解資料／執行 blocker，更新唯一權威 `docs/07-缺料與阻塞問題.md` 與 `docs/README.md` TODO；若沒有 blocker，不新增待辦。

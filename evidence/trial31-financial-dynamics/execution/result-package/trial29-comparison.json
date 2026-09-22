@@ -1,0 +1,18 @@
+{
+  "baseline": {
+    "expectancy": 0.013868144003286407,
+    "max_drawdown_magnitude": 0.1186676128008749,
+    "net_total_return": 0.291706934868887,
+    "win_rate": 0.4858490566037736
+  },
+  "baseline_refit_performed": false,
+  "diagnostic_only": true,
+  "source_path": "notes/mvp-runs/20260919Z-trial29-financial-reproduction-results.md",
+  "source_sha256": "45844f86e5ba89c53e9c4096d92f3cafd6e4194a4f94764ff6fedc29832bb890",
+  "trial31": {
+    "expectancy": 0.01463958358945267,
+    "max_drawdown_magnitude": 0.13978538071876412,
+    "net_total_return": 0.2901117155346664,
+    "win_rate": 0.5025125628140703
+  }
+}

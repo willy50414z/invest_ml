@@ -1,0 +1,19 @@
+{
+  "basic_strategy_success": true,
+  "conditions": {
+    "expectancy_gt_0": true,
+    "max_drawdown_magnitude_lt_0_30": true,
+    "net_total_return_gt_0_20": true,
+    "win_rate_gt_0_40": true
+  },
+  "decision": "screen_pass_not_verdict",
+  "not_a_formal_verdict": true,
+  "only_four_basic_gates": true,
+  "raw_metrics": {
+    "expectancy": 0.01463958358945267,
+    "max_drawdown_magnitude": 0.13978538071876412,
+    "net_total_return": 0.2901117155346664,
+    "win_rate": 0.5025125628140703
+  },
+  "terminal_state": "completed_pass"
+}
