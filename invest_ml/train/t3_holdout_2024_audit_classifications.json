@@ -73,15 +73,15 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "e279f0d38aa5b1f92bdcf78e7dada0ead7daa59e5d34457c0488a4c5d1874bb0",
+      "file_sha256": "8970db34ed51b19c5aaaed76940be8167e32efbe195b90a4ca24fc0cfaf34c6c",
       "path": "docs/04-特徵.md",
-      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。20260921Z prospective T3-v2 更新僅記錄 frozen feature/producer 契約；沒有以 legacy holdout outcome 選特徵或重訓。20260922Z 追加 Trial 31 專屬財務動態 spec 與 fixed missing policy，欄位由事前機制選定，沒有使用 legacy holdout outcome。",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。20260921Z prospective T3-v2 更新僅記錄 frozen feature/producer 契約；沒有以 legacy holdout outcome 選特徵或重訓。20260922Z 追加 Trial 31 專屬財務動態 spec 與 fixed missing policy，欄位由事前機制選定，沒有使用 legacy holdout outcome。20260923Z 追加 Trial 32 對同一 28 欄的唯讀消費契約；該段是執行前文件，沒有讀取或重新解釋 legacy holdout outcome。",
       "verdict": "clean"
     },
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "5fa1bc4ebe1ec2038fc6d44bd3e2fb11c00175b3d493a74d5d269b8aac590267",
+      "file_sha256": "58bde704a37bb6f66a954166a3004de63b6b007d0d22d3c7b3b266338af7454c",
       "path": "docs/05-模型.md",
       "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260910Z after documenting T1-v2: pre-window dates describe T1 training/history and post-window dates are research status or authoring dates; executable code windows remain separately audited. Re-attested 20260911Z after recording source closure: the added dates describe the historical T1 train window and the closure date, not T3 selection or loading. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。20260919Z T3-v2 apply 更新只記錄 frozen Trial29 baseline 與 outcome-free consumer contract；沒有載入 2024+ outcome 或新增 selection/load interval。20260920Z successor attempt 2 完成 engineering parity；文件只記錄既有 frozen Trial29 metrics 與 no-refit/no-trial 邊界，未讀取 prospective outcome。20260921Z 新增正式執行狀態機與 fail-closed 契約說明；未啟動 future outcome access，也未新增模型選擇自由度。20260922Z 新增 Trial 31 已預註冊的 burned diagnostic 結果；沒有把它升格成 legacy holdout 確認，亦沒有新增跨窗資料載入。",
       "verdict": "clean"
@@ -89,7 +89,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 135,
+      "line_no": 148,
       "line_sha256": "2a2525195b1e061dea39260dccbf86c12f7a6520715af0988c945bab7239d1dc",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately.",
@@ -98,7 +98,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 152,
+      "line_no": 165,
       "line_sha256": "59d87cdfe345188ebe5af90ed5f5d30b10fa0054d4b0de3a3cffdf0cf9b6f855",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "This reviewed documentation line records or mirrors the audit/load-window contract; the executable load window is classified separately.",
@@ -2205,7 +2205,7 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "79c11338331bb9cd75fffadbc98e562540f107eaaac14465ecce5c4ee06f40ed",
+      "file_sha256": "65a1b00469f35f7f76a225bc7fcbc1e8276b5d9126b00bcfb12c5a110463f766",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z、20260911Z 與 Trial29 更新均只記錄歷史研究、資料準備或測試狀態。20260920Z T3-v2 與 successor attempt 2 更新只記錄 burned 2022–2023 engineering parity、執行契約與結果；未讀取 prospective outcome，沒有新增 2024+ selection/load interval。20260921Z 僅補上 prospective 執行測試與 readiness 狀態及1494項完整測試結果；正式 outcome、p-value 與 booking 仍不存在。20260922Z 補上 Trial 31 outcome-blind audit、模型計畫、burned diagnostic 終態與 exact-scope run-evidence 對帳；Trial 30 legacy 消費仍保留 violation，Trial 31 明載不可 booking，沒有被重解釋為 clean。",
       "verdict": "clean"
@@ -2221,9 +2221,9 @@
     {
       "candidate_type": "spanning_candidate",
       "category": "no_spanning_interval",
-      "file_sha256": "2f922125bb50389bf30f84a97b82c2e3d85b2bdc5c1e1d5e6bf55da2f8eb37c4",
+      "file_sha256": "115a322ece9e43424661fa4af67132730f731ab46eeac44d1dcede4a4284f352",
       "path": "docs/README.md",
-      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. 20260920Z 已從 TODO 移除完成的 successor attempt 2；沒有新增 T3 selection/load interval。20260921Z 新增 prospective T3-v2 future-calendar 等待事項；只是索引同步，沒有 outcome access。",
+      "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. 20260920Z 已從 TODO 移除完成的 successor attempt 2；沒有新增 T3 selection/load interval。20260921Z 新增 prospective T3-v2 future-calendar 等待事項；只是索引同步，沒有 outcome access。20260923Z 新增 Trial 32 執行前狀態索引；明載未執行、未讀新 outcome，不構成 legacy holdout 的 selection/load interval。",
       "verdict": "clean"
     },
     {
@@ -2887,7 +2887,7 @@
     {
       "candidate_type": "in_range_token",
       "category": "doc_mirror_of_code_constant",
-      "line_no": 1028,
+      "line_no": 1041,
       "line_sha256": "ba26c53cdb73cc6df4a2b00c01e5e009bf2f43f799d263a9893a3600f9f553b4",
       "path": "docs/06-測試與裁決摘要.md",
       "reason": "Documentation truthfully mirrors the planned consumption already classified as a production violation.",
