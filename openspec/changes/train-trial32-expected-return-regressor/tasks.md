@@ -41,7 +41,7 @@
 ## 6. 文件、正式 preflight 與唯一執行
 
 - [x] 6.1 在未正式執行前同步 `docs/04-特徵.md`、`docs/05-模型.md`、`docs/06-測試與裁決摘要.md`，記錄 Trial 32 設計、入口、測試與「尚無新績效」狀態。
-- [ ] 6.2 產生並 commit preregistration、producer、tests 與文件；確認工作樹乾淨後執行正式 outcome-blind preflight，若 blocked 則發布 blocker、必要時同步 `docs/07`／`docs/README` 並停止。
-- [ ] 6.3 若 preflight GO，以記憶體受限 transient service 啟動唯一 Trial 32 run；在 `training_started` 後不中斷、不改設定、不人工挑 seed，且 select gate 未過時不得讀 2022–2023。
-- [ ] 6.4 驗證 terminal package、ledger hash chain、trial count、Trial 29/31 comparison 與 T3-v2 before/after digest；任何不完整結果只能記為 `execution_failed`，不得重跑。
-- [ ] 6.5 依實際終態新增 `notes/mvp-runs/` 繁體中文結果，更新 `docs/05-模型.md`、`docs/06-測試與裁決摘要.md`；只有新增未解 blocker 時才同步 `docs/07-缺料與阻塞問題.md` 與 `docs/README.md` TODO。
+- [x] 6.2 產生並 commit preregistration、producer、tests 與文件；確認工作樹乾淨後執行正式 outcome-blind preflight，若 blocked 則發布 blocker、必要時同步 `docs/07`／`docs/README` 並停止。
+- [x] 6.3 若 preflight GO，以記憶體受限 transient service 啟動唯一 Trial 32 run；在 `training_started` 後不中斷、不改設定、不人工挑 seed，且 select gate 未過時不得讀 2022–2023。
+- [x] 6.4 驗證 terminal package、ledger hash chain、trial count、Trial 29/31 comparison 與 T3-v2 before/after digest；任何不完整結果只能記為 `execution_failed`，不得重跑。
+- [x] 6.5 依實際終態新增 `notes/mvp-runs/` 繁體中文結果，更新 `docs/05-模型.md`、`docs/06-測試與裁決摘要.md`；只有新增未解 blocker 時才同步 `docs/07-缺料與阻塞問題.md` 與 `docs/README.md` TODO。

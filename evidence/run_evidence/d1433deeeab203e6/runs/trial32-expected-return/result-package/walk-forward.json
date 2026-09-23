@@ -1,0 +1,62 @@
+{
+  "diagnostic_only": true,
+  "folds": [
+    {
+      "daily_spearman": 0.06042115520539361,
+      "diagnostic_only": true,
+      "effective_spearman_days": 226,
+      "evaluate": {
+        "end": "2018-12-31",
+        "start": "2018-01-01"
+      },
+      "evaluation_rows": 189747,
+      "fit": {
+        "end": "2017-12-31",
+        "start": "2015-01-01"
+      },
+      "fit_rows": 579968,
+      "id": "F2018",
+      "offered_rows": 2034,
+      "top_fraction_mean_y_net": -0.002834978434130366,
+      "top_fraction_mean_y_net_positive": false
+    },
+    {
+      "daily_spearman": 0.0686557722950549,
+      "diagnostic_only": true,
+      "effective_spearman_days": 221,
+      "evaluate": {
+        "end": "2019-12-31",
+        "start": "2019-01-01"
+      },
+      "evaluation_rows": 187119,
+      "fit": {
+        "end": "2018-12-31",
+        "start": "2015-01-01"
+      },
+      "fit_rows": 787226,
+      "id": "F2019",
+      "offered_rows": 1989,
+      "top_fraction_mean_y_net": 0.016662859814335722,
+      "top_fraction_mean_y_net_positive": true
+    },
+    {
+      "daily_spearman": 0.024235685845318017,
+      "diagnostic_only": true,
+      "effective_spearman_days": 222,
+      "evaluate": {
+        "end": "2020-12-31",
+        "start": "2020-01-01"
+      },
+      "evaluation_rows": 190429,
+      "fit": {
+        "end": "2019-12-31",
+        "start": "2015-01-01"
+      },
+      "fit_rows": 992032,
+      "id": "F2020",
+      "offered_rows": 2016,
+      "top_fraction_mean_y_net": 0.007677012509624655,
+      "top_fraction_mean_y_net_positive": true
+    }
+  ]
+}

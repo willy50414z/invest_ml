@@ -1,0 +1,9 @@
+{
+  "entry_delay": 1,
+  "expression": "label_return - 0.005",
+  "fee": 0.005,
+  "horizon": 20,
+  "name": "label_return_minus_round_trip_fee",
+  "sl": 0.05,
+  "tp": 0.1
+}

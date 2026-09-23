@@ -1,0 +1,15 @@
+{
+  "delta_trial32_minus_reference": null,
+  "diagnostic_only": true,
+  "reference_key": "baseline",
+  "reference_metrics": {
+    "expectancy": 0.013868144003286407,
+    "max_drawdown_magnitude": 0.1186676128008749,
+    "net_total_return": 0.291706934868887,
+    "win_rate": 0.4858490566037736
+  },
+  "refit_performed": false,
+  "source_path": "evidence/trial31-financial-dynamics/execution/result-package/trial29-comparison.json",
+  "source_sha256": "6a4266107f24b4ba8b15cb9a10a859295cc26348df5f47081e6396e991ba899c",
+  "trial32_metrics": null
+}

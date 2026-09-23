@@ -20876,6 +20876,431 @@
       "declaration_invalid": false
     },
     {
+      "path": "runs/trial32-expected-return/events.jsonl",
+      "face": "reports",
+      "sha256": "9a254c864cf8ca87fc2a7bb066fd294471639c4c7c936b09f7e6238d318ce292",
+      "size": 1991,
+      "recorded_mtime": 1790142204.0401332,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/preflight.json",
+      "face": "reports",
+      "sha256": "625875c4c3687a0894eb709944e4a44133e6ea97b458aacbd992c68890825487",
+      "size": 48855,
+      "recorded_mtime": 1790135101.6173568,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/data-manifest.json",
+      "face": "reports",
+      "sha256": "48e0e4834b85b9fc1e1d06fad53a2219f9aa60b597b007b831d76e0aa89ab367",
+      "size": 208,
+      "recorded_mtime": 1790142203.9441333,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/feature-spec.json",
+      "face": "reports",
+      "sha256": "db5f6b2d238ceba70932a95d27d3aa3b1f4c1bb1b4b92bd8b717a8c682e728ca",
+      "size": 717,
+      "recorded_mtime": 1790142203.9491334,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/identity.json",
+      "face": "reports",
+      "sha256": "ebabccb1f6e16258a5a2a00fa81ac147350214aa210f8a526db4de30f3768f0e",
+      "size": 3750,
+      "recorded_mtime": 1790142203.9501333,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/manifest.json",
+      "face": "reports",
+      "sha256": "d00754483ad6a67c315bc07cb3e23744a68d014305a6288205f53ea582e49bdd",
+      "size": 3722,
+      "recorded_mtime": 1790142204.0211332,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/model-seed1.txt",
+      "face": "reports",
+      "sha256": "a7d0df05bf50f2f49acc51c9faa09f984d2699c2ede2db8bacac7ecf7fd8605d",
+      "size": 951325,
+      "recorded_mtime": 1790142203.9621332,
+      "storage": "derived",
+      "declarations": [],
+      "declaration_invalid": false,
+      "derived": {
+        "records": [
+          {
+            "locator": "runs/trial32-expected-return/result-package/model-seed1.txt#producer_identity",
+            "status": "clean",
+            "classification": "producer_identity",
+            "violation_details": [],
+            "unverifiable_details": [],
+            "evidence": {
+              "producer_identity": "identity_absent",
+              "producer_identity_reason": "no_declaration",
+              "verdict": "identity_absent",
+              "reason": "no_declaration",
+              "producer_identity_declarations": [],
+              "excluded_identifier_fields": [],
+              "identifier_rule": "family_token_is_not_range_evidence"
+            }
+          },
+          {
+            "locator": "runs/trial32-expected-return/result-package/model-seed1.txt",
+            "status": "clean",
+            "classification": "run_report_text_metadata",
+            "violation_details": [],
+            "unverifiable_details": [],
+            "evidence": {
+              "ranges_checked": [],
+              "date_candidate_count": 0,
+              "unconsumed_date_candidates": []
+            }
+          }
+        ],
+        "candidates": [],
+        "date_token_histogram": {},
+        "date_candidate_count": 0
+      }
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/model-seed2.txt",
+      "face": "reports",
+      "sha256": "d060d47ef177256517ffb708ad809592d9bffd7dbd40e3fb98af093865ff3dc9",
+      "size": 951930,
+      "recorded_mtime": 1790142203.9711332,
+      "storage": "derived",
+      "declarations": [],
+      "declaration_invalid": false,
+      "derived": {
+        "records": [
+          {
+            "locator": "runs/trial32-expected-return/result-package/model-seed2.txt#producer_identity",
+            "status": "clean",
+            "classification": "producer_identity",
+            "violation_details": [],
+            "unverifiable_details": [],
+            "evidence": {
+              "producer_identity": "identity_absent",
+              "producer_identity_reason": "no_declaration",
+              "verdict": "identity_absent",
+              "reason": "no_declaration",
+              "producer_identity_declarations": [],
+              "excluded_identifier_fields": [],
+              "identifier_rule": "family_token_is_not_range_evidence"
+            }
+          },
+          {
+            "locator": "runs/trial32-expected-return/result-package/model-seed2.txt",
+            "status": "clean",
+            "classification": "run_report_text_metadata",
+            "violation_details": [],
+            "unverifiable_details": [],
+            "evidence": {
+              "ranges_checked": [],
+              "date_candidate_count": 0,
+              "unconsumed_date_candidates": []
+            }
+          }
+        ],
+        "candidates": [],
+        "date_token_histogram": {},
+        "date_candidate_count": 0
+      }
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/model-seed3.txt",
+      "face": "reports",
+      "sha256": "e9785e6f16b0b7c6852d44b9f0b2336eb8a274ab2a764028b9ee4a3a3011e14b",
+      "size": 951404,
+      "recorded_mtime": 1790142203.9791331,
+      "storage": "derived",
+      "declarations": [],
+      "declaration_invalid": false,
+      "derived": {
+        "records": [
+          {
+            "locator": "runs/trial32-expected-return/result-package/model-seed3.txt#producer_identity",
+            "status": "clean",
+            "classification": "producer_identity",
+            "violation_details": [],
+            "unverifiable_details": [],
+            "evidence": {
+              "producer_identity": "identity_absent",
+              "producer_identity_reason": "no_declaration",
+              "verdict": "identity_absent",
+              "reason": "no_declaration",
+              "producer_identity_declarations": [],
+              "excluded_identifier_fields": [],
+              "identifier_rule": "family_token_is_not_range_evidence"
+            }
+          },
+          {
+            "locator": "runs/trial32-expected-return/result-package/model-seed3.txt",
+            "status": "clean",
+            "classification": "run_report_text_metadata",
+            "violation_details": [],
+            "unverifiable_details": [],
+            "evidence": {
+              "ranges_checked": [],
+              "date_candidate_count": 0,
+              "unconsumed_date_candidates": []
+            }
+          }
+        ],
+        "candidates": [],
+        "date_token_histogram": {},
+        "date_candidate_count": 0
+      }
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/model-seed4.txt",
+      "face": "reports",
+      "sha256": "0f8bba52c517026dd77e2dcd95a8e668606e4b89fd82fdcf4d4d5b0aa05b1fd2",
+      "size": 952036,
+      "recorded_mtime": 1790142203.9871333,
+      "storage": "derived",
+      "declarations": [],
+      "declaration_invalid": false,
+      "derived": {
+        "records": [
+          {
+            "locator": "runs/trial32-expected-return/result-package/model-seed4.txt#producer_identity",
+            "status": "clean",
+            "classification": "producer_identity",
+            "violation_details": [],
+            "unverifiable_details": [],
+            "evidence": {
+              "producer_identity": "identity_absent",
+              "producer_identity_reason": "no_declaration",
+              "verdict": "identity_absent",
+              "reason": "no_declaration",
+              "producer_identity_declarations": [],
+              "excluded_identifier_fields": [],
+              "identifier_rule": "family_token_is_not_range_evidence"
+            }
+          },
+          {
+            "locator": "runs/trial32-expected-return/result-package/model-seed4.txt",
+            "status": "clean",
+            "classification": "run_report_text_metadata",
+            "violation_details": [],
+            "unverifiable_details": [],
+            "evidence": {
+              "ranges_checked": [],
+              "date_candidate_count": 0,
+              "unconsumed_date_candidates": []
+            }
+          }
+        ],
+        "candidates": [],
+        "date_token_histogram": {},
+        "date_candidate_count": 0
+      }
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/model-seed5.txt",
+      "face": "reports",
+      "sha256": "849523d1b687f3c4d27980a654353652a7e447c819dd0bb0ba5243e2301c0a75",
+      "size": 952632,
+      "recorded_mtime": 1790142203.9941332,
+      "storage": "derived",
+      "declarations": [],
+      "declaration_invalid": false,
+      "derived": {
+        "records": [
+          {
+            "locator": "runs/trial32-expected-return/result-package/model-seed5.txt#producer_identity",
+            "status": "clean",
+            "classification": "producer_identity",
+            "violation_details": [],
+            "unverifiable_details": [],
+            "evidence": {
+              "producer_identity": "identity_absent",
+              "producer_identity_reason": "no_declaration",
+              "verdict": "identity_absent",
+              "reason": "no_declaration",
+              "producer_identity_declarations": [],
+              "excluded_identifier_fields": [],
+              "identifier_rule": "family_token_is_not_range_evidence"
+            }
+          },
+          {
+            "locator": "runs/trial32-expected-return/result-package/model-seed5.txt",
+            "status": "clean",
+            "classification": "run_report_text_metadata",
+            "violation_details": [],
+            "unverifiable_details": [],
+            "evidence": {
+              "ranges_checked": [],
+              "date_candidate_count": 0,
+              "unconsumed_date_candidates": []
+            }
+          }
+        ],
+        "candidates": [],
+        "date_token_histogram": {},
+        "date_candidate_count": 0
+      }
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/preflight.json",
+      "face": "reports",
+      "sha256": "625875c4c3687a0894eb709944e4a44133e6ea97b458aacbd992c68890825487",
+      "size": 48855,
+      "recorded_mtime": 1790142204.0011332,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/preregistration.json",
+      "face": "reports",
+      "sha256": "9d98f2625ec6894d177642f1b5e166ef17d776fd83c83a1b7d8fa2f40fd7b945",
+      "size": 7521,
+      "recorded_mtime": 1790142204.0031333,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/ranking-policy.json",
+      "face": "reports",
+      "sha256": "54b3050537ecec412c50be764d7a4afe6f8f2ca1383a8a0fb3b982c702e23cee",
+      "size": 172,
+      "recorded_mtime": 1790142204.0041332,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/result.json",
+      "face": "reports",
+      "sha256": "2ddf2b8ded855ee48ab92bf3ec73b72ce1266f23e3f9a8e68530dc560efc40d8",
+      "size": 385,
+      "recorded_mtime": 1790142204.0061333,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/select-evaluation.json",
+      "face": "reports",
+      "sha256": "bf10007ea2283b2b1620135dee4a7446cca195c50c57daecf4d931f0006ca465",
+      "size": 966,
+      "recorded_mtime": 1790142204.0071332,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/source-audit.json",
+      "face": "reports",
+      "sha256": "50547e33b08422f1450714f51ad12a4a067371d2a97025bc97df701f9d1bf914",
+      "size": 5147,
+      "recorded_mtime": 1790142204.009133,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/t3-v2-after.json",
+      "face": "reports",
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "size": 1678,
+      "recorded_mtime": 1790142204.0101333,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/t3-v2-before.json",
+      "face": "reports",
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "size": 1678,
+      "recorded_mtime": 1790142204.0121331,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/target-spec.json",
+      "face": "reports",
+      "sha256": "107ab08a63e9709674c762066f1889b8a877748f3dad93c1f9973b9cb56f3fe8",
+      "size": 170,
+      "recorded_mtime": 1790142204.0131333,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/trial29-comparison.json",
+      "face": "reports",
+      "sha256": "bc23f702347bae24310e7617e0c7f32589c7cc9d81b28703148a9775ec79cc54",
+      "size": 547,
+      "recorded_mtime": 1790142204.0141332,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/trial31-comparison.json",
+      "face": "reports",
+      "sha256": "aa3ec40033788b36d191631ee6cfa5a2f3a21e7bdcd25cdd4f8dde5adacff283",
+      "size": 547,
+      "recorded_mtime": 1790142204.0161333,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/universe-manifest.json",
+      "face": "reports",
+      "sha256": "70c10942f72e5342426ecd911951aeabde963679ed8a21dd072463f3047d5a38",
+      "size": 36384,
+      "recorded_mtime": 1790142204.0171332,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/walk-forward.json",
+      "face": "reports",
+      "sha256": "99f1f853f9fa96e90ebad581f1b2d925b5450e926a3959e58ec6e6c534b202de",
+      "size": 1573,
+      "recorded_mtime": 1790142204.019133,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
+      "path": "runs/trial32-expected-return/t3-v2-before.json",
+      "face": "reports",
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "size": 1678,
+      "recorded_mtime": 1790135101.6203568,
+      "storage": "copy",
+      "declarations": [],
+      "declaration_invalid": false
+    },
+    {
       "path": "runs/trials.jsonl",
       "face": "trials",
       "sha256": "a0174a9c963e0ea443aff84d0b7fa94ad3bae00c9a95e718b8105c6d4fb16a67",
@@ -20923,6 +21348,6 @@
       "committer_epoch": 1788947235
     }
   ],
-  "generation_id": "f542b5be00985515",
-  "sha256": "fff9bc15655e8239dc0f6d988f93bfd9e750d27ba19fc0192608891851041e2f"
+  "generation_id": "d1433deeeab203e6",
+  "sha256": "4fe2cf7497795458af8a43255791384a615f180d13b28c1ecf8af17313d3b8a5"
 }

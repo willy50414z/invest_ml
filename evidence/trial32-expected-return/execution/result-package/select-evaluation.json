@@ -1,0 +1,38 @@
+{
+  "burned_screen_access_permitted": false,
+  "conditions": {
+    "all_fold_top_fraction_mean_y_net_gt_0": false,
+    "expectancy_at_0_5pct_gt_0": true,
+    "filled_trades_gte_100": true,
+    "stress_expectancy_at_1pct_gte_0": true
+  },
+  "funnel": {
+    "daily_ranked_positive": 2007,
+    "entries": 564,
+    "filled": 221,
+    "scoreable": 190799,
+    "with_exit_offset": 2007
+  },
+  "metrics": {
+    "cagr": 0.107103,
+    "expectancy": 0.005703,
+    "final_equity": 1.113831,
+    "max_drawdown": -0.170558,
+    "max_drawdown_magnitude": 0.170558,
+    "net_total_return": 0.113831,
+    "trades": 221,
+    "win_rate": 0.447964
+  },
+  "passed": false,
+  "schema": "invest_ml.trial32_select_evaluation/v1",
+  "stress_metrics": {
+    "cagr": -0.002482,
+    "expectancy": 0.000703,
+    "final_equity": 0.997371,
+    "max_drawdown": -0.187954,
+    "max_drawdown_magnitude": 0.187954,
+    "net_total_return": -0.002629,
+    "trades": 221,
+    "win_rate": 0.429864
+  }
+}

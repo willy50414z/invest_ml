@@ -1,0 +1,189 @@
+{
+  "comparison": {
+    "decision": "go",
+    "missing_files": {},
+    "projection_equal": {
+      "db_cross_table_keys": true,
+      "feather_cross_table_keys": true,
+      "financial_ratios": true,
+      "financial_statements": true
+    },
+    "projection_sha256": {
+      "db_ratios": "5dcf1bacb9f5c278b427d31e165eeea360af63f0235fceeb9061c88d9a7d665a",
+      "db_statements": "fac27132ff7afc93e9aa356b96dfb8ed8fd11367b15e812a4302cc9e2ef212e0",
+      "feather_ratios": "5dcf1bacb9f5c278b427d31e165eeea360af63f0235fceeb9061c88d9a7d665a",
+      "feather_statements": "fac27132ff7afc93e9aa356b96dfb8ed8fd11367b15e812a4302cc9e2ef212e0"
+    },
+    "reasons": [],
+    "stats": {
+      "db_ratios": {
+        "canonical_rows": 35194,
+        "duplicate_natural_keys": 0,
+        "finite": {
+          "cash_flow_ratio": 34620,
+          "debt_ratio": 35194,
+          "gross_margin": 34568,
+          "interest_coverage": 32623,
+          "net_income_growth": 34426,
+          "op_income_growth": 33910,
+          "operating_margin": 34611,
+          "roa": 35122,
+          "roe": 35129
+        },
+        "in_window_rows": 35194,
+        "native_nan": {
+          "cash_flow_ratio": 574,
+          "debt_ratio": 0,
+          "gross_margin": 626,
+          "interest_coverage": 2571,
+          "net_income_growth": 768,
+          "op_income_growth": 1284,
+          "operating_margin": 583,
+          "roa": 72,
+          "roe": 65
+        },
+        "nonfinite_to_nan": {
+          "cash_flow_ratio": 0,
+          "debt_ratio": 0,
+          "gross_margin": 0,
+          "interest_coverage": 0,
+          "net_income_growth": 0,
+          "op_income_growth": 0,
+          "operating_margin": 0,
+          "roa": 0,
+          "roe": 0
+        },
+        "rows": 58135
+      },
+      "db_statements": {
+        "canonical_rows": 35194,
+        "duplicate_natural_keys": 0,
+        "finite": {},
+        "in_window_rows": 35194,
+        "native_nan": {},
+        "nonfinite_to_nan": {},
+        "rows": 58135
+      },
+      "feather_ratios": {
+        "canonical_rows": 35194,
+        "duplicate_natural_keys": 0,
+        "finite": {
+          "cash_flow_ratio": 34620,
+          "debt_ratio": 35194,
+          "gross_margin": 34568,
+          "interest_coverage": 32623,
+          "net_income_growth": 34426,
+          "op_income_growth": 33910,
+          "operating_margin": 34611,
+          "roa": 35122,
+          "roe": 35129
+        },
+        "in_window_rows": 35194,
+        "native_nan": {
+          "cash_flow_ratio": 574,
+          "debt_ratio": 0,
+          "gross_margin": 626,
+          "interest_coverage": 2571,
+          "net_income_growth": 768,
+          "op_income_growth": 1284,
+          "operating_margin": 583,
+          "roa": 72,
+          "roe": 65
+        },
+        "nonfinite_to_nan": {
+          "cash_flow_ratio": 0,
+          "debt_ratio": 0,
+          "gross_margin": 0,
+          "interest_coverage": 0,
+          "net_income_growth": 0,
+          "op_income_growth": 0,
+          "operating_margin": 0,
+          "roa": 0,
+          "roe": 0
+        },
+        "rows": 58135
+      },
+      "feather_statements": {
+        "canonical_rows": 35194,
+        "duplicate_natural_keys": 0,
+        "finite": {},
+        "in_window_rows": 35194,
+        "native_nan": {},
+        "nonfinite_to_nan": {},
+        "rows": 58135
+      }
+    },
+    "violation_count": 0,
+    "violations": []
+  },
+  "db": {
+    "isolation_level": "repeatable read",
+    "read_only": true,
+    "snapshot_id": "4824038:4824038:",
+    "table_stats": {
+      "financial_ratios": {
+        "duplicate_natural_keys": 0,
+        "natural_keys": 58135,
+        "null_announce_dates": 0,
+        "rows": 58135
+      },
+      "financial_statements": {
+        "duplicate_natural_keys": 0,
+        "natural_keys": 58135,
+        "null_announce_dates": 0,
+        "rows": 58135
+      }
+    }
+  },
+  "decision": "go",
+  "delta_columns": [
+    "roe_qoq_delta",
+    "gross_margin_qoq_delta",
+    "operating_margin_qoq_delta",
+    "debt_ratio_qoq_delta"
+  ],
+  "delta_stats": {
+    "debt_ratio_qoq_delta": {
+      "finite": 55021,
+      "native_nan": 3114
+    },
+    "gross_margin_qoq_delta": {
+      "finite": 54082,
+      "native_nan": 4053
+    },
+    "operating_margin_qoq_delta": {
+      "finite": 54130,
+      "native_nan": 4005
+    },
+    "roe_qoq_delta": {
+      "finite": 54926,
+      "native_nan": 3209
+    }
+  },
+  "eligibility_set_sha256": "21fb0429b48325d112ad3a06c71739265a981202a41c5a6ce880043b5928cf6a",
+  "feather_manifest": {
+    "file_count": 1722,
+    "files_sha256": "02296539bc0f3a50e0880f0d74372fe630102b9c0a8d1e4526c6ad590c762aaf"
+  },
+  "forbidden_inputs_read": [],
+  "holdout_look": false,
+  "raw_ratio_fields": [
+    "roa",
+    "roe",
+    "gross_margin",
+    "operating_margin",
+    "op_income_growth",
+    "net_income_growth",
+    "cash_flow_ratio",
+    "debt_ratio",
+    "interest_coverage"
+  ],
+  "reasons": [],
+  "report_sha256": "6cf4ad0658bed24e6b85e0ca2454e23d52f9eb412cc5543b8adebc609f3f164b",
+  "schema": "invest_ml.trial31_financial_dynamics_audit/v1",
+  "symbols": 861,
+  "window": [
+    "2013-08-19",
+    "2024-01-01"
+  ]
+}

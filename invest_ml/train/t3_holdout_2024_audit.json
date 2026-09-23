@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-23T03:30:16.521287+00:00",
-  "git_head": "629950f995838b28fcaf32f15ef5cf96cd7b68bd",
+  "generated_at": "2026-09-23T05:57:52.959846+00:00",
+  "git_head": "c19018547dd9bf53b2c16ea97fb5074eff1ba65f",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -304,13 +304,13 @@
     {
       "path": "docs/05-模型.md",
       "face": "code_windows",
-      "sha256": "58bde704a37bb6f66a954166a3004de63b6b007d0d22d3c7b3b266338af7454c",
+      "sha256": "a0f4bddf3a4728bd17f1ceb2c98b98660b4090c87951f81b89206009d8e772e7",
       "error": null
     },
     {
       "path": "docs/06-測試與裁決摘要.md",
       "face": "code_windows",
-      "sha256": "65a1b00469f35f7f76a225bc7fcbc1e8276b5d9126b00bcfb12c5a110463f766",
+      "sha256": "8ec43ebf736dff400207b9e98b8856e06c93ed0569686c7f11227203f89e1e00",
       "error": null
     },
     {
@@ -322,293 +322,413 @@
     {
       "path": "docs/README.md",
       "face": "code_windows",
-      "sha256": "115a322ece9e43424661fa4af67132730f731ab46eeac44d1dcede4a4284f352",
+      "sha256": "6391cde0889b04b8195f3fdbfb483b761c23d0bf9c342a9976824077adb73f71",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/backups/trials-before-t1-20260909Z.jsonl",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/backups/trials-before-t1-20260909Z.jsonl",
       "face": "reports",
       "sha256": "a0174a9c963e0ea443aff84d0b7fa94ad3bae00c9a95e718b8105c6d4fb16a67",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/holding_cadence_audit/20260829T152338Z/baseline_universe_24c4774_parent.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/holding_cadence_audit/20260829T152338Z/baseline_universe_24c4774_parent.json",
       "face": "reports",
       "sha256": "5f8d696b4a3164dceab72886f8c7f1188e5a89efa6e25028e90577b1aebc6537",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/rev_surprise_v0/holdout_accel_k100.log",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/rev_surprise_v0/holdout_accel_k100.log",
       "face": "reports",
       "sha256": "0260b23e319b9775515e2fc73ca22b8277351f5629a05f50d62b6c0abd20d7c3",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/rev_surprise_v0/m4_hybrid_select.log",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/rev_surprise_v0/m4_hybrid_select.log",
       "face": "reports",
       "sha256": "dbf4b935aa6e95571fadde1991c46b15dffd2090bce62ad955dc9fa1c42d6598",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/rev_surprise_v0/select_sweep.csv",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/rev_surprise_v0/select_sweep.csv",
       "face": "reports",
       "sha256": "b491589d3809abe5cabd4fe2dedfc6d3e6dbee8049d0a086aa18a8f0692df8fa",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/rev_surprise_v0/select_sweep.log",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/rev_surprise_v0/select_sweep.log",
       "face": "reports",
       "sha256": "a13f1d19f6801630655d885078dfd7d4a7496b5eca56e7a55c3a6a62f09a2c72",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/rev_surprise_v0/select_sweep_m3.csv",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/rev_surprise_v0/select_sweep_m3.csv",
       "face": "reports",
       "sha256": "e217ce1fe92354ba2487aaea46100832545ba4f89f64faff564d4358329d2607",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/rev_surprise_v0/select_sweep_m3.log",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/rev_surprise_v0/select_sweep_m3.log",
       "face": "reports",
       "sha256": "30586127acdf02c837f985cd66d7e39120526c6dfb9dde43395d79eed0e26d24",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/rl_maskppo_v0/artifact.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/rl_maskppo_v0/artifact.json",
       "face": "reports",
       "sha256": "d50345fdfc5a17cfdaa892317f43dd1deb1b785f9bd0fe0a6705309ffeed760e",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/rl_maskppo_v0/freeze_info.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/rl_maskppo_v0/freeze_info.json",
       "face": "reports",
       "sha256": "e8e9fa7ccdfbff6170750b32f09e6141d69054c1b0309211b8f6ef52fdbf0c6b",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/rl_maskppo_v0/scaler.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/rl_maskppo_v0/scaler.json",
       "face": "reports",
       "sha256": "54b6570632407dd029efc3c3bfc20a0270ad1847c8a73651d5d395f1ffd60522",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/rl_maskppo_v1/artifact.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/rl_maskppo_v1/artifact.json",
       "face": "reports",
       "sha256": "4aab24cc2f7b543027958519c8d9c6aa0bf02fdc32d06c3b3a621fe57edfb800",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/rl_maskppo_v1/freeze_info.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/rl_maskppo_v1/freeze_info.json",
       "face": "reports",
       "sha256": "2145e5bcaa7d97acbcd07a06d5276a1ff185341a09f776ce890eac0d3702b934",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/rl_maskppo_v1/scaler.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/rl_maskppo_v1/scaler.json",
       "face": "reports",
       "sha256": "54b6570632407dd029efc3c3bfc20a0270ad1847c8a73651d5d395f1ffd60522",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/s3-registry-mirror-payload.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/s3-registry-mirror-payload.json",
       "face": "reports",
       "sha256": "abb8f3b09bf2cfd1d55cb4c3207f66a6096af5cbb970e24beeaca67a1d171b4b",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/short_pc_v0_select.log",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/short_pc_v0_select.log",
       "face": "reports",
       "sha256": "cf0ce3eb18a62a900177073e78c03390fa857777121fda3d23ac54bb3261b7ab",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/t1_smoke/20260825T094608Z/report.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/t1_smoke/20260825T094608Z/report.json",
       "face": "reports",
       "sha256": "7a360e6853976ec35143186162a1de278875cae3c917a4d6b19e2a5fdc9a692a",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/t1_smoke/20260825T094742Z/report.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/t1_smoke/20260825T094742Z/report.json",
       "face": "reports",
       "sha256": "c43817444c4e598b085f352e2fa3f37f3ba9018209c15ca50721257f5fbaa0a1",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/t1_smoke/20260825T094916Z/report.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/t1_smoke/20260825T094916Z/report.json",
       "face": "reports",
       "sha256": "834fe741914c9215a05d1742ad0d2f98342cbb46e848fea0b141c9196b64abf4",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/t1_smoke/20260825T102010Z/report.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/t1_smoke/20260825T102010Z/report.json",
       "face": "reports",
       "sha256": "840db8a05035f84b33237b07428a83285b1915346871fe4e1398f67f0e8a7d75",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/t1_smoke/20260829T041146Z/report.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/t1_smoke/20260829T041146Z/report.json",
       "face": "reports",
       "sha256": "e51c678ecafd4398da4242b6718e20c3a4b8699b64acebc42756a3a18e5aa514",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/t1_smoke/coverage-check/report.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/t1_smoke/coverage-check/report.json",
       "face": "reports",
       "sha256": "840db8a05035f84b33237b07428a83285b1915346871fe4e1398f67f0e8a7d75",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/t1_smoke/determinism-check/report.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/t1_smoke/determinism-check/report.json",
       "face": "reports",
       "sha256": "834fe741914c9215a05d1742ad0d2f98342cbb46e848fea0b141c9196b64abf4",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/t1_smoke/p5-coverage-check/report.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/t1_smoke/p5-coverage-check/report.json",
       "face": "reports",
       "sha256": "1182e14c313d75615ca4e8aa2984a645f7b44451b4f679ea9a08ad35cb4b5aed",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/t1_smoke/p5b-coverage-check/report.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/t1_smoke/p5b-coverage-check/report.json",
       "face": "reports",
       "sha256": "acddcecabc877bb176341f05259a792c31e57c21a90241fc68ea468a04dbc7e4",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial30-historical-oot/events.jsonl",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial30-historical-oot/events.jsonl",
       "face": "reports",
       "sha256": "5e0fe6b4464980ecaba5e871c551cc3e01a2e7d5a191f8262bad6598ab87e1d9",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial30-historical-oot/t3-v2-before.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial30-historical-oot/t3-v2-before.json",
       "face": "reports",
       "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/events.jsonl",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/events.jsonl",
       "face": "reports",
       "sha256": "f4b4989418e7fdd8829b2ad4a7c4c9abd462cdcd6db9b33c5bc8cb8d70931212",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/preflight.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/preflight.json",
       "face": "reports",
       "sha256": "2cb081988aa43b9de69d6ded9e6b36b4abe157e97d60bf8e9c58fc535b390be8",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/daily-equity.csv",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/daily-equity.csv",
       "face": "reports",
       "sha256": "19542f4d335e4765a850687e64d39b9c5437a953e31e521f12b75b041bff7f26",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/data-manifest.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/data-manifest.json",
       "face": "reports",
       "sha256": "7656899e0397fa633c3767ee6717be136600d523aecff9c01a6c0e56bc86b3f4",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/diagnostics.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/diagnostics.json",
       "face": "reports",
       "sha256": "1224a5a0e5ac96bc37fbdb454161cffc50e0bcddc602a936a71d1867a8af6e94",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/feature-spec.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/feature-spec.json",
       "face": "reports",
       "sha256": "1881008145b2233148573e288abd8500fb31ea917033254898a434a6dc138a24",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/gate-evaluation.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/gate-evaluation.json",
       "face": "reports",
       "sha256": "05a083e1ac8ae2b5b9765656d0a2490e081d75af103544d449c0697c522b6940",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/identity.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/identity.json",
       "face": "reports",
       "sha256": "7c29caf553c41525bb077d1a840f8f4e406534cb73a21cb027d8368f8112e758",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/manifest.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/manifest.json",
       "face": "reports",
       "sha256": "477bbb0367cd91a5a6de6ddb39dee2fac7f59e19367c13aeefbd7192d2e5ff68",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/preregistration.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/preregistration.json",
       "face": "reports",
       "sha256": "5fbea9a231c65133eaf90de9e83b37e668a29531761538f5765882541f60b933",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/raw-metrics.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/raw-metrics.json",
       "face": "reports",
       "sha256": "a0a0d116e084325255f7a4dd00292c6b3db0edc6c91e688287744682c4411ada",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/result.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/result.json",
       "face": "reports",
       "sha256": "b0809a84b0054e55ef9124d5222960f24eaafe0591058e6485f61ef30356bf0f",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/source-audit.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/source-audit.json",
       "face": "reports",
       "sha256": "50547e33b08422f1450714f51ad12a4a067371d2a97025bc97df701f9d1bf914",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/t3-v2-after.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/t3-v2-after.json",
       "face": "reports",
       "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/t3-v2-before.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/t3-v2-before.json",
       "face": "reports",
       "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/threshold.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/threshold.json",
       "face": "reports",
       "sha256": "6dad3e847fc88996a24e8cfa26eff31edc587072fbed23a485942126e1df53e1",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/trade-ledger.csv",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/trade-ledger.csv",
       "face": "reports",
       "sha256": "9f1a41d97d4110b92b5898e7b51deecfabd86721512e46b99881172e20dadb49",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/trial29-comparison.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/trial29-comparison.json",
       "face": "reports",
       "sha256": "6a4266107f24b4ba8b15cb9a10a859295cc26348df5f47081e6396e991ba899c",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/result-package/universe-manifest.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/result-package/universe-manifest.json",
       "face": "reports",
       "sha256": "70c10942f72e5342426ecd911951aeabde963679ed8a21dd072463f3047d5a38",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trial31-financial-dynamics/t3-v2-before.json",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial31-financial-dynamics/t3-v2-before.json",
       "face": "reports",
       "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
       "error": null
     },
     {
-      "path": "evidence/run_evidence/f542b5be00985515/runs/trials.jsonl",
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/events.jsonl",
+      "face": "reports",
+      "sha256": "9a254c864cf8ca87fc2a7bb066fd294471639c4c7c936b09f7e6238d318ce292",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/preflight.json",
+      "face": "reports",
+      "sha256": "625875c4c3687a0894eb709944e4a44133e6ea97b458aacbd992c68890825487",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/data-manifest.json",
+      "face": "reports",
+      "sha256": "48e0e4834b85b9fc1e1d06fad53a2219f9aa60b597b007b831d76e0aa89ab367",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/feature-spec.json",
+      "face": "reports",
+      "sha256": "db5f6b2d238ceba70932a95d27d3aa3b1f4c1bb1b4b92bd8b717a8c682e728ca",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/identity.json",
+      "face": "reports",
+      "sha256": "ebabccb1f6e16258a5a2a00fa81ac147350214aa210f8a526db4de30f3768f0e",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/manifest.json",
+      "face": "reports",
+      "sha256": "d00754483ad6a67c315bc07cb3e23744a68d014305a6288205f53ea582e49bdd",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/preflight.json",
+      "face": "reports",
+      "sha256": "625875c4c3687a0894eb709944e4a44133e6ea97b458aacbd992c68890825487",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/preregistration.json",
+      "face": "reports",
+      "sha256": "9d98f2625ec6894d177642f1b5e166ef17d776fd83c83a1b7d8fa2f40fd7b945",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/ranking-policy.json",
+      "face": "reports",
+      "sha256": "54b3050537ecec412c50be764d7a4afe6f8f2ca1383a8a0fb3b982c702e23cee",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/result.json",
+      "face": "reports",
+      "sha256": "2ddf2b8ded855ee48ab92bf3ec73b72ce1266f23e3f9a8e68530dc560efc40d8",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/select-evaluation.json",
+      "face": "reports",
+      "sha256": "bf10007ea2283b2b1620135dee4a7446cca195c50c57daecf4d931f0006ca465",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/source-audit.json",
+      "face": "reports",
+      "sha256": "50547e33b08422f1450714f51ad12a4a067371d2a97025bc97df701f9d1bf914",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/t3-v2-after.json",
+      "face": "reports",
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/t3-v2-before.json",
+      "face": "reports",
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/target-spec.json",
+      "face": "reports",
+      "sha256": "107ab08a63e9709674c762066f1889b8a877748f3dad93c1f9973b9cb56f3fe8",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/trial29-comparison.json",
+      "face": "reports",
+      "sha256": "bc23f702347bae24310e7617e0c7f32589c7cc9d81b28703148a9775ec79cc54",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/trial31-comparison.json",
+      "face": "reports",
+      "sha256": "aa3ec40033788b36d191631ee6cfa5a2f3a21e7bdcd25cdd4f8dde5adacff283",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/universe-manifest.json",
+      "face": "reports",
+      "sha256": "70c10942f72e5342426ecd911951aeabde963679ed8a21dd072463f3047d5a38",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/result-package/walk-forward.json",
+      "face": "reports",
+      "sha256": "99f1f853f9fa96e90ebad581f1b2d925b5450e926a3959e58ec6e6c534b202de",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trial32-expected-return/t3-v2-before.json",
+      "face": "reports",
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "error": null
+    },
+    {
+      "path": "evidence/run_evidence/d1433deeeab203e6/runs/trials.jsonl",
       "face": "trials",
       "sha256": "a0174a9c963e0ea443aff84d0b7fa94ad3bae00c9a95e718b8105c6d4fb16a67",
       "error": null
@@ -1078,7 +1198,7 @@
     {
       "path": "invest_ml/train/t3_run_evidence_export.json",
       "face": "reports",
-      "sha256": "1ecaac835f64b18441e1090eba539262169bbf8e5f82ef68d3030b98ff0b41e4",
+      "sha256": "f6c9073ca0d7d966194a6e1d8cd36e0d5482db33195effc122dec49391ddf09c",
       "error": null
     },
     {
@@ -1685,6 +1805,12 @@
       "path": "notes/mvp-runs/20260922Z-trial31-financial-dynamics-results.md",
       "face": "notes",
       "sha256": "e2834669ffe17eb2210d4e636a6290cb4c59308583f09b789fe5942fdaa11229",
+      "error": null
+    },
+    {
+      "path": "notes/mvp-runs/20260923Z-trial32-expected-return-results.md",
+      "face": "notes",
+      "sha256": "3c2b23bd097333ca6513364a96b7ac7d2caf4ee63f572528c591c8eb9df66419",
       "error": null
     },
     {
@@ -2690,6 +2816,156 @@
       "error": null
     },
     {
+      "path": "runs/trial32-expected-return/events.jsonl",
+      "face": "reports",
+      "sha256": "9a254c864cf8ca87fc2a7bb066fd294471639c4c7c936b09f7e6238d318ce292",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/preflight.json",
+      "face": "reports",
+      "sha256": "625875c4c3687a0894eb709944e4a44133e6ea97b458aacbd992c68890825487",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/data-manifest.json",
+      "face": "reports",
+      "sha256": "48e0e4834b85b9fc1e1d06fad53a2219f9aa60b597b007b831d76e0aa89ab367",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/feature-spec.json",
+      "face": "reports",
+      "sha256": "db5f6b2d238ceba70932a95d27d3aa3b1f4c1bb1b4b92bd8b717a8c682e728ca",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/identity.json",
+      "face": "reports",
+      "sha256": "ebabccb1f6e16258a5a2a00fa81ac147350214aa210f8a526db4de30f3768f0e",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/manifest.json",
+      "face": "reports",
+      "sha256": "d00754483ad6a67c315bc07cb3e23744a68d014305a6288205f53ea582e49bdd",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/model-seed1.txt",
+      "face": "reports",
+      "sha256": "a7d0df05bf50f2f49acc51c9faa09f984d2699c2ede2db8bacac7ecf7fd8605d",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/model-seed2.txt",
+      "face": "reports",
+      "sha256": "d060d47ef177256517ffb708ad809592d9bffd7dbd40e3fb98af093865ff3dc9",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/model-seed3.txt",
+      "face": "reports",
+      "sha256": "e9785e6f16b0b7c6852d44b9f0b2336eb8a274ab2a764028b9ee4a3a3011e14b",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/model-seed4.txt",
+      "face": "reports",
+      "sha256": "0f8bba52c517026dd77e2dcd95a8e668606e4b89fd82fdcf4d4d5b0aa05b1fd2",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/model-seed5.txt",
+      "face": "reports",
+      "sha256": "849523d1b687f3c4d27980a654353652a7e447c819dd0bb0ba5243e2301c0a75",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/preflight.json",
+      "face": "reports",
+      "sha256": "625875c4c3687a0894eb709944e4a44133e6ea97b458aacbd992c68890825487",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/preregistration.json",
+      "face": "reports",
+      "sha256": "9d98f2625ec6894d177642f1b5e166ef17d776fd83c83a1b7d8fa2f40fd7b945",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/ranking-policy.json",
+      "face": "reports",
+      "sha256": "54b3050537ecec412c50be764d7a4afe6f8f2ca1383a8a0fb3b982c702e23cee",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/result.json",
+      "face": "reports",
+      "sha256": "2ddf2b8ded855ee48ab92bf3ec73b72ce1266f23e3f9a8e68530dc560efc40d8",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/select-evaluation.json",
+      "face": "reports",
+      "sha256": "bf10007ea2283b2b1620135dee4a7446cca195c50c57daecf4d931f0006ca465",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/source-audit.json",
+      "face": "reports",
+      "sha256": "50547e33b08422f1450714f51ad12a4a067371d2a97025bc97df701f9d1bf914",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/t3-v2-after.json",
+      "face": "reports",
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/t3-v2-before.json",
+      "face": "reports",
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/target-spec.json",
+      "face": "reports",
+      "sha256": "107ab08a63e9709674c762066f1889b8a877748f3dad93c1f9973b9cb56f3fe8",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/trial29-comparison.json",
+      "face": "reports",
+      "sha256": "bc23f702347bae24310e7617e0c7f32589c7cc9d81b28703148a9775ec79cc54",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/trial31-comparison.json",
+      "face": "reports",
+      "sha256": "aa3ec40033788b36d191631ee6cfa5a2f3a21e7bdcd25cdd4f8dde5adacff283",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/universe-manifest.json",
+      "face": "reports",
+      "sha256": "70c10942f72e5342426ecd911951aeabde963679ed8a21dd072463f3047d5a38",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/result-package/walk-forward.json",
+      "face": "reports",
+      "sha256": "99f1f853f9fa96e90ebad581f1b2d925b5450e926a3959e58ec6e6c534b202de",
+      "error": null
+    },
+    {
+      "path": "runs/trial32-expected-return/t3-v2-before.json",
+      "face": "reports",
+      "sha256": "4872a775fa4c9bcb44e272b207953cfa682379743468d41715b77840d635deae",
+      "error": null
+    },
+    {
       "path": "runs/trials.jsonl",
       "face": "trials",
       "sha256": "a0174a9c963e0ea443aff84d0b7fa94ad3bae00c9a95e718b8105c6d4fb16a67",
@@ -3188,7 +3464,7 @@
       "error": null
     }
   ],
-  "classifications_sha256": "6ae0d47ec27c87e2a792b5bb10d92898292cab3168dec01f9e9548e48eb1bbe3",
+  "classifications_sha256": "06232443bad9387562f6ee2b8a34afa543c7055b18448b7161d30a4d602dcdde",
   "classifications_valid": true,
   "spanning_candidate_count": 64,
   "unclassified_count": 0,
@@ -3570,14 +3846,39 @@
         "runs/trial31-financial-dynamics/result-package/trade-ledger.csv",
         "runs/trial31-financial-dynamics/result-package/trial29-comparison.json",
         "runs/trial31-financial-dynamics/result-package/universe-manifest.json",
-        "runs/trial31-financial-dynamics/t3-v2-before.json"
+        "runs/trial31-financial-dynamics/t3-v2-before.json",
+        "runs/trial32-expected-return/events.jsonl",
+        "runs/trial32-expected-return/preflight.json",
+        "runs/trial32-expected-return/result-package/data-manifest.json",
+        "runs/trial32-expected-return/result-package/feature-spec.json",
+        "runs/trial32-expected-return/result-package/identity.json",
+        "runs/trial32-expected-return/result-package/manifest.json",
+        "runs/trial32-expected-return/result-package/model-seed1.txt",
+        "runs/trial32-expected-return/result-package/model-seed2.txt",
+        "runs/trial32-expected-return/result-package/model-seed3.txt",
+        "runs/trial32-expected-return/result-package/model-seed4.txt",
+        "runs/trial32-expected-return/result-package/model-seed5.txt",
+        "runs/trial32-expected-return/result-package/preflight.json",
+        "runs/trial32-expected-return/result-package/preregistration.json",
+        "runs/trial32-expected-return/result-package/ranking-policy.json",
+        "runs/trial32-expected-return/result-package/result.json",
+        "runs/trial32-expected-return/result-package/select-evaluation.json",
+        "runs/trial32-expected-return/result-package/source-audit.json",
+        "runs/trial32-expected-return/result-package/t3-v2-after.json",
+        "runs/trial32-expected-return/result-package/t3-v2-before.json",
+        "runs/trial32-expected-return/result-package/target-spec.json",
+        "runs/trial32-expected-return/result-package/trial29-comparison.json",
+        "runs/trial32-expected-return/result-package/trial31-comparison.json",
+        "runs/trial32-expected-return/result-package/universe-manifest.json",
+        "runs/trial32-expected-return/result-package/walk-forward.json",
+        "runs/trial32-expected-return/t3-v2-before.json"
       ],
-      "record_count": 1387,
+      "record_count": 1442,
       "counts_are_independent": true,
       "counts": {
         "violation": 2,
-        "unverifiable": 21,
-        "clean": 1365,
+        "unverifiable": 26,
+        "clean": 1415,
         "mechanical_non_temporal": 341,
         "mechanical_container": 908
       },
@@ -3686,6 +3987,123 @@
                 "locator": "source.calendar.last",
                 "token": "2026-07-27",
                 "reason": "unconsumed report date candidate in candidate hold-out"
+              }
+            ]
+          }
+        },
+        {
+          "locator": "reports#shape_first_unreconciled",
+          "status": "unverifiable",
+          "classification": "shape_first_candidates_unreconciled",
+          "violation_details": [],
+          "unverifiable_details": [
+            "2 shape-first range findings have no closed consumption path"
+          ],
+          "evidence": {
+            "unreconciled_count": 2,
+            "overlapping_count": 0,
+            "locators": [
+              {
+                "path": "runs/trial32-expected-return/preflight.json",
+                "locator": "descriptor.sources",
+                "typed_locator": "[[\"key\",\"descriptor\"],[\"key\",\"sources\"]]",
+                "kind": "unresolved"
+              },
+              {
+                "path": "runs/trial32-expected-return/preflight.json",
+                "locator": "identity.universe.sources",
+                "typed_locator": "[[\"key\",\"identity\"],[\"key\",\"universe\"],[\"key\",\"sources\"]]",
+                "kind": "unresolved"
+              }
+            ]
+          }
+        },
+        {
+          "locator": "reports#shape_first_unreconciled",
+          "status": "unverifiable",
+          "classification": "shape_first_candidates_unreconciled",
+          "violation_details": [],
+          "unverifiable_details": [
+            "1 shape-first range findings have no closed consumption path"
+          ],
+          "evidence": {
+            "unreconciled_count": 1,
+            "overlapping_count": 0,
+            "locators": [
+              {
+                "path": "runs/trial32-expected-return/result-package/identity.json",
+                "locator": "universe.sources",
+                "typed_locator": "[[\"key\",\"universe\"],[\"key\",\"sources\"]]",
+                "kind": "unresolved"
+              }
+            ]
+          }
+        },
+        {
+          "locator": "reports#shape_first_unreconciled",
+          "status": "unverifiable",
+          "classification": "shape_first_candidates_unreconciled",
+          "violation_details": [],
+          "unverifiable_details": [
+            "2 shape-first range findings have no closed consumption path"
+          ],
+          "evidence": {
+            "unreconciled_count": 2,
+            "overlapping_count": 0,
+            "locators": [
+              {
+                "path": "runs/trial32-expected-return/result-package/preflight.json",
+                "locator": "descriptor.sources",
+                "typed_locator": "[[\"key\",\"descriptor\"],[\"key\",\"sources\"]]",
+                "kind": "unresolved"
+              },
+              {
+                "path": "runs/trial32-expected-return/result-package/preflight.json",
+                "locator": "identity.universe.sources",
+                "typed_locator": "[[\"key\",\"identity\"],[\"key\",\"universe\"],[\"key\",\"sources\"]]",
+                "kind": "unresolved"
+              }
+            ]
+          }
+        },
+        {
+          "locator": "reports#shape_first_unreconciled",
+          "status": "unverifiable",
+          "classification": "shape_first_candidates_unreconciled",
+          "violation_details": [],
+          "unverifiable_details": [
+            "1 shape-first range findings have no closed consumption path"
+          ],
+          "evidence": {
+            "unreconciled_count": 1,
+            "overlapping_count": 0,
+            "locators": [
+              {
+                "path": "runs/trial32-expected-return/result-package/ranking-policy.json",
+                "locator": "sort",
+                "typed_locator": "[[\"key\",\"sort\"]]",
+                "kind": "unresolved"
+              }
+            ]
+          }
+        },
+        {
+          "locator": "reports#shape_first_unreconciled",
+          "status": "unverifiable",
+          "classification": "shape_first_candidates_unreconciled",
+          "violation_details": [],
+          "unverifiable_details": [
+            "1 shape-first range findings have no closed consumption path"
+          ],
+          "evidence": {
+            "unreconciled_count": 1,
+            "overlapping_count": 0,
+            "locators": [
+              {
+                "path": "runs/trial32-expected-return/result-package/universe-manifest.json",
+                "locator": "sources",
+                "typed_locator": "[[\"key\",\"sources\"]]",
+                "kind": "unresolved"
               }
             ]
           }
@@ -30403,6 +30821,759 @@
           }
         },
         {
+          "locator": "runs/trial32-expected-return/events.jsonl#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/events.jsonl",
+          "status": "clean",
+          "classification": "run_report_text_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 3,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/preflight.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/preflight.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "identity.enrich_window",
+              "identity.screen.start/end",
+              "identity.select.start/end",
+              "identity.train.start/end",
+              "identity.walk_forward.0.evaluate.start/end",
+              "identity.walk_forward.0.fit.start/end",
+              "identity.walk_forward.1.evaluate.start/end",
+              "identity.walk_forward.1.fit.start/end",
+              "identity.walk_forward.2.evaluate.start/end",
+              "identity.walk_forward.2.fit.start/end"
+            ],
+            "date_candidate_count": 21,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/data-manifest.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/data-manifest.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/feature-spec.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/feature-spec.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/identity.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/identity.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "enrich_window",
+              "screen.start/end",
+              "select.start/end",
+              "train.start/end",
+              "walk_forward.0.evaluate.start/end",
+              "walk_forward.0.fit.start/end",
+              "walk_forward.1.evaluate.start/end",
+              "walk_forward.1.fit.start/end",
+              "walk_forward.2.evaluate.start/end",
+              "walk_forward.2.fit.start/end"
+            ],
+            "date_candidate_count": 21,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/manifest.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/manifest.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/model-seed1.txt#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/model-seed1.txt",
+          "status": "clean",
+          "classification": "run_report_text_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/model-seed2.txt#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/model-seed2.txt",
+          "status": "clean",
+          "classification": "run_report_text_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/model-seed3.txt#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/model-seed3.txt",
+          "status": "clean",
+          "classification": "run_report_text_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/model-seed4.txt#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/model-seed4.txt",
+          "status": "clean",
+          "classification": "run_report_text_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/model-seed5.txt#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/model-seed5.txt",
+          "status": "clean",
+          "classification": "run_report_text_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/preflight.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/preflight.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "identity.enrich_window",
+              "identity.screen.start/end",
+              "identity.select.start/end",
+              "identity.train.start/end",
+              "identity.walk_forward.0.evaluate.start/end",
+              "identity.walk_forward.0.fit.start/end",
+              "identity.walk_forward.1.evaluate.start/end",
+              "identity.walk_forward.1.fit.start/end",
+              "identity.walk_forward.2.evaluate.start/end",
+              "identity.walk_forward.2.fit.start/end"
+            ],
+            "date_candidate_count": 21,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/preregistration.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/preregistration.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "segments.enrich_window",
+              "segments.screen.start/end",
+              "segments.select.start/end",
+              "segments.train.start/end",
+              "walk_forward.0.evaluate.start/end",
+              "walk_forward.0.fit.start/end",
+              "walk_forward.1.evaluate.start/end",
+              "walk_forward.1.fit.start/end",
+              "walk_forward.2.evaluate.start/end",
+              "walk_forward.2.fit.start/end"
+            ],
+            "date_candidate_count": 21,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/ranking-policy.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/ranking-policy.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/result.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/result.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/select-evaluation.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/select-evaluation.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/source-audit.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/source-audit.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "window"
+            ],
+            "date_candidate_count": 2,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/t3-v2-after.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/t3-v2-after.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/t3-v2-before.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/t3-v2-before.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/target-spec.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/target-spec.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/trial29-comparison.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/trial29-comparison.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/trial31-comparison.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/trial31-comparison.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/universe-manifest.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/universe-manifest.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/walk-forward.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/walk-forward.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [
+              "folds.0.evaluate.start/end",
+              "folds.0.fit.start/end",
+              "folds.1.evaluate.start/end",
+              "folds.1.fit.start/end",
+              "folds.2.evaluate.start/end",
+              "folds.2.fit.start/end"
+            ],
+            "date_candidate_count": 12,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/t3-v2-before.json#producer_identity",
+          "status": "clean",
+          "classification": "producer_identity",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "producer_identity": "identity_absent",
+            "producer_identity_reason": "no_declaration",
+            "verdict": "identity_absent",
+            "reason": "no_declaration",
+            "producer_identity_declarations": [],
+            "excluded_identifier_fields": [],
+            "identifier_rule": "family_token_is_not_range_evidence"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/t3-v2-before.json",
+          "status": "clean",
+          "classification": "run_report_metadata",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "ranges_checked": [],
+            "date_candidate_count": 0,
+            "unconsumed_date_candidates": []
+          }
+        },
+        {
           "locator": "runs/rl_maskppo_v0/policy.zip",
           "status": "clean",
           "classification": "binary_asset",
@@ -30593,6 +31764,7 @@
         "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
         "notes/mvp-runs/20260922Z-model-status-and-trial31-plan.md",
         "notes/mvp-runs/20260922Z-trial31-financial-dynamics-results.md",
+        "notes/mvp-runs/20260923Z-trial32-expected-return-results.md",
         "notes/mvp-runs/README.md",
         "notes/mvp-runs/financial-screen-events.jsonl",
         "notes/mvp-runs/financial-screen-events.jsonl.lock",
@@ -33965,7 +35137,7 @@
           }
         },
         {
-          "locator": "docs/06-測試與裁決摘要.md:1041",
+          "locator": "docs/06-測試與裁決摘要.md:1054",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -33973,7 +35145,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "docs/06-測試與裁決摘要.md",
-            "line_no": 1041,
+            "line_no": 1054,
             "line_sha256": "ba26c53cdb73cc6df4a2b00c01e5e009bf2f43f799d263a9893a3600f9f553b4",
             "dates": [
               "2024-04-01",
@@ -33998,7 +35170,7 @@
           }
         },
         {
-          "locator": "docs/06-測試與裁決摘要.md:148",
+          "locator": "docs/06-測試與裁決摘要.md:161",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -34006,7 +35178,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "docs/06-測試與裁決摘要.md",
-            "line_no": 148,
+            "line_no": 161,
             "line_sha256": "2a2525195b1e061dea39260dccbf86c12f7a6520715af0988c945bab7239d1dc",
             "dates": [],
             "line": "file；非法 ISO-shaped token（例如 `2024-19-99`）直接判 `malformed_iso_date → unverifiable`。人工判斷",
@@ -34019,7 +35191,7 @@
           }
         },
         {
-          "locator": "docs/06-測試與裁決摘要.md:165",
+          "locator": "docs/06-測試與裁決摘要.md:178",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -34027,7 +35199,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "docs/06-測試與裁決摘要.md",
-            "line_no": 165,
+            "line_no": 178,
             "line_sha256": "59d87cdfe345188ebe5af90ed5f5d30b10fa0054d4b0de3a3cffdf0cf9b6f855",
             "dates": [
               "2024-04-01"
@@ -37040,7 +38212,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/05-模型.md",
-            "file_sha256": "58bde704a37bb6f66a954166a3004de63b6b007d0d22d3c7b3b266338af7454c",
+            "file_sha256": "a0f4bddf3a4728bd17f1ceb2c98b98660b4090c87951f81b89206009d8e772e7",
             "before_dates": [
               "2014-06-01",
               "2015-01-01",
@@ -37058,7 +38230,8 @@
               "2026-09-11",
               "2026-09-19",
               "2026-09-20",
-              "2026-09-22"
+              "2026-09-22",
+              "2026-09-23"
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
@@ -37074,7 +38247,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/06-測試與裁決摘要.md",
-            "file_sha256": "65a1b00469f35f7f76a225bc7fcbc1e8276b5d9126b00bcfb12c5a110463f766",
+            "file_sha256": "8ec43ebf736dff400207b9e98b8856e06c93ed0569686c7f11227203f89e1e00",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
@@ -37168,7 +38341,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/README.md",
-            "file_sha256": "115a322ece9e43424661fa4af67132730f731ab46eeac44d1dcede4a4284f352",
+            "file_sha256": "6391cde0889b04b8195f3fdbfb483b761c23d0bf9c342a9976824077adb73f71",
             "before_dates": [
               "2021-06-30"
             ],
@@ -41061,8 +42234,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 code_scope 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "namespace": "code_scope",
             "value_type": "namespaced_identifier_list",
+            "namespace": "code_scope",
             "value_semantics": "程式身分 gate 的套件範圍"
           }
         },
@@ -41087,8 +42260,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 registry_table 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "namespace": "registry_table",
             "value_type": "namespaced_identifier_list",
+            "namespace": "registry_table",
             "value_semantics": "registry 匯出包含的資料表名稱集合"
           }
         },
@@ -41376,8 +42549,8 @@
             "category": "non_temporal_value_type",
             "verdict": "clean",
             "reason": "具結者選擇程式端封閉的 data_source 型別；機器覆核 typed path、namespace 與值皆吻合。",
-            "namespace": "data_source",
             "value_type": "namespaced_identifier_list",
+            "namespace": "data_source",
             "value_semantics": "研究宇宙需要的資料來源名稱集合"
           }
         },
@@ -42145,11 +43318,16 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "market_exchange": "binance",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
             "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_exchange": "binance",
+            "required_market_data": [
+              "OHLCV"
+            ],
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "evaluated_through": "2024-06-30",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -42163,14 +43341,9 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "evaluated_through": "2024-06-30",
             "market_pairs_count": 224,
-            "required_market_data": [
-              "OHLCV"
-            ]
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62"
           }
         },
         {
@@ -42211,11 +43384,16 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "market_exchange": "binance",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
             "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_exchange": "binance",
+            "required_market_data": [
+              "OHLCV"
+            ],
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "evaluated_through": "2024-06-30",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -42229,14 +43407,9 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "evaluated_through": "2024-06-30",
             "market_pairs_count": 224,
-            "required_market_data": [
-              "OHLCV"
-            ]
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62"
           }
         },
         {
@@ -42277,11 +43450,16 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
-            "market_exchange": "binance",
-            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
             "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_exchange": "binance",
+            "required_market_data": [
+              "OHLCV"
+            ],
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
+            "evaluated_through": "2024-06-30",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -42295,14 +43473,9 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
-            "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "evaluated_through": "2024-06-30",
             "market_pairs_count": 224,
-            "required_market_data": [
-              "OHLCV"
-            ]
+            "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62"
           }
         }
       ],
@@ -42842,5 +44015,5 @@
       }
     ]
   },
-  "sha256": "335a5c6d147b3fd3dcae31886f9a9dcdcfae8ec49c025515954c53dfa0fec0c3"
+  "sha256": "031a4b3a1ac018950a7366b8072dff173a42bd43352098b31593f87a8fe5aeb8"
 }

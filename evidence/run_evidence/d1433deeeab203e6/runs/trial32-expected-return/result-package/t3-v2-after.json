@@ -1,0 +1,50 @@
+{
+  "files": {
+    "candidate-remote-attestation.json": {
+      "sha256": "55fa47ad3e9f2c3b35706910cbbabaaf412393a96992a8a539df5e3f1b922566",
+      "size": 4492
+    },
+    "candidate-seal.json": {
+      "sha256": "4c8c296e33d36ebd83c86079307d7b37a63374a360a4821eafe209b20c40a293",
+      "size": 2552
+    },
+    "cutover-remote-attestation.json": {
+      "sha256": "bacfeb73dc22ff8679d416ed984130fac71822e05e852ed6c846b3008b530a5e",
+      "size": 1127
+    },
+    "cutover-seal.json": {
+      "sha256": "6db0f42ea799f2c3324d3ec23e74bd00103c939807cb1856134897474cb0320d",
+      "size": 2551
+    },
+    "future-handoff.json": {
+      "sha256": "c223ede14150867c7679d0d90499ac7348bbf2f25dcc5d274ecc9904e0f169b0",
+      "size": 1263
+    },
+    "preflight/registry.json": {
+      "sha256": "f9428203a2efa3a1d3633bfb8194d7de9c11984a9c8325bca518703aa93d7b1b",
+      "size": 393
+    },
+    "preflight/storage.json": {
+      "sha256": "17beb6fcf03f031acf44174eaaccd4dd923b2f8279a31cc122b8015784697128",
+      "size": 336
+    },
+    "reservation.json": {
+      "sha256": "6ca3bebb5ad6c6c5642fd61d7bf5728e9e42d377e60d7fe347e329014a5bcae4",
+      "size": 739
+    },
+    "state.jsonl": {
+      "sha256": "3a19e24c4112c195dec1fe88f69f98b383ab0e551b5c7b9f4f8cb21f3ae8b49e",
+      "size": 3579
+    },
+    "window-template.json": {
+      "sha256": "eb95aedbf8b9f2a5f42410fb11f1a0a1db72c5772b002bec8a8016468312ac00",
+      "size": 986
+    },
+    "window.json": {
+      "sha256": "db4877488fae3b61188ed4f49d2ce4a49013509833226f667e00bd6e1656dac7",
+      "size": 1024
+    }
+  },
+  "root": "evidence/t3-v2-prospective",
+  "sha256": "be2965998fccf34ad214a98ebadc4faa8efc5299cb52c3e0063ae048f064ea79"
+}

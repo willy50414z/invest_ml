@@ -1,0 +1,7 @@
+{
+  "columns": 28,
+  "screen_values_read_before_promotion": 0,
+  "select_rows": 190799,
+  "train_feature_sha256": "27d0ea58b13fe5a44570ed8a036bff304d5b2413270519090c0d0644684b6abe",
+  "train_rows": 1200289
+}

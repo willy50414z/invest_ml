@@ -1,0 +1,14 @@
+{
+  "diagnostic_accessed": false,
+  "fdr_eligible": false,
+  "independent_confirmation": false,
+  "not_a_formal_verdict": true,
+  "online_fdr_used": false,
+  "p_value": null,
+  "promotion_eligible": false,
+  "schema": "invest_ml.trial32_result/v1",
+  "select_passed": false,
+  "terminal_state": "select_rejected",
+  "trial_count": "31 -> 32",
+  "trial_id": "expected-return-trial32"
+}
