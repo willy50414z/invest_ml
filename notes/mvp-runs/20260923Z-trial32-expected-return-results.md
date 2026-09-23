@@ -60,3 +60,49 @@ trades、equity、raw screen metrics 或 gate evaluation 檔案。
 
 完整機器證據在
 [`../../evidence/trial32-expected-return/execution/`](../../evidence/trial32-expected-return/execution/)。
+
+## Postmortem
+
+### 失敗定義
+
+Trial 32 是「未通過 select promotion」，不是執行事故，也不是證明預期淨報酬迴歸完全沒有訊號。
+唯一失敗條件是 F2018 的 top-1% mean `y_net` 為 −0.28350%，使預註冊要求的三個 folds
+全部嚴格大於零不成立。系統因此正確停在 `select_rejected`，未接觸 2022–2023 burned screen。
+
+### 根因判讀
+
+1. **極端尾端排序跨年度不穩定。** F2018 的 daily Spearman 仍為正（0.06042），但 top-1%
+   `y_net` 為負；這表示模型可能掌握到微弱的整體相對排序，卻無法穩定辨識最值得交易的極端尾端。
+   F2019、F2020 的尾端為正不能抵銷這個跨 regime 失敗。
+2. **經濟邊際偏薄。** 2021 在 0.5% 成本後 expectancy 為 +0.5703%，成本提高至 1% 後只剩
+   +0.0703%。雖然 stress expectancy 通過門檻，但緩衝很小，不足以支持把 select 的正結果視為穩健優勢。
+3. **訊號到成交有明顯收縮，但不是 gate 失敗主因。** 2,007 個 positive daily-ranked rows 最終只有
+   564 個可執行 entries、221 筆 filled trades。容量與持倉限制會影響組合表現；然而失敗發生在
+   walk-forward top-tail gate，早於 2021 portfolio，因此不能把失敗歸因為單純成交率問題。
+4. **現有 28 欄資訊較適合方向判別，不足以穩定估計報酬幅度尾端。** 這是由跨 fold 表現推導的
+   工作假說，不是已證實的因果結論；Trial 32 沒有解鎖 screen，也沒有新增 outcome 證據可進一步確認。
+
+### 哪些部分有效
+
+- Outcome-blind preflight、exactly-once ledger、purged walk-forward 與 select gate 都依設計運作。
+- 2021 select 的交易數與兩個成本 expectancy 條件均通過，顯示此方向不是零訊號。
+- Fail-closed 成功保護 burned screen：`diagnostic_outcome_accessed=false`，沒有為了救結果事後調整
+  top fraction、Huber 參數、seed、feature 或門檻。
+
+### 決策與下一步
+
+- 封存 Trial 32；不得在相同資料、特徵與 target 上事後 sweep top fraction、模型參數或 gate，亦不得
+  以改名方式重跑同一假說。
+- Trial 31 保留為目前最強的 development baseline，但它仍是 burned-screen candidate，並非獨立確認、
+  正式 booked verdict 或可靠的 production model。
+- 下一個模型 trial 只有在加入真正新增的 PIT 資訊時才合理，例如月營收 surprise／acceleration、
+  財報 surprise，或同業相對 revision。屆時應固定既有 target、ranking 與 gates，以便將差異歸因於
+  information gain，而不是事後調參。
+- 若沒有足夠的新 PIT 資料，正確動作是等待 prospective T3-v2 的新資料與正式裁決，不繼續消耗
+  已使用過的 development／burned windows。
+
+### 證據限制
+
+Trial 31 與 Trial 32 的已觀察績效來自不同時間窗與不同決策階段，不能直接用 headline return
+做同窗勝負比較。此 postmortem 只支持「Trial 32 未達 promotion robustness」與「Trial 31 仍是目前
+最強 development baseline」；不支持任何模型已取得獨立、可上線的可靠性。
