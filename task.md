@@ -54,7 +54,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | ~~**P4**~~ | ~~**L-1 trial taxonomy**：readiness／select／holdout／booked 分開計數~~ | ✅ | — | 2026-08-26 run `p4-20260826`，413 綠；`multiple_testing_spent()` 對 unclassified fail-closed |
 | ~~**P5**~~ | ~~**正式 T1 spec**（coverage 門檻、300/300 gate、`enrich_window` 語義）~~ | ✅ | — | 2026-08-26 兩輪：`69783f9`（gate 落地，434 綠）＋`b36304f`（補兩條 fail-open，436 綠）；code review 2026-08-27 額度重置後補跑，APPROVED（reviewer 自己用合成資料驗過三源的 fail 條件）。**gate 抓到的 L-2 擋住 T1** |
 | ~~**S-3a**~~ | ~~**booked verdict 生死線瑕疵**：credibility 旗標＋三道 gate 的**機制**~~ | ✅ | — | 2026-08-27 `32a40d1`，466 綠；code review 三輪 APPROVED（iter-1 撞額度，換 codex-netflix 帳號後 resume 同一個 terminal 取回控制檔） |
-| **S-3b** | **真實帳本 apply ＋ registry mirror**（S-3 的另一半） | 🟠 | **使用者授權** | 2026-08-30 director 實算：`booked_not_credible=0`、`unclassified_trials=2`、`multiple_testing_spent()` 仍對 `f5ec4d7770c3`／`dde917bf5209` raise。所以 S-3 目前只是**機制完成、帳本未收尾**。T2 第一筆 select trial 前必須：① 對真實 `runs/trials.jsonl` 執行 `annotate_s3_findings.py --apply`；② 驗 `multiple_testing_spent()` 不再 raise；③ `lgbm_pc_modreg_v3` 標 `not_credible` 但**保留已花 alpha 與 FDR 分母**。registry credibility mirror 最晚在 T3/FDR 判讀前完成。兩者都不可逆、需憑證 → 屬使用者決定 |
+| ~~**S-3b**~~ | ~~**真實帳本 apply ＋ registry mirror**（S-3 的另一半）~~ | ✅ | — | 2026-09-23 使用者明確授權後完成。真實 ledger 已驗證為 `booked_not_credible=1`、兩筆 legacy audit、`multiple_testing_unknown_trials=0`、`multiple_testing_spent()=0`；`mirror_s3_credibility.py --apply` 將同一 credibility patch 寫入 invest_lab registry 的 `test_batches.spec_json` 與 `test_results.metrics`。before-state 備份已移至 repo 外的 `/home/willy/invest_ml-backups/s3-registry-before-20260923T123956Z.json`（SHA-256 `855653c5…6036c`），避免被 `runs/` 研究產物稽核誤納；逐欄確認 verdict、family size、candidate、p-value、FDR 均未變，重跑為 NO-OP。 |
 | ~~**P6**~~ | ~~**T2 trial matrix 預註冊**初版~~ | ✅ | — | 2026-08-27 `073dd65`（matrix＋可讀 JSON＋測試）；run `p6b-20260827` 2026-08-28 DONE，gate 無命中。**但內容已過期 → 見 P11** |
 | ~~**P7**~~ | ~~**外圈 ①**：inner run 結束後拆 terminal~~ | ✅ | — | 2026-08-27 `ec2c189`，工具套件 174 → 183 綠；只在 `DONE` 拆，`FAILED`／`HUMAN_REQUIRED` 刻意留著 |
 | ~~**P8**~~ | ~~**外圈 ③**：B1/B2/B3 kill criteria 寫進 `notes/research-branches/`~~ | ✅ | — | 2026-08-28 run `p8-20260828`、`12dec66`，466 綠；三份 kill-criteria 含四道 gate＋retroactive／預註冊分標＋amendments 記法；B2(a) family 待使用者裁示 |
@@ -91,7 +91,7 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | **P12** | **T2 前置：runner ＋ 21D 算術** | 🟡 | P11 | 實測 `invest_ml/train/` 下**沒有任何 `t2_*` driver**，只有 `tests/test_t2_preregistration_matrix.py` schema 測試；`t2-preregistration.md:68` 也自承 21D-equivalent 的 `HORIZON_BARS` 「尚未計算」。runner 要可重啟、append-only、started/completed/failed 都記錄 |
 | **P14** | **feature availability by segment gate** | 🟡 | P11 | 把 P11 的 broker 問題釘成機器可見：任何特徵若在 **train 段有效觀測為 0**，禁止進入正式 A/B。理由同 Q6-RL 裁決——光寫在文件裡擋不住半年後有人合理地加回去，而且加回去之後測試仍全綠 |
 | **P17** | **T2 增量統計穩定性 gate**（select 段內，不碰 hold-out） | 🟡 | P11 | 現行 T2 判準是 `select_p < 0.05` 對 null ＋ `select_net_lift >= 0.10pp` 對 baseline。這兩條能證明 **challenger 自己有正 edge**，但**證不了 challenger 相對 baseline 的增量是穩定的**——單點 lift 可以由 select 段某一小段的運氣撐起來。補三條（全部只用 select 段，**不消耗 hold-out、不花 online-FDR alpha**）：① challenger vs baseline 的 **paired bootstrap**（同一組事件配對比較，不是兩個獨立分布各自對 null）；② 把 select 段切成數個 **walk-forward folds**，要求增量**方向一致**，而不是只看整段平均；③ **turnover／breakeven cost／低流動性容量**的成本敏感度——現行成本約定是 flat 0.5% round-trip，flat fee 在 matched-N p 值裡會相消，所以成本只在 net gate 出現，換句話說**換手率高低目前完全不影響 p 值**，這條就是補那個盲區。來源：使用者的 `recommdation.md` §六（該檔已併入本表後刪除）。第 ④ 條「train 全缺、select 才出現的特徵不得進 A/B」已獨立成 **P14**。**要不要升成第 10 項的硬 blocker，等 P12 的 runner 形狀定了再裁**；實作上應與 P12 同批落地（gate 寫在 runner 裡才擋得住） |
-| 10 | **T2 select-only A/B** | 🔴 | T1＋P4＋**R1a**＋**P11**＋**P12**＋**S-3b** | 產出唯一 finalist 候選，不用 hold-out 選特徵 |
+| 10 | **T2 select-only A/B** | 🔴 | T1＋P4＋**R1a**＋**P11**＋**P12** | 產出唯一 finalist 候選，不用 hold-out 選特徵；S-3b 已於 2026-09-23 收尾 |
 | 11 | **T3 單次 hold-out verdict** | 🔴 | T2＋P1＋P2＋**R1a-3** | 凍結在先、裁決在後，只跑一次。hold-out 已定為 **`2024-04-01 ~ 2026-07-27`**（`87073e4`）。**pre-flight 必須先跑 `python -m invest_ml.train.freeze_t3_holdout_2024_audit --check --expected-holdout 2024-04-01 2026-07-27`，並同時要求 `artifact_valid` 與 `ok`**——目前 `artifact_valid=true` 但 `ok=false`（三面 unverifiable，見 R1a-3），所以 T3 不得啟動 |
 | 12 | Backlog（分鐘資料／停牌時間軸／聚合顆粒） | 🟡 | — | 低優先、高難度 |
 | ~~13~~ | ~~**P9：orchestrator escalation 分流**~~ | ✅ | — | 2026-08-29 `e0a7fcb`（run `p9b-20260829`）：新增唯讀 `adjudicator`（codex）當階梯最後一格，工具面與 consultant 相同、不 file outcome、`max_rulings=3`；deterministic gate **仍無條件 interrupt**，只多附 advisory `factcheck`。工具套件 235→251。**這份 diff 不觸發 code review**（不在 `CODE_REVIEW_TRIGGERS`），由 director 變異測試代行驗收；五條已知殘留寫在 commit message |
@@ -109,8 +109,8 @@ artifact 已經落在受控路徑，但 `artifacts/` 被 `.gitignore` 忽略、�
 | — | 外圈 `research_director` | ⏸️ | — | **刻意不排程**：現在需要的是確定性記帳，不是更聰明的 agent |
 
 **兩軌**：**P1–P8、G0 皆已完成**；T1 的 driver 已就緒（`8de3398`），**正式 run 待 director 手動執行**。
-T2 之前新增四道關卡（**R1 研究設計裁示**／**P11 預註冊 amendment**／**P12 runner＋21D 算術**／**S-3b 帳本 apply**），
-其中 R1 與 S-3b **需使用者裁示**，其餘可自行推進。來源是 2026-08-30 的 `recommdation.md`——
+T2 之前新增四道關卡（**R1 研究設計裁示**／**P11 預註冊 amendment**／**P12 runner＋21D 算術**／**S-3b 帳本 apply**）；
+S-3b 已於 2026-09-23 完成，剩餘 R1 **需使用者裁示**，P11／P12 可自行推進。來源是 2026-08-30 的 `recommdation.md`——
 director 已逐條回檔案驗證，**可查證的說法全部屬實**（universe `1101–2063` 不含 2330、broker 起於 2021-06-30、
 `unclassified_trials=2` 且 `multiple_testing_spent()` raise、預註冊 digest 為舊值、無 T2 runner）。
 唯一未採納的是它的排序：它把研究設計裁示排在 T1 之前，director 改排在 **T2 之前**——

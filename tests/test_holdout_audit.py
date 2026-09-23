@@ -4291,3 +4291,52 @@ def test_trial31_closed_source_list_mutation_fails_closed() -> None:
         finding.schema_match.reason
         == "value_outside_trial31_universe_source_enum"
     )
+
+
+def test_trial32_closed_sources_and_ranking_are_mechanical_non_temporal() -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    cases = {
+        "runs/trial32-expected-return/preflight.json": {
+            "descriptor.sources": ["price", "chip"],
+            "identity.universe.sources": ["price", "chip"],
+        },
+        "runs/trial32-expected-return/result-package/preflight.json": {
+            "descriptor.sources": ["price", "chip"],
+            "identity.universe.sources": ["price", "chip"],
+        },
+        "runs/trial32-expected-return/result-package/identity.json": {
+            "universe.sources": ["price", "chip"],
+        },
+        "runs/trial32-expected-return/result-package/universe-manifest.json": {
+            "sources": ["price", "chip"],
+        },
+        "runs/trial32-expected-return/result-package/ranking-policy.json": {
+            "sort": ["score_descending", "symbol_ascending"],
+        },
+    }
+
+    for scope, expected in cases.items():
+        payload = json.loads((repo_root / scope).read_text(encoding="utf-8"))
+        findings: list[H.RangeFinding] = []
+        H._usage_windows(payload, findings=findings, schema_scope=scope)
+        by_locator = {finding.display_locator: finding for finding in findings}
+        for locator, value in expected.items():
+            finding = by_locator[locator]
+            assert finding.value == value
+            assert finding.kind == "mechanical_non_temporal"
+            assert finding.schema_match is not None
+
+
+def test_trial32_closed_ranking_sort_rejects_drift() -> None:
+    scope = "runs/trial32-expected-return/result-package/ranking-policy.json"
+    findings: list[H.RangeFinding] = []
+    H._usage_windows(
+        {"sort": ["symbol_ascending", "score_descending"]},
+        findings=findings,
+        schema_scope=scope,
+    )
+    finding = findings[0]
+
+    assert finding.kind == "unresolved"
+    assert finding.schema_match is not None
+    assert finding.schema_match.reason == "value_outside_trial32_ranking_sort_enum"

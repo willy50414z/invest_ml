@@ -348,9 +348,10 @@ def test_real_report_shape_first_findings_are_all_reconciled() -> None:
         row["classification"] == "shape_first_candidates_unreconciled"
         for row in reports["unverifiable_hits"]
     )
-    # Trial 31 adds four exact-scope price/chip source declarations. Keep the
+    # Trial 31 contributes four exact-scope source declarations; Trial 32 adds
+    # six source declarations plus its ranking tie-break contract. Keep the
     # count exact so a future producer-shape drift remains visible.
-    assert reports["counts"]["mechanical_non_temporal"] == 341
+    assert reports["counts"]["mechanical_non_temporal"] == 348
     assert reports["counts"]["mechanical_container"] == 908
 
 

@@ -804,6 +804,60 @@ _MECHANICAL_NON_TEMPORAL_SCHEMAS: dict[
     ): {
         (("key", "sources"),): "trial31_universe_sources",
     },
+    ("runs", "trial32-expected-return", "preflight.json"): {
+        (
+            ("key", "descriptor"),
+            ("key", "sources"),
+        ): "trial32_universe_sources",
+        (
+            ("key", "identity"),
+            ("key", "universe"),
+            ("key", "sources"),
+        ): "trial32_universe_sources",
+    },
+    (
+        "runs",
+        "trial32-expected-return",
+        "result-package",
+        "preflight.json",
+    ): {
+        (
+            ("key", "descriptor"),
+            ("key", "sources"),
+        ): "trial32_universe_sources",
+        (
+            ("key", "identity"),
+            ("key", "universe"),
+            ("key", "sources"),
+        ): "trial32_universe_sources",
+    },
+    (
+        "runs",
+        "trial32-expected-return",
+        "result-package",
+        "identity.json",
+    ): {
+        (
+            ("key", "universe"),
+            ("key", "sources"),
+        ): "trial32_universe_sources",
+    },
+    (
+        "runs",
+        "trial32-expected-return",
+        "result-package",
+        "universe-manifest.json",
+    ): {
+        (("key", "sources"),): "trial32_universe_sources",
+    },
+    (
+        "runs",
+        "trial32-expected-return",
+        "result-package",
+        "ranking-policy.json",
+    ): {
+        (("key", "sort"),): "trial32_ranking_sort",
+    },
     (
         "runs",
         "t1_smoke",
@@ -1641,6 +1695,12 @@ def _mechanical_non_temporal_match(
             elif rule_id == "trial31_universe_sources":
                 if value != ["price", "chip"]:
                     reason = "value_outside_trial31_universe_source_enum"
+            elif rule_id == "trial32_universe_sources":
+                if value != ["price", "chip"]:
+                    reason = "value_outside_trial32_universe_source_enum"
+            elif rule_id == "trial32_ranking_sort":
+                if value != ["score_descending", "symbol_ascending"]:
+                    reason = "value_outside_trial32_ranking_sort_enum"
             elif rule_id == "tw_symbol_list":
                 if not (
                     isinstance(value, (list, tuple))

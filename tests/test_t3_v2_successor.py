@@ -6,6 +6,7 @@ import copy
 import json
 import os
 from pathlib import Path
+import subprocess
 
 import pytest
 
@@ -73,7 +74,18 @@ def test_landed_judge_v2_dependency_is_clean_and_complete(tmp_path: Path) -> Non
     report = successor.inspect_judge_v2_dependency()
     assert report["status"] == "ready"
     assert report["missing_capabilities"] == []
-    assert report["invest_lab_commit"] == contract.V2_PINNED_JUDGE_COMMIT
+    assert report["expected_commit"] == contract.V2_PINNED_JUDGE_COMMIT
+    assert report["checks"]["working_tree_clean"] is True
+    assert report["checks"]["pinned_commit_ancestor"] is True
+    assert report["checks"]["pinned_judge_tree_unchanged"] is True
+    invest_lab_root = successor.REPO_ROOT.parent / "invest_lab"
+    assert report["invest_lab_commit"] == subprocess.run(
+        ("git", "rev-parse", "HEAD"),
+        cwd=invest_lab_root,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
 
     blocked = successor.inspect_judge_v2_dependency(tmp_path / "missing")
     assert blocked["status"] == "blocked"

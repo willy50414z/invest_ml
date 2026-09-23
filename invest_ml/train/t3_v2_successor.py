@@ -55,6 +55,14 @@ EXPECTED_MODEL_SHA256 = {
     "model-seed4.txt": "ef72a76aa9ae750213057363ce89c1f010e57277bacf642f99f7da6935de8091",
     "model-seed5.txt": "b2f7e95f6cfd2850066f562294ab06d5ae385779c9843bedf1bcfe015fdb7340",
 }
+JUDGE_V2_PINNED_PATHS = (
+    "langgraph/src/research_workflow_v3/engine/adjudicate_portfolio.py",
+    "langgraph/src/research_workflow_v3/engine/adjudicate_portfolio_v2.py",
+    "langgraph/src/research_workflow_v3/external_portfolio_ledger.py",
+    "langgraph/src/research_workflow_v3/migrations/0006_external_portfolio_judge_identity.sql",
+    "tests/test_adjudicate_external_portfolio_v2.py",
+    "openspec/changes/add-byte-stable-portfolio-judge-v2/tasks.md",
+)
 
 
 class T3V2SuccessorError(RuntimeError):
@@ -134,10 +142,26 @@ def inspect_judge_v2_dependency(
     checks: dict[str, bool] = {}
     try:
         head = _git(root, "rev-parse", "HEAD").decode("ascii").strip()
-        checks["pinned_clean_commit"] = (
-            head == V2_PINNED_JUDGE_COMMIT
-            and not _git(root, "status", "--porcelain")
-        )
+        checks["working_tree_clean"] = not _git(root, "status", "--porcelain")
+        checks["pinned_commit_ancestor"] = subprocess.run(
+            ("git", "merge-base", "--is-ancestor", V2_PINNED_JUDGE_COMMIT, head),
+            cwd=root,
+            capture_output=True,
+            check=False,
+        ).returncode == 0
+        checks["pinned_judge_tree_unchanged"] = subprocess.run(
+            (
+                "git",
+                "diff",
+                "--quiet",
+                f"{V2_PINNED_JUDGE_COMMIT}..{head}",
+                "--",
+                *JUDGE_V2_PINNED_PATHS,
+            ),
+            cwd=root,
+            capture_output=True,
+            check=False,
+        ).returncode == 0
         v1 = root / "langgraph/src/research_workflow_v3/engine/adjudicate_portfolio.py"
         v2 = root / "langgraph/src/research_workflow_v3/engine/adjudicate_portfolio_v2.py"
         ledger = root / "langgraph/src/research_workflow_v3/external_portfolio_ledger.py"
@@ -186,7 +210,9 @@ def inspect_judge_v2_dependency(
         )
     except (OSError, UnicodeError, T3V2SuccessorError):
         head = "unavailable"
-        checks.setdefault("pinned_clean_commit", False)
+        checks.setdefault("working_tree_clean", False)
+        checks.setdefault("pinned_commit_ancestor", False)
+        checks.setdefault("pinned_judge_tree_unchanged", False)
     missing = sorted(name for name, passed in checks.items() if not passed)
     report: dict[str, Any] = {
         "schema": "invest_ml.t3_v2_successor_judge_dependency/v1",
