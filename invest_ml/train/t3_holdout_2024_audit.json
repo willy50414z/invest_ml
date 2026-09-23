@@ -2,8 +2,8 @@
   "schema": "invest_ml.t3_holdout_audit/v1",
   "audit_id": "t3-holdout-2024-20260830-v1",
   "sha256_scope": "canonical JSON excluding top-level sha256",
-  "generated_at": "2026-09-23T05:57:52.959846+00:00",
-  "git_head": "c19018547dd9bf53b2c16ea97fb5074eff1ba65f",
+  "generated_at": "2026-09-23T14:00:48.658205+00:00",
+  "git_head": "a91ac9375c46f4752a5d9aebb874a5c8452f71c6",
   "expected_holdout": [
     "2024-04-01",
     "2026-07-27"
@@ -304,25 +304,25 @@
     {
       "path": "docs/05-模型.md",
       "face": "code_windows",
-      "sha256": "a0f4bddf3a4728bd17f1ceb2c98b98660b4090c87951f81b89206009d8e772e7",
+      "sha256": "ebcbb25fd3066aaf2b56be107bbe725e4fcfd6950ed1326f27e9ee60024edc4b",
       "error": null
     },
     {
       "path": "docs/06-測試與裁決摘要.md",
       "face": "code_windows",
-      "sha256": "8ec43ebf736dff400207b9e98b8856e06c93ed0569686c7f11227203f89e1e00",
+      "sha256": "8f61d69d0fc7e4893093ec286dd7dc80307ef18a58035e8631f23ee733182728",
       "error": null
     },
     {
       "path": "docs/07-缺料與阻塞問題.md",
       "face": "code_windows",
-      "sha256": "68034997938c456b150a239c2f3fcd20f6266d71c2faa635ca2ccc98da7b3861",
+      "sha256": "330d0364e56a30fce61c8f2817b4ea423e79c351ad6d259de2d186beccbe42fd",
       "error": null
     },
     {
       "path": "docs/README.md",
       "face": "code_windows",
-      "sha256": "6391cde0889b04b8195f3fdbfb483b761c23d0bf9c342a9976824077adb73f71",
+      "sha256": "014be5a5cd74dd9f23901435363e0b1fdaedc16629b7f3f9fb476a210b0a80cd",
       "error": null
     },
     {
@@ -1036,7 +1036,7 @@
     {
       "path": "invest_ml/train/holdout_audit.py",
       "face": "code_windows",
-      "sha256": "b44dc752a214a0ec06cbb6ecd7dc310f41b0e52aaed6ea6596a7f77dde41fe67",
+      "sha256": "fc99a7391dbd36e77bc3a5e9f3ec6e221f8e673813cf73e576eb03b67c73eb55",
       "error": null
     },
     {
@@ -1049,6 +1049,12 @@
       "path": "invest_ml/train/lending_zero_activity.py",
       "face": "code_windows",
       "sha256": "74d57f466367a1b3cd77b3b11d68f0ddf2b46f9b5510187bf2939f80c1875730",
+      "error": null
+    },
+    {
+      "path": "invest_ml/train/mirror_s3_credibility.py",
+      "face": "code_windows",
+      "sha256": "7ba295c3e8b8cd6dea436f87e5069aed0ecb0843fb536d454fca1dc337e5db1f",
       "error": null
     },
     {
@@ -1258,7 +1264,7 @@
     {
       "path": "invest_ml/train/t3_v2_successor.py",
       "face": "code_windows",
-      "sha256": "136c54d838ed45cd0603bf0f2d7d7f241815c0a16e8aede1169bda2273f09ff7",
+      "sha256": "a6342ce9c432c3f3fba59230ddaab7b6a9b2712289adacba61ef63478964356d",
       "error": null
     },
     {
@@ -1810,7 +1816,7 @@
     {
       "path": "notes/mvp-runs/20260923Z-trial32-expected-return-results.md",
       "face": "notes",
-      "sha256": "3c2b23bd097333ca6513364a96b7ac7d2caf4ee63f572528c591c8eb9df66419",
+      "sha256": "6d3b5d9d9ebeabc2373689a94637f5a54e62902fca4cc0691bac5491ed58c7bb",
       "error": null
     },
     {
@@ -2408,6 +2414,12 @@
       "error": null
     },
     {
+      "path": "notes/workflow-runs/s3b-20260923.md",
+      "face": "notes",
+      "sha256": "7ef22f654a6787bf94ea1b9bdb4831cda92691aa7893101dd2b3c204d8ecb0f5",
+      "error": null
+    },
+    {
       "path": "notes/workflow-runs/t1a-20260829.md",
       "face": "notes",
       "sha256": "4839b218030443cdd3dc95dccc2cb0e64a61052c36a2015eb204d8acce573699",
@@ -2974,7 +2986,7 @@
     {
       "path": "task.md",
       "face": "code_windows",
-      "sha256": "6ea5cde9c44ba40167f5c954ad8bb7018a36b12b7227acddf59757c73779b2e7",
+      "sha256": "452738c9a1d9ecbb69acf9ec6666683f2b16e783b9a9e36744fa75a55f787f0f",
       "error": null
     },
     {
@@ -3118,7 +3130,7 @@
     {
       "path": "tests/test_holdout_audit.py",
       "face": "code_windows",
-      "sha256": "5184825b09cf8fc854139ad255da24b888c7af334a14a680e5518723bc6eab9a",
+      "sha256": "e45c89a12e25780b6e3902bcf6c77f8396628ee9e559edf3f697f37322ae9b53",
       "error": null
     },
     {
@@ -3137,6 +3149,12 @@
       "path": "tests/test_listing_master.py",
       "face": "code_windows",
       "sha256": "c3bbd1dd8b61f8c0d51860d4eedbb779573c1a3fa7502639025ad44cf68750be",
+      "error": null
+    },
+    {
+      "path": "tests/test_mirror_s3_credibility.py",
+      "face": "code_windows",
+      "sha256": "ec992427fa32b3dc691287abdb7ecf891bda3c6038627afc0c0ba800ba536f1e",
       "error": null
     },
     {
@@ -3220,7 +3238,7 @@
     {
       "path": "tests/test_run_evidence_export.py",
       "face": "code_windows",
-      "sha256": "6cfdc968a9e194ea70187d3575ce270962a337cd9f04edd41650dc571df6fdb6",
+      "sha256": "433dbd87c5a9414548ad6885407460a9d4fe5db11c0223bfa711cf2dd65f4ac4",
       "error": null
     },
     {
@@ -3352,7 +3370,7 @@
     {
       "path": "tests/test_t3_v2_successor.py",
       "face": "code_windows",
-      "sha256": "88820711697813ca77a4e64f2abc46fdfee39d2aa938e7b80369fabec9c4d31a",
+      "sha256": "1a7889b3d6439e8e465bb552ebaee8c8bacfda079cf9507ea64921b1e76e50d1",
       "error": null
     },
     {
@@ -3464,7 +3482,7 @@
       "error": null
     }
   ],
-  "classifications_sha256": "06232443bad9387562f6ee2b8a34afa543c7055b18448b7161d30a4d602dcdde",
+  "classifications_sha256": "6388987ee4424c9bc2c80be524954b6f4f729f258fa2d7f6d680540c85537cd2",
   "classifications_valid": true,
   "spanning_candidate_count": 64,
   "unclassified_count": 0,
@@ -3873,13 +3891,13 @@
         "runs/trial32-expected-return/result-package/walk-forward.json",
         "runs/trial32-expected-return/t3-v2-before.json"
       ],
-      "record_count": 1442,
+      "record_count": 1444,
       "counts_are_independent": true,
       "counts": {
         "violation": 2,
-        "unverifiable": 26,
-        "clean": 1415,
-        "mechanical_non_temporal": 341,
+        "unverifiable": 21,
+        "clean": 1422,
+        "mechanical_non_temporal": 348,
         "mechanical_container": 908
       },
       "violation_hits": [
@@ -3987,123 +4005,6 @@
                 "locator": "source.calendar.last",
                 "token": "2026-07-27",
                 "reason": "unconsumed report date candidate in candidate hold-out"
-              }
-            ]
-          }
-        },
-        {
-          "locator": "reports#shape_first_unreconciled",
-          "status": "unverifiable",
-          "classification": "shape_first_candidates_unreconciled",
-          "violation_details": [],
-          "unverifiable_details": [
-            "2 shape-first range findings have no closed consumption path"
-          ],
-          "evidence": {
-            "unreconciled_count": 2,
-            "overlapping_count": 0,
-            "locators": [
-              {
-                "path": "runs/trial32-expected-return/preflight.json",
-                "locator": "descriptor.sources",
-                "typed_locator": "[[\"key\",\"descriptor\"],[\"key\",\"sources\"]]",
-                "kind": "unresolved"
-              },
-              {
-                "path": "runs/trial32-expected-return/preflight.json",
-                "locator": "identity.universe.sources",
-                "typed_locator": "[[\"key\",\"identity\"],[\"key\",\"universe\"],[\"key\",\"sources\"]]",
-                "kind": "unresolved"
-              }
-            ]
-          }
-        },
-        {
-          "locator": "reports#shape_first_unreconciled",
-          "status": "unverifiable",
-          "classification": "shape_first_candidates_unreconciled",
-          "violation_details": [],
-          "unverifiable_details": [
-            "1 shape-first range findings have no closed consumption path"
-          ],
-          "evidence": {
-            "unreconciled_count": 1,
-            "overlapping_count": 0,
-            "locators": [
-              {
-                "path": "runs/trial32-expected-return/result-package/identity.json",
-                "locator": "universe.sources",
-                "typed_locator": "[[\"key\",\"universe\"],[\"key\",\"sources\"]]",
-                "kind": "unresolved"
-              }
-            ]
-          }
-        },
-        {
-          "locator": "reports#shape_first_unreconciled",
-          "status": "unverifiable",
-          "classification": "shape_first_candidates_unreconciled",
-          "violation_details": [],
-          "unverifiable_details": [
-            "2 shape-first range findings have no closed consumption path"
-          ],
-          "evidence": {
-            "unreconciled_count": 2,
-            "overlapping_count": 0,
-            "locators": [
-              {
-                "path": "runs/trial32-expected-return/result-package/preflight.json",
-                "locator": "descriptor.sources",
-                "typed_locator": "[[\"key\",\"descriptor\"],[\"key\",\"sources\"]]",
-                "kind": "unresolved"
-              },
-              {
-                "path": "runs/trial32-expected-return/result-package/preflight.json",
-                "locator": "identity.universe.sources",
-                "typed_locator": "[[\"key\",\"identity\"],[\"key\",\"universe\"],[\"key\",\"sources\"]]",
-                "kind": "unresolved"
-              }
-            ]
-          }
-        },
-        {
-          "locator": "reports#shape_first_unreconciled",
-          "status": "unverifiable",
-          "classification": "shape_first_candidates_unreconciled",
-          "violation_details": [],
-          "unverifiable_details": [
-            "1 shape-first range findings have no closed consumption path"
-          ],
-          "evidence": {
-            "unreconciled_count": 1,
-            "overlapping_count": 0,
-            "locators": [
-              {
-                "path": "runs/trial32-expected-return/result-package/ranking-policy.json",
-                "locator": "sort",
-                "typed_locator": "[[\"key\",\"sort\"]]",
-                "kind": "unresolved"
-              }
-            ]
-          }
-        },
-        {
-          "locator": "reports#shape_first_unreconciled",
-          "status": "unverifiable",
-          "classification": "shape_first_candidates_unreconciled",
-          "violation_details": [],
-          "unverifiable_details": [
-            "1 shape-first range findings have no closed consumption path"
-          ],
-          "evidence": {
-            "unreconciled_count": 1,
-            "overlapping_count": 0,
-            "locators": [
-              {
-                "path": "runs/trial32-expected-return/result-package/universe-manifest.json",
-                "locator": "sources",
-                "typed_locator": "[[\"key\",\"sources\"]]",
-                "kind": "unresolved"
               }
             ]
           }
@@ -30888,6 +30789,40 @@
           }
         },
         {
+          "locator": "runs/trial32-expected-return/preflight.json:descriptor.sources",
+          "status": "clean",
+          "classification": "mechanical_non_temporal",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "path": "runs/trial32-expected-return/preflight.json",
+            "typed_locator": "[[\"key\",\"descriptor\"],[\"key\",\"sources\"]]",
+            "locator": "descriptor.sources",
+            "digest": "f0457dc15be811fbb13b02d9713f8f2e3219c46814a94fb33615a9acc5d05273",
+            "schema_rule": "trial32_universe_sources",
+            "schema_basis": null,
+            "schema_scope": "runs/trial32-expected-return/preflight.json",
+            "schema_typed_path": "[[\"key\",\"descriptor\"],[\"key\",\"sources\"]]"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/preflight.json:identity.universe.sources",
+          "status": "clean",
+          "classification": "mechanical_non_temporal",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "path": "runs/trial32-expected-return/preflight.json",
+            "typed_locator": "[[\"key\",\"identity\"],[\"key\",\"universe\"],[\"key\",\"sources\"]]",
+            "locator": "identity.universe.sources",
+            "digest": "f0457dc15be811fbb13b02d9713f8f2e3219c46814a94fb33615a9acc5d05273",
+            "schema_rule": "trial32_universe_sources",
+            "schema_basis": null,
+            "schema_scope": "runs/trial32-expected-return/preflight.json",
+            "schema_typed_path": "[[\"key\",\"identity\"],[\"key\",\"universe\"],[\"key\",\"sources\"]]"
+          }
+        },
+        {
           "locator": "runs/trial32-expected-return/result-package/data-manifest.json#producer_identity",
           "status": "clean",
           "classification": "producer_identity",
@@ -30980,6 +30915,23 @@
             ],
             "date_candidate_count": 21,
             "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/identity.json:universe.sources",
+          "status": "clean",
+          "classification": "mechanical_non_temporal",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "path": "runs/trial32-expected-return/result-package/identity.json",
+            "typed_locator": "[[\"key\",\"universe\"],[\"key\",\"sources\"]]",
+            "locator": "universe.sources",
+            "digest": "f0457dc15be811fbb13b02d9713f8f2e3219c46814a94fb33615a9acc5d05273",
+            "schema_rule": "trial32_universe_sources",
+            "schema_basis": null,
+            "schema_scope": "runs/trial32-expected-return/result-package/identity.json",
+            "schema_typed_path": "[[\"key\",\"universe\"],[\"key\",\"sources\"]]"
           }
         },
         {
@@ -31190,6 +31142,40 @@
           }
         },
         {
+          "locator": "runs/trial32-expected-return/result-package/preflight.json:descriptor.sources",
+          "status": "clean",
+          "classification": "mechanical_non_temporal",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "path": "runs/trial32-expected-return/result-package/preflight.json",
+            "typed_locator": "[[\"key\",\"descriptor\"],[\"key\",\"sources\"]]",
+            "locator": "descriptor.sources",
+            "digest": "f0457dc15be811fbb13b02d9713f8f2e3219c46814a94fb33615a9acc5d05273",
+            "schema_rule": "trial32_universe_sources",
+            "schema_basis": null,
+            "schema_scope": "runs/trial32-expected-return/result-package/preflight.json",
+            "schema_typed_path": "[[\"key\",\"descriptor\"],[\"key\",\"sources\"]]"
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/preflight.json:identity.universe.sources",
+          "status": "clean",
+          "classification": "mechanical_non_temporal",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "path": "runs/trial32-expected-return/result-package/preflight.json",
+            "typed_locator": "[[\"key\",\"identity\"],[\"key\",\"universe\"],[\"key\",\"sources\"]]",
+            "locator": "identity.universe.sources",
+            "digest": "f0457dc15be811fbb13b02d9713f8f2e3219c46814a94fb33615a9acc5d05273",
+            "schema_rule": "trial32_universe_sources",
+            "schema_basis": null,
+            "schema_scope": "runs/trial32-expected-return/result-package/preflight.json",
+            "schema_typed_path": "[[\"key\",\"identity\"],[\"key\",\"universe\"],[\"key\",\"sources\"]]"
+          }
+        },
+        {
           "locator": "runs/trial32-expected-return/result-package/preregistration.json#producer_identity",
           "status": "clean",
           "classification": "producer_identity",
@@ -31254,6 +31240,23 @@
             "ranges_checked": [],
             "date_candidate_count": 0,
             "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/ranking-policy.json:sort",
+          "status": "clean",
+          "classification": "mechanical_non_temporal",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "path": "runs/trial32-expected-return/result-package/ranking-policy.json",
+            "typed_locator": "[[\"key\",\"sort\"]]",
+            "locator": "sort",
+            "digest": "a2ed71fa9ce07b632658aee0c1d3a01306f7b9a3dcb766856522b23942ccd882",
+            "schema_rule": "trial32_ranking_sort",
+            "schema_basis": null,
+            "schema_scope": "runs/trial32-expected-return/result-package/ranking-policy.json",
+            "schema_typed_path": "[[\"key\",\"sort\"]]"
           }
         },
         {
@@ -31508,6 +31511,23 @@
             "ranges_checked": [],
             "date_candidate_count": 0,
             "unconsumed_date_candidates": []
+          }
+        },
+        {
+          "locator": "runs/trial32-expected-return/result-package/universe-manifest.json:sources",
+          "status": "clean",
+          "classification": "mechanical_non_temporal",
+          "violation_details": [],
+          "unverifiable_details": [],
+          "evidence": {
+            "path": "runs/trial32-expected-return/result-package/universe-manifest.json",
+            "typed_locator": "[[\"key\",\"sources\"]]",
+            "locator": "sources",
+            "digest": "f0457dc15be811fbb13b02d9713f8f2e3219c46814a94fb33615a9acc5d05273",
+            "schema_rule": "trial32_universe_sources",
+            "schema_basis": null,
+            "schema_scope": "runs/trial32-expected-return/result-package/universe-manifest.json",
+            "schema_typed_path": "[[\"key\",\"sources\"]]"
           }
         },
         {
@@ -31864,6 +31884,7 @@
         "notes/workflow-runs/r1a-20260830.md",
         "notes/workflow-runs/r1a3a-20260901.md",
         "notes/workflow-runs/s3-20260827.md",
+        "notes/workflow-runs/s3b-20260923.md",
         "notes/workflow-runs/t1a-20260829.md",
         "notes/workflow-runs/t1b-20260829.md",
         "notes/workflow-runs/t1e-20260830.md",
@@ -31874,11 +31895,11 @@
         "notes/特徵盤點與RL資料集設計.md",
         "notes/資料稽核報表.md"
       ],
-      "record_count": 98,
+      "record_count": 97,
       "counts_are_independent": true,
       "counts": {
         "violation": 3,
-        "unverifiable": 1,
+        "unverifiable": 0,
         "clean": 94,
         "mechanical_non_temporal": 0
       },
@@ -32042,25 +32063,7 @@
           }
         }
       ],
-      "unverifiable_hits": [
-        {
-          "locator": "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
-          "status": "unverifiable",
-          "classification": "classification_stale",
-          "violation_details": [],
-          "unverifiable_details": [
-            "classification key no longer matches a discovered candidate"
-          ],
-          "evidence": {
-            "classification_key": [
-              "spanning_candidate",
-              "notes/mvp-runs/20260921Z-trial30-historical-oot-results.md",
-              "f6a4b46ee254bd060038919c1f52518aca6cebaaad17585348fbec2637a43733"
-            ],
-            "reason": "The dated terminal report binds the consumed legacy interval to the later execution record; it is direct consumption evidence, not a clean documentary exemption."
-          }
-        }
-      ],
+      "unverifiable_hits": [],
       "clean_hits": [
         {
           "locator": "notes/asset/2459_5-9.png",
@@ -34608,10 +34611,6 @@
         {
           "severity": "blocking",
           "action": "Do not adjudicate T3 on this hold-out; preserve each overlap and seek a new ruling."
-        },
-        {
-          "severity": "blocking",
-          "action": "Restore readable, structured evidence before relying on this face."
         }
       ]
     },
@@ -34682,6 +34681,7 @@
         "invest_ml/train/holdout_audit.py",
         "invest_ml/train/ledger.py",
         "invest_ml/train/lending_zero_activity.py",
+        "invest_ml/train/mirror_s3_credibility.py",
         "invest_ml/train/mvp_run.py",
         "invest_ml/train/mvp_step2.py",
         "invest_ml/train/policy_mask.py",
@@ -34753,6 +34753,7 @@
         "tests/test_leakage_audit.py",
         "tests/test_lending_zero_activity.py",
         "tests/test_listing_master.py",
+        "tests/test_mirror_s3_credibility.py",
         "tests/test_mvp_run.py",
         "tests/test_mvp_step2.py",
         "tests/test_panel_sampler.py",
@@ -35137,7 +35138,7 @@
           }
         },
         {
-          "locator": "docs/06-測試與裁決摘要.md:1054",
+          "locator": "docs/06-測試與裁決摘要.md:1075",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -35145,7 +35146,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "docs/06-測試與裁決摘要.md",
-            "line_no": 1054,
+            "line_no": 1075,
             "line_sha256": "ba26c53cdb73cc6df4a2b00c01e5e009bf2f43f799d263a9893a3600f9f553b4",
             "dates": [
               "2024-04-01",
@@ -35170,7 +35171,7 @@
           }
         },
         {
-          "locator": "docs/06-測試與裁決摘要.md:161",
+          "locator": "docs/06-測試與裁決摘要.md:179",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -35178,7 +35179,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "docs/06-測試與裁決摘要.md",
-            "line_no": 161,
+            "line_no": 179,
             "line_sha256": "2a2525195b1e061dea39260dccbf86c12f7a6520715af0988c945bab7239d1dc",
             "dates": [],
             "line": "file；非法 ISO-shaped token（例如 `2024-19-99`）直接判 `malformed_iso_date → unverifiable`。人工判斷",
@@ -35191,7 +35192,7 @@
           }
         },
         {
-          "locator": "docs/06-測試與裁決摘要.md:178",
+          "locator": "docs/06-測試與裁決摘要.md:196",
           "status": "clean",
           "classification": "doc_mirror_of_code_constant",
           "violation_details": [],
@@ -35199,7 +35200,7 @@
           "evidence": {
             "candidate_type": "in_range_token",
             "path": "docs/06-測試與裁決摘要.md",
-            "line_no": 178,
+            "line_no": 196,
             "line_sha256": "59d87cdfe345188ebe5af90ed5f5d30b10fa0054d4b0de3a3cffdf0cf9b6f855",
             "dates": [
               "2024-04-01"
@@ -38212,7 +38213,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/05-模型.md",
-            "file_sha256": "a0f4bddf3a4728bd17f1ceb2c98b98660b4090c87951f81b89206009d8e772e7",
+            "file_sha256": "ebcbb25fd3066aaf2b56be107bbe725e4fcfd6950ed1326f27e9ee60024edc4b",
             "before_dates": [
               "2014-06-01",
               "2015-01-01",
@@ -38235,7 +38236,7 @@
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
-            "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260910Z after documenting T1-v2: pre-window dates describe T1 training/history and post-window dates are research status or authoring dates; executable code windows remain separately audited. Re-attested 20260911Z after recording source closure: the added dates describe the historical T1 train window and the closure date, not T3 selection or loading. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。20260919Z T3-v2 apply 更新只記錄 frozen Trial29 baseline 與 outcome-free consumer contract；沒有載入 2024+ outcome 或新增 selection/load interval。20260920Z successor attempt 2 完成 engineering parity；文件只記錄既有 frozen Trial29 metrics 與 no-refit/no-trial 邊界，未讀取 prospective outcome。20260921Z 新增正式執行狀態機與 fail-closed 契約說明；未啟動 future outcome access，也未新增模型選擇自由度。20260922Z 新增 Trial 31 已預註冊的 burned diagnostic 結果；沒有把它升格成 legacy holdout 確認，亦沒有新增跨窗資料載入。"
+            "reason": "Human review found no single selection or load interval spanning the candidate hold-out; unrelated dates elsewhere in the file created this mechanical candidate. Re-attested 20260910Z after documenting T1-v2: pre-window dates describe T1 training/history and post-window dates are research status or authoring dates; executable code windows remain separately audited. Re-attested 20260911Z after recording source closure: the added dates describe the historical T1 train window and the closure date, not T3 selection or loading. 20260919Z 因 Trial-28-specific eligibility 文件、schema isolation 測試與 outcome-blind NO-GO 結果同步後重新逐檔複核；新增日期只屬歷史研究窗、資料涵蓋、測試 fixture 或撰寫日，沒有新增跨越 T3 hold-out 的 selection/load interval。20260919Z T3-v2 apply 更新只記錄 frozen Trial29 baseline 與 outcome-free consumer contract；沒有載入 2024+ outcome 或新增 selection/load interval。20260920Z successor attempt 2 完成 engineering parity；文件只記錄既有 frozen Trial29 metrics 與 no-refit/no-trial 邊界，未讀取 prospective outcome。20260921Z 新增正式執行狀態機與 fail-closed 契約說明；未啟動 future outcome access，也未新增模型選擇自由度。20260922Z 新增 Trial 31 已預註冊的 burned diagnostic 結果；沒有把它升格成 legacy holdout 確認，亦沒有新增跨窗資料載入。20260923Z 只記錄 S-3 credibility mirror 與 pinned judge 後代驗證規則；沒有讀取或選擇 holdout outcome。"
           }
         },
         {
@@ -38247,7 +38248,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/06-測試與裁決摘要.md",
-            "file_sha256": "8ec43ebf736dff400207b9e98b8856e06c93ed0569686c7f11227203f89e1e00",
+            "file_sha256": "8f61d69d0fc7e4893093ec286dd7dc80307ef18a58035e8631f23ee733182728",
             "before_dates": [
               "2013-08-19",
               "2014-06-01",
@@ -38279,7 +38280,7 @@
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
-            "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z、20260911Z 與 Trial29 更新均只記錄歷史研究、資料準備或測試狀態。20260920Z T3-v2 與 successor attempt 2 更新只記錄 burned 2022–2023 engineering parity、執行契約與結果；未讀取 prospective outcome，沒有新增 2024+ selection/load interval。20260921Z 僅補上 prospective 執行測試與 readiness 狀態及1494項完整測試結果；正式 outcome、p-value 與 booking 仍不存在。20260922Z 補上 Trial 31 outcome-blind audit、模型計畫、burned diagnostic 終態與 exact-scope run-evidence 對帳；Trial 30 legacy 消費仍保留 violation，Trial 31 明載不可 booking，沒有被重解釋為 clean。"
+            "reason": "檔案層跨窗候選：窗前日期是每筆測試/裁決紀錄裡的歷史評估區間與 driver load window，窗後日期是 2026-08/2026-09 的撰寫日期。人工複核確認全檔沒有任何一段被當成 selection 或 load 區間跨越候選 hold-out。20260910Z、20260911Z 與 Trial29 更新均只記錄歷史研究、資料準備或測試狀態。20260920Z T3-v2 與 successor attempt 2 更新只記錄 burned 2022–2023 engineering parity、執行契約與結果；未讀取 prospective outcome，沒有新增 2024+ selection/load interval。20260921Z 僅補上 prospective 執行測試與 readiness 狀態及1494項完整測試結果；正式 outcome、p-value 與 booking 仍不存在。20260922Z 補上 Trial 31 outcome-blind audit、模型計畫、burned diagnostic 終態與 exact-scope run-evidence 對帳；Trial 30 legacy 消費仍保留 violation，Trial 31 明載不可 booking，沒有被重解釋為 clean。20260923Z S-3 mirror 只同步既有 credibility，Trial 32 source/ranking schema 只封閉非時間欄位，judge pin 檢查也未讀 outcome。"
           }
         },
         {
@@ -38291,7 +38292,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/07-缺料與阻塞問題.md",
-            "file_sha256": "68034997938c456b150a239c2f3fcd20f6266d71c2faa635ca2ccc98da7b3861",
+            "file_sha256": "330d0364e56a30fce61c8f2817b4ea423e79c351ad6d259de2d186beccbe42fd",
             "before_dates": [
               "2010-01-29",
               "2014-06-01",
@@ -38315,7 +38316,6 @@
               "2026-08-24",
               "2026-08-25",
               "2026-08-26",
-              "2026-08-27",
               "2026-08-28",
               "2026-08-29",
               "2026-08-30",
@@ -38341,7 +38341,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "docs/README.md",
-            "file_sha256": "6391cde0889b04b8195f3fdbfb483b761c23d0bf9c342a9976824077adb73f71",
+            "file_sha256": "014be5a5cd74dd9f23901435363e0b1fdaedc16629b7f3f9fb476a210b0a80cd",
             "before_dates": [
               "2021-06-30"
             ],
@@ -38562,7 +38562,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "task.md",
-            "file_sha256": "6ea5cde9c44ba40167f5c954ad8bb7018a36b12b7227acddf59757c73779b2e7",
+            "file_sha256": "452738c9a1d9ecbb69acf9ec6666683f2b16e783b9a9e36744fa75a55f787f0f",
             "before_dates": [
               "2007-10-20",
               "2012-06-07",
@@ -38603,6 +38603,7 @@
               "2026-09-02",
               "2026-09-03",
               "2026-09-20",
+              "2026-09-23",
               "2026-09-30",
               "2026-10-21"
             ],
@@ -38785,7 +38786,7 @@
           "evidence": {
             "candidate_type": "spanning_candidate",
             "path": "tests/test_holdout_audit.py",
-            "file_sha256": "5184825b09cf8fc854139ad255da24b888c7af334a14a680e5518723bc6eab9a",
+            "file_sha256": "e45c89a12e25780b6e3902bcf6c77f8396628ee9e559edf3f697f37322ae9b53",
             "before_dates": [
               "2014-06-01",
               "2015-01-01",
@@ -38820,7 +38821,7 @@
             ],
             "category": "no_spanning_interval",
             "verdict": "clean",
-            "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。20260921Z 加入 Trial 30 exact-scope membership-source schema 與 report violation expectation；新增內容不宣告 production selection/load interval，實際 window-shaped literals 仍逐行以 synthetic_fixture 分類。20260923Z 加入 Trial 31 exact-scope JSONL／CSV／source-list parser 的正負 fixture；所有日期只驗證 audit overlap 與 fail-closed 行為，不是新的研究 selection/load interval。"
+            "reason": "檔案中的前後日期分屬獨立測試案例或文件事實，不共同宣告一段跨 hold-out 的研究區間。20260921Z 加入 Trial 30 exact-scope membership-source schema 與 report violation expectation；新增內容不宣告 production selection/load interval，實際 window-shaped literals 仍逐行以 synthetic_fixture 分類。20260923Z 加入 Trial 31 exact-scope JSONL／CSV／source-list parser 的正負 fixture；所有日期只驗證 audit overlap 與 fail-closed 行為，不是新的研究 selection/load interval。同日新增 Trial 32 source/ranking 非時間 schema 測試，不含研究日期窗。"
           }
         },
         {
@@ -43318,16 +43319,10 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
             "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "market_exchange": "binance",
-            "required_market_data": [
-              "OHLCV"
-            ],
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "evaluated_through": "2024-06-30",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_count": 224,
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -43341,9 +43336,15 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "market_pairs_count": 224,
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "required_market_data": [
+              "OHLCV"
+            ],
             "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62"
+            "market_exchange": "binance",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "evaluated_through": "2024-06-30"
           }
         },
         {
@@ -43384,16 +43385,10 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
             "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "market_exchange": "binance",
-            "required_market_data": [
-              "OHLCV"
-            ],
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "evaluated_through": "2024-06-30",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_count": 224,
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -43407,9 +43402,15 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "market_pairs_count": 224,
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "required_market_data": [
+              "OHLCV"
+            ],
             "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62"
+            "market_exchange": "binance",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "evaluated_through": "2024-06-30"
           }
         },
         {
@@ -43450,16 +43451,10 @@
             "category": "cross_market_ruling_exempt",
             "verdict": "clean",
             "reason": "依 2026-09-01 跨市場裁決，這些 Binance 加密貨幣資料不屬於台股同一預測任務的資訊集；本列同時具結未用於台股選模。",
-            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
             "selection_use_attestation": "not_used_for_tw_equity_feature_threshold_direction_model_or_finalist_selection",
-            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
-            "market_exchange": "binance",
-            "required_market_data": [
-              "OHLCV"
-            ],
             "overturn_conditions_sha256": "0fe7e9184deeffb4551fee18462a6d7323523bd98d540b3b162e1a0c19410763",
-            "evaluated_through": "2024-06-30",
-            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "ruling_path": "notes/reviews/2026-09-01-xsmom-cross-market-ruling.md",
+            "market_pairs_count": 224,
             "selection_use_basis": {
               "results_used_in_tw_selection": false,
               "features_used_in_tw_selection": false,
@@ -43473,9 +43468,15 @@
               ],
               "narrative": "xs_momentum 的結果、特徵、門檻、方向、市場判讀、模型選擇與 finalist 選擇均未輸入或影響本次台股研究流程；若日後發現任一傳遞關係，必須推翻本豁免。"
             },
-            "market_pairs_count": 224,
+            "market_pairs_sha256": "b9b262cc19fd23fc133651266a58942aa0faa3905430914777f7fee5df3874d8",
+            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62",
+            "required_market_data": [
+              "OHLCV"
+            ],
             "evidence_ref": "experiments/xs_momentum/reports/xs-momentum-run1/features_train.parquet",
-            "ruling_sha256": "d770fd8bb8daeb5529f860724ecf1acb6fa3d544d4f7d14060824da2380c1c62"
+            "market_exchange": "binance",
+            "batch_id": "xs_momentum_binance_1d::train::run1",
+            "evaluated_through": "2024-06-30"
           }
         }
       ],
@@ -43890,11 +43891,6 @@
       "action": "Do not adjudicate T3 on this hold-out; preserve each overlap and seek a new ruling."
     },
     {
-      "face": "notes",
-      "severity": "blocking",
-      "action": "Restore readable, structured evidence before relying on this face."
-    },
-    {
       "face": "code_windows",
       "severity": "blocking",
       "action": "Do not adjudicate T3 on this hold-out; preserve each overlap and seek a new ruling."
@@ -44015,5 +44011,5 @@
       }
     ]
   },
-  "sha256": "031a4b3a1ac018950a7366b8072dff173a42bd43352098b31593f87a8fe5aeb8"
+  "sha256": "0276419c723e9ad09e128e178d2fee48857428c700676da838f8ed272eedbf11"
 }
